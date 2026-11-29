@@ -16,9 +16,20 @@ tip.purity_sum_next,純度の合計{0}、{1}以上ならさらに良い
 tip.purity_sum_max,純度の合計{0}、最高ランク
 tip.purity_avg_next,純度の平均{0}、{1}以上ならさらに良い
 tip.purity_avg_max,純度の平均{0}、最高ランク
+# With the mod "Nightly Exchange Trades": "Dream Dust" traded several times on one line, the brackets show the worst one
+tip.purity_sum_min_next,純度の合計は最低{0}、{1}以上ならさらに良い
+tip.purity_sum_min_max,純度の合計は最低{0}、最高ランク
+tip.purity_avg_min_next,純度の平均は最低{0}、{1}以上ならさらに良い
+tip.purity_avg_min_max,純度の平均は最低{0}、最高ランク
+tip.purity_fail_min,純度の合計が最低{0}で{1}未満のため、引き取られるが見返りはない
 tip.missing,あと{0}個
 tip.surplus,余分な{0}は回収される（取引は1晩に1回）
+# With the mod "Nightly Exchange Trades": extra items (no trades left); stacked keycards that can't be traded (with "Stackable Keycards")
+tip.surplus_nightly,余分な{0}は回収される（取引回数を使い切った）
+tip.stacked_blocked,重ねた{0}は取引できない（ばらしてから置く）
 tip.promo_header,今週のプロモーション取引
+# With the mod "Nightly Exchange Trades": promotions title, {0} = trades per night
+tip.promo_header_nightly,今週のプロモーション取引（1晩に{0}回）
 
 banned.short,アングラ取引を利用できない
 banned.rep_line,闇市場からの評判 {0}（{1}より上が必要）
@@ -59,6 +70,11 @@ note.banned,取引禁止
 remind.items,アングラ取引で得た{0}がまだゴミ箱にあり、今夜回収される
 remind.surplus,余分な{0}は今夜回収される（取引は1晩に1回）
 remind.surplus_also,余分な{0}も今夜回収される（取引は1晩に1回）
+# With the mod "Nightly Exchange Trades": extra items (no trades left), stacked keycards (with "Stackable Keycards")
+remind.surplus_nightly,余分な{0}は今夜回収される（取引回数を使い切った）
+remind.surplus_also_nightly,余分な{0}も今夜回収される（取引回数を使い切った）
+remind.stacked_blocked,重ねた{0}は今夜回収される（ばらしてから置く）
+remind.stacked_blocked_also,重ねた{0}も今夜回収される（ばらしてから置く）
 
 cfg.tooltip,ゴミ箱のツールチップ
 cfg.tooltip_tip,ゴミ箱にカーソルを合わせると、今夜アングラ取引が何を引き取り、何を残していくかを表示する。
@@ -69,7 +85,7 @@ cfg.list_warning_tip,闇市場からの評判が低くてアングラ取引を�
 cfg.night_report,夜間レポート
 cfg.night_report_tip,アングラ取引がゴミ箱に残したものを、夜間レポートに1行追加して表示する（セーブデータには書き込まない）。
 cfg.reminder,1日の終わりのリマインダー
-cfg.reminder_tip,「1日の終わり」の画面で、アングラ取引で得たアイテムがまだゴミ箱にあって清掃サービスに回収されるとき、または1晩に1回の取引を超える余分なアイテムが回収されるときに警告する。
+cfg.reminder_tip,「1日の終わり」の画面で、アングラ取引で得たアイテムがまだゴミ箱にあって清掃サービスに回収されるとき、またはアングラ取引が引き取らない余分なアイテムが回収されるときに警告する。
 cfg.note,ゴミ箱の付箋
 cfg.note_tip,店のゴミ箱に付箋を貼って取引の状態を表示し、貼る場所を選ぶ。ふたのライトと同時にオンにできる。\nOff＝貼らない\nFront＝正面に貼る\nLid＝ふたの傾きに沿って、ふたに斜めに貼る\nCounter＝ゴミ箱の上のカウンターの縁から下げる\nほかのMODがゴミ箱の正面に何か貼っている場合は、LidかCounterにする。
 cfg.led,ゴミ箱のライト

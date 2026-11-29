@@ -32,6 +32,11 @@ namespace ProbablyStolenExchangePreview
         /// 常駐的兩瓶看合計（Sum）、促銷的四瓶看平均（Avg）。Next：{0}＝純度、{1}＝下一級的門檻；Max：{0}＝純度（已經是最高級）。
         /// </summary>
         public string PuritySumNext, PuritySumMax, PurityAvgNext, PurityAvgMax;
+        /// <summary>
+        /// 地下交易所加次讓同一筆夢塵換好幾次、合併成一行時：括號只寫最差的那次，格式同上（{0}＝最低的純度）。
+        /// PurityFailMin：普通夢塵有兩次以上純度不夠時那一行，{0}＝最低的合計、{1}＝門檻。
+        /// </summary>
+        public string PuritySumMinNext, PuritySumMinMax, PurityAvgMinNext, PurityAvgMinMax, PurityFailMin;
         /// <summary>差一點：{0}＝還差幾個（各語言寫成不用跟著數字變的說法）。</summary>
         public string Missing;
         /// <summary>
@@ -42,10 +47,14 @@ namespace ProbablyStolenExchangePreview
         public string BannedShort;
         /// <summary>{0}＝目前的黑市聲望、{1}＝門檻。</summary>
         public string RepLine;
-        /// <summary>多放的：{0}＝東西。</summary>
-        public string SurplusLine;
+        /// <summary>多放的：{0}＝東西。Nightly：地下交易所加次有跑時，括號是「次數用完」。</summary>
+        public string SurplusLine, SurplusLineNightly;
         /// <summary>本週促銷那段的標題：不寫還剩幾晚（牆上的日曆有星期幾，遊戲的清單也寫週一重置）。</summary>
         public string PromoHeader;
+        /// <summary>地下交易所加次有跑時的本週促銷標題：{0}＝促銷每晚的次數。</summary>
+        public string PromoHeaderNightly;
+        /// <summary>地下交易所加次把一疊鑰匙卡算一件、換不到的：{0}＝那些卡。</summary>
+        public string StackedBlocked;
 
         // ── 共用的標點與格式（各語言一份） ──
         public string Arrow, ListSep, Colon;
@@ -89,6 +98,10 @@ namespace ProbablyStolenExchangePreview
         public string Reminder;
         /// <summary>多放的：{0}＝東西。上面已經有交易所換來的那行時用 Also（「也會」）。</summary>
         public string ReminderSurplus, ReminderSurplusAlso;
+        /// <summary>地下交易所加次有跑時的多放那兩句：括號是「次數用完」。</summary>
+        public string ReminderSurplusNightly, ReminderSurplusAlsoNightly;
+        /// <summary>疊著換不到、今晚會被清掉的卡：{0}＝那些卡。上面已經有別的行時用 Also。</summary>
+        public string ReminderStacked, ReminderStackedAlso;
 
         // ── 遊戲的 mod 設定視窗（ModConfig）：每個開關的標籤與說明（滑鼠移到 i 圖示上顯示） ──
         public string CfgTooltip, CfgTooltipTip, CfgPromos, CfgPromosTip, CfgListWarning, CfgListWarningTip, CfgNightReport, CfgNightReportTip,
@@ -142,9 +155,17 @@ namespace ProbablyStolenExchangePreview
             PuritySumMax = Loc.Get("tip.purity_sum_max"),
             PurityAvgNext = Loc.Get("tip.purity_avg_next"),
             PurityAvgMax = Loc.Get("tip.purity_avg_max"),
+            PuritySumMinNext = Loc.Get("tip.purity_sum_min_next"),
+            PuritySumMinMax = Loc.Get("tip.purity_sum_min_max"),
+            PurityAvgMinNext = Loc.Get("tip.purity_avg_min_next"),
+            PurityAvgMinMax = Loc.Get("tip.purity_avg_min_max"),
+            PurityFailMin = Loc.Get("tip.purity_fail_min"),
             Missing = Loc.Get("tip.missing"),
             SurplusLine = Loc.Get("tip.surplus"),
+            SurplusLineNightly = Loc.Get("tip.surplus_nightly"),
             PromoHeader = Loc.Get("tip.promo_header"),
+            PromoHeaderNightly = Loc.Get("tip.promo_header_nightly"),
+            StackedBlocked = Loc.Get("tip.stacked_blocked"),
             BannedShort = Loc.Get("banned.short"),
             RepLine = Loc.Get("banned.rep_line"),
             Arrow = Loc.Get("fmt.arrow"),
@@ -178,6 +199,10 @@ namespace ProbablyStolenExchangePreview
             Reminder = Loc.Get("remind.items"),
             ReminderSurplus = Loc.Get("remind.surplus"),
             ReminderSurplusAlso = Loc.Get("remind.surplus_also"),
+            ReminderSurplusNightly = Loc.Get("remind.surplus_nightly"),
+            ReminderSurplusAlsoNightly = Loc.Get("remind.surplus_also_nightly"),
+            ReminderStacked = Loc.Get("remind.stacked_blocked"),
+            ReminderStackedAlso = Loc.Get("remind.stacked_blocked_also"),
             CfgTooltip = Loc.Get("cfg.tooltip"),
             CfgTooltipTip = Loc.Get("cfg.tooltip_tip"),
             CfgPromos = Loc.Get("cfg.promos"),

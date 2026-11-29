@@ -10,7 +10,8 @@ namespace ProbablyStolenExchangePreview
     /// <summary>
     /// 結束一天的畫面（EndOfDayUIManager）：清潔服務有勾、垃圾桶裡還有交易所換來的東西時，
     /// 在清潔服務那一列正下方加一行紫色小字。只提醒交易所換來的（用物品編號分辨），玩家自己丟的雜物不提醒；
-    /// 例外是多放的（每晚只成交一次，多的會被清掉），那是玩家想拿去換的，另起一行提醒。
+    /// 例外是多放的（每晚只成交一次，多的會被清掉），那是玩家想拿去換的，另起一行提醒；
+    /// 裝了地下交易所加次時還有疊著換不到的鑰匙卡（加次 mod 把一疊算一件），也是玩家想拿去換的，再起一行。
     ///
     /// 掛在 RefreshUI 之後（攔截在 Patches.cs）：打開畫面（InitUI）與切換勾選（OnToggled）都會呼叫它。
     /// 正式版的結束一天改成平板（TabletUI）：服務列表是 frame.content 底下一列一列的 RowRoot（高 30、靠 LayoutElement 排），
@@ -60,9 +61,11 @@ namespace ProbablyStolenExchangePreview
 
             var outputs = new List<string>();
             var surplus = new List<string>();
-            if (Settings.EndOfDayReminder) WillBeCleared(outputs, surplus);
+            var stacked = new List<string>();
+            bool nightly = false;
+            if (Settings.EndOfDayReminder) nightly = WillBeCleared(outputs, surplus, stacked);
             var jan = StoreService.GetJanitorialService();
-            bool show = janRow != null && (outputs.Count > 0 || surplus.Count > 0) && jan != null && jan.unlocked && jan.isUsing;
+            bool show = janRow != null && (outputs.Count > 0 || surplus.Count > 0 || stacked.Count > 0) && jan != null && jan.unlocked && jan.isUsing;
             if (!show)
             {
                 if (_row != null && _row.activeSelf)
@@ -90,7 +93,7 @@ namespace ProbablyStolenExchangePreview
             int el = janRow.GetSiblingIndex();
             _row.transform.SetSiblingIndex(_row.transform.GetSiblingIndex() < el ? el : el + 1);
 
-            var text = PreviewText.Reminder(GameState.S, outputs, surplus);
+            var text = PreviewText.Reminder(GameState.S, outputs, surplus, stacked, nightly);
             // 先定寬再放字，然後量元件自己的文字（不帶字串的 GetPreferredValues）：繁中 mod 在 text 的 setter 就把簡中的物品名稱
             // 轉掉了（長度可能變），量我們傳進去的原字串會在剛好多換一行時少算一行，字蓋到下一列服務（審查發現）
             WildNetworkUI.SetRect(_text.rectTransform, x, Gap, width, 30f);
@@ -131,18 +134,24 @@ namespace ProbablyStolenExchangePreview
         /// 會被交易所收走去換別的、或是清潔服務不清的（危險廢棄物、走私者暗格（改進）與裡面的東西，哪些算照 ExchangeReader.KeptInTrash）都不算。
         /// - outputs：交易所換來、還在垃圾桶裡的（拿出來過的不算）。
         /// - surplus：多放的；交易所換來的已經列在 outputs，不重複。
+        /// - stacked：地下交易所加次的件數算法擋住、今晚會被清掉的疊著的卡（SimResult.StackBlocked）；交易所換來的不重複。
+        /// 回傳這次是不是照加次 mod 的規則算的（多放那句要寫「次數用完」）。
         /// </summary>
-        static void WillBeCleared(List<string> outputs, List<string> surplus)
+        static bool WillBeCleared(List<string> outputs, List<string> surplus, List<string> stacked)
         {
             var rec = ExchangePreviewMod.CurrentRecord();
             var ids = rec == null ? new HashSet<int>()
                 : new HashSet<int>(rec.Tracked.Where(t => !ExchangePreviewMod.TakenOut.Contains(t.Id)).Select(t => t.Id));
             var st = ExchangeReader.ReadState();
             var result = ExchangeReader.Simulate(st, GameState.S, out _);
-            if (result == null) return;
+            if (result == null) return false;
             bool Tracked(SimItem x) => x.Handle is GameItem g && ids.Contains(g.uniqueId);
             outputs.AddRange(result.Cleared.Where(Tracked).Select(x => x.Name));
             surplus.AddRange(result.Surplus().Where(x => !Tracked(x)).Select(x => x.Name));
+            // 疊著換不到的不一定都會被清掉（放在走私者暗格（改進）裡的留著），照 Cleared 過濾
+            var cleared = new HashSet<SimItem>(result.Cleared);
+            stacked.AddRange(result.StackBlocked.SelectMany(b => b.Items).Where(x => cleared.Contains(x) && !Tracked(x)).Select(x => x.Name));
+            return result.Nightly != null;
         }
 
         static void Rebuild(RectTransform content) => LayoutRebuilder.ForceRebuildLayoutImmediate(content);

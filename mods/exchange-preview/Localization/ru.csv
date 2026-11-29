@@ -21,9 +21,20 @@ tip.purity_sum_next,общая чистота {0}, от {1} будет лучш�
 tip.purity_sum_max,общая чистота {0}, высший уровень
 tip.purity_avg_next,средняя чистота {0}, от {1} будет лучше
 tip.purity_avg_max,средняя чистота {0}, высший уровень
+# With the mod "Nightly Exchange Trades": "Dream Dust" traded several times on one line, the brackets show the worst one
+tip.purity_sum_min_next,минимальная общая чистота {0}, от {1} будет лучше
+tip.purity_sum_min_max,минимальная общая чистота {0}, высший уровень
+tip.purity_avg_min_next,минимальная средняя чистота {0}, от {1} будет лучше
+tip.purity_avg_min_max,минимальная средняя чистота {0}, высший уровень
+tip.purity_fail_min,минимальная общая чистота {0} ниже {1} — заберут и ничего не дадут
 tip.missing,ещё {0}
 tip.surplus,Будет убрано лишнее: {0} (один обмен за ночь)
+# With the mod "Nightly Exchange Trades": extra items (no trades left); stacked keycards that can't be traded (with "Stackable Keycards")
+tip.surplus_nightly,Будет убрано лишнее: {0} (обмены закончились)
+tip.stacked_blocked,Сложенное стопкой не обменять: {0} (сначала разделите стопку)
 tip.promo_header,Предложения по акции этой недели
+# With the mod "Nightly Exchange Trades": promotions title, {0} = trades per night
+tip.promo_header_nightly,Предложения по акции этой недели (обменов за ночь: {0})
 
 # ── Banned from the Exchange ──
 banned.short,Подземный обменник не торгует с вами
@@ -71,6 +82,11 @@ note.banned,Запрет
 remind.items,Предметы от обменника, оставшиеся в мусорке, уберут этой ночью: {0}
 remind.surplus,Этой ночью уберут лишнее: {0} (один обмен за ночь)
 remind.surplus_also,Также этой ночью уберут лишнее: {0} (один обмен за ночь)
+# With the mod "Nightly Exchange Trades": extra items (no trades left), stacked keycards (with "Stackable Keycards")
+remind.surplus_nightly,Этой ночью уберут лишнее: {0} (обмены закончились)
+remind.surplus_also_nightly,Также этой ночью уберут лишнее: {0} (обмены закончились)
+remind.stacked_blocked,Этой ночью уберут сложенное стопкой: {0} (сначала разделите стопку)
+remind.stacked_blocked_also,Также этой ночью уберут сложенное стопкой: {0} (сначала разделите стопку)
 
 # ── Settings window of the mod ──
 cfg.tooltip,Подсказка мусорки
@@ -82,7 +98,7 @@ cfg.list_warning_tip,Показывать красный текст на Дир�
 cfg.night_report,Отчёт за ночь
 cfg.night_report_tip,Добавлять в отчёт за ночь строку о том, что обменник оставил в мусорке (в сохранение не записывается)
 cfg.reminder,Напоминание в конце дня
-cfg.reminder_tip,На экране «Конец дня» предупреждать, если уборщики уберут предметы от обменника, оставшиеся в мусорке, или лишние предметы сверх одного обмена за ночь
+cfg.reminder_tip,На экране «Конец дня» предупреждать, если уборщики уберут предметы от обменника, оставшиеся в мусорке, или лишние предметы, которые обменник не возьмёт
 cfg.note,Стикер на мусорке
 cfg.note_tip,Показывать на мусорке в магазине стикер с состоянием обмена и выбрать, куда его клеить; можно включить вместе с лампочкой на крышке.\nOff = без стикера\nFront = спереди\nLid = на крышке, наискосок по её наклону\nCounter = свисает с края прилавка над мусоркой\nЕсли другой мод клеит что-то на мусорку спереди, выберите Lid или Counter.
 cfg.led,Лампочка на мусорке

@@ -138,7 +138,9 @@ namespace ProbablyStolenExchangePreview
             if (trash == null) { SetVisible(false); return; }
 
             var lang = GameState.LangCode();
-            var key = Key(st, trash, lang);
+            // 地下交易所加次的次數每次都重讀，算在快取鍵裡
+            var nightly = ExchangeReader.ReadNightlyTrades();
+            var key = Key(st, trash, lang, nightly);
             if (key != _key || Time.unscaledTime >= _forceAt)
             {
                 _key = key;
@@ -149,7 +151,7 @@ namespace ProbablyStolenExchangePreview
                 {
                     // 只要判定，不組名稱與產出的文字（省掉遊戲的本地化查詢；字串表缺 key 時也不會一直往 Player.log 寫警告）
                     var items = ExchangeReader.ToSims(trash, false);
-                    var result = ExchangeReader.Run(st, items, GameState.S, text: false);
+                    var result = ExchangeReader.Run(st, items, GameState.S, nightly, text: false);
                     ready = IndicatorLogic.AnyReady(result);
                     surplus = IndicatorLogic.AnySurplus(result);
                 }
@@ -166,10 +168,11 @@ namespace ProbablyStolenExchangePreview
             SetVisible(_trashImage.enabled);
         }
 
-        static string Key(ExchangeState st, List<GameItem> trash, string lang)
+        static string Key(ExchangeState st, List<GameItem> trash, string lang, NightlyTrades nightly)
         {
             var sb = new StringBuilder();
             sb.Append(lang).Append(st.Unlocked).Append(st.Distrusted).Append(ExchangePreviewMod.TakenOut.Count).Append('|');
+            sb.Append(nightly == null ? "off" : nightly.ToString()).Append('|');
             TrashTooltip.AppendItems(sb, trash);
             return sb.ToString();
         }

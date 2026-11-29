@@ -20,9 +20,20 @@ tip.purity_sum_next,łączna czystość {0}, przy {1}+ wyższy poziom
 tip.purity_sum_max,łączna czystość {0}, najwyższy poziom
 tip.purity_avg_next,średnia czystość {0}, przy {1}+ wyższy poziom
 tip.purity_avg_max,średnia czystość {0}, najwyższy poziom
+# With the mod "Nightly Exchange Trades": "Dream Dust" traded several times on one line, the brackets show the worst one
+tip.purity_sum_min_next,najniższa łączna czystość {0}, przy {1}+ wyższy poziom
+tip.purity_sum_min_max,najniższa łączna czystość {0}, najwyższy poziom
+tip.purity_avg_min_next,najniższa średnia czystość {0}, przy {1}+ wyższy poziom
+tip.purity_avg_min_max,najniższa średnia czystość {0}, najwyższy poziom
+tip.purity_fail_min,najniższa łączna czystość {0} poniżej {1}: zostaną zabrane bez niczego w zamian
 tip.missing,brakuje {0}
 tip.surplus,Nadmiar zostanie usunięty (wymiana raz na noc): {0}
+# With the mod "Nightly Exchange Trades": extra items (no trades left); stacked keycards that can't be traded (with "Stackable Keycards")
+tip.surplus_nightly,Nadmiar zostanie usunięty (brak pozostałych wymian): {0}
+tip.stacked_blocked,Przedmioty w stosie nie zostaną wymienione (najpierw rozdziel stos): {0}
 tip.promo_header,Promocyjne wymiany w tym tygodniu
+# With the mod "Nightly Exchange Trades": promotions title, {0} = trades per night
+tip.promo_header_nightly,Promocyjne wymiany w tym tygodniu ({0} na noc)
 
 # ── Banned from the Exchange ──
 banned.short,Podziemna Giełda nie chce z tobą handlować
@@ -73,6 +84,11 @@ note.banned,Zakaz
 remind.items,Przedmioty z Giełdy w koszu na śmieci zostaną dziś w nocy usunięte: {0}
 remind.surplus,Nadmiar zostanie dziś w nocy usunięty (wymiana raz na noc): {0}
 remind.surplus_also,Nadmiar też zostanie dziś w nocy usunięty (wymiana raz na noc): {0}
+# With the mod "Nightly Exchange Trades": extra items (no trades left), stacked keycards (with "Stackable Keycards")
+remind.surplus_nightly,Nadmiar zostanie dziś w nocy usunięty (brak pozostałych wymian): {0}
+remind.surplus_also_nightly,Nadmiar też zostanie dziś w nocy usunięty (brak pozostałych wymian): {0}
+remind.stacked_blocked,Przedmioty w stosie zostaną dziś w nocy usunięte (najpierw rozdziel stos): {0}
+remind.stacked_blocked_also,Przedmioty w stosie też zostaną dziś w nocy usunięte (najpierw rozdziel stos): {0}
 
 # ── Settings window ──
 cfg.tooltip,Podpowiedź kosza na śmieci
@@ -84,7 +100,7 @@ cfg.list_warning_tip,Czerwony tekst na Dyrektywie Podziemnej Giełdy, gdy masz z
 cfg.night_report,Raport nocny
 cfg.night_report_tip,Dodaje do raportu nocnego wiersz z tym, co Giełda zostawiła w koszu na śmieci (nigdy nie trafia do zapisu gry)
 cfg.reminder,Przypomnienie na koniec dnia
-cfg.reminder_tip,Na ekranie „Koniec dnia” ostrzega, gdy usługi dozorców usuną przedmioty z Giełdy, które wciąż leżą w koszu na śmieci, albo nadmiar ponad jedną wymianę na noc
+cfg.reminder_tip,Na ekranie „Koniec dnia” ostrzega, gdy usługi dozorców usuną przedmioty z Giełdy, które wciąż leżą w koszu na śmieci, albo nadmiar, którego Giełda nie weźmie
 cfg.note,Karteczka na koszu na śmieci
 cfg.note_tip,Karteczka samoprzylepna na koszu na śmieci w sklepie, pokazująca stan wymiany, oraz to, gdzie ją przykleić; może działać razem z lampką na pokrywie.\nOff = bez karteczki\nFront = z przodu\nLid = na pokrywie, ukośnie wzdłuż jej nachylenia\nCounter = zwisa z krawędzi lady powyżej\nJeśli inny mod przykleja coś z przodu kosza na śmieci, wybierz Lid lub Counter.
 cfg.led,Lampka kosza na śmieci

@@ -4,7 +4,8 @@ namespace ProbablyStolenExchangePreview
 {
     /// <summary>
     /// 垃圾桶標示的狀態。Hidden＝交易所還沒解鎖，不顯示（避免爆雷）。
-    /// Surplus＝可交易、但有多放的（每晚只成交一次，多的會被清掉）。
+    /// Surplus＝可交易、但有多放的（每晚只成交一次，多的會被清掉；裝了地下交易所加次是次數用完）。
+    /// 地下交易所加次與 Stackable Keycards 都裝、只有疊著的卡換不到時是 None（疊著的不算多放）。
     /// </summary>
     enum IndicatorState { Hidden, None, Ready, Surplus, Pickup, Banned }
 
@@ -201,12 +202,18 @@ namespace ProbablyStolenExchangePreview
         /// <summary>
         /// 「多放了」：換得到東西的那幾筆有多放的。
         /// 夢塵純度不夠那筆本來就不算可交易，它多放的只寫在提示裡。
+        /// 地下交易所加次讓同一筆成交好幾次時，多放的記在那筆的第一個 SimAccepted 上，那一次可能剛好是純度不夠的（夢塵換兩次、
+        /// 第一次純度不夠），所以照「同一筆」看：那筆有任何一次換得到東西、而且有多放的。疊著換不到的（StackBlocked）不算多放。
         /// </summary>
         public static bool AnySurplus(SimResult r)
         {
             if (r == null) return false;
             foreach (var a in r.Accepted)
-                if (!a.NoOutput && a.Surplus.Count > 0) return true;
+            {
+                if (a.Surplus.Count == 0) continue;
+                foreach (var o in r.Accepted)
+                    if (o.Barter == a.Barter && !o.NoOutput) return true;
+            }
             return false;
         }
 

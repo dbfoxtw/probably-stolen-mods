@@ -76,6 +76,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Indicator();
             NotePlaces();
             Purity();
+            Nightly();
             Store();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
             return _fail == 0 ? 0 : 1;
@@ -906,6 +907,19 @@ namespace ProbablyStolenExchangePreview.Verify
             all.Add(PreviewText.Report(s, new[] { new NightDeal { BarterId = "bm_rep_barter", Taken = { "拾荒者信物" }, NoOutput = true } }, repLabel));
             // 結束一天的提醒（兩行都有）
             all.AddRange(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }).Split('\n'));
+            // 地下交易所加次：合併的成交行、多放的（次數用完）、本週促銷的次數、疊著換不到、夢塵最低的純度、提醒的三種
+            var card = "一次性鑰匙卡（治安）";
+            var secNightly = P(B("sec_crate_barter", 3, "治安部物資箱", Repeat(() => ById("sec_keycard", card), 3)));
+            var nt = new NightlyTrades();
+            Add(PreviewText.TooltipFull(s, new PreviewInput { JanitorialOn = true,
+                Result = ExchangeSim.Run(N("sec_keycard", card, 10).Concat(N("ammo_a", "10毫米彈藥", 3)).ToList(), new List<SimBarter> { Bullet(), secNightly }, nt) }, promos));
+            Add(PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true,
+                Result = ExchangeSim.Run(Stack("sec_keycard", card, 3, true), new List<SimBarter> { secNightly }, nt) }));
+            Add(PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true,
+                Result = ExchangeSim.Run(new[] { 20.0, 20, 25, 25, 50, 50, 70, 70 }.Select(x => I("dream_dust", "一小瓶「夢塵」", purity: x)).ToList(), new List<SimBarter> { DreamDust() }, NT(regular: 4)) }));
+            Add(PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true,
+                Result = ExchangeSim.Run(new[] { 99.0, 99, 99, 99, 72, 72, 72, 72 }.Select(x => I("dream_dust", "一小瓶「夢塵」", purity: x)).ToList(), new List<SimBarter> { P(ImprovedDreamDust()) }, nt) }));
+            all.AddRange(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }, new[] { card, card, card }, true).Split('\n'));
             // 清單紅字
             all.Add(PreviewText.BannedBlock(s, -97, -40, 16, 12));
             return all;
@@ -1063,8 +1077,12 @@ namespace ProbablyStolenExchangePreview.Verify
             Check(!hant.Header.Any(c => "们这时会过还说个里么为后对没换获见".Contains(c)), "繁中字串沒有簡體字（繁中 mod 才不會再轉）");
             // 2.0.0 起新加的句子（純度、設定視窗、本週促銷）：繁中沒有簡體字、簡中沒有繁體字
             var newFields = StringFields.Where(f => f.Name.StartsWith("Purity") || f.Name.StartsWith("Cfg") || f.Name.StartsWith("Promo")).ToList();
-            // 純度 5 個、設定 7 組 14 個、本週促銷的標題 1 個
-            Check(newFields.Count == 20, $"純度、設定與促銷的字串有 20 個（實際 {newFields.Count}）");
+            // 純度 5 個、設定 7 組 14 個、本週促銷的標題 1 個；2.5.0 加了地下交易所加次用的純度 5 個、本週促銷的標題 1 個
+            Check(newFields.Count == 26, $"純度、設定與促銷的字串有 26 個（實際 {newFields.Count}）");
+            // 2.5.0 地下交易所加次用的其他句子（多放的、疊著換不到、提醒）也查
+            var nightlyNames = new[] { "SurplusLineNightly", "StackedBlocked", "ReminderSurplusNightly", "ReminderSurplusAlsoNightly", "ReminderStacked", "ReminderStackedAlso" };
+            newFields.AddRange(StringFields.Where(f => nightlyNames.Contains(f.Name)));
+            Check(newFields.Count == 32, $"加上加次 mod 的句子共 32 個（實際 {newFields.Count}）");
             const string simplifiedOnly = "们这会过还说个里么为后对没换获见纯级标显红声间报写进结画洁东贴纸条灯盖状闪开单笔销丢变宽";
             const string traditionalOnly = "們這會過還說個裡麼為後對沒換獲見純級標顯紅聲間報寫進結畫潔東貼紙條燈蓋狀閃開單筆銷丟變寬";
             foreach (var f in newFields)
@@ -1608,6 +1626,617 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(lines[1].Tone, Tone.Good, "提示：常駐夢塵會成交是綠色");
             lines = PreviewText.Tooltip(en, new PreviewInput { JanitorialOn = true, Result = Improved(99, 99, 99, 99) });
             Eq(lines[1].Text, "一小瓶「夢塵」\u00A0x4 for 隨機醫療用品 (average purity 99, top tier)", "提示：英文的整行（名稱與產出是測試用的）");
+        }
+
+        // ── 地下交易所加次（Nightly Exchange Trades）──
+
+        /// <summary>不斷行空白（U+00A0）：中日文的句子裡由 csv 與 PreviewText.Fill 放的。</summary>
+        static readonly string Nb = ((char)0x00A0).ToString();
+        const string SecCard = "一次性鑰匙卡（治安）";
+        const string CmdCard = "一次性鑰匙卡（指揮）";
+
+        /// <summary>加次 mod 的次數（常駐、促銷）；預設和它的一樣（1、3）。</summary>
+        static NightlyTrades NT(int regular = 1, int promo = 3) => new NightlyTrades { Regular = regular, Promo = promo };
+
+        /// <summary>標成本週促銷（遊戲裡由 ExchangeReader.AddPromos 標）。</summary>
+        static SimBarter P(SimBarter b) { b.Promo = true; return b; }
+
+        /// <summary>治安部物資箱（促銷，優先序 3）：治安鑰匙卡 ×3。</summary>
+        static SimBarter SecCrate() => P(B("sec_crate_barter", 3, "治安部物資箱", Repeat(() => ById("sec_keycard", SecCard), 3)));
+
+        /// <summary>指揮鑰匙卡那筆（常駐）：指揮鑰匙卡 ×1 → 隨機鑰匙卡 ×2（產出的寫法照 ExchangeReader.Add）。</summary>
+        static SimBarter CmdBarter()
+        {
+            var b = B("commandKeycardBarter", 1, "隨機鑰匙卡" + Nb + "×2", ById("cmd_keycard", CmdCard));
+            b.OutputFor = PreviewText.CountOutput(L("zh-Hant"), "隨機鑰匙卡", 2);
+            return b;
+        }
+
+        static List<SimItem> N(string id, string name, int n) => Enumerable.Range(0, n).Select(_ => I(id, name)).ToList();
+
+        /// <summary>
+        /// 實機那三晚的交換清單（常駐照 activeBarter 的順序、本週促銷照 promotionalBarter 的順序：治安部物資箱、種子、免疫寧），
+        /// 順序照 ExchangeReader.Barters（先常駐、再促銷）。
+        /// </summary>
+        static List<SimBarter> RealWeek() => new List<SimBarter>
+        {
+            Filter(), DreamDust(), CmdBarter(), Bullet(), Smuggler(),
+            SecCrate(), P(Seed()), P(Immunivax()),
+        };
+
+        /// <summary>結果的摘要（比較兩次模擬是不是一樣用）。</summary>
+        static string Sig(SimResult r) => string.Join(" | ",
+            string.Join(",", r.Accepted.Select(a => $"{a.Barter.Id}:{Names(a.Taken)}:{Names(a.Surplus)}:{a.NoOutput}:{a.PuritySum}:{a.PurityAverage}")),
+            string.Join(",", r.Partial.Select(p => $"{p.Barter.Id}:{Names(p.Taken)}:{string.Join("", p.Matched.Select(m => m ? 1 : 0))}")),
+            Names(r.Cleared),
+            r.StackBlocked.Count.ToString());
+
+        /// <summary>
+        /// 地下交易所加次有跑時的模擬與文字：
+        /// 促銷先、常駐後、不看優先序；每筆最多換它的次數、不超過件數 ÷ 條件數（一疊卡算一件）；換完件數沒變少就停。
+        /// 實機三晚的案例照 2026-11-29 的實機確認。
+        /// </summary>
+        static void Nightly()
+        {
+            NightlyNullSame();
+            NightlyRealNights();
+            NightlyOrder();
+            NightlyCounts();
+            NightlyStacks();
+            NightlyContainers();
+            NightlyText();
+            NightlyIndicator();
+            NightlyCsv();
+            NightlyReview();
+        }
+
+        /// <summary>
+        /// 規則是 null 時和以前一模一樣（Promo 也不看）：照原版的規則寫死期望值（優先序由大到小、每筆一晚最多一次、
+        /// 成交後剩下符合條件的算多放、記在第一筆成交上），不帶參數與明寫 null 都要對。
+        /// </summary>
+        static void NightlyNullSame()
+        {
+            string R(string name, int n) => string.Join(",", Enumerable.Repeat(name, n));
+            var inj8 = R("針", 8);
+            var cases = new List<(string what, Func<List<SimItem>> items, Func<List<SimBarter>> barters, string expected)>
+            {
+                ("彈藥×4", () => new List<SimItem> { I("ammo_a"), I("ammo_b"), I("ammo_c"), I("newspaper"), I("ammo_d") }, () => new List<SimBarter> { Bullet() },
+                    "bullet_barter:ammo_a,ammo_b:ammo_c,ammo_d:False:0:0 |  | ammo_c,newspaper,ammo_d | 0"),
+                // 暗格（優先 10）先拿 8 支，免疫寧拿剩的 2 支；免疫寧標成促銷也不影響
+                ("注射器×10", () => new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 10)).ToList(), () => new List<SimBarter> { P(Immunivax()), Smuggler() },
+                    $"smuggler_barter:smuggler_bay,{inj8}::False:0:0,immunivax_barter:針,針::False:0:0 |  |  | 0"),
+                // 加強版（優先 4）先拿 4 瓶、一般夢塵拿 2 瓶，剩的 1 瓶記在先成交的加強版
+                ("夢塵×7", () => N("dream_dust", "瓶", 7).Select(x => { x.Purity = 50; return x; }).ToList(), () => new List<SimBarter> { DreamDust(), P(ImprovedDreamDust()) },
+                    $"improved_dream_dust_barter:{R("瓶", 4)}:瓶:False:0:50,dream_dust_barter:瓶,瓶::False:100:0 |  | 瓶 | 0"),
+                ("治安卡×7", () => N("sec_keycard", SecCard, 7), () => new List<SimBarter> { SecCrate() },
+                    $"sec_crate_barter:{R(SecCard, 3)}:{R(SecCard, 4)}:False:0:0 |  | {R(SecCard, 4)} | 0"),
+                ("實機第一晚", () => new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 8)).Concat(N("sec_keycard", SecCard, 7)).ToList(), RealWeek,
+                    $"smuggler_barter:smuggler_bay,{inj8}::False:0:0,sec_crate_barter:{R(SecCard, 3)}:{R(SecCard, 4)}:False:0:0 |  | {R(SecCard, 4)} | 0"),
+                ("一疊 3 張醫療卡（有載入）", () => Stack("med_keycard", MedCard, 3, true), () => new List<SimBarter> { MedCrate() },
+                    $" | med_crate_barter:{R(MedCard, 3)}:1110 | {R(MedCard, 3)} | 0"),
+            };
+            foreach (var (what, items, barters, expected) in cases)
+            {
+                var a = ExchangeSim.Run(items(), barters());
+                var b = ExchangeSim.Run(items(), barters(), null);
+                Eq(Sig(a), expected, $"加次：規則不帶參數時照原版（{what}）");
+                Eq(Sig(b), expected, $"加次：規則 null 時照原版（{what}）");
+                Check(a.Nightly == null && b.Nightly == null && a.StackBlocked.Count == 0 && b.Exhausted.Count == 0, $"加次：規則 null 時沒有規則、沒有疊著換不到的（{what}）");
+            }
+            // 以前的寫法：每筆一晚最多一次，照優先序（暗格先拿注射器）
+            var r = ExchangeSim.Run(new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 10)).ToList(), new List<SimBarter> { P(Immunivax()), Smuggler() }, null);
+            Eq(string.Join(",", Ids(r.Accepted)), "smuggler_barter,immunivax_barter", "加次：規則 null 時照優先序、Promo 不影響");
+        }
+
+        /// <summary>實機那三晚（促銷 3 次、常駐 1 次，本週促銷是治安部物資箱、種子、免疫寧）。</summary>
+        static void NightlyRealNights()
+        {
+            // 第一晚：暗格 1＋注射器 8＋治安卡 7 → 治安部物資箱 2 次（剩 1 張）、免疫寧 3 次（剩 2 支）、走私者暗格湊不到
+            var items = new[] { I("smuggler_bay", "暗格") }.Concat(N("pink_injector", "針", 8)).Concat(N("sec_keycard", SecCard, 7)).ToList();
+            var r = ExchangeSim.Run(items, RealWeek(), NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "sec_crate_barter,sec_crate_barter,immunivax_barter,immunivax_barter,immunivax_barter", "實機第一晚：成交（促銷先）");
+            Eq(string.Join(",", r.Partial.Select(p => p.Barter.Id)), "sec_crate_barter,smuggler_barter", "實機第一晚：差一點的是治安部物資箱與走私者暗格");
+            Eq(string.Join(",", r.Partial[0].Matched), "True,False,False", "實機第一晚：治安部物資箱差一點 1/3");
+            Eq(r.Partial[1].Matched.Count(m => m), 3, "實機第一晚：走私者暗格配到暗格＋2 支");
+            Eq(string.Join(",", r.Cleared.Select(x => x.Id)), "smuggler_bay,pink_injector,pink_injector,sec_keycard", "實機第一晚：暗格、2 支、1 張被清掉");
+            Check(ReferenceEquals(r.Cleared[1], items[7]) && ReferenceEquals(r.Cleared[2], items[8]), "實機第一晚：剩的是最後 2 支注射器");
+            Eq(r.Surplus().Count, 0, "實機第一晚：沒有多放的（剩的都是差一點）");
+            Eq(r.StackBlocked.Count, 0, "實機第一晚：沒有疊著換不到的");
+            Check(ReferenceEquals(r.Nightly, null) == false && r.Nightly.Promo == 3, "實機第一晚：結果記著照哪個規則算");
+
+            // 第二晚：暗格 1＋注射器 14 → 免疫寧 3 次（6 支）、走私者暗格 1 次（暗格＋8 支），什麼都不剩
+            items = new[] { I("smuggler_bay", "暗格") }.Concat(N("pink_injector", "針", 14)).ToList();
+            r = ExchangeSim.Run(items, RealWeek(), NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "immunivax_barter,immunivax_barter,immunivax_barter,smuggler_barter", "實機第二晚：免疫寧 3 次、走私者暗格 1 次");
+            Eq(r.Accepted.Where(a => a.Barter.Id == "immunivax_barter").Sum(a => a.Taken.Count), 6, "實機第二晚：免疫寧拿 6 支");
+            Eq(r.Accepted.Last().Taken.Count, 9, "實機第二晚：走私者暗格拿暗格＋8 支");
+            Check(r.Cleared.Count == 0 && r.Partial.Count == 0 && r.Surplus().Count == 0, "實機第二晚：什麼都不剩");
+
+            // 第三晚（Stackable Keycards 也裝）：一疊 3 張治安卡 → 不換，3 張被清掉
+            r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, true), RealWeek(), NT());
+            Eq(r.Accepted.Count, 0, "實機第三晚：一疊 3 張治安卡不換");
+            Eq(r.StackBlocked.Count, 1, "實機第三晚：疊著換不到一筆");
+            Eq(r.StackBlocked[0].Barter.Id, "sec_crate_barter", "實機第三晚：疊著換不到的是治安部物資箱");
+            Eq(r.StackBlocked[0].Items.Count, 3, "實機第三晚：疊著的 3 張");
+            Eq(r.Cleared.Count, 3, "實機第三晚：3 張被清掉");
+            Check(r.Partial.Count == 0 && r.Surplus().Count == 0, "實機第三晚：不算差一點、也不算多放");
+        }
+
+        /// <summary>順序：促銷先於常駐、不看優先序。</summary>
+        static void NightlyOrder()
+        {
+            // 免疫寧（促銷、優先 1）先拿暗格要的注射器；原版是暗格（優先 10）先
+            var items = new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 10)).ToList();
+            var r = ExchangeSim.Run(items, new List<SimBarter> { Smuggler(), P(Immunivax()) }, NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "immunivax_barter,immunivax_barter,immunivax_barter", "順序：免疫寧（促銷）先拿 6 支");
+            Eq(string.Join(",", r.Partial.Select(p => p.Barter.Id)), "smuggler_barter", "順序：走私者暗格只剩暗格＋4 支，差一點");
+            Eq(r.Partial[0].Matched.Count(m => m), 5, "順序：走私者暗格配到 5/9");
+            // 同樣是常駐：照清單的順序，不看優先序
+            var low = B("low", 1, "甲", ById("x"));
+            var high = B("high", 9, "乙", ById("x"));
+            r = ExchangeSim.Run(new[] { I("x") }, new List<SimBarter> { low, high }, NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "low", "順序：常駐照清單順序、不看優先序");
+            r = ExchangeSim.Run(new[] { I("x") }, new List<SimBarter> { low, high });
+            Eq(string.Join(",", Ids(r.Accepted)), "high", "順序：原版照優先序（對照）");
+            // 促銷之間也照清單順序
+            r = ExchangeSim.Run(new[] { I("x") }, new List<SimBarter> { P(B("p_low", 1, "甲", ById("x"))), P(B("p_high", 9, "乙", ById("x"))) }, NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "p_low", "順序：促銷照清單順序、不看優先序");
+            // 加強版夢塵（促銷）先拿 4 瓶，一般夢塵（常駐）拿剩的 2 瓶
+            var vials = Enumerable.Range(1, 6).Select(i => I("dream_dust", $"瓶{i}", purity: 50)).ToList();
+            r = ExchangeSim.Run(vials, new List<SimBarter> { DreamDust(), P(ImprovedDreamDust()) }, NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "improved_dream_dust_barter,dream_dust_barter", "順序：加強版夢塵（促銷）先");
+            Eq(Names(r.Accepted[0].Taken), "瓶1,瓶2,瓶3,瓶4", "順序：加強版拿前 4 瓶");
+            Eq(Names(r.Accepted[1].Taken), "瓶5,瓶6", "順序：一般夢塵拿剩的 2 瓶");
+        }
+
+        /// <summary>次數：每筆最多換它的次數，次數用完剩的是多放；沒用完、湊不滿是差一點。</summary>
+        static void NightlyCounts()
+        {
+            // 促銷 3 次：治安卡 10 張 → 換 3 次、多放 1 張（次數用完）
+            var r = ExchangeSim.Run(N("sec_keycard", SecCard, 10), new List<SimBarter> { SecCrate() }, NT());
+            Eq(r.Accepted.Count, 3, "次數：治安卡 10 張換 3 次");
+            Check(r.Accepted.All(a => a.Taken.Count == 3), "次數：每次 3 張");
+            Eq(r.Partial.Count, 0, "次數：治安卡 10 張沒有差一點（次數用完）");
+            Eq(r.Surplus().Count, 1, "次數：治安卡 10 張多放 1 張");
+            Eq(r.Accepted[0].Surplus.Count, 1, "次數：多放的記在那筆第一次成交上");
+            Eq(r.Cleared.Count, 1, "次數：治安卡 10 張清掉 1 張");
+            // 7 張 → 換 2 次、差一點 1/3
+            r = ExchangeSim.Run(N("sec_keycard", SecCard, 7), new List<SimBarter> { SecCrate() }, NT());
+            Eq(r.Accepted.Count, 2, "次數：治安卡 7 張換 2 次");
+            Eq(r.Partial.Count, 1, "次數：治安卡 7 張差一點");
+            Eq(string.Join(",", r.Partial[0].Matched), "True,False,False", "次數：治安卡 7 張差一點 1/3");
+            Eq(r.Surplus().Count, 0, "次數：治安卡 7 張沒有多放");
+            // 9 張 → 換 3 次，剛好
+            r = ExchangeSim.Run(N("sec_keycard", SecCard, 9), new List<SimBarter> { SecCrate() }, NT());
+            Check(r.Accepted.Count == 3 && r.Cleared.Count == 0 && r.Partial.Count == 0, "次數：治安卡 9 張換 3 次、什麼都不剩");
+            // 常駐 1 次：彈藥 4 發 → 換 1 次、多放 2 發
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 4), new List<SimBarter> { Bullet() }, NT(regular: 1));
+            Check(r.Accepted.Count == 1 && r.Surplus().Count == 2, "次數：常駐 1 次，彈藥 4 發換 1 次、多放 2 發");
+            // 常駐 2 次：換 2 次
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 4), new List<SimBarter> { Bullet() }, NT(regular: 2));
+            Check(r.Accepted.Count == 2 && r.Surplus().Count == 0 && r.Cleared.Count == 0, "次數：常駐 2 次，彈藥 4 發換 2 次");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 5), new List<SimBarter> { Bullet() }, NT(regular: 2));
+            Check(r.Accepted.Count == 2 && r.Surplus().Count == 1 && r.Partial.Count == 0, "次數：常駐 2 次，彈藥 5 發換 2 次、多放 1 發");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 5), new List<SimBarter> { Bullet() }, NT(regular: 3));
+            Check(r.Accepted.Count == 2 && r.Surplus().Count == 0 && r.Partial.Count == 1, "次數：常駐 3 次，彈藥 5 發換 2 次、差一點 1/2");
+            // 常駐、促銷各用各的次數
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 6).Concat(N("sec_keycard", SecCard, 9)).ToList(), new List<SimBarter> { Bullet(), SecCrate() }, NT(regular: 2, promo: 1));
+            Eq(string.Join(",", Ids(r.Accepted)), "sec_crate_barter,bullet_barter,bullet_barter", "次數：促銷 1 次、常駐 2 次各用各的");
+            // 不看遊戲的每晚上限（加次 mod 自己算次數；PerNight 0 照樣換）
+            var zero = Bullet();
+            zero.PerNight = 0;
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 2), new List<SimBarter> { zero }, NT());
+            Eq(r.Accepted.Count, 1, "次數：不看遊戲的每晚上限");
+            // 夾在 1～20
+            Eq(NightlyTrades.Clamp(0), 1, "次數：0 夾成 1");
+            Eq(NightlyTrades.Clamp(-5), 1, "次數：負的夾成 1");
+            Eq(NightlyTrades.Clamp(25), 20, "次數：25 夾成 20");
+            Eq(NightlyTrades.Clamp(7), 7, "次數：7 照用");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 50), new List<SimBarter> { Bullet() }, NT(regular: 50));
+            Check(r.Accepted.Count == 20 && r.Surplus().Count == 10, "次數：設 50 照 20 算（換 20 次、多放 10 發）");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 4), new List<SimBarter> { Bullet() }, NT(regular: 0));
+            Eq(r.Accepted.Count, 1, "次數：設 0 照 1 算");
+            Eq(new NightlyTrades().ToString(), "1/3", "次數：預設常駐 1、促銷 3");
+
+            // 件數上限（混合條件：暗格＋8 支注射器，件數 ÷ 9）
+            List<SimItem> Bays(int bays, int inj) =>
+                Enumerable.Range(1, bays).Select(i => I("smuggler_bay", $"暗格{i}")).Concat(N("pink_injector", "針", inj)).ToList();
+            r = ExchangeSim.Run(Bays(1, 8), new List<SimBarter> { Smuggler() }, NT(regular: 1));
+            Eq(r.Accepted.Count, 1, "件數：暗格＋8 支換 1 次");
+            r = ExchangeSim.Run(Bays(1, 7), new List<SimBarter> { Smuggler() }, NT(regular: 3));
+            Check(r.Accepted.Count == 0 && r.Partial.Count == 1 && r.Partial[0].Matched.Count(m => m) == 8, "件數：暗格＋7 支不換、差一點 8/9");
+            r = ExchangeSim.Run(Bays(1, 16), new List<SimBarter> { Smuggler() }, NT(regular: 2));
+            Eq(r.Accepted.Count, 1, "件數：暗格 1＋16 支（17÷9＝1）換 1 次");
+            Check(r.Partial.Count == 1 && !r.Partial[0].Matched[0] && r.Partial[0].Matched.Count(m => m) == 8, "件數：暗格 1＋16 支剩 8 支，差暗格");
+            Eq(r.Surplus().Count, 0, "件數：暗格 1＋16 支剩的不是多放（次數沒用完）");
+            r = ExchangeSim.Run(Bays(2, 16), new List<SimBarter> { Smuggler() }, NT(regular: 2));
+            Check(r.Accepted.Count == 2 && r.Cleared.Count == 0, "件數：暗格 2＋16 支（18÷9＝2）換 2 次");
+            Eq(Names(r.Accepted[1].Taken.Take(1)), "暗格2", "件數：第二次用第二個暗格");
+            r = ExchangeSim.Run(Bays(2, 15), new List<SimBarter> { Smuggler() }, NT(regular: 2));
+            Check(r.Accepted.Count == 1 && r.Partial.Count == 1 && r.Partial[0].Matched.Count(m => m) == 8, "件數：暗格 2＋15 支（17÷9＝1）換 1 次、差一點 8/9");
+            r = ExchangeSim.Run(Bays(2, 16), new List<SimBarter> { Smuggler() }, NT(regular: 1));
+            Check(r.Accepted.Count == 1 && r.Surplus().Count == 9, "件數：常駐 1 次時暗格 2＋16 支換 1 次、多放暗格＋8 支");
+            Check(ExchangeSim.Run(Bays(5, 40), new List<SimBarter> { Smuggler() }, NT(regular: 3)).Accepted.Count == 3, "件數：次數比件數少時照次數");
+        }
+
+        /// <summary>和 Stackable Keycards 一起：加次 mod 把一疊算一件。</summary>
+        static void NightlyStacks()
+        {
+            // 一疊 3 張治安卡：1÷3＝0 次，整筆跳過；疊著換不到、會被清掉
+            var r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, true), new List<SimBarter> { SecCrate() }, NT());
+            Check(r.Accepted.Count == 0 && r.StackBlocked.Count == 1 && r.StackBlocked[0].Items.Count == 3, "疊卡：一疊 3 張治安卡換不到");
+            Check(r.Partial.Count == 0 && r.Surplus().Count == 0 && r.Cleared.Count == 3, "疊卡：一疊 3 張治安卡不算差一點、多放，會被清掉");
+            // 一疊 5 張：一樣換不到
+            r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 5, true), new List<SimBarter> { SecCrate() }, NT());
+            Check(r.Accepted.Count == 0 && r.StackBlocked.Count == 1 && r.StackBlocked[0].Items.Count == 5 && r.Cleared.Count == 5, "疊卡：一疊 5 張治安卡換不到、5 張被清掉");
+            // 一疊 2 張＋散的 1 張：件數 2÷3＝0，配得滿（疊的配兩個條件）→ 疊著換不到
+            var items = Stack("sec_keycard", SecCard, 2, true);
+            items.Add(I("sec_keycard", SecCard));
+            r = ExchangeSim.Run(items, new List<SimBarter> { SecCrate() }, NT());
+            Check(r.Accepted.Count == 0 && r.StackBlocked.Count == 1 && r.StackBlocked[0].Items.Count == 3, "疊卡：一疊 2 張＋散的 1 張換不到");
+            // 3 張分開放：正常換
+            r = ExchangeSim.Run(N("sec_keycard", SecCard, 3), new List<SimBarter> { SecCrate() }, NT());
+            Check(r.Accepted.Count == 1 && r.StackBlocked.Count == 0 && r.Cleared.Count == 0, "疊卡：3 張分開放正常換");
+            // 一疊 3 張指揮卡、常駐 1 次：換 1 次、多放 2 張
+            r = ExchangeSim.Run(Stack("cmd_keycard", CmdCard, 3, true), new List<SimBarter> { CmdBarter() }, NT(regular: 1));
+            Check(r.Accepted.Count == 1 && r.Surplus().Count == 2 && r.StackBlocked.Count == 0, "疊卡：一疊 3 張指揮卡、常駐 1 次：換 1 次、多放 2 張");
+            // 常駐 3 次：換 1 次（換完件數還是 1，被防呆停住）、疊著換不到 2 張
+            r = ExchangeSim.Run(Stack("cmd_keycard", CmdCard, 3, true), new List<SimBarter> { CmdBarter() }, NT(regular: 3));
+            Eq(r.Accepted.Count, 1, "疊卡：一疊 3 張指揮卡、常駐 3 次：只換 1 次");
+            Check(r.StackBlocked.Count == 1 && r.StackBlocked[0].Items.Count == 2, "疊卡：一疊 3 張指揮卡、常駐 3 次：疊著換不到 2 張");
+            Check(r.Surplus().Count == 0 && r.Cleared.Count == 2, "疊卡：剩的 2 張不算多放、會被清掉");
+            // 3 張指揮卡分開放、常駐 3 次：換 3 次
+            r = ExchangeSim.Run(N("cmd_keycard", CmdCard, 3), new List<SimBarter> { CmdBarter() }, NT(regular: 3));
+            Check(r.Accepted.Count == 3 && r.StackBlocked.Count == 0 && r.Cleared.Count == 0, "疊卡：3 張指揮卡分開放換 3 次");
+            // 沒裝 Stackable Keycards（不拆）：一疊照原版算 1 張，差一點，不出現疊著換不到
+            r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, false), new List<SimBarter> { SecCrate() }, NT());
+            Check(r.Accepted.Count == 0 && r.Partial.Count == 1 && r.StackBlocked.Count == 0 && r.Cleared.Count == 1, "疊卡：沒裝 Stackable Keycards 時一疊算 1 張、差一點");
+            Eq(string.Join(",", r.Partial[0].Matched), "True,False,False", "疊卡：沒裝時差一點 1/3");
+            // 放在走私者暗格（改進）裡的一疊：換不到，但不會被清掉
+            var bay = I("smuggler_bay_mod", "走私者暗格（改進）", kept: true);
+            items = new List<SimItem> { bay };
+            items.AddRange(Stack("sec_keycard", SecCard, 3, true, parent: bay).Select(x => { x.Kept = true; return x; }));
+            r = ExchangeSim.Run(items, new List<SimBarter> { SecCrate() }, NT());
+            Check(r.StackBlocked.Count == 1 && r.Cleared.Count == 0, "疊卡：暗格（改進）裡的一疊換不到、但不會被清掉");
+            // 拆出來的複本指向原本那張（件數用它去重）
+            var stack = Stack("sec_keycard", SecCard, 3, true);
+            Check(stack[0].Origin == null && ReferenceEquals(stack[1].Origin, stack[0]) && ReferenceEquals(stack[2].Origin, stack[0]), "疊卡：複本的 Origin 指向原本那張");
+            // 和疊卡無關的情況一律不會出現疊著換不到
+            var cases = new List<(List<SimItem> items, List<SimBarter> barters, NightlyTrades nt)>
+            {
+                (N("sec_keycard", SecCard, 7), new List<SimBarter> { SecCrate() }, NT()),
+                (N("ammo_10mm", "彈", 5), new List<SimBarter> { Bullet() }, NT(regular: 3)),
+                (new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 17)).ToList(), RealWeek(), NT(regular: 5, promo: 5)),
+                (N("dream_dust", "瓶", 9), new List<SimBarter> { DreamDust(), P(ImprovedDreamDust()) }, NT(regular: 4, promo: 4)),
+                (N("cmd_keycard", CmdCard, 2), new List<SimBarter> { CmdBarter() }, NT(regular: 5)),
+            };
+            foreach (var (it, bs, nt) in cases)
+                Eq(ExchangeSim.Run(it, bs, nt).StackBlocked.Count, 0, $"疊卡：沒有疊著的卡就沒有疊著換不到（{bs[0].Id}，{nt}）");
+        }
+
+        /// <summary>容器：收走的容器裡的東西跟著不見，後面的看不到（照 Containers 的風格）。</summary>
+        static void NightlyContainers()
+        {
+            // 走私者暗格裡 10 支注射器（垃圾桶直接放的只有暗格）：免疫寧（促銷）先拿暗格裡的 6 支，走私者暗格只剩暗格＋4 支，差一點；都會被清掉
+            var bay = I("smuggler_bay", "暗格");
+            var items = new List<SimItem> { bay };
+            items.AddRange(In(bay, "pink_injector", "針", 10));
+            var r = ExchangeSim.Run(items, new List<SimBarter> { Smuggler(), P(Immunivax()) }, NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "immunivax_barter,immunivax_barter,immunivax_barter", "容器：免疫寧拿暗格裡的 6 支");
+            Eq(Names(r.Accepted.SelectMany(a => a.Taken)), "針1,針2,針3,針4,針5,針6", "容器：照垃圾桶的順序拿");
+            Check(r.Partial.Count == 1 && r.Partial[0].Barter.Id == "smuggler_barter" && r.Partial[0].Matched.Count(m => m) == 5, "容器：走私者暗格差一點 5/9");
+            Eq(Names(r.Cleared), "暗格,針7,針8,針9,針10", "容器：暗格和剩的 4 支會被清掉");
+            Eq(r.Surplus().Count, 0, "容器：剩的是差一點，不是多放");
+            // 原版（對照）：暗格先拿暗格＋8 支，剩的 2 支跟著暗格不見、是走私者暗格多放的
+            r = ExchangeSim.Run(items, new List<SimBarter> { Smuggler(), P(Immunivax()) });
+            Eq(string.Join(",", Ids(r.Accepted)), "smuggler_barter", "容器（原版）：只有走私者暗格成交");
+            Eq(Names(r.Surplus()), "針9,針10", "容器（原版）：剩的 2 支是多放的");
+            // 暗格裡 16 支：免疫寧 6 支、走私者暗格拿暗格＋8 支，剩的 2 支跟著暗格不見
+            items = new List<SimItem> { bay };
+            items.AddRange(In(bay, "pink_injector", "針", 16));
+            r = ExchangeSim.Run(items, new List<SimBarter> { Smuggler(), P(Immunivax()) }, NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "immunivax_barter,immunivax_barter,immunivax_barter,smuggler_barter", "容器：暗格裡 16 支，兩筆都成交");
+            Eq(Names(r.Cleared), "針15,針16", "容器：剩的 2 支跟著暗格不見");
+            Eq(Names(r.Accepted.Last().Surplus), "針15,針16", "容器：跟著暗格不見的算帶走它的那筆多放的");
+            // 促銷收走的容器裡的東西，後面的常駐看不到：背包（測試用的促銷收背包）裡 2 發彈藥，彈藥那筆換不到
+            var bag = I("backpack", "背包");
+            items = new List<SimItem> { bag };
+            items.AddRange(In(bag, "ammo_10mm", "彈", 2));
+            r = ExchangeSim.Run(items, new List<SimBarter> { Bullet(), P(B("bag_barter", 0, "測試產出", ById("backpack"))) }, NT());
+            Eq(string.Join(",", Ids(r.Accepted)), "bag_barter", "容器：促銷先收走背包，彈藥那筆看不到裡面的彈藥");
+            Eq(Names(r.Cleared), "彈1,彈2", "容器：背包裡的彈藥跟著不見");
+            Eq(r.Surplus().Count, 0, "容器：背包裡的彈藥不是收背包那筆的條件，不算多放");
+            // 原版（對照）：彈藥那筆優先序高，先收走背包裡的彈藥
+            r = ExchangeSim.Run(items, new List<SimBarter> { Bullet(), P(B("bag_barter", 0, "測試產出", ById("backpack"))) });
+            Eq(string.Join(",", Ids(r.Accepted)), "bullet_barter,bag_barter", "容器（原版）：彈藥先換、背包再被收走");
+            // 種子包（自己也算一顆）裡 9 顆、促銷 3 次：收走包＋4 顆，剩的 5 顆跟著包不見，件數變 0 就停
+            var pack = I("seed_pack", "種子包");
+            items = new List<SimItem> { pack };
+            items.AddRange(In(pack, "seed_berry", "種", 9));
+            r = ExchangeSim.Run(items, new List<SimBarter> { P(Seed()) }, NT());
+            Eq(r.Accepted.Count, 1, "容器：種子包被收走後只換 1 次");
+            Check(r.Partial.Count == 0 && r.Cleared.Count == 5, "容器：種子包裡剩的 5 顆跟著不見");
+        }
+
+        /// <summary>提示與提醒的字：繁中、英文各驗一次。</summary>
+        static void NightlyText()
+        {
+            var s = L("zh-Hant");
+            var en = L("en");
+            string Text(Strings ss, SimResult r) => string.Join("|", PreviewText.Tooltip(ss, new PreviewInput { JanitorialOn = true, Result = r }).Select(l => l.Text));
+            string Tones(Strings ss, SimResult r) => string.Join(",", PreviewText.Tooltip(ss, new PreviewInput { JanitorialOn = true, Result = r }).Select(l => l.Tone));
+            var arrow = $"{Nb}→{Nb}";
+
+            // 同一筆換好幾次合併成一行：收走的合併計數、產出 ×次數
+            var r = ExchangeSim.Run(N("sec_keycard", SecCard, 6), new List<SimBarter> { SecCrate() }, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|{SecCard}{Nb}×6{arrow}治安部物資箱{Nb}×2", "文字：換 2 次合併成一行（×6 → ×2）");
+            Eq(Tones(s, r), "Header,Good", "文字：合併的那行是綠色");
+            var enCrate = P(B("sec_crate_barter", 3, "Security Department Supply Crate", Repeat(() => ById("sec_keycard", "Disposable Keycard (Security)"), 3)));
+            r = ExchangeSim.Run(N("sec_keycard", "Disposable Keycard (Security)", 6), new List<SimBarter> { enCrate }, NT());
+            Eq(Text(en, r), $"Underground Exchange · tonight|Disposable Keycard (Security){Nb}x6 for Security Department Supply Crate{Nb}x2", "文字（英文）：換 2 次合併成一行");
+            // 只換一次的照舊（不加 ×1）
+            r = ExchangeSim.Run(N("sec_keycard", SecCard, 3), new List<SimBarter> { SecCrate() }, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|{SecCard}{Nb}×3{arrow}治安部物資箱", "文字：只換一次照舊");
+            // 一次給 2 張的那筆：換 3 次寫總張數
+            r = ExchangeSim.Run(N("cmd_keycard", CmdCard, 3), new List<SimBarter> { CmdBarter() }, NT(regular: 3));
+            Eq(Text(s, r), $"地下交易所・今晚|{CmdCard}{Nb}×3{arrow}隨機鑰匙卡{Nb}×6", "文字：指揮鑰匙卡換 3 次寫隨機鑰匙卡 ×6");
+            Eq(PreviewText.OutputTimes(s, CmdBarter(), 1), "隨機鑰匙卡" + Nb + "×2", "文字：指揮鑰匙卡換 1 次照 Output");
+
+            // 加強版夢塵換好幾次：括號寫最低的平均
+            List<SimItem> Vials(params double[] p) => p.Select(x => I("dream_dust", "一小瓶「夢塵」", purity: x)).ToList();
+            var improved = new List<SimBarter> { P(ImprovedDreamDust()) };
+            r = ExchangeSim.Run(Vials(72, 72, 72, 72, 52, 52, 52, 52), improved, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×8{arrow}隨機醫療用品{Nb}×2（平均純度最低{Nb}52，60{Nb}以上更好）", "文字：加強版夢塵換 2 次寫最低的平均");
+            Eq(Text(en, r).Split('|')[1], $"一小瓶「夢塵」{Nb}x8 for 隨機醫療用品{Nb}x2 (lowest average purity 52, 60+ is better)", "文字（英文）：加強版夢塵最低的平均");
+            r = ExchangeSim.Run(Vials(99, 99, 99, 99, 99, 100, 99, 99), improved, NT());
+            Eq(Text(s, r).Split('|')[1], $"一小瓶「夢塵」{Nb}×8{arrow}隨機醫療用品{Nb}×2（平均純度最低{Nb}99，最高級）", "文字：加強版夢塵最低的也是最高級");
+            Eq(Text(en, r).Split('|')[1], $"一小瓶「夢塵」{Nb}x8 for 隨機醫療用品{Nb}x2 (lowest average purity 99, top tier)", "文字（英文）：加強版夢塵最高級");
+            r = ExchangeSim.Run(Vials(85, 85, 85, 85, 79.75, 79.75, 79.75, 79.75), improved, NT());
+            Eq(Text(s, r).Split('|')[1], $"一小瓶「夢塵」{Nb}×8{arrow}隨機醫療用品{Nb}×2（平均純度最低{Nb}79，80{Nb}以上更好）", "文字：加強版夢塵最低的平均捨去小數");
+
+            // 普通夢塵換好幾次：括號寫最低的合計
+            var dust = new List<SimBarter> { DreamDust() };
+            r = ExchangeSim.Run(Vials(50, 50, 70, 70, 65, 65), dust, NT(regular: 3));
+            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×6{arrow}隨機合法商品{Nb}×3（純度合計最低{Nb}100，120{Nb}以上更好）", "文字：普通夢塵換 3 次寫最低的合計");
+            Eq(Text(en, r).Split('|')[1], $"一小瓶「夢塵」{Nb}x6 for 隨機合法商品{Nb}x3 (lowest total purity 100, 120+ is better)", "文字（英文）：普通夢塵最低的合計");
+            r = ExchangeSim.Run(Vials(60, 60, 65, 65), dust, NT(regular: 2));
+            Eq(Text(s, r).Split('|')[1], $"一小瓶「夢塵」{Nb}×4{arrow}隨機合法商品{Nb}×2（純度合計最低{Nb}120，最高級）", "文字：普通夢塵最低的也是最高級");
+            Eq(Text(en, r).Split('|')[1], $"一小瓶「夢塵」{Nb}x4 for 隨機合法商品{Nb}x2 (lowest total purity 120, top tier)", "文字（英文）：普通夢塵最高級");
+            // 有一次純度不夠：換得到的那幾次一行綠字，不夠的那次另外一行橘字（只有一次照舊的寫法）
+            r = ExchangeSim.Run(Vials(20, 20, 50, 50, 40, 40), dust, NT(regular: 3));
+            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×4{arrow}隨機合法商品{Nb}×2（純度合計最低{Nb}80，120{Nb}以上更好）|一小瓶「夢塵」{Nb}×2：純度合計{Nb}40，不到{Nb}60，會被收走但換不到東西",
+                "文字：普通夢塵有一次純度不夠");
+            Eq(Tones(s, r), "Header,Good,Warn", "文字：純度不夠那行是橘色");
+            // 兩次純度不夠、一次換得到：換得到的只有一次照單次的寫法；不夠的寫最低的合計
+            r = ExchangeSim.Run(Vials(20, 20, 25, 25, 50, 50), dust, NT(regular: 3));
+            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×2{arrow}隨機合法商品（純度合計{Nb}100，120{Nb}以上更好）|一小瓶「夢塵」{Nb}×4：純度合計最低{Nb}40，不到{Nb}60，會被收走但換不到東西",
+                "文字：普通夢塵有兩次純度不夠");
+            Eq(Text(en, r).Split('|')[2], $"一小瓶「夢塵」{Nb}x4: lowest total purity 40 is below 60: taken, nothing given", "文字（英文）：兩次純度不夠");
+            // 全部純度不夠：只有橘字那行，沒有「沒有可換的」
+            r = ExchangeSim.Run(Vials(20, 20, 25, 25), dust, NT(regular: 2));
+            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×4：純度合計最低{Nb}40，不到{Nb}60，會被收走但換不到東西", "文字：普通夢塵全部純度不夠");
+            Eq(Tones(s, r), "Header,Warn", "文字：全部純度不夠只有橘字");
+
+            // 多放的：裝了加次 mod 寫「次數用完」；沒裝照舊
+            var ammo = new[] { I("ammo_a", "甲彈"), I("ammo_b", "甲彈"), I("ammo_c", "乙彈") };
+            r = ExchangeSim.Run(ammo, new List<SimBarter> { Bullet() }, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|甲彈{Nb}×2{arrow}隨機食物|多放的{Z}乙彈{Z}會被清掉（次數用完）", "文字：多放的（次數用完）");
+            Eq(Text(en, r).Split('|')[2], "Extra 乙彈 will be cleared (no trades left)", "文字（英文）：多放的（no trades left）");
+            r = ExchangeSim.Run(ammo, new List<SimBarter> { Bullet() });
+            Eq(Text(s, r).Split('|')[2], $"多放的{Z}乙彈{Z}會被清掉（每晚只換一次）", "文字：沒裝照舊（每晚只換一次）");
+            // 其餘會被清掉的件數照舊，疊著換不到的算在裡面
+
+            // 本週促銷的標題：裝了寫每晚的次數
+            var week = new List<SimBarter> { SecCrate() };
+            var weekEn = new List<SimBarter> { enCrate };
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 2), new List<SimBarter> { Bullet() }, NT(promo: 3));
+            var full = PreviewText.TooltipFull(s, new PreviewInput { JanitorialOn = true, Result = r }, week);
+            Check(full.Any(l => l.Tone == Tone.Header && l.Text == $"本週促銷（每晚{Nb}3{Nb}次）"), "文字：本週促銷（每晚 3 次）");
+            full = PreviewText.TooltipFull(en, new PreviewInput { JanitorialOn = true, Result = r }, weekEn);
+            Check(full.Any(l => l.Tone == Tone.Header && l.Text == "This week's promotions (3 per night)"), "文字（英文）：This week's promotions (3 per night)");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 2), new List<SimBarter> { Bullet() }, NT(promo: 5));
+            full = PreviewText.TooltipFull(s, new PreviewInput { JanitorialOn = true, Result = r }, week);
+            Check(full.Any(l => l.Text == $"本週促銷（每晚{Nb}5{Nb}次）"), "文字：本週促銷照設定的次數");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 2), new List<SimBarter> { Bullet() });
+            full = PreviewText.TooltipFull(s, new PreviewInput { JanitorialOn = true, Result = r }, week);
+            Check(full.Any(l => l.Text == "本週促銷") && !full.Any(l => l.Text.StartsWith("本週促銷（")), "文字：沒裝照舊（本週促銷）");
+            Eq(PreviewText.Promos(s, week, NT(promo: 25))[0].Text, $"本週促銷（每晚{Nb}20{Nb}次）", "文字：本週促銷的次數也夾在 20");
+            Eq(PreviewText.Promos(s, week)[0].Text, "本週促銷", "文字：Promos 不給規則照舊");
+
+            // 疊著換不到：每筆一行橘字，件數照舊算在「會被清掉」裡
+            r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, true), new List<SimBarter> { SecCrate() }, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|沒有可換的|疊著的{Z}{SecCard}{Nb}×3{Nb}換不到（拆開再放）|垃圾桶裡的{Nb}3{Nb}件會被清掉", "文字：疊著換不到");
+            Eq(Tones(s, r), "Header,Normal,Warn,Warn", "文字：疊著換不到是橘色");
+            r = ExchangeSim.Run(Stack("sec_keycard", "Disposable Keycard (Security)", 3, true), new List<SimBarter> { enCrate }, NT());
+            Eq(Text(en, r).Split('|')[2], $"Stacked Disposable Keycard (Security){Nb}x3 can't be traded (unstack them first)", "文字（英文）：疊著換不到");
+            r = ExchangeSim.Run(Stack("cmd_keycard", CmdCard, 3, true), new List<SimBarter> { CmdBarter() }, NT(regular: 3));
+            Eq(Text(s, r), $"地下交易所・今晚|{CmdCard}{arrow}隨機鑰匙卡{Nb}×2|疊著的{Z}{CmdCard}{Nb}×2{Nb}換不到（拆開再放）|其餘{Nb}2{Nb}件會被清掉", "文字：一疊指揮卡換 1 次、剩的疊著換不到");
+            // 沒用清潔服務時灰色
+            var off = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = false, Result = r });
+            Check(off.Where(l => l.Text.StartsWith("疊著的")).All(l => l.Tone == Tone.Dim), "文字：沒用清潔服務時疊著換不到也變灰");
+
+            // 結束一天的提醒：換來的 → 多放的 → 疊著的，第二句以後「也會」
+            var sec3 = new[] { SecCard, SecCard, SecCard };
+            Eq(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }, sec3, true),
+                $"交易所換來的{Z}治安部物資箱{Z}還在垃圾桶裡，今晚會被清掉\n多放的{Z}彈藥{Nb}×2{Nb}今晚也會被清掉（次數用完）\n疊著的{Z}{SecCard}{Nb}×3{Nb}今晚也會被清掉（拆開再放）",
+                "提醒：三種都有");
+            Eq(PreviewText.Reminder(s, new string[0], new[] { "彈藥", "彈藥" }, sec3, true),
+                $"多放的{Z}彈藥{Nb}×2{Nb}今晚會被清掉（次數用完）\n疊著的{Z}{SecCard}{Nb}×3{Nb}今晚也會被清掉（拆開再放）", "提醒：多放的＋疊著的");
+            Eq(PreviewText.Reminder(s, new[] { "治安部物資箱" }, null, sec3, true),
+                $"交易所換來的{Z}治安部物資箱{Z}還在垃圾桶裡，今晚會被清掉\n疊著的{Z}{SecCard}{Nb}×3{Nb}今晚也會被清掉（拆開再放）", "提醒：換來的＋疊著的");
+            Eq(PreviewText.Reminder(s, null, null, sec3, true), $"疊著的{Z}{SecCard}{Nb}×3{Nb}今晚會被清掉（拆開再放）", "提醒：只有疊著的");
+            Eq(PreviewText.Reminder(s, new string[0], new[] { "彈藥", "彈藥" }, null, true), $"多放的{Z}彈藥{Nb}×2{Nb}今晚會被清掉（次數用完）", "提醒：裝了加次 mod 只有多放的");
+            Eq(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥" }, new string[0], true),
+                $"交易所換來的{Z}治安部物資箱{Z}還在垃圾桶裡，今晚會被清掉\n多放的{Z}彈藥{Z}今晚也會被清掉（次數用完）", "提醒：裝了加次 mod，換來的＋多放的");
+            Eq(PreviewText.Reminder(s, new string[0], new[] { "彈藥", "彈藥" }), $"多放的{Z}彈藥{Nb}×2{Nb}今晚會被清掉（每晚只換一次）", "提醒：沒裝照舊");
+            Check(PreviewText.Reminder(s, null, null, new string[0], true) == null, "提醒：都沒有就是 null");
+            var enCard = "Disposable Keycard (Security)";
+            Eq(PreviewText.Reminder(en, new[] { "Security Department Supply Crate" }, new[] { "Ammo", "Ammo" }, new[] { enCard, enCard, enCard }, true),
+                $"Exchange items left in the trash can will be cleared tonight: Security Department Supply Crate\nExtra Ammo{Nb}x2 will also be cleared tonight (no trades left)\nStacked {enCard}{Nb}x3 will also be cleared tonight (unstack them first)",
+                "提醒（英文）：三種都有");
+            Eq(PreviewText.Reminder(en, null, null, new[] { enCard }, true), $"Stacked {enCard} will be cleared tonight (unstack them first)", "提醒（英文）：只有疊著的");
+            Eq(PreviewText.Reminder(en, null, new[] { "Ammo" }, null, true), "Extra Ammo will be cleared tonight (no trades left)", "提醒（英文）：裝了加次 mod 只有多放的");
+
+            // 簡中也接得上
+            var hans = L("zh");
+            Eq(hans.SurplusLineNightly, "多放的{0}会被清掉（次数用完）", "簡中：多放的（次數用完）");
+            Eq(hans.PromoHeaderNightly, $"本周促销（每晚{Nb}{{0}}{Nb}次）", "簡中：本週促銷的標題");
+            Eq(hans.StackedBlocked, "叠着的{0}换不到（拆开再放）", "簡中：疊著換不到");
+        }
+
+        /// <summary>紙條：多次成交時「可交易／多放了」的判斷；只有疊著換不到時是無交易。</summary>
+        static void NightlyIndicator()
+        {
+            var r = ExchangeSim.Run(N("ammo_10mm", "彈", 4), new List<SimBarter> { Bullet() }, NT(regular: 2));
+            Check(IndicatorLogic.AnyReady(r) && !IndicatorLogic.AnySurplus(r), "紙條：換 2 次剛好是可交易、沒有多放");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 5), new List<SimBarter> { Bullet() }, NT(regular: 2));
+            Check(IndicatorLogic.AnyReady(r) && IndicatorLogic.AnySurplus(r), "紙條：換 2 次還剩 1 發是多放了");
+            r = ExchangeSim.Run(N("ammo_10mm", "彈", 5), new List<SimBarter> { Bullet() }, NT(regular: 3));
+            Check(IndicatorLogic.AnyReady(r) && !IndicatorLogic.AnySurplus(r), "紙條：次數沒用完、剩的是差一點，不算多放了");
+            // 夢塵換兩次、第一次純度不夠、第二次換得到，再多一瓶：多放的記在第一次（純度不夠）上，照樣亮多放了
+            r = ExchangeSim.Run(new[] { 10.0, 10, 50, 50, 50 }.Select(p => I("dream_dust", "瓶", purity: p)).ToList(), new List<SimBarter> { DreamDust() }, NT(regular: 2));
+            Check(r.Accepted.Count == 2 && r.Accepted[0].NoOutput && !r.Accepted[1].NoOutput, "紙條：夢塵第一次純度不夠、第二次換得到");
+            Check(r.Accepted[0].Surplus.Count == 1, "紙條：多放的那瓶記在第一次上");
+            Check(IndicatorLogic.AnyReady(r) && IndicatorLogic.AnySurplus(r), "紙條：同一筆有換得到的那次，多放了照亮");
+            // 兩次都純度不夠：不算可交易、也不亮多放了
+            r = ExchangeSim.Run(new[] { 10.0, 10, 10, 10, 10 }.Select(p => I("dream_dust", "瓶", purity: p)).ToList(), new List<SimBarter> { DreamDust() }, NT(regular: 2));
+            Check(!IndicatorLogic.AnyReady(r) && !IndicatorLogic.AnySurplus(r), "紙條：夢塵全部純度不夠，不算可交易、不亮多放了");
+            // 只有疊著換不到：無交易
+            r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, true), new List<SimBarter> { SecCrate() }, NT());
+            Check(!IndicatorLogic.AnyReady(r) && !IndicatorLogic.AnySurplus(r), "紙條：只有疊著換不到時不是可交易、不是多放了");
+            Eq(IndicatorLogic.Decide(true, false, false, IndicatorLogic.AnyReady(r), IndicatorLogic.AnySurplus(r)), IndicatorState.None, "紙條：只有疊著換不到時是無交易");
+            // 一疊指揮卡換 1 次、剩的疊著換不到：可交易，不是多放了
+            r = ExchangeSim.Run(Stack("cmd_keycard", CmdCard, 3, true), new List<SimBarter> { CmdBarter() }, NT(regular: 3));
+            Check(IndicatorLogic.AnyReady(r) && !IndicatorLogic.AnySurplus(r), "紙條：一疊指揮卡換 1 次、剩的疊著換不到：可交易");
+            r = ExchangeSim.Run(Stack("cmd_keycard", CmdCard, 3, true), new List<SimBarter> { CmdBarter() }, NT(regular: 1));
+            Check(IndicatorLogic.AnyReady(r) && IndicatorLogic.AnySurplus(r), "紙條：一疊指揮卡、常駐 1 次：多放了");
+        }
+
+        /// <summary>9 種語言的 csv 都有新的 key。</summary>
+        static void NightlyCsv()
+        {
+            string[] keys =
+            {
+                "tip.surplus_nightly", "remind.surplus_nightly", "remind.surplus_also_nightly", "tip.stacked_blocked", "remind.stacked_blocked",
+                "remind.stacked_blocked_also", "tip.promo_header_nightly", "tip.purity_avg_min_next", "tip.purity_avg_min_max",
+                "tip.purity_sum_min_next", "tip.purity_sum_min_max", "tip.purity_fail_min",
+            };
+            foreach (var lang in new[] { "en", "zh", "zh-Hant", "ru", "de", "ja", "fr", "es", "pl" })
+            {
+                Check(Tables.TryGetValue(lang, out var tb), $"csv：有 {lang}.csv");
+                if (tb == null) continue;
+                foreach (var k in keys)
+                    Check(tb.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v), $"csv：{lang} 有 {k}");
+                // 設定說明拿掉了「每晚只換一次」那部分
+                Check(tb.TryGetValue("cfg.reminder_tip", out var tip) && !tip.Contains("一次") && !tip.Contains("one trade") && !tip.Contains("1回")
+                    && !tip.Contains("einmal") && !tip.Contains("un échange par") && !tip.Contains("un intercambio por") && !tip.Contains("jedną wymianę") && !tip.Contains("одного обмена"),
+                    $"csv：{lang} 的 cfg.reminder_tip 拿掉了每晚一次");
+            }
+            Check(Tables["es"]["cfg.list_warning_tip"].Contains("en la directiva del mercado clandestino"), "csv：西文 cfg.list_warning_tip 句中的遊戲名詞改小寫");
+            Eq(L("en").CfgReminderTip, "On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, or extra items the Exchange won't take", "csv：英文 cfg.reminder_tip");
+            Check(L("en").SurplusLineNightly.All(c => c < 128) && L("en").StackedBlocked.All(c => c < 128) && L("en").PromoHeaderNightly.All(c => c < 128),
+                "csv：英文的新字串只用 ASCII（正式版英文字型缺符號）");
+        }
+
+        /// <summary>
+        /// 審查後的修正：照加次 mod 的規則時，多放的只算給用完次數的那幾筆（SimResult.Exhausted）；
+        /// 拾荒者信物換好幾次寫總數；夜間報告同一筆沒留下東西的合成一句；同一筆既成交又差一點的提示。
+        /// </summary>
+        static void NightlyReview()
+        {
+            var s = L("zh-Hant");
+            var en = L("en");
+            string Text(Strings ss, SimResult r) => string.Join("|", PreviewText.Tooltip(ss, new PreviewInput { JanitorialOn = true, Result = r }).Select(l => l.Text));
+            string Tones(SimResult r) => string.Join(",", PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r }).Select(l => l.Tone));
+            IndicatorState Note(SimResult r) => IndicatorLogic.Decide(true, false, false, IndicatorLogic.AnyReady(r), IndicatorLogic.AnySurplus(r));
+            var arrow = $"{Nb}→{Nb}";
+
+            // A：常駐 2 次，走私者暗格 1＋注射器 20 → 換 1 次（第二次沒暗格），差一點配到 8 支，另外 4 支不是多放（只用了 1/2 次）
+            var items = new[] { I("smuggler_bay", "暗格") }.Concat(N("pink_injector", "針", 20)).ToList();
+            var r = ExchangeSim.Run(items, new List<SimBarter> { Smuggler() }, NT(regular: 2));
+            Eq(r.Accepted.Count, 1, "沒用完次數 A：走私者暗格換 1 次");
+            Check(r.Partial.Count == 1 && !r.Partial[0].Matched[0] && r.Partial[0].Taken.Count == 8, "沒用完次數 A：差一點（缺暗格、配到 8 支）");
+            Eq(r.Cleared.Count, 12, "沒用完次數 A：剩 12 支會被清掉");
+            Eq(r.Surplus().Count, 0, "沒用完次數 A：剩的不算多放");
+            Check(!r.Exhausted.Contains(r.Accepted[0].Barter), "沒用完次數 A：不算用完次數");
+            Eq(Note(r), IndicatorState.Ready, "沒用完次數 A：紙條是可交易、不是多放了");
+            Eq(Text(s, r), $"地下交易所・今晚|暗格、針{Nb}×8{arrow}走私者暗格（改進）＋隨機附贈|smuggler_bay{Nb}0/1、pink_injector{Nb}8/8（還差{Nb}1{Nb}個{arrow}走私者暗格（改進）＋隨機附贈）|其餘{Nb}12{Nb}件會被清掉（含差一點的{Z}針{Nb}×8）",
+                "沒用完次數 A：提示沒有「次數用完」");
+            // 對照：常駐 1 次時剩的 12 支是多放的（次數用完）
+            r = ExchangeSim.Run(items, new List<SimBarter> { Smuggler() }, NT(regular: 1));
+            Check(r.Surplus().Count == 12 && r.Exhausted.Count == 1, "沒用完次數 A（對照）：常駐 1 次時剩的 12 支是多放的");
+            Eq(Note(r), IndicatorState.Surplus, "沒用完次數 A（對照）：紙條是多放了");
+
+            // B：促銷 3 次，一包營養果種子（包裡 9 顆）→ 換 1 次（包＋4 顆），剩 5 顆跟著包不見，不是多放（只用了 1/3 次）
+            var pack = I("seed_pack", "種子包");
+            items = new List<SimItem> { pack };
+            items.AddRange(In(pack, "seed_berry", "種", 9));
+            r = ExchangeSim.Run(items, new List<SimBarter> { P(Seed()) }, NT());
+            Eq(r.Accepted.Count, 1, "沒用完次數 B：種子換 1 次");
+            Eq(Names(r.Cleared), "種5,種6,種7,種8,種9", "沒用完次數 B：剩 5 顆跟著包不見");
+            Eq(r.Surplus().Count, 0, "沒用完次數 B：跟著包不見的不算多放");
+            Eq(Note(r), IndicatorState.Ready, "沒用完次數 B：紙條是可交易");
+            Eq(Text(s, r), $"地下交易所・今晚|種子包、種1、種2、種3、種4{arrow}能量電池|其餘{Nb}5{Nb}件會被清掉", "沒用完次數 B：提示沒有「次數用完」");
+            // 對照：促銷 1 次時跟著包不見的 5 顆是種子那筆多放的
+            r = ExchangeSim.Run(items, new List<SimBarter> { P(Seed()) }, NT(promo: 1));
+            Eq(r.Accepted[0].Surplus.Count, 5, "沒用完次數 B（對照）：促銷 1 次時跟著包不見的是多放的");
+            // 原版照舊（每晚一次，成交了就算用完）
+            r = ExchangeSim.Run(items, new List<SimBarter> { Seed() });
+            Eq(r.Accepted[0].Surplus.Count, 5, "沒用完次數 B（原版）：跟著包不見的是多放的");
+
+            // 條件重疊：沒用完次數的那筆（甲，促銷 3 次，要 y＋x）先成交，用完次數的那筆（乙，常駐 1 次，要 x）後成交，
+            // 剩的 x 兩筆都符合：多放歸給用完次數的乙，不是先成交的甲
+            var both = new List<SimBarter> { B("x_barter", 1, "乙", ById("x")), P(B("xy_barter", 1, "甲", ById("y"), ById("x"))) };
+            r = ExchangeSim.Run(new[] { I("y", "y"), I("x", "x1"), I("x", "x2"), I("x", "x3") }, both, NT(regular: 1, promo: 3));
+            Eq(string.Join(",", Ids(r.Accepted)), "xy_barter,x_barter", "條件重疊：甲先換 1 次、乙換 1 次");
+            Eq(Names(r.Accepted[1].Taken), "x2", "條件重疊：乙拿走甲差一點配到的那個");
+            Check(r.Accepted[0].Surplus.Count == 0 && Names(r.Accepted[1].Surplus) == "x3", "條件重疊：剩的 x3 是用完次數的乙多放的");
+            Check(!r.Exhausted.Contains(both[1]) && r.Exhausted.Contains(both[0]), "條件重疊：只有乙用完次數");
+            // 兩筆都沒用完：不算多放
+            r = ExchangeSim.Run(new[] { I("y", "y"), I("x", "x1"), I("x", "x2"), I("x", "x3") }, both, NT(regular: 3, promo: 3));
+            Check(r.Surplus().Count == 0 && r.Exhausted.Count == 0, "條件重疊：兩筆都沒用完次數時沒有多放");
+
+            // 拾荒者信物換好幾次：寫黑市聲望的總數
+            SimBarter Rep(Strings ss, string label, string token)
+            {
+                var b = P(B("bm_rep_barter", 1, PreviewText.RepOutput(ss, label, 25)(1), ById("scav_token", token)));
+                b.OutputFor = PreviewText.RepOutput(ss, label, 25);
+                return b;
+            }
+            r = ExchangeSim.Run(N("scav_token", "拾荒者信物", 3), new List<SimBarter> { Rep(s, "黑市聲望", "拾荒者信物") }, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|拾荒者信物{Nb}×3{arrow}黑市聲望{Nb}+75", "拾荒者信物換 3 次：黑市聲望 +75");
+            r = ExchangeSim.Run(N("scav_token", "拾荒者信物", 1), new List<SimBarter> { Rep(s, "黑市聲望", "拾荒者信物") }, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|拾荒者信物{arrow}黑市聲望{Nb}+25", "拾荒者信物換 1 次照舊 +25");
+            r = ExchangeSim.Run(N("scav_token", "Scavenger's Token", 2), new List<SimBarter> { Rep(en, "Blackmarket Reputation", "Scavenger's Token") }, NT());
+            Eq(Text(en, r).Split('|')[1], $"Scavenger's Token{Nb}x2 for Blackmarket Reputation +50", "拾荒者信物換 2 次（英文）：+50");
+            Eq(PreviewText.CountOutput(s, "隨機鑰匙卡", 2)(3), $"隨機鑰匙卡{Nb}×6", "指揮鑰匙卡換 3 次：×6");
+
+            // 夜間報告：同一筆換好幾次、每次都沒留下東西的合成一句
+            var dd = ExchangeSim.DreamDustBarterId;
+            var deals = new List<NightDeal>
+            {
+                new NightDeal { BarterId = dd, Taken = { "Dream Dust", "Dream Dust" }, NoOutput = true },
+                new NightDeal { BarterId = "bm_rep_barter", Taken = { "Scavenger's Token" }, NoOutput = true },
+                new NightDeal { BarterId = dd, Taken = { "Dream Dust", "Dream Dust" }, NoOutput = true },
+            };
+            Eq(PreviewText.Report(en, deals, "Blackmarket Reputation"),
+                $"The Underground Exchange took Dream Dust{Nb}x4, but the purity was too low and left nothing. The Underground Exchange took Scavenger's Token and left nothing.",
+                "夜間報告：普通夢塵兩次都純度不夠合成一句");
+            var zhDeals = new List<NightDeal>
+            {
+                new NightDeal { BarterId = dd, Taken = { "一小瓶「夢塵」", "一小瓶「夢塵」" }, NoOutput = true },
+                new NightDeal { BarterId = dd, Taken = { "一小瓶「夢塵」", "一小瓶「夢塵」" }, NoOutput = true },
+                new NightDeal { BarterId = dd, Taken = { "一小瓶「夢塵」", "一小瓶「夢塵」" }, NoOutput = true },
+            };
+            Eq(PreviewText.Report(s, zhDeals, "黑市聲望"), PreviewText.Fill(s, s.ReportNothing, $"一小瓶「夢塵」{Nb}×6"), "夜間報告（繁中）：三次合成一句、合併計數");
+            Eq(PreviewText.Report(s, zhDeals.Take(1).ToList(), "黑市聲望"), PreviewText.Fill(s, s.ReportNothing, $"一小瓶「夢塵」{Nb}×2"), "夜間報告（繁中）：只有一次照舊");
+
+            // 同一筆既成交又差一點：普通夢塵 5 瓶、常駐 3 次 → 換 2 次＋差一點 1/2
+            r = ExchangeSim.Run(new[] { 50.0, 50, 70, 70, 40 }.Select(x => I("dream_dust", "一小瓶「夢塵」", purity: x)).ToList(), new List<SimBarter> { DreamDust() }, NT(regular: 3));
+            Check(r.Accepted.Count == 2 && r.Partial.Count == 1 && r.Surplus().Count == 0, "夢塵 5 瓶、常駐 3 次：換 2 次、差一點");
+            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×4{arrow}隨機合法商品{Nb}×2（純度合計最低{Nb}100，120{Nb}以上更好）|dream_dust{Nb}1/2（還差{Nb}1{Nb}個{arrow}隨機合法商品）|其餘{Nb}1{Nb}件會被清掉（含差一點的{Z}一小瓶「夢塵」）",
+                "夢塵 5 瓶、常駐 3 次：提示");
+            Eq(Tones(r), "Header,Good,Partial,Warn", "夢塵 5 瓶、常駐 3 次：提示的顏色");
         }
 
         /// <summary>資料檔：用記憶體裡的「檔案」測（遊戲裡是 ModHelper 的 ModData）。</summary>

@@ -82,11 +82,15 @@ namespace ProbablyStolenExchangePreview
                 _destroyed.Clear();
                 if (!ExchangePreviewMod.Debug) return;
                 var st = ExchangeReader.ReadState();
+                // Simulate 自己讀地下交易所加次的次數：有它時同一筆成交幾次就列幾次，順序照它的（促銷先、常駐後），和 [實際] 一筆一筆對
                 var result = ExchangeReader.Simulate(st, GameState.S, out _);
                 bool runs = st.Ready && st.Unlocked && !st.Distrusted && st.JanitorialOn;
                 _predicted = runs && result != null ? result.Accepted.Select(x => x.Barter.Id).ToList() : new List<string>();
-                ExchangePreviewMod.Log.Msg($"[預測] 解鎖={st.Unlocked} 禁用={st.Distrusted} 清潔服務={st.JanitorialOn}；今晚成交：{(_predicted.Count == 0 ? "無" : string.Join("、", _predicted))}" +
-                    (result == null ? "" : $"；差一點：{string.Join("、", result.Partial.Select(p => p.Barter.Id))}；清掉 {result.Cleared.Count} 件（其中多放的 {result.Surplus().Count} 件）"));
+                ExchangePreviewMod.Log.Msg($"[預測] 解鎖={st.Unlocked} 禁用={st.Distrusted} 清潔服務={st.JanitorialOn}" +
+                    $"{(result?.Nightly == null ? "" : $" 加次={result.Nightly}")}；今晚成交：{(_predicted.Count == 0 ? "無" : string.Join("、", _predicted))}" +
+                    (result == null ? "" : $"；差一點：{string.Join("、", result.Partial.Select(p => p.Barter.Id))}" +
+                        (result.StackBlocked.Count == 0 ? "" : $"；疊著換不到：{string.Join("、", result.StackBlocked.Select(b => $"{b.Barter.Id}×{b.Items.Count}"))}") +
+                        $"；清掉 {result.Cleared.Count} 件（其中多放的 {result.Surplus().Count} 件）"));
             }
             catch (Exception e) { ExchangePreviewMod.Log.Error($"夜間服務開始時出錯：{e}"); }
         }

@@ -47,13 +47,29 @@ tip.purity_sum_next,total purity {0}, {1}+ is better
 tip.purity_sum_max,total purity {0}, top tier
 tip.purity_avg_next,average purity {0}, {1}+ is better
 tip.purity_avg_max,average purity {0}, top tier
+# A "Dream Dust" trade that happens several times tonight (mod "Nightly Exchange Trades") is shown on one line, and the brackets show the worst one.
+# {0} = the lowest purity (total or average), {1} = purity needed for a better tier; max: already the best tier.
+# purity_fail_min: several regular "Dream Dust" trades tonight have a total purity too low (taken, nothing given). {0} = the lowest total, {1} = minimum.
+tip.purity_sum_min_next,lowest total purity {0}, {1}+ is better
+tip.purity_sum_min_max,lowest total purity {0}, top tier
+tip.purity_avg_min_next,lowest average purity {0}, {1}+ is better
+tip.purity_avg_min_max,lowest average purity {0}, top tier
+tip.purity_fail_min,lowest total purity {0} is below {1}: taken, nothing given
 # Incomplete trade, in brackets after the counts ("Water Filter 1/3 (2 more for New Water Filter)"). {0} = how many are still missing.
 # Write it so the words do not change with the number (no plural forms here).
 tip.missing,{0} more
 # More of the same item than one trade takes (the Exchange trades each deal once per night): the rest is cleared. {0} = the extra items.
 tip.surplus,Extra {0} will be cleared (one trade per night)
+# Used instead of tip.surplus when the mod "Nightly Exchange Trades" lets each trade happen several times a night:
+# the extra items are left because this trade has used all of its trades tonight. {0} = the extra items.
+tip.surplus_nightly,Extra {0} will be cleared (no trades left)
+# With the mods "Nightly Exchange Trades" and "Stackable Keycards" together, a stack of keycards counts as one item,
+# so the trade does not happen; it works when the keycards are put in one by one. {0} = the stacked keycards.
+tip.stacked_blocked,Stacked {0} can't be traded (unstack them first)
 # Title of the part listing this week's three promotional exchanges
 tip.promo_header,This week's promotions
+# Title used instead of tip.promo_header with the mod "Nightly Exchange Trades". {0} = how many times each promotional exchange can happen per night.
+tip.promo_header_nightly,This week's promotions ({0} per night)
 
 # ── Banned from the Exchange (low Blackmarket Reputation) ──
 # Short sentence used in red at the bottom right of the Underground Exchange Directive (right of the signature; wraps if there is no room)
@@ -125,6 +141,13 @@ remind.items,Exchange items left in the trash can will be cleared tonight: {0}
 # {0} = extra items (see tip.surplus). surplus_also is used on the second line, after remind.items.
 remind.surplus,Extra {0} will be cleared tonight (one trade per night)
 remind.surplus_also,Extra {0} will also be cleared tonight (one trade per night)
+# Used instead of remind.surplus / remind.surplus_also with the mod "Nightly Exchange Trades" (the trade has used all of its trades tonight).
+remind.surplus_nightly,Extra {0} will be cleared tonight (no trades left)
+remind.surplus_also_nightly,Extra {0} will also be cleared tonight (no trades left)
+# Keycards that will not be traded because they are stacked (mods "Nightly Exchange Trades" and "Stackable Keycards" together), see tip.stacked_blocked.
+# {0} = those keycards. stacked_blocked_also is used when there is a line above it (remind.items or remind.surplus).
+remind.stacked_blocked,Stacked {0} will be cleared tonight (unstack them first)
+remind.stacked_blocked_also,Stacked {0} will also be cleared tonight (unstack them first)
 
 # ── Settings window of the mod (game's Mods screen): name of each switch, and its description shown when hovering over the i icon ──
 cfg.tooltip,Trash can tooltip
@@ -136,7 +159,7 @@ cfg.list_warning_tip,Red text on the Exchange Directive when you are banned for 
 cfg.night_report,Night report
 cfg.night_report_tip,Add a line to the night report saying what the Exchange left in the trash can (never written into your save)
 cfg.reminder,End of day reminder
-cfg.reminder_tip,On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, or extra items beyond one trade per night
+cfg.reminder_tip,On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, or extra items the Exchange won't take
 cfg.note,Trash can note
 # Off, Front, Lid, Counter are the values of the dropdown (shown as they are, not translated): keep them in English, one option per line.
 cfg.note_tip,A sticky note on the trash can in the store showing the exchange status, and where to put it; can be on together with the lid light.\nOff = no note\nFront = on the front\nLid = on the lid, slanted along it\nCounter = hanging from the edge of the counter above\nIf another mod sticks something on the front of the trash can, choose Lid or Counter.

@@ -13,6 +13,8 @@ namespace ProbablyStolenExchangePreview
         const string ZhHantModId = "dbfoxtw.zh-hant";
         /// <summary>Stackable Keycards（可叠钥匙卡，Workshop 上別人的 mod）的 manifest ID。</summary>
         const string KeycardStackModId = "keycard_stack";
+        /// <summary>地下交易所加次（Nightly Exchange Trades，Workshop 上別人的 mod）的 manifest ID；它的設定也用這個 ID（ModConfig.For）。</summary>
+        internal const string NightlyTradesModId = "nightly_exchange_trades";
 
         /// <summary>
         /// 目前這場遊戲：PlayerStore.saveSlotId 與 runID（每開一場新遊戲產生一個 GUID）。
@@ -63,6 +65,16 @@ namespace ProbablyStolenExchangePreview
         internal static bool KeycardStackLoaded()
         {
             try { return ModLoader.Mods.Exists(m => m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == KeycardStackModId); }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// 地下交易所加次這次有沒有真的跑起來：有跑時交易所照它的順序與次數換，模擬要跟著（ExchangeReader.ReadNightlyTrades）。
+        /// 寫法和為什麼看 IsEnabled、每次呼叫才查，同 ZhHantModLoaded。
+        /// </summary>
+        internal static bool NightlyTradesLoaded()
+        {
+            try { return ModLoader.Mods.Exists(m => m != null && m.IsEnabled && m.Manifest != null && m.Manifest.ID == NightlyTradesModId); }
             catch { return false; }
         }
 

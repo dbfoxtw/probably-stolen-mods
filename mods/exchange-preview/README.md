@@ -18,7 +18,7 @@
   - 會成交的：收走什麼 → 換到什麼（隨機的產出寫類別，例如「隨機食物」）。
   - 夢塵的純度：夢塵的交換會成交時，產出後面寫出純度和下一級的門檻，例如「（純度合計 85，120 以上更好）」；促銷交易的四瓶夢塵看平均純度，例如「（平均純度 72，80 以上更好）」。只寫門檻，不列每一級會給什麼。
   - 差一點的：例如「濾水器 1/3（還差 2 個 → 全新濾水器）」。
-  - 多放的：每種交換每晚只換一次，多放的會被清掉。
+  - 多放的：每種交換每晚只換一次（裝了地下交易所加次 mod 時照它設定的次數），多放的會被清掉。
   - 其餘會被清掉的件數；夢塵純度不夠（收走了卻換不到東西）的警告；今晚沒有勾清潔服務時的提醒。
   - 本週促銷：最後列出這週地下交易所的三筆促銷交易（要丟什麼 → 換到什麼），和地下交易所清單上的一樣。列出時提示框會變寬。
 - **垃圾桶標示**：店裡的垃圾桶上貼一張紙條（也可以改用蓋子上的燈）：無交易、可交易、多放了、待收貨（交易所換來的東西還沒拿出來）、禁止交易。紙條可以貼在正面、蓋子上（順著蓋子斜貼），或掛在垃圾桶上方的櫃檯邊。
@@ -91,6 +91,8 @@ Demo 版（v1.0.2 以前，MelonLoader）在正式版不能用。
 
 - 繁體中文介面要靠 [Probably Stolen 繁體中文化 mod](https://www.nexusmods.com/probablystolen/mods/280)（見上面「語言」）。
 - [Stackable Keycards](https://steamcommunity.com/sharedfiles/filedetails/?id=3837224174)（可疊鑰匙卡，Steam 工作坊）mod：疊在一起的鑰匙卡照張數算。
+- [地下交易所加次](https://steamcommunity.com/sharedfiles/filedetails/?id=3832759890)（Nightly Exchange Trades，Steam 工作坊）mod：照它設定的每晚次數與順序算。
+- 細節、限制與遊戲本身的行為：[相容性說明](https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832551/)（Steam 工作坊討論區）。
 - 遇到其他在垃圾桶正面貼東西的 mod 時，可把「垃圾桶紙條」改成 Lid 或 Counter。
 
 ## 從原始碼建置（開發者）
@@ -127,7 +129,7 @@ The Underground Exchange (leave items in the shop's trash can, pay for the Janit
   - Trades that will go through: what is taken → what you get (random rewards are named by category, e.g. "random food").
   - Dream Dust purity: when a Dream Dust trade will go through, the purity and the next threshold follow the reward, e.g. "(total purity 85, 120+ is better)"; the four-vial promotional exchange uses the average purity, e.g. "(average purity 72, 80+ is better)". Only the thresholds are shown, not what each tier gives.
   - Almost there: e.g. "Water Filter 1/3 (2 more for New Water Filter)".
-  - Extras: each trade happens only once per night, so extra items get cleared.
+  - Extras: each trade happens only once per night (with the Nightly Exchange Trades mod, as many times as it's set to), so extra items get cleared.
   - How many other items will be cleared; a warning when Dream Dust purity is too low (taken, nothing given); a reminder when the Janitorial Service is off tonight.
   - This week's promotions: the three promotional exchanges running this week (what to put in for what you get) are listed last, the same as on the Underground Exchange Directive. The tooltip gets wider while they're shown.
 - **Trash can indicator**: a sticky note on the trash can (or the light on its lid): No deal, Ready, Too many, Pick up (items from the Exchange are still in the trash can), Banned. The note can go on the front, on the lid (slanted along it), or hang from the counter above the trash can.
@@ -179,6 +181,8 @@ To update: close the game, delete the old `Mods\dbfoxtw.exchange-preview` folder
 
 - A Traditional Chinese UI needs the [Traditional Chinese Translation](https://www.nexusmods.com/probablystolen/mods/280) mod (see Languages).
 - [Stackable Keycards](https://steamcommunity.com/sharedfiles/filedetails/?id=3837224174) mod (Steam Workshop): stacked keycards are counted card by card.
+- [Nightly Exchange Trades](https://steamcommunity.com/sharedfiles/filedetails/?id=3832759890) mod (Steam Workshop): follows its trades per night and order.
+- Details, limits and the game's own behavior: [Compatibility notes](https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832420/) (Steam Workshop discussion).
 - If another mod sticks something on the front of the trash can, you can set "Trash can note" to Lid or Counter.
 
 **Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\exchange-preview` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the full release of the game, whose `Probably Stolen_Data\Managed` is referenced read-only; add `--game "game folder"` if the game is not in a default Steam library, `--debug` to log each night's predicted and actual exchanges to `Player.log` in the save folder). `python tools/install.py package` builds the player zip (its top level is the `dbfoxtw.exchange-preview` folder, the same package for Nexus and the Steam Workshop); `dotnet run --project mod\verify` runs the offline tests.

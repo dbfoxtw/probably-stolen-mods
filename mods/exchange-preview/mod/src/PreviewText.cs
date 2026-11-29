@@ -87,24 +87,23 @@ namespace ProbablyStolenExchangePreview
             var warn = p.JanitorialOn ? Tone.Warn : Tone.Dim;
             var partial = p.JanitorialOn ? Tone.Partial : Tone.Dim;
 
-            foreach (var a in r.Accepted)
-            {
-                var taken = Group(s, a.Taken.Select(x => x.Name));
-                if (a.NoOutput)
-                    lines.Add(new Line(taken + s.Colon + string.Format(s.PurityFail, a.PuritySum, ExchangeSim.DreamDustMinPurity), warn));
-                else
-                    lines.Add(new Line(taken + s.Arrow + a.Barter.Output + PurityNote(s, a), good));
-            }
+            // 同一筆連續的幾次成交（地下交易所加次讓同一筆換好幾次）合併成一行；只換一次的照舊
+            foreach (var run in Runs(r.Accepted))
+                AddAccepted(lines, s, run, good, warn);
             if (r.Accepted.Count == 0) lines.Add(new Line(s.Nothing, p.JanitorialOn ? Tone.Normal : Tone.Dim));
 
             foreach (var pp in r.Partial)
                 lines.Add(new Line(PartialText(s, pp), partial));
 
+            // 加次 mod 把一疊鑰匙卡算一件、換不到的：每筆一行橘字，拆開再放就換得到
+            foreach (var sb in r.StackBlocked)
+                lines.Add(new Line(Fill(s, s.StackedBlocked, Group(s, sb.Items.Select(x => x.Name))), warn));
+
             // 多放的：緊跟在綠色成交行後面容易以為全用掉了，所以點明。
-            // 清潔服務沒勾時照樣列（灰色），標示亮「多放了」時提示裡才找得到原因
+            // 清潔服務沒勾時照樣列（灰色），標示亮「多放了」時提示裡才找得到原因。裝了加次 mod 時原因是次數用完
             var surplus = r.Surplus();
             if (surplus.Count > 0)
-                lines.Add(new Line(Fill(s, s.SurplusLine, Group(s, surplus.Select(x => x.Name))), warn));
+                lines.Add(new Line(Fill(s, r.Nightly != null ? s.SurplusLineNightly : s.SurplusLine, Group(s, surplus.Select(x => x.Name))), warn));
 
             int others = r.Cleared.Count - surplus.Count;
             if (p.JanitorialOn && others > 0)
@@ -119,6 +118,68 @@ namespace ProbablyStolenExchangePreview
             return lines;
         }
 
+        /// <summary>同一筆連續的成交分成一組（照成交順序）；原版每筆最多一次，每組就是一個。</summary>
+        static List<List<SimAccepted>> Runs(IList<SimAccepted> accepted)
+        {
+            var runs = new List<List<SimAccepted>>();
+            foreach (var a in accepted)
+            {
+                if (runs.Count > 0 && runs[runs.Count - 1][0].Barter == a.Barter) runs[runs.Count - 1].Add(a);
+                else runs.Add(new List<SimAccepted> { a });
+            }
+            return runs;
+        }
+
+        /// <summary>
+        /// 一筆交換今晚的成交行。只換一次：照舊「收走的 → 產出（純度）」，純度不夠的是「收走的：純度不夠…」。
+        /// 換好幾次：收走的全部合併計數，產出接 ×次數（OutputTimes）；夢塵換得到東西的那幾次一行、括號只寫最差的那次（PurityNote 的清單版），
+        /// 普通夢塵純度不夠的那幾次另外一行橘字（兩次以上寫最低的合計）。
+        /// </summary>
+        static void AddAccepted(List<Line> lines, Strings s, List<SimAccepted> run, Tone good, Tone warn)
+        {
+            if (run.Count == 1)
+            {
+                var a = run[0];
+                var taken = Group(s, a.Taken.Select(x => x.Name));
+                if (a.NoOutput)
+                    lines.Add(new Line(taken + s.Colon + string.Format(s.PurityFail, a.PuritySum, ExchangeSim.DreamDustMinPurity), warn));
+                else
+                    lines.Add(new Line(taken + s.Arrow + a.Barter.Output + PurityNote(s, a), good));
+                return;
+            }
+            var ok = run.Where(a => !a.NoOutput).ToList();
+            var fail = run.Where(a => a.NoOutput).ToList();
+            if (ok.Count > 0)
+                lines.Add(new Line(Group(s, ok.SelectMany(a => a.Taken).Select(x => x.Name)) + s.Arrow + OutputTimes(s, ok[0].Barter, ok.Count) + PurityNote(s, ok), good));
+            if (fail.Count > 0)
+            {
+                var text = fail.Count == 1
+                    ? string.Format(s.PurityFail, fail[0].PuritySum, ExchangeSim.DreamDustMinPurity)
+                    : string.Format(s.PurityFailMin, fail.Min(a => a.PuritySum), ExchangeSim.DreamDustMinPurity);
+                lines.Add(new Line(Group(s, fail.SelectMany(a => a.Taken).Select(x => x.Name)) + s.Colon + text, warn));
+            }
+        }
+
+        /// <summary>
+        /// 換 n 次的產出：1 次照 Output；好幾次接 ×n（和夜間報告「治安部物資箱 ×2」一致），
+        /// 有 SimBarter.OutputFor 的（一次就給好幾件、或給數值）照它寫總數。
+        /// </summary>
+        public static string OutputTimes(Strings s, SimBarter b, int n)
+        {
+            if (n <= 1) return b.Output;
+            if (b.OutputFor != null) return b.OutputFor(n);
+            return b.Output + string.Format(s.Times, n);
+        }
+
+        /// <summary>一次給 each 件 unit 的產出（指揮鑰匙卡那筆：隨機鑰匙卡 ×2）：換 n 次寫 unit ×(each×n)。</summary>
+        public static Func<int, string> CountOutput(Strings s, string unit, int each) => n => unit + string.Format(s.Times, each * n);
+
+        /// <summary>
+        /// 一次給 each 點黑市聲望的產出（拾荒者信物那筆：黑市聲望 +25）：換 n 次寫「黑市聲望 +(each×n)」，和夜間報告的加總一樣。
+        /// 中日文和數字之間是不斷行空白（Strings.Space）。
+        /// </summary>
+        public static Func<int, string> RepOutput(Strings s, string repLabel, int each) => n => repLabel + s.Space + "+" + (each * n);
+
         /// <summary>
         /// 垃圾桶提示要加的全部行：今晚那段 → 空一行 → 本週促銷 → mod 標示。
         /// promos 是本週的促銷（遊戲 promotionalBarter 的順序）；設定關掉時傳 null。列不列照 ShowPromos。
@@ -129,7 +190,7 @@ namespace ProbablyStolenExchangePreview
             if (ShowPromos(p, promos))
             {
                 lines.Add(new Line("", Tone.Blank));
-                lines.AddRange(Promos(s, promos));
+                lines.AddRange(Promos(s, promos, p.Result?.Nightly));
             }
             // 最後一行標明是 mod 加的；RichTextBuilder 沒有字級可設、照字數換行，所以用同字級的灰色（Dim）
             lines.Add(new Line(s.TooltipTag, Tone.Dim));
@@ -148,12 +209,13 @@ namespace ProbablyStolenExchangePreview
         /// 本週促銷那段：紫色標題（和「地下交易所・今晚」同色）＋每筆一行白字，
         /// 寫法和今晚會成交那行一樣：條件的名稱同名合併計數 → 產出。加強版夢塵不加純度提示（還不知道會丟哪幾瓶）。
         /// 固定照列遊戲清單上的每一筆（上面差一點、會成交的照列）；沒有就回傳空清單（不加標題）。
+        /// nightly 不是 null（地下交易所加次有跑）時標題寫每晚的次數。
         /// </summary>
-        public static List<Line> Promos(Strings s, IList<SimBarter> promos)
+        public static List<Line> Promos(Strings s, IList<SimBarter> promos, NightlyTrades nightly = null)
         {
             var lines = new List<Line>();
             if (promos == null || promos.Count == 0) return lines;
-            lines.Add(new Line(s.PromoHeader, Tone.Header));
+            lines.Add(new Line(nightly == null ? s.PromoHeader : string.Format(s.PromoHeaderNightly, NightlyTrades.Clamp(nightly.Promo)), Tone.Header));
             foreach (var b in promos)
                 lines.Add(new Line(Group(s, b.Conditions.Select(c => c.Label)) + s.Arrow + b.Output, Tone.Normal));
             return lines;
@@ -179,6 +241,35 @@ namespace ProbablyStolenExchangePreview
                 return string.Format(s.Paren, next == null
                     ? string.Format(s.PurityAvgMax, shown)
                     : string.Format(s.PurityAvgNext, shown, next.Value));
+            }
+            return "";
+        }
+
+        /// <summary>
+        /// 同一筆夢塵換好幾次、合併成一行時的純度：括號只寫最差的那次。只有一次的照 PurityNote(a)。
+        /// 加強版看最低的平均（捨去小數、判斷級數用原始的 double，同 PurityNote）；普通夢塵看這幾次（都換得到東西的）裡最低的合計。
+        /// 其他交換、空的清單回傳空字串。
+        /// </summary>
+        public static string PurityNote(Strings s, IList<SimAccepted> run)
+        {
+            if (run == null || run.Count == 0) return "";
+            if (run.Count == 1) return PurityNote(s, run[0]);
+            var id = run[0].Barter.Id;
+            if (id == ExchangeSim.DreamDustBarterId)
+            {
+                int min = run.Min(a => a.PuritySum);
+                return string.Format(s.Paren, min >= ExchangeSim.DreamDustBetterPurity
+                    ? string.Format(s.PuritySumMinMax, min)
+                    : string.Format(s.PuritySumMinNext, min, ExchangeSim.DreamDustBetterPurity));
+            }
+            if (id == ExchangeSim.ImprovedDreamDustBarterId)
+            {
+                double min = run.Min(a => a.PurityAverage);
+                int shown = (int)Math.Floor(min);
+                var next = ExchangeSim.NextImprovedTier(min);
+                return string.Format(s.Paren, next == null
+                    ? string.Format(s.PurityAvgMinMax, shown)
+                    : string.Format(s.PurityAvgMinNext, shown, next.Value));
             }
             return "";
         }
@@ -301,8 +392,9 @@ namespace ProbablyStolenExchangePreview
             else if (repText != null)
                 parts.Add(Fill(s, s.ReportRepOnly, repText));
             // 純度那句只用在夢塵；其他（例如黑市聲望已經到頂、拾荒者信物換不到聲望）寫一般的
-            foreach (var d in deals.Where(d => d.NoOutput))
-                parts.Add(Fill(s, d.BarterId == ExchangeSim.DreamDustBarterId ? s.ReportNothing : s.ReportNothingPlain, Group(s, d.Taken)));
+            // 同一筆換了好幾次、每次都沒留下東西（裝了地下交易所加次，普通夢塵每次都純度不夠）合成一句，收走的合併計數
+            foreach (var g in deals.Where(d => d.NoOutput).GroupBy(d => d.BarterId)) // GroupBy 照第一次出現的順序
+                parts.Add(Fill(s, g.Key == ExchangeSim.DreamDustBarterId ? s.ReportNothing : s.ReportNothingPlain, Group(s, g.SelectMany(d => d.Taken))));
             if (destroyed.Count > 0)
                 parts.Add(Fill(s, s.ReportDestroyed, Group(s, destroyed)));
             // 兩兩照 fmt.sentences 接起來（英文中間空一格、中文直接接）
@@ -310,15 +402,19 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
-        /// 結束一天的提醒：交易所換來的一行、多放的一行；兩種都有時第二行說「也會」。
-        /// 都沒有回傳 null。
+        /// 結束一天的提醒：交易所換來的一行、多放的一行、疊著換不到的一行（地下交易所加次＋Stackable Keycards），
+        /// 照這個順序；第二行以後說「也會」。nightly（照加次 mod 的規則算的）時多放那句寫「次數用完」。都沒有回傳 null。
         /// </summary>
-        public static string Reminder(Strings s, IList<string> outputs, IList<string> surplus)
+        public static string Reminder(Strings s, IList<string> outputs, IList<string> surplus, IList<string> stacked = null, bool nightly = false)
         {
             var parts = new List<string>();
             if (outputs != null && outputs.Count > 0) parts.Add(Fill(s, s.Reminder, Group(s, outputs)));
             if (surplus != null && surplus.Count > 0)
-                parts.Add(Fill(s, parts.Count > 0 ? s.ReminderSurplusAlso : s.ReminderSurplus, Group(s, surplus)));
+                parts.Add(Fill(s, parts.Count > 0
+                    ? (nightly ? s.ReminderSurplusAlsoNightly : s.ReminderSurplusAlso)
+                    : (nightly ? s.ReminderSurplusNightly : s.ReminderSurplus), Group(s, surplus)));
+            if (stacked != null && stacked.Count > 0)
+                parts.Add(Fill(s, parts.Count > 0 ? s.ReminderStackedAlso : s.ReminderStacked, Group(s, stacked)));
             return parts.Count == 0 ? null : string.Join("\n", parts);
         }
 

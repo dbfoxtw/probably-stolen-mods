@@ -27,6 +27,11 @@ namespace ProbablyStolenExchangePreview
         /// </summary>
         public SimItem Parent;
         public object Handle;
+        /// <summary>
+        /// 拆開一疊鑰匙卡時（ExpandStacks）複本指向原本那件；原本那件與沒拆的是 null。
+        /// 遊戲裡一疊是同一件 GameItem：加次 mod 數件數時一疊只算一件（ExchangeSim.CountMatching 用「原本那件或自己」去重）。
+        /// </summary>
+        public SimItem Origin;
     }
 
     /// <summary>交換的一個條件：Match 包著遊戲的 BarterCondition.IsItemValid；Label 是差一點時顯示的名稱。</summary>
@@ -42,7 +47,15 @@ namespace ProbablyStolenExchangePreview
         public string Id = "";
         public int Priority;
         public int PerNight = 1;
+        /// <summary>本週促銷（ExchangeReader.AddPromos 加的，promotionalBarter 裡的）；false 是常駐（activeBarter）。加次 mod 照這個分次數與先後。</summary>
+        public bool Promo;
         public string Output = "";
+        /// <summary>
+        /// 同一筆換 n 次（n ≥ 2）、合併成一行時產出的寫法（PreviewText.OutputTimes）。是 null 的照 Output 後面接 ×n；
+        /// 一次就給好幾件或給數值的寫總數，不寫成「×2 ×3」「+25 ×3」：指揮鑰匙卡那筆一次給 2 張（PreviewText.CountOutput，
+        /// 換 3 次寫「隨機鑰匙卡 ×6」），拾荒者信物那筆一次黑市聲望 +25（PreviewText.RepOutput，換 3 次寫「+75」，和夜間報告的加總一樣）。
+        /// </summary>
+        public Func<int, string> OutputFor;
         public List<SimCondition> Conditions = new List<SimCondition>();
     }
 
@@ -57,8 +70,8 @@ namespace ProbablyStolenExchangePreview
         /// <summary>加強版夢塵（促銷，四瓶）的平均純度：不截整數（其他交換是 0）。</summary>
         public double PurityAverage;
         /// <summary>
-        /// 多放的：符合這筆的條件、但每晚只成交一次所以沒被收走、今晚會被清掉的東西。
-        /// 是 SimResult.Cleared 的一部分。
+        /// 多放的：符合這筆的條件、但每晚只成交一次（裝了加次 mod 是次數用完）所以沒被收走、今晚會被清掉的東西。
+        /// 是 SimResult.Cleared 的一部分。加次 mod 讓同一筆成交好幾次時，記在那筆的第一個 SimAccepted 上。
         /// </summary>
         public readonly List<SimItem> Surplus = new List<SimItem>();
     }
@@ -72,10 +85,53 @@ namespace ProbablyStolenExchangePreview
         public List<SimItem> Taken;
     }
 
+    /// <summary>
+    /// 加次 mod 的件數算法擋住的一筆：條件全部配得到、次數也還沒用完，卻因為加次 mod 把一疊鑰匙卡算成一件、
+    /// 「件數 ÷ 條件數」不夠一次（或換完件數沒變少被它的防呆停住）而換不到。只有 Stackable Keycards 也裝、垃圾桶裡有疊著的卡時才會出現。
+    /// </summary>
+    sealed class SimStackBlocked
+    {
+        public SimBarter Barter;
+        /// <summary>
+        /// 那時還在垃圾桶裡、符合這筆任一條件的全部（照垃圾桶順序；拆開的一疊照張數）。
+        /// 不算多放、也不算差一點，但照樣會被清掉（Kept 的除外，SimResult.Cleared 照舊算）。
+        /// </summary>
+        public List<SimItem> Items;
+    }
+
+    /// <summary>
+    /// 地下交易所加次（Nightly Exchange Trades，Workshop 上別人的 mod，manifest ID nightly_exchange_trades）的每晚次數。
+    /// 照它 1.3.4 的設定：常駐 RegularTradesPerNight、促銷 TradesPerNight，讀的時候夾在 1～20；讀不到時用它的預設（常駐 1、促銷 3）。
+    /// </summary>
+    sealed class NightlyTrades
+    {
+        public const int DefaultRegular = 1, DefaultPromo = 3, Min = 1, Max = 20;
+        public int Regular = DefaultRegular;
+        public int Promo = DefaultPromo;
+
+        /// <summary>照它讀設定時的範圍夾住。</summary>
+        public static int Clamp(int v) => v < Min ? Min : v > Max ? Max : v;
+
+        /// <summary>這筆交換每晚最多換幾次。</summary>
+        public int LimitOf(SimBarter b) => Clamp(b.Promo ? Promo : Regular);
+
+        /// <summary>快取鍵與 log 用：「常駐/促銷」。</summary>
+        public override string ToString() => $"{Regular}/{Promo}";
+    }
+
     sealed class SimResult
     {
         public readonly List<SimAccepted> Accepted = new List<SimAccepted>();
         public readonly List<SimPartial> Partial = new List<SimPartial>();
+        /// <summary>加次 mod 的件數算法擋住的（只有照加次 mod 的規則跑、垃圾桶裡有疊著的卡時才有），每筆一個。</summary>
+        public readonly List<SimStackBlocked> StackBlocked = new List<SimStackBlocked>();
+        /// <summary>這次照哪個加次 mod 的規則跑的；null＝照原版（提示的「次數用完」、本週促銷的次數看這個）。</summary>
+        public NightlyTrades Nightly;
+        /// <summary>
+        /// 照加次 mod 的規則跑時，今晚真的用完次數的那幾筆（RunNightly 記）。多放的只算給它們：同一筆成交過、次數卻沒用完的
+        /// （缺別的條件、收走的容器帶走了剩下的），剩下的東西不是「次數用完」才沒換到，只算在其餘會被清掉的裡面。
+        /// </summary>
+        public readonly HashSet<SimBarter> Exhausted = new HashSet<SimBarter>();
         /// <summary>
         /// 今晚會沒掉的（照垃圾桶的順序，包含多放的）：
         /// - 沒被收走的，用清潔服務的話會被清掉；危險廢棄物與 Kept 的（走私者暗格（改進）那類）不清，
@@ -91,6 +147,7 @@ namespace ProbablyStolenExchangePreview
     /// <summary>
     /// 照遊戲的 ExchangeManager.HandleExchange 模擬一晚的交換：
     /// - 依 priority 由大到小，一筆一筆來；每筆每晚最多成交一次。
+    ///   地下交易所加次 mod 有跑時換成它的順序與次數（Run 的 nightly 參數、RunNightly），下面其他幾點照舊。
     /// - 每個條件依序在垃圾桶裡找第一個還沒被這筆挑走、而且符合條件的東西（ExchangeBarter.GetRequiredItems）。
     /// - 全部條件都配到就成交，那幾件被收走（Accept 立刻銷毀），後面的交換看不到它們。
     /// - ExchangeBarter.Accept 銷毀容器時，裡面的東西跟著離開垃圾桶（容器從格子上拿掉，整個子樹從垃圾桶的圖上斷開；
@@ -184,6 +241,7 @@ namespace ProbablyStolenExchangePreview
             Purity = s.Purity,
             Parent = s.Parent,
             Handle = s.Handle,
+            Origin = s.Origin ?? s,
         };
 
         /// <summary>
@@ -199,62 +257,30 @@ namespace ProbablyStolenExchangePreview
             return result;
         }
 
-        public static SimResult Run(IList<SimItem> trash, IEnumerable<SimBarter> barters)
+        /// <summary>
+        /// 模擬一晚。nightly 是 null 時照原版（見類別的說明）；不是 null 時照地下交易所加次 mod 的換法（RunNightly）。
+        /// 之後算會沒掉的、多放的那段兩邊一樣。
+        /// </summary>
+        public static SimResult Run(IList<SimItem> trash, IEnumerable<SimBarter> barters, NightlyTrades nightly = null)
         {
-            var result = new SimResult();
+            var result = new SimResult { Nightly = nightly };
             var remaining = new List<SimItem>(trash);
             // 收走的容器裡、自己沒被收走的東西：跟著容器離開垃圾桶。值是收走那個容器的成交（同一件只會被帶走一次）
             var goneWithContainer = new Dictionary<SimItem, SimAccepted>();
-            foreach (var b in barters.OrderByDescending(x => x.Priority)) // OrderBy 是穩定排序
-            {
-                if (b.Conditions.Count == 0) continue;
-                var used = new HashSet<SimItem>();
-                var taken = new List<SimItem>();
-                var matched = new List<bool>();
-                foreach (var c in b.Conditions)
+            if (nightly != null) RunNightly(result, remaining, goneWithContainer, barters, nightly);
+            else
+                foreach (var b in barters.OrderByDescending(x => x.Priority)) // OrderBy 是穩定排序
                 {
-                    SimItem hit = null;
-                    foreach (var item in remaining)
-                    {
-                        if (used.Contains(item) || !c.Match(item)) continue;
-                        hit = item;
-                        break;
-                    }
-                    matched.Add(hit != null);
-                    if (hit == null) continue;
-                    used.Add(hit);
-                    taken.Add(hit);
+                    if (b.Conditions.Count == 0) continue;
+                    var taken = Match(b, remaining, out var matched);
+                    if (taken.Count == b.Conditions.Count && b.PerNight > 0)
+                        Accept(result, b, taken, remaining, goneWithContainer);
+                    else if (taken.Count > 0)
+                        result.Partial.Add(new SimPartial { Barter = b, Matched = matched, Taken = taken });
                 }
-                if (taken.Count == b.Conditions.Count && b.PerNight > 0)
-                {
-                    var a = new SimAccepted { Barter = b, Taken = taken };
-                    if (b.Id == DreamDustBarterId)
-                    {
-                        // 遊戲把每瓶的純度（double）截成整數再加總
-                        a.PuritySum = taken.Sum(x => (int)x.Purity);
-                        a.NoOutput = a.PuritySum < DreamDustMinPurity;
-                    }
-                    else if (b.Id == ImprovedDreamDustBarterId && taken.Count > 0)
-                    {
-                        // 遊戲把每瓶的純度（double）照收走的順序加總，再除以瓶數，不截整數；每一級都有東西，不會收走卻不給
-                        a.PurityAverage = taken.Sum(x => x.Purity) / taken.Count;
-                    }
-                    result.Accepted.Add(a);
-                    foreach (var t in taken) remaining.Remove(t);
-                    // 收走的是容器時，裡面的東西（多層也算，例如暗格裡的種子包裡的種子）跟著不見，後面的交換看不到
-                    var takenSet = new HashSet<SimItem>(taken);
-                    remaining.RemoveAll(x =>
-                    {
-                        if (!InsideAny(x, takenSet)) return false;
-                        goneWithContainer.Add(x, a);
-                        return true;
-                    });
-                }
-                else if (taken.Count > 0)
-                    result.Partial.Add(new SimPartial { Barter = b, Matched = matched, Taken = taken });
-            }
-            // 差一點的那筆配到的東西算「差一點」，不算多放（例如加強版夢塵拿走 4 瓶後，一般夢塵 1/2 的那瓶）
-            var partialItems = new HashSet<SimItem>(result.Partial.SelectMany(p => p.Taken));
+            // 差一點的那筆配到的東西算「差一點」，不算多放（例如加強版夢塵拿走 4 瓶後，一般夢塵 1/2 的那瓶）；
+            // 加次 mod 的件數算法擋住的也一樣（疊著的卡：拆開再放就換得到，不是次數用完）
+            var partialItems = new HashSet<SimItem>(result.Partial.SelectMany(p => p.Taken).Concat(result.StackBlocked.SelectMany(x => x.Items)));
             var left = new HashSet<SimItem>(remaining);
             // 照原本垃圾桶的順序走，跟著容器不見的才會排在它原本的位置
             foreach (var item in trash)
@@ -272,17 +298,142 @@ namespace ProbablyStolenExchangePreview
                 if (gone)
                 {
                     // 跟著容器不見的，只有帶走它的那筆可能是「每晚只換一次」才沒換到（暗格裡收剩的注射器、種子包裡收剩的種子）；
-                    // 別筆的條件符合也不算（暗格裡的彈藥：彈藥那筆一晚換兩次也拿不到），只算在其餘會被清掉的裡面
-                    owner = carrier.Barter.Conditions.Any(c => c.Match(item)) ? carrier : null;
+                    // 別筆的條件符合也不算（暗格裡的彈藥：彈藥那筆一晚換兩次也拿不到），只算在其餘會被清掉的裡面。
+                    // 照加次 mod 的規則時，帶走它的那筆還要用完次數才算（沒用完的話，是容器沒了才換不到，不是次數用完）
+                    owner = carrier.Barter.Conditions.Any(c => c.Match(item)) && CountsSurplus(result, carrier.Barter) ? carrier : null;
                 }
                 else
                 {
-                    // 記在第一筆條件符合的成交上（照成交順序）
-                    owner = result.Accepted.FirstOrDefault(a => a.Barter.Conditions.Any(c => c.Match(item)));
+                    // 記在第一筆條件符合的成交上（照成交順序）；照加次 mod 的規則時只看用完次數的那幾筆
+                    owner = result.Accepted.FirstOrDefault(a => CountsSurplus(result, a.Barter) && a.Barter.Conditions.Any(c => c.Match(item)));
                 }
                 owner?.Surplus.Add(item);
             }
             return result;
+        }
+
+        /// <summary>這筆的成交能不能收多放的：原版一律可以（每晚一次，成交了就是用完）；照加次 mod 的規則時要用完次數（SimResult.Exhausted）。</summary>
+        static bool CountsSurplus(SimResult result, SimBarter b) => result.Nightly == null || result.Exhausted.Contains(b);
+
+        /// <summary>
+        /// 照地下交易所加次 mod（1.3.4）的 HandleExchange 前置換完整晚：
+        /// - 先本週促銷、再常駐，各照傳進來的順序（ExchangeReader.Barters 是 activeBarter、promotionalBarter 的順序）；不看 Priority。
+        ///   所以走私者暗格（常駐、優先 10）和免疫寧（促銷、優先 1）搶奧克西莫注射器時，裝了它是免疫寧先拿。
+        /// - 每筆最多換它設定的次數（NightlyTrades.LimitOf），不看 PerNight（遊戲的 barterCounterPerNight 它不動，我們讀的還是 1）。
+        /// - 迴圈前先算一次 k ＝ min(次數, 件數 ÷ 條件數)，件數是 CountMatching（符合這筆任一條件的「遊戲物品」有幾件，一疊卡算一件）。
+        /// - 每次：配得到（原版的 GetRequiredItems，CanAccept）→ 件數還夠條件數 → 成交 → 成交後件數沒變少就停（它的防呆）。
+        /// 一筆跑完：次數用完的記進 SimResult.Exhausted，剩下符合條件的照多放算（後段；例如治安卡 10 張、促銷 3 次：換 3 次、多放 1 張）。
+        /// 次數還沒用完就再配一次：配到一部分是差一點（7 張：換 2 次、差一點 1/3）；
+        /// 全部配得到卻沒換，就是件數算法擋住的（SimStackBlocked）。沒疊的話件數一定夠
+        /// （每件只配一個條件，配得滿就至少有條件數那麼多件，每次成交也一定少掉條件數那麼多件），所以只有 Stackable Keycards
+        /// 也裝、垃圾桶裡有一疊卡時才會出現：一疊 3 張治安卡 1÷3＝0 次整筆跳過；一疊 3 張指揮卡換一次後件數還是 1，被防呆停住。
+        /// 它的 patch 實際上掛了兩次（HandleExchange 前置跑兩遍），但第一遍的結尾把所有交換的 currentBarterCounter 歸零，
+        /// 第二遍每筆的 CanAccept 都不成立、一次也換不到，結果和只跑一遍一樣，這裡不用管。
+        /// （不是靠它照每晚成交計數扣掉已換的次數：例如一疊 3 張指揮卡、常駐 3 次，第一遍被防呆停在 1 次，照計數第二遍還能再試。）
+        /// </summary>
+        static void RunNightly(SimResult result, List<SimItem> remaining, Dictionary<SimItem, SimAccepted> goneWithContainer,
+            IEnumerable<SimBarter> barters, NightlyTrades nightly)
+        {
+            var list = barters.ToList();
+            foreach (var b in list.Where(x => x.Promo).Concat(list.Where(x => !x.Promo)))
+            {
+                int conds = b.Conditions.Count;
+                if (conds == 0) continue;
+                int limit = nightly.LimitOf(b);
+                int done = 0;
+                int k = Math.Min(limit, CountMatching(b, remaining) / conds);
+                for (int j = 0; j < k; j++)
+                {
+                    var taken = Match(b, remaining, out _);
+                    if (taken.Count != conds) break; // CanAccept（次數在 k 以內一定還有）
+                    int before = CountMatching(b, remaining);
+                    if (before < conds) break;
+                    Accept(result, b, taken, remaining, goneWithContainer);
+                    done++;
+                    if (CountMatching(b, remaining) >= before) break;
+                }
+                // 次數用完：剩下的照多放算（後段），湊不湊得滿都一樣（再多也換不了），和原版成交後剩下的一樣
+                if (done >= limit)
+                {
+                    result.Exhausted.Add(b);
+                    continue;
+                }
+                // 次數還沒用完：再配一次，配到一部分是差一點；全部配得到卻沒換，是件數算法擋住的
+                var left = Match(b, remaining, out var matched);
+                if (left.Count == conds)
+                    result.StackBlocked.Add(new SimStackBlocked
+                    {
+                        Barter = b,
+                        Items = remaining.Where(x => b.Conditions.Any(c => c.Match(x))).ToList(),
+                    });
+                else if (left.Count > 0)
+                    result.Partial.Add(new SimPartial { Barter = b, Matched = matched, Taken = left });
+            }
+        }
+
+        /// <summary>
+        /// 加次 mod 的 CountMatching：剩下的東西裡符合這筆任一條件的「遊戲物品」有幾件，一件只算一次。
+        /// 拆開的一疊鑰匙卡（ExpandStacks 的複本）在遊戲裡是同一件，用「原本那件或自己」去重，一疊算一件。
+        /// </summary>
+        static int CountMatching(SimBarter b, List<SimItem> remaining)
+        {
+            var seen = new HashSet<SimItem>();
+            foreach (var x in remaining)
+                if (b.Conditions.Any(c => c.Match(x))) seen.Add(x.Origin ?? x);
+            return seen.Count;
+        }
+
+        /// <summary>
+        /// 照 ExchangeBarter.GetRequiredItems 配一次：每個條件依序在 remaining 裡找第一個還沒被這筆挑走、而且符合的。
+        /// 回傳配到的（可能比條件少）；matched 是每個條件有沒有配到（和 Conditions 同順序）。
+        /// </summary>
+        static List<SimItem> Match(SimBarter b, List<SimItem> remaining, out List<bool> matched)
+        {
+            var used = new HashSet<SimItem>();
+            var taken = new List<SimItem>();
+            matched = new List<bool>();
+            foreach (var c in b.Conditions)
+            {
+                SimItem hit = null;
+                foreach (var item in remaining)
+                {
+                    if (used.Contains(item) || !c.Match(item)) continue;
+                    hit = item;
+                    break;
+                }
+                matched.Add(hit != null);
+                if (hit == null) continue;
+                used.Add(hit);
+                taken.Add(hit);
+            }
+            return taken;
+        }
+
+        /// <summary>成交一次（ExchangeBarter.Accept）：記一筆 SimAccepted（夢塵的純度），收走的與收走的容器裡的東西從 remaining 拿掉。</summary>
+        static void Accept(SimResult result, SimBarter b, List<SimItem> taken, List<SimItem> remaining, Dictionary<SimItem, SimAccepted> goneWithContainer)
+        {
+            var a = new SimAccepted { Barter = b, Taken = taken };
+            if (b.Id == DreamDustBarterId)
+            {
+                // 遊戲把每瓶的純度（double）截成整數再加總
+                a.PuritySum = taken.Sum(x => (int)x.Purity);
+                a.NoOutput = a.PuritySum < DreamDustMinPurity;
+            }
+            else if (b.Id == ImprovedDreamDustBarterId && taken.Count > 0)
+            {
+                // 遊戲把每瓶的純度（double）照收走的順序加總，再除以瓶數，不截整數；每一級都有東西，不會收走卻不給
+                a.PurityAverage = taken.Sum(x => x.Purity) / taken.Count;
+            }
+            result.Accepted.Add(a);
+            foreach (var t in taken) remaining.Remove(t);
+            // 收走的是容器時，裡面的東西（多層也算，例如暗格裡的種子包裡的種子）跟著不見，後面的交換看不到
+            var takenSet = new HashSet<SimItem>(taken);
+            remaining.RemoveAll(x =>
+            {
+                if (!InsideAny(x, takenSet)) return false;
+                goneWithContainer.Add(x, a);
+                return true;
+            });
         }
 
         /// <summary>

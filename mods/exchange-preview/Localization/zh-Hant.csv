@@ -18,9 +18,20 @@ tip.purity_sum_next,純度合計 {0}，{1} 以上更好
 tip.purity_sum_max,純度合計 {0}，最高級
 tip.purity_avg_next,平均純度 {0}，{1} 以上更好
 tip.purity_avg_max,平均純度 {0}，最高級
+# 裝了「地下交易所加次」、夢塵換好幾次合併成一行時：括號只寫最差的那次；fail_min＝普通夢塵兩次以上純度不夠
+tip.purity_sum_min_next,純度合計最低 {0}，{1} 以上更好
+tip.purity_sum_min_max,純度合計最低 {0}，最高級
+tip.purity_avg_min_next,平均純度最低 {0}，{1} 以上更好
+tip.purity_avg_min_max,平均純度最低 {0}，最高級
+tip.purity_fail_min,純度合計最低 {0}，不到 {1}，會被收走但換不到東西
 tip.missing,還差 {0} 個
 tip.surplus,多放的{0}會被清掉（每晚只換一次）
+# 裝了「地下交易所加次」時用的：多放的（次數用完）、和 Stackable Keycards 一起裝時疊著的卡換不到
+tip.surplus_nightly,多放的{0}會被清掉（次數用完）
+tip.stacked_blocked,疊著的{0}換不到（拆開再放）
 tip.promo_header,本週促銷
+# 裝了「地下交易所加次」時的本週促銷標題：{0}＝促銷每晚的次數
+tip.promo_header_nightly,本週促銷（每晚 {0} 次）
 
 banned.short,地下交易所不跟你交易
 banned.rep_line,黑市聲望 {0}（需要高於 {1}）
@@ -61,6 +72,11 @@ note.banned,禁止交易
 remind.items,交易所換來的{0}還在垃圾桶裡，今晚會被清掉
 remind.surplus,多放的{0}今晚會被清掉（每晚只換一次）
 remind.surplus_also,多放的{0}今晚也會被清掉（每晚只換一次）
+# 裝了「地下交易所加次」時的提醒：多放的（次數用完）、疊著換不到的卡；_also 是上面已經有別行時用的
+remind.surplus_nightly,多放的{0}今晚會被清掉（次數用完）
+remind.surplus_also_nightly,多放的{0}今晚也會被清掉（次數用完）
+remind.stacked_blocked,疊著的{0}今晚會被清掉（拆開再放）
+remind.stacked_blocked_also,疊著的{0}今晚也會被清掉（拆開再放）
 
 cfg.tooltip,垃圾桶提示
 cfg.tooltip_tip,滑鼠移到垃圾桶時，顯示今晚地下交易所會收走什麼、換成什麼
@@ -71,7 +87,7 @@ cfg.list_warning_tip,黑市聲望太低被禁止使用時，在地下交易所�
 cfg.night_report,夜間報告
 cfg.night_report_tip,夜間報告加一行，寫出交易所在垃圾桶裡留下了什麼（不會寫進存檔）
 cfg.reminder,結束一天的提醒
-cfg.reminder_tip,結束一天的畫面，清潔服務會清掉還在垃圾桶裡的交易所換來的東西、或多放的東西（每晚只換一次）時提醒
+cfg.reminder_tip,結束一天的畫面，清潔服務會清掉還在垃圾桶裡的交易所換來的東西、或多放的東西時提醒
 cfg.note,垃圾桶紙條
 cfg.note_tip,在店裡的垃圾桶上貼紙條顯示交易狀態，以及貼在哪裡；可以和蓋子上的燈同時開。\nOff＝不貼\nFront＝貼在正面\nLid＝順著蓋子的斜度貼在蓋子上\nCounter＝掛在垃圾桶上方的櫃檯邊\n別的 mod 在垃圾桶正面貼了東西時，可以改成 Lid 或 Counter。
 cfg.led,垃圾桶的燈

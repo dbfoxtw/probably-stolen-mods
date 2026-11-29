@@ -67,7 +67,9 @@ namespace ProbablyStolenExchangePreview
 
             var lang = GameState.LangCode();
             bool promosOn = Settings.TrashPromos;
-            var key = Key(st, trash, lang, promosOn);
+            // 地下交易所加次的次數每次都重讀：玩家改了設定，快取鍵跟著變
+            var nightly = ExchangeReader.ReadNightlyTrades();
+            var key = Key(st, trash, lang, promosOn, nightly);
             if (key == _cacheKey && Time.unscaledTime < _cacheUntil)
             {
                 wide = _cacheWide;
@@ -76,7 +78,7 @@ namespace ProbablyStolenExchangePreview
 
             var s = GameState.S;
             var items = ExchangeReader.ToSims(trash, true);
-            var result = ExchangeReader.Run(st, items, s);
+            var result = ExchangeReader.Run(st, items, s, nightly);
             var input = new PreviewInput
             {
                 Distrusted = st.Distrusted,
@@ -102,11 +104,13 @@ namespace ProbablyStolenExchangePreview
         /// <summary>
         /// 垃圾桶內容（每件東西的編號與物件本身）＋影響結果的狀態；內容或狀態一變就重算。
         /// 本週促銷的設定與 id 也算在裡面：改設定、週一重抽、換存檔時不會拿到舊的那份。
+        /// 地下交易所加次的規則（沒跑、或常駐與促銷次數）也是：次數變了結果跟著變。
         /// </summary>
-        static string Key(ExchangeState st, List<GameItem> trash, string lang, bool promosOn)
+        static string Key(ExchangeState st, List<GameItem> trash, string lang, bool promosOn, NightlyTrades nightly)
         {
             var sb = new StringBuilder();
             sb.Append(lang).Append(st.Distrusted).Append(st.JanitorialOn).Append(st.Rep).Append('|');
+            sb.Append(nightly == null ? "off" : nightly.ToString()).Append('|');
             sb.Append(promosOn).Append(':').Append(ExchangeReader.WeeklyPromoKey()).Append('|');
             AppendItems(sb, trash);
             return sb.ToString();

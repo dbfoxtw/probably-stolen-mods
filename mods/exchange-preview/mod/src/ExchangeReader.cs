@@ -224,7 +224,7 @@ namespace ProbablyStolenExchangePreview
             if (em == null) return result;
             var active = em.activeBarter;
             if (active != null)
-                for (int i = 0; i < active.Count; i++) Add(result, active[i], s, text);
+                for (int i = 0; i < active.Count; i++) Add(result, active[i], s, text, false);
             AddPromos(result, em, s, text);
             return result;
         }
@@ -257,14 +257,18 @@ namespace ProbablyStolenExchangePreview
         {
             // 篩選與順序放在 ExchangeSim（不碰 Unity，離線測試測得到）
             foreach (var b in ExchangeSim.ActivePromos(em.promotionalBarter, x => x.identifier, em.activePromotionalBarterIds))
-                Add(result, b, s, text);
+                Add(result, b, s, text, true);
         }
 
-        static void Add(List<SimBarter> result, ExchangeBarter b, Strings s, bool text)
+        /// <summary>promo：這筆是本週促銷（加次 mod 促銷、常駐的次數不一樣，促銷先換；SimBarter.Promo）。</summary>
+        static void Add(List<SimBarter> result, ExchangeBarter b, Strings s, bool text, bool promo)
         {
             if (b == null) return;
-            var sb = new SimBarter { Id = b.identifier ?? "", Priority = b.priority, PerNight = b.barterCounterPerNight };
+            var sb = new SimBarter { Id = b.identifier ?? "", Priority = b.priority, PerNight = b.barterCounterPerNight, Promo = promo };
             sb.Output = text ? OutputOf(sb.Id, s) : "";
+            // 換好幾次合併成一行時寫總數（SimBarter.OutputFor）：指揮鑰匙卡那筆一次 2 張、拾荒者信物那筆一次黑市聲望 +25
+            if (text && sb.Id == "commandKeycardBarter") sb.OutputFor = PreviewText.CountOutput(s, s.RandomKeycard, 2);
+            else if (text && sb.Id == "bm_rep_barter") sb.OutputFor = PreviewText.RepOutput(s, RepLabel(), 25);
             var conds = b.conditions;
             if (conds != null)
                 for (int i = 0; i < conds.Count; i++)
@@ -316,7 +320,7 @@ namespace ProbablyStolenExchangePreview
             "med_crate_barter" => Item("med_box"),
             "eng_crate_barter" => Item("eng_box"),
             // 中日文用不斷行空白（Strings.Space）：提示框不會把「+25」單獨換到下一行
-            "bm_rep_barter" => RepLabel() + s.Space + "+25",
+            "bm_rep_barter" => PreviewText.RepOutput(s, RepLabel(), 25)(1),
             "immunivax_barter" => Item("large_purple_injector"),
             _ => s.Unknown,
         };
@@ -349,19 +353,86 @@ namespace ProbablyStolenExchangePreview
 
         /// <summary>
         /// 模擬今晚：交易所沒解鎖或被禁用時不交換（PlayerStore.HandleJanitorial 跳過 HandleExchange），
-        /// 只算清潔服務會清掉哪些。
+        /// 只算清潔服務會清掉哪些。nightly 是 ReadNightlyTrades 讀到的地下交易所加次的次數（null＝它沒跑，照原版）。
         /// </summary>
-        internal static SimResult Run(ExchangeState st, List<SimItem> items, Strings s, bool text = true) =>
-            ExchangeSim.Run(items, st.Ready && st.Unlocked && !st.Distrusted ? Barters(s, text) : new List<SimBarter>());
+        internal static SimResult Run(ExchangeState st, List<SimItem> items, Strings s, NightlyTrades nightly, bool text = true) =>
+            ExchangeSim.Run(items, st.Ready && st.Unlocked && !st.Distrusted ? Barters(s, text) : new List<SimBarter>(), nightly);
 
-        /// <summary>模擬今晚的交換（除錯 log、提醒用）。取不到垃圾桶回傳 null。</summary>
+        /// <summary>模擬今晚的交換（除錯 log、提醒用；加次 mod 的次數這裡讀）。取不到垃圾桶回傳 null。</summary>
         internal static SimResult Simulate(ExchangeState st, Strings s, out List<SimItem> items)
         {
             items = null;
             var trash = TrashItems();
             if (trash == null) return null;
             items = ToSims(trash, true);
-            return Run(st, items, s);
+            return Run(st, items, s, ReadNightlyTrades());
+        }
+
+        // ── 地下交易所加次 ──
+
+        /// <summary>它的兩個設定的 key（它 1.3.4 的 General 段）。</summary>
+        const string NightlyRegularKey = "RegularTradesPerNight", NightlyPromoKey = "TradesPerNight";
+        /// <summary>上次記進 log 的規則（「off」＝它沒跑；一開始當成沒跑，沒裝它的玩家不記）。</summary>
+        static string _nightlyLogged = "off";
+        /// <summary>讀它的設定出過問題了沒：警告只記一次（提示每 0.5 秒重讀，不擋會洗版）。</summary>
+        static bool _nightlyWarned;
+
+        /// <summary>
+        /// 地下交易所加次這次有跑時，回傳它現在的每晚次數；沒跑回傳 null（照原版）。每次算都重讀：
+        /// 玩家在 mod 設定視窗改了，下次滑鼠移上去就照新的。次數用遊戲公開的 ModConfig.Find(它的 ID).Get(key).BoxedValue
+        /// （它用 ModConfig.For 定義成 int；不用反射），照它讀的時候一樣夾在 1～20。讀不到（還沒定義、型別不對、丟例外）時
+        /// 那個值用它的預設（常駐 1、促銷 3）照它的規則算，log 記一次警告。偵測到它、或次數變了，log 記一行照什麼算。
+        /// </summary>
+        internal static NightlyTrades ReadNightlyTrades()
+        {
+            if (!GameState.NightlyTradesLoaded())
+            {
+                LogNightly("off", "地下交易所加次沒有在跑：交換照原版算");
+                return null;
+            }
+            ModConfig cfg = null;
+            string why = null;
+            try { cfg = ModConfig.Find(GameState.NightlyTradesModId); }
+            catch (Exception e) { why = $"{e.GetType().Name}：{e.Message}"; }
+            if (cfg == null && why == null) why = "找不到它的設定";
+            var r = new NightlyTrades
+            {
+                Regular = ReadCount(cfg, NightlyRegularKey, NightlyTrades.DefaultRegular, ref why),
+                Promo = ReadCount(cfg, NightlyPromoKey, NightlyTrades.DefaultPromo, ref why),
+            };
+            if (why != null && !_nightlyWarned)
+            {
+                _nightlyWarned = true;
+                try { ExchangePreviewMod.Log.Warning($"讀地下交易所加次的設定出問題，讀不到的照它的預設（常駐 {NightlyTrades.DefaultRegular}、促銷 {NightlyTrades.DefaultPromo}）算（只記這一次）：{why}"); }
+                catch { }
+            }
+            LogNightly(r.ToString(), $"地下交易所加次有在跑：照它的順序與次數算（常駐每筆每晚 {r.Regular} 次、促銷 {r.Promo} 次）");
+            return r;
+        }
+
+        /// <summary>讀一個次數：讀不到用 def、原因接到 why（只留第一個）。ModConfig 與 ConfigEntry 是一般的 C# 類別（不是 Unity 物件），照一般的 null 判斷。</summary>
+        static int ReadCount(ModConfig cfg, string key, int def, ref string why)
+        {
+            if (cfg == null) return def;
+            try
+            {
+                var e = cfg.Get(key);
+                if (e == null) { why ??= $"沒有 {key}"; return def; }
+                var v = e.BoxedValue;
+                if (v is int n) return NightlyTrades.Clamp(n);
+                why ??= $"{key} 的型別是 {(v == null ? "null" : v.GetType().Name)}，不是 int";
+            }
+            catch (Exception ex) { why ??= $"讀 {key}：{ex.GetType().Name}：{ex.Message}"; }
+            return def;
+        }
+
+        /// <summary>規則和上次記的不一樣才記一行。</summary>
+        static void LogNightly(string key, string text)
+        {
+            if (key == _nightlyLogged) return;
+            _nightlyLogged = key;
+            try { ExchangePreviewMod.Log.Msg(text); }
+            catch { }
         }
     }
 }

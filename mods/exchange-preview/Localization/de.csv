@@ -16,9 +16,20 @@ tip.purity_sum_next,Gesamtreinheit {0}, ab {1} besser
 tip.purity_sum_max,Gesamtreinheit {0}, höchste Stufe
 tip.purity_avg_next,durchschnittliche Reinheit {0}, ab {1} besser
 tip.purity_avg_max,durchschnittliche Reinheit {0}, höchste Stufe
+# With the mod "Nightly Exchange Trades": "Dream Dust" traded several times on one line, the brackets show the worst one
+tip.purity_sum_min_next,niedrigste Gesamtreinheit {0}, ab {1} besser
+tip.purity_sum_min_max,niedrigste Gesamtreinheit {0}, höchste Stufe
+tip.purity_avg_min_next,niedrigste durchschnittliche Reinheit {0}, ab {1} besser
+tip.purity_avg_min_max,niedrigste durchschnittliche Reinheit {0}, höchste Stufe
+tip.purity_fail_min,niedrigste Gesamtreinheit {0} unter {1}; genommen, ohne Gegenleistung
 tip.missing,noch {0}
 tip.surplus,Überzähliges wird entfernt (jeder Tausch nur einmal pro Nacht): {0}
+# With the mod "Nightly Exchange Trades": extra items (no trades left); stacked keycards that can't be traded (with "Stackable Keycards")
+tip.surplus_nightly,Überzähliges wird entfernt (keine Tauschgeschäfte mehr übrig): {0}
+tip.stacked_blocked,Gestapeltes ist nicht tauschbar (zuerst den Stapel teilen): {0}
 tip.promo_header,Promo-Trades dieser Woche
+# With the mod "Nightly Exchange Trades": promotions title, {0} = trades per night
+tip.promo_header_nightly,Promo-Trades dieser Woche ({0} pro Nacht)
 
 banned.short,Die Unterweltbörse handelt nicht mit dir
 banned.rep_line,Schwarzmarkt-Ansehen {0} (nötig: über {1})
@@ -59,6 +70,11 @@ note.banned,Gesperrt
 remind.items,Gegenstände von der Börse liegen noch im Mülleimer und werden heute Nacht entfernt: {0}
 remind.surplus,Überzähliges wird heute Nacht entfernt (jeder Tausch nur einmal pro Nacht): {0}
 remind.surplus_also,Überzähliges wird heute Nacht ebenfalls entfernt (jeder Tausch nur einmal pro Nacht): {0}
+# With the mod "Nightly Exchange Trades": extra items (no trades left), stacked keycards (with "Stackable Keycards")
+remind.surplus_nightly,Überzähliges wird heute Nacht entfernt (keine Tauschgeschäfte mehr übrig): {0}
+remind.surplus_also_nightly,Überzähliges wird heute Nacht ebenfalls entfernt (keine Tauschgeschäfte mehr übrig): {0}
+remind.stacked_blocked,Gestapeltes wird heute Nacht entfernt (zuerst den Stapel teilen): {0}
+remind.stacked_blocked_also,Gestapeltes wird heute Nacht ebenfalls entfernt (zuerst den Stapel teilen): {0}
 
 cfg.tooltip,Mülleimer-Tooltip
 cfg.tooltip_tip,Fahre mit der Maus über den Mülleimer, um zu sehen, was die Unterweltbörse heute Nacht nimmt und hinterlässt
@@ -69,7 +85,7 @@ cfg.list_warning_tip,Roter Text auf den Richtlinien der Unterweltbörse, wenn du
 cfg.night_report,Nächtlicher Bericht
 cfg.night_report_tip,Fügt dem nächtlichen Bericht eine Zeile hinzu, die zeigt, was die Börse im Mülleimer hinterlassen hat (wird nie in deinen Spielstand geschrieben)
 cfg.reminder,Erinnerung am Ende des Tages
-cfg.reminder_tip,Warnt im Bildschirm „Ende des Tages“, wenn der Hausmeisterservice Gegenstände von der Börse entfernen wird, die noch im Mülleimer liegen, oder überzählige Gegenstände (jeder Tausch nur einmal pro Nacht)
+cfg.reminder_tip,Warnt im Bildschirm „Ende des Tages“, wenn der Hausmeisterservice Gegenstände von der Börse entfernen wird, die noch im Mülleimer liegen, oder überzählige Gegenstände, die die Börse nicht nimmt
 cfg.note,Zettel am Mülleimer
 cfg.note_tip,Ein Klebezettel am Mülleimer im Laden, der den Tauschstatus zeigt – und wo er klebt; kann zusammen mit dem Licht am Deckel an sein.\nOff = kein Zettel\nFront = vorne\nLid = auf dem Deckel, schräg entlang seiner Neigung\nCounter = hängt an der Kante des Tresens darüber\nWenn eine andere Mod etwas vorne auf den Mülleimer klebt, wähle Lid oder Counter.
 cfg.led,Licht am Mülleimer

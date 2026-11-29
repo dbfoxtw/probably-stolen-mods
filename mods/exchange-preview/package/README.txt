@@ -26,7 +26,8 @@ Demo 版（v1.0.2 以前，MelonLoader）在正式版不能用；Demo 時的設�
 ModConfigs\dbfoxtw.exchange-preview.json 與 ModData\dbfoxtw_exchange-preview 資料夾（如果有）。
 
 【功能】
-- 垃圾桶提示：會成交的（收走什麼 → 換到什麼）、差一點的（還差幾個）、多放的（每晚只換一次）、
+- 垃圾桶提示：會成交的（收走什麼 → 換到什麼）、差一點的（還差幾個）、
+  多放的（每晚只換一次；裝了地下交易所加次 mod 時照它設定的次數）、
   其餘會被清掉的件數；夢塵純度不夠、今晚沒勾清潔服務時也會提醒。
 - 本週促銷：垃圾桶提示最後列出這週地下交易所的三筆促銷交易（要丟什麼 → 換到什麼），列出時提示框會變寬。
 - 夢塵的純度：夢塵的交換會成交時，產出後面寫出純度和下一級的門檻，例如「（純度合計 85，120 以上更好）」；
@@ -56,6 +57,9 @@ ModConfigs\dbfoxtw.exchange-preview.json 與 ModData\dbfoxtw_exchange-preview �
 - 介面跟著遊戲的語言：英文、簡中、俄文、德文、日文、法文、西班牙文、波蘭文，其他語言顯示英文。
   繁體中文介面要另外裝玩家自製的「Probably Stolen 繁體中文化 mod」
   （https://www.nexusmods.com/probablystolen/mods/280），裝了以後在遊戲裡選簡中，這個 mod 就會顯示繁中。
+- 相容性：Stackable Keycards mod（疊在一起的鑰匙卡照張數算）、地下交易所加次 mod（照它設定的每晚次數與順序算）。
+  細節、限制與遊戲本身的行為：
+  https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832551/
 - 已知限制：遊戲之後如果改了交換清單，新的交換會顯示「？」，要等 mod 更新；
   隨機的產出只寫類別（隨機食物、隨機模組…），實際拿到哪一件由遊戲當晚決定。
 
@@ -99,7 +103,8 @@ folder (if any) in the save folder (%USERPROFILE%\AppData\LocalLow\Questing Goos
 
 Features
 - Trash can tooltip: trades that will go through (what is taken → what you get), trades that are almost there
-  (how many more), extra items (each trade happens once per night), and how many other items will be cleared;
+  (how many more), extra items (each trade happens once per night, or as many times as the Nightly Exchange Trades
+  mod is set to), and how many other items will be cleared;
   also warns about low Dream Dust purity and when the Janitorial Service is off tonight.
 - This week's promotions: the trash can tooltip ends with the three promotional exchanges running this week
   (what to put in for what you get); the tooltip gets wider while they're shown.
@@ -136,6 +141,9 @@ Notes
   or Polish; other languages get the English UI. For a Traditional Chinese UI, install the
   Traditional Chinese Translation mod (https://www.nexusmods.com/probablystolen/mods/280) and choose
   Simplified Chinese in the game.
+- Compatibility: the Stackable Keycards mod (stacked keycards are counted card by card) and the Nightly Exchange
+  Trades mod (follows its trades per night and order). Details, limits and the game's own behavior:
+  https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832420/
 - Known limitations: if a later game update changes the exchange list, new trades show "?"
   until the mod is updated. Random rewards are named by category only (random food, random module…);
   the actual item is decided by the game that night.

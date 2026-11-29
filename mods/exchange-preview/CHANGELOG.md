@@ -1,5 +1,23 @@
 # 版本紀錄（Changelog）
 
+## v2.5.0（2026-11-29）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 和地下交易所加次（Nightly Exchange Trades）mod 相容：裝了它之後，提示、垃圾桶紙條、夜間報告和結束一天的提醒照它設定的每晚次數（常駐、促銷分開設）與順序（先換本週促銷、再換常駐）算。同一筆換好幾次合併成一行（例如「一次性鑰匙卡（治安） ×6 → 治安部物資箱 ×2」），夢塵寫當晚最低的純度；次數用完還剩的寫「（次數用完）」；本週促銷的標題寫每晚幾次。原本照每筆每晚一次算，第二次以後要用的東西會被說成多放、會被清掉。
+- 和 Stackable Keycards 一起裝時：地下交易所加次換不到的疊著的鑰匙卡，提示寫「疊著的…換不到（拆開再放）」，結束一天的提醒也會列出來。
+- 西班牙文：設定「清單紅字」的說明裡的遊戲名詞改成小寫，和遊戲的譯文一樣。
+- 相容性的細節、限制與遊戲本身的行為：https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832551/
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; the 100-REV16 beta branch is also supported)
+
+- Works with the Nightly Exchange Trades mod: with it installed, the tooltip, the trash can note, the night report and the end of day reminder follow its trades per night (set separately for permanent and promotional exchanges) and its order (this week's promotions first, then the permanent ones). The same trade made several times shows as one line (e.g. "Disposable Keycard (Security) x6 for Security Department Supply Crate x2"), and Dream Dust shows the night's lowest purity; extras left after the last trade say "(no trades left)"; the promotions header shows how many trades per night. Before, each trade was counted once per night, so items for the second and later trades were called extras that would be cleared.
+- With Stackable Keycards also installed, stacked keycards that Nightly Exchange Trades can't trade show "can't be traded (unstack them first)", and the end of day reminder lists them.
+- Spanish: game names in the "Exchange list warning" setting description are now lowercase, like the game's own text.
+- Compatibility details, limits and the game's own behavior: https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832420/
+
 ## v2.4.1（2026-11-19）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
