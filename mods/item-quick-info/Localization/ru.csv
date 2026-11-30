@@ -22,8 +22,8 @@ cfg_name_position,Положение названий (плашка показа
 cfg_name_position_tip,"Где показываются названия, пока клавиша показывает сведения.\nСверху = по центру вверху предмета\nВ плашке = первой строкой плашки"
 cfg_name_text_size,Размер текста названий
 cfg_name_text_size_tip,"Размер названий: Мелкий, Средний, Крупный или Очень крупный — те же размеры, что и в настройке «Размер текста»."
-cfg_wrap_names,Переносить длинные названия
-cfg_wrap_names_tip,"Если включено, названия шире предмета переносятся на несколько строк и не выходят за его ширину.\nЕсли выключено, длинные названия выступают за края предмета."
+cfg_wrap_names,Переносить длинный текст
+cfg_wrap_names_tip,"Если включено, названия и длинные строки в плашке (например, черты дисков для записи генетических данных и гены крыс), которые шире предмета, переносятся на несколько строк и не выходят за его ширину.\nЕсли выключено, они выступают за края предмета."
 cfg_water_volume,Показывать объём жидкости
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml)
 cfg_water_volume_tip,"Показывать, сколько жидкости в контейнере, например {0}."
@@ -58,7 +58,7 @@ cfg_reactor,Показывать реактор
 cfg_reactor_tip,"Показывать работоспособность реактора и накопленный заряд. Если он взорвётся этой ночью, пишет «{0}» и показывает предупреждающий знак."
 # Status icons (new in 1.4.0).
 cfg_status_icons,Значки состояния
-cfg_status_icons_tip,"Маленькие значки в углу устройства: предупреждающий знак, если оно застряло и нужно вмешаться, Zz, если для работы нужно что-то добавить, и галочка, если есть что забрать. Кувшин для воды тоже получает предупреждающий знак, если его фильтр израсходован.\nНе показывать = значки не рисуются\nПо клавише = показывать вместе с плашками по клавише «Показать сведения о предметах»\nВсегда = показывать и без клавиши"
+cfg_status_icons_tip,"Маленькие значки в углу устройств, рыб и крыс: предупреждающий знак, если что-то требует вмешательства, Zz, если устройству для работы нужно что-то добавить, и галочка, если есть что забрать. Кувшин для воды тоже получает предупреждающий знак, если его фильтр израсходован.\nНе показывать = значки не рисуются\nПо клавише = показывать вместе с плашками по клавише «Показать сведения о предметах»\nВсегда = показывать и без клавиши"
 cfg_status_icon_position,Положение значков
 cfg_status_icon_position_tip,В каком углу предмета показывать значки состояния.
 cfg_status_icon_background,Фон значков
@@ -66,24 +66,30 @@ cfg_status_icon_background_tip,"Подложка под значками сос�
 cfg_status_icon_opacity,Непрозрачность фона значков
 cfg_status_icon_opacity_tip,Насколько плотная подложка под значками состояния. Сами значки всегда остаются непрозрачными.\n0 = без подложки\n100 = полностью непрозрачная
 cfg_warning_icon,Показывать значок предупреждения
-# {0} = one of the reasons below (info_reason_no_power)
-cfg_warning_icon_tip,"Показывать предупреждающий знак, если у устройства есть работа, но оно застряло (например, «{0}»), или фильтр в кувшине для воды израсходован."
+# {0} = one of the reasons below (info_reason_no_power), {1} = one of the game's animal statuses (Starving)
+cfg_warning_icon_tip,"Показывать предупреждающий знак, если устройство требует вмешательства (например, «{0}»), фильтр в кувшине для воды израсходован или рыбам и крысам требуется внимание (например, «{1}» или изношенная клетка для животных)."
 cfg_idle_icon,Показывать значок простоя
 # {0}, {1} = two of the reasons below (info_reason_no_input, info_reason_no_seed); the choices are opt_icons_off, opt_except_empty, opt_all
 cfg_idle_icon_tip,"Показывать Zz, если устройство не будет работать этой ночью, пока вы что-нибудь не добавите, например «{0}» или «{1}».\nНе показывать = не показывать Zz\nКроме пустых = не показывать, когда входные ячейки устройства пусты (например, нет контейнера или пустой холодильник)\nВсе = показывать, даже когда входные ячейки пусты"
 cfg_done_icon,Показывать значок готовности
-cfg_done_icon_tip,"Показывать галочку, если у устройства есть что забрать, например предметы на выходе (приёмный и выпускной бункеры не считаются) или вода, которую оно собрало или закончило очищать."
+cfg_done_icon_tip,"Показывать галочку, если у устройства есть что забрать, например предметы на выходе (приёмный и выпускной бункеры не считаются) или вода, которую оно собрало или закончило очищать, а также на осетре, полном икры, и на мышеловке, в которую попалась крыса."
+# Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
+cfg_turbo_ready_icon,Значок готовности турбоусилителей
+cfg_turbo_ready_icon_tip,"Показывать галочку на турбоусилителях, готовых к использованию: на одноразовых — всегда, на продвинутых и гипертех-турбоусилителях — когда у них состояние «Готово» (нужна настройка «Значки состояния»)."
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Предупреждение о диапазоне минералов (гидропоника)
 cfg_mineral_warning_tip,"Если минералы в воде гидропонной системы вне оптимального диапазона питательных веществ семени, показывать предупреждающий знак, а в плашке писать «{0}» или «{1}»."
-cfg_container_icons,Значки на контейнерах
-cfg_container_icons_tip,"Показывать значки состояния на контейнере (например, Хранилище для устройств) для устройств внутри него. Если подходят и предупреждающий знак, и Zz, показывается только предупреждающий знак; галочка добавляется, если хотя бы у одного устройства есть что забрать.\nНе показывать = значки на контейнере не рисуются\nТолько предупреждение = только предупреждающий знак\nПредупреждение и простой = предупреждающий знак или Zz\nВсе = и галочка тоже"
+cfg_container_icons,Значки устройств на контейнерах
+cfg_container_icons_tip,"Показывать значки состояния на контейнере (например, на хранилище для устройств или рюкзаке) для устройств внутри него. Если подходят и предупреждающий знак, и Zz, показывается только предупреждающий знак; галочка добавляется, если хотя бы у одного устройства есть что забрать или хотя бы один турбоусилитель готов (нужна настройка «Значки состояния»).\nНе показывать = значки на контейнере не рисуются\nТолько предупреждение = только предупреждающий знак\nПредупреждение и простой = предупреждающий знак или Zz\nВсе = и галочка тоже"
 cfg_stolen_heat,Показывать палево краденого
 # {0} = the heat line with the short prefix ("К 45%"), {1} = with the long prefix ("Палево 45%")
 cfg_stolen_heat_tip,Показывать красным палево краденого предмета.\nКороткие: {0}\nДлинные: {1}
 cfg_use_count,Показывать остаток использований
 # {0} = the uses line with the short prefix ("О 3"), {1} = with the long prefix ("Ост. 3")
 cfg_use_count_tip,"Показывать, сколько использований осталось у предмета. Красным, когда они закончились.\nКороткие: {0}\nДлинные: {1}"
+# How many are left (new in 1.6.0): 5/9 is the same in every language.
+cfg_items_left,"Показывать, сколько осталось"
+cfg_items_left_tip,"Показывать, сколько осталось в небольших контейнерах, таких как бутылочка таблеток для очистки воды, например 5/9."
 cfg_durability,Показывать прочность
 # {0} = the durability line with the short prefix ("П 320"), {1} = with the long prefix ("Проч. 320"), {2} = the filter line with the long prefix ("Фильтр 400")
 cfg_durability_tip,"Показывать прочность предмета. Оранжевым при 1/4 и меньше. Вещи с фильтрами вместо этого показывают фильтры внутри, в сумме, например {2}.\nКороткие: {0}\nДлинные: {1}"
@@ -96,6 +102,47 @@ cfg_drug_purity_tip,"Показывать чистоту препаратов, �
 # Module bonuses (new in 1.5.0). {0} = the info box line of a Performance Module ("Пок. +16%"; info_prefix_performance below)
 cfg_module_bonus,Показывать бонусы модулей
 cfg_module_bonus_tip,"Показывать наибольший из бонусов модуля («Показатели», «Эффективность» или «Качество»), например {0}. Модули, сделанные для одного вида устройств, не показываются."
+# DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
+cfg_dna_trait,Показывать черты дисков ДНК
+cfg_dna_trait_tip,"Показывать черту на диске для записи генетических данных, например «{0}»."
+# BloomBerry quality (new in 1.6.0). {0} = one of the quality words below (info_berry_small); the choices are opt_dont_show, opt_berry_quality, opt_berry_wine_score
+cfg_berry_quality,Показывать качество цветоягод
+cfg_berry_quality_tip,"Показывать качество каждой цветоягоды.\nНе показывать = без строки качества\nКачество = слова из руководства по изготовлению вина из цветоягод, например «{0}»\nВклад в вино = сколько ягода добавляет вину, от +2 до -1"
+# Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
+cfg_wine_value,Показывать стоимость вина
+cfg_wine_value_tip,"Показывать оценочную стоимость готового вина, например {0}, а для вина, которое ещё бродит, — сколько дней осталось до конца брожения."
+# Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
+# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
+# Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
+cfg_animal_container_icons,Значки животных на контейнерах
+cfg_animal_container_icons_tip,"Показывать значки состояния на контейнере (например, на клетке для животных, системе замкнутого цикла для аквакультуры или рюкзаке) для рыб и крыс внутри него — скажем, когда крысы голодают или рыбы погибнут этой ночью; клетки для животных с низкой прочностью тоже получают предупреждающий знак. Галочка добавляется, если в мышеловку попалась крыса или осётр полон икры (нужна настройка «Значки состояния»).\nНе показывать = значки на контейнере не рисуются\nТолько предупреждение = только предупреждающий знак\nВсе = и галочка тоже"
+cfg_animal_sex,Показывать пол животных
+cfg_animal_sex_tip,"Показывать пол рыбы или крысы (самец или самка) синим или розовым символом."
+cfg_animal_age,Показывать возраст и вес животных
+cfg_animal_age_tip,"Показывать возраст и вес рыбы или крысы, например {0}. У мальков показывается, через сколько дней они подрастут."
+cfg_animal_status,Показывать состояние животных
+cfg_animal_status_tip,"Показывать самое важное состояние, например «{0}» или «{1}». У икры показывается, оплодотворена ли она, а у беременных крыс — срок беременности, например «{2}». Для «Болеет» и «Прионная болезнь» есть отдельные настройки."
+cfg_animal_health,Показывать здоровье животных
+cfg_animal_health_tip,"Показывать HP рыбы или крысы, когда здоровье ниже 60%, например {0}. Красным — ниже 25%."
+# Show feed (new in 1.6.0, last row of the Animals tab). {0} in cfg_show_feed_tip = the calories line as drawn on the info box ("12000kcal (15d)": the number, the game's unit from mech_food_calories with no space, and info_days_short); the choices are opt_dont_show, opt_warning_only, opt_all.
+cfg_show_feed,Показывать корм
+cfg_show_feed_tip,"На кормушках для скота, системах замкнутого цикла для аквакультуры и клетках для животных показывать, сколько калорий могут съесть животные и на сколько ночей их хватит, например {0}.\nНе показывать = без строки корма\nТолько предупреждение = только предупреждающий знак и причина, если какие-то животные не смогут поесть этой ночью\nВсе = и калории тоже"
+# Rats tab (new in 1.6.0). {0} in cfg_rat_disease_tip = the game's Diseased; in cfg_rat_prion_tip, {0} = info_status_prion below (the word written on the rat),
+# {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
+# {1} = info_status_neutered below (the word written on the rat).
+# The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
+# Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+cfg_rat_disease,Показывать больных крыс
+cfg_rat_disease_tip,"Показывать «{0}» на больных крысах. Не показывается, пока в организме крысы ещё есть иммунная сыворотка для скота.\nНе показывать = без надписи\nТолько текст = только надпись\nТекст и предупреждение = также предупреждающий знак"
+cfg_rat_prion,Показывать прионную болезнь
+cfg_rat_prion_tip,"Показывать «{0}» на крысах с этим заболеванием и отмечать мясо крыс в кормушках для скота, которые кормят крыс, например {1} (нужна настройка «Показывать корм»).\nНе показывать = без надписи\nТолько текст = только надпись\nТекст и предупреждение = также предупреждающий знак (и на клетке, если в её кормушке есть мясо крыс)"
+cfg_rat_genes,Показывать гены крыс и стерилизацию
+cfg_rat_genes_tip,"Показывать гены, выбранные ниже, например {0}. Зелёным — лучше обычного, красным — хуже.\nНе показывать = ни генов, ни стерилизации\nТолько стерилизация = только «{1}» на стерилизованных крысах\nГены или стерилизация = гены, а на стерилизованных крысах — «{1}»"
+cfg_rat_gene_value,Значение генов
+cfg_rat_gene_value_tip,"Какое значение показывать для каждого гена.\nСреднее = число из всплывающей подсказки\nЛучшее = лучшее из двух чисел генетического сканера\nХудшее = худшее из двух чисел генетического сканера"
+cfg_rat_genes_shown,Какие гены показывать
+cfg_rat_genes_shown_tip,"Р = скорость роста, Д = ожидаемое количество детёнышей, И = иммунитет, Зд = максимальное здоровье, Ж = продолжительность жизни, Г = скорость наступления голода, Ф = фертильность. Если выбрать много, на маленьких крысах всё не поместится."
 # Special tab (new in 1.5.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Игнорировать холодильники без батареи
 cfg_ignore_fridges_without_battery_tip,"Холодильник без батареи не показывает значки состояния и причины вроде «{0}». Удобно, если вы используете холодильники как склад."
@@ -142,6 +189,17 @@ opt_dont_show,Не показывать
 opt_whole_number,Целое число
 opt_one_decimal,До десятых
 opt_two_decimals,До сотых
+# BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
+opt_berry_quality,Качество
+opt_berry_wine_score,Вклад в вино
+# Rats tab (new in 1.6.0): Diseased and Prion Disease (the Off choice reuses opt_dont_show), genes or neutering, and which gene value.
+opt_text_only,Только текст
+opt_text_and_warning,Текст и предупреждение
+opt_neutered_only,Только стерилизация
+opt_genes_or_neutered,Гены или стерилизация
+opt_average,Среднее
+opt_best,Лучшее
+opt_worst,Худшее
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Быстрые сведения о предметах: настройки
@@ -152,6 +210,8 @@ ui_tab_batteries,Батареи
 ui_tab_machines,Устройства
 ui_tab_icons,Значки состояния
 ui_tab_items,Предметы
+ui_tab_animals,Животные
+ui_tab_rats,Крысы
 ui_tab_special,Особые
 ui_reset,Сбросить вкладку
 ui_reset_sure,Точно?
@@ -195,6 +255,27 @@ info_prefix_integrity_long,Работоспособность
 info_prefix_performance,Пок.
 info_prefix_efficiency,Эфф.
 info_prefix_quality,Кач.
+# Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
+info_prefix_hp,HP
+# Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.
+info_prefix_rat_meat,Мясо крыс
+# Meat (new in 1.6.0): the prefix of a calories line that counts only meat ("Meat 300kcal (8d)": a fish tank with only carnivorous fish, or the first line of a tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes.
+info_prefix_meat,Мясо
+# Feed (new in 1.6.0): the prefix of a calories line that counts only food other than meat ("Feed 4700kcal (40d)": the second line of a fish tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes; it shares the narrow Livestock Feed Dispenser with Meat.
+info_prefix_feed,Корм
+
+# Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
+# (the game's husbandry_stat_* and husbandry_tooltip_fertility). Written right before the number with no space ("G1.12 L3.2 I33"), and also the text
+# of the seven buttons of Genes to show. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
+# Russian: the key word of each game stat name: Р (роста), Д (детёнышей), И (иммунитет), Зд (здоровье; not a lone З, which looks like 3),
+# Ж (жизни), Г (голода), Ф (фертильность). None is К (the heat short prefix) or HP.
+info_gene_growth,Р
+info_gene_litter,Д
+info_gene_immunity,И
+info_gene_max_health,Зд
+info_gene_longevity,Ж
+info_gene_hunger,Г
+info_gene_fertility,Ф
 
 # Machine progress: how many days until the machine finishes. No prefix: this is the whole line. {0} = number of days.
 # info_days_short: shortest form, the same for every number ("3д"). info_days_long: 1 день, 3 дня, 5 дней (21 день, 22 дня, 11 дней).
@@ -243,6 +324,20 @@ info_mineral_low,Мало минералов
 info_mineral_high,Много минералов
 # Makeshift reactor that will explode tonight: a red line of its own at the top, no prefix. 1 to 3 short words.
 info_reactor_explodes,Взорвётся ночью
+# Animal Cage whose durability is below 20 (rats start to escape): an orange line of its own at the top, no prefix. 1 to 3 short words.
+info_reason_low_durability,Низкая прочность
+# Feed (new in 1.6.0): an orange line of its own at the top of a Livestock Feed Dispenser, Recirculating Aquaculture System or Animal Cage when some animals can't eat tonight, no prefix. No meat = carnivorous fish have no meat; Feed up to 0% = the dispenser has feed but its Feed up to slider is at 0% (the game's mech_feed_dispenser_feed_up_to); No feed = anything else. 1 to 3 short words.
+info_reason_no_meat,Нет мяса
+info_reason_no_feed,Нет корма
+info_reason_feed_zero,Кормить до 0%
+# Rat status words (new in 1.6.0): low immunity, prion disease and neutered, written on the rat with no prefix. These are the mod's own words,
+# not the game's, so they can be shorter where the game's word is wider than a 3x1 rat: English low immunity (the game's Immunocompromised),
+# French and Spanish low immunity, Spanish and Russian prion disease, and Russian neutered are short words. The other languages copy the game's
+# husbandry_status_immunocomp, husbandry_status_prion and husbandry_status_neutered. [g:male|female] is resolved by the rat's sex, like the game's words.
+# Keep them short: a word is replaced with a shorter one only if it is wider than a 3x1 rat.
+info_status_low_immunity,Иммунодефицит
+info_status_prion,Прионная болезнь
+info_status_neutered,[g:Стерилизован|Стерилизована]
 
 # Metal Ingot purity grades, from best to worst. Only the grade, without the word «чистота»: the info box sits on the ingot,
 # and a short line is less often cut off by the inventory edge. The game's grade names (mech_condition_*_purity),
@@ -253,3 +348,11 @@ info_ingot_high,Высокая
 info_ingot_fair,Достаточная
 info_ingot_low,Низкая
 info_ingot_very_low,Очень низкая
+
+# BloomBerry quality (new in 1.6.0), from best to worst for wine: the Fermenting Guide's words (the game's book_wine_p3_s4, s1, s2, s3);
+# Overripe has no key of its own and comes from the guide's book_wine_p2_body3, written the way the word stands alone. No prefix.
+info_berry_small,Маленькая
+info_berry_normal,Нормальная
+info_berry_underripe,Недозревшая
+info_berry_overripe,Перезревшая
+info_berry_moldy,Заплесневелая

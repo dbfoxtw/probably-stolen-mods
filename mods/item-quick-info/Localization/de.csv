@@ -22,8 +22,8 @@ cfg_name_position,Namensposition (Infobox angezeigt)
 cfg_name_position_tip,"Wo die Namen angezeigt werden, während die Taste die Infos anzeigt.\nOben = mittig oben auf dem Gegenstand\nInfobox = erste Zeile der Infobox"
 cfg_name_text_size,Textgröße der Namen
 cfg_name_text_size_tip,"Größe der Namen: Klein, Mittel, Groß oder Sehr groß, dieselben Größen wie bei „Textgröße“."
-cfg_wrap_names,Lange Namen umbrechen
-cfg_wrap_names_tip,"Ist dies an, werden Namen, die breiter als der Gegenstand sind, auf mehrere Zeilen umbrochen und bleiben so innerhalb seiner Breite.\nIst dies aus, ragen lange Namen über den Gegenstand hinaus."
+cfg_wrap_names,Langen Text umbrechen
+cfg_wrap_names_tip,"Ist dies an, werden Namen und lange Zeilen in der Infobox (z. B. Merkmale von DNA-Datendisks und Gene von Ratten), die breiter als der Gegenstand sind, auf mehrere Zeilen umbrochen und bleiben so innerhalb seiner Breite.\nIst dies aus, ragen sie über den Gegenstand hinaus."
 cfg_water_volume,Flüssigkeitsmenge anzeigen
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml)
 cfg_water_volume_tip,"Zeigt, wie viel Flüssigkeit ein Behälter enthält, z. B. {0}."
@@ -58,7 +58,7 @@ cfg_reactor,Reaktor anzeigen
 cfg_reactor_tip,"Zeigt die Stabilität des Reaktors und die gespeicherte Ladung. Explodiert er heute Nacht, steht dort „{0}“ und das Warnzeichen erscheint."
 # Status icons (new in 1.4.0).
 cfg_status_icons,Statussymbole
-cfg_status_icons_tip,"Kleine Symbole in einer Ecke eines Geräts: ein Warnzeichen, wenn es feststeckt und etwas zu beheben ist, Zz, wenn etwas hinzugefügt werden muss, bevor es laufen kann, und ein Häkchen, wenn es etwas zu holen gibt. Eine Wasserkaraffe bekommt das Warnzeichen, wenn ihr Filter verbraucht ist.\nAus = keine Symbole\nMit Taste = zusammen mit den Infoboxen anzeigen, über die Taste „Gegenstandsinfo anzeigen“\nImmer = auch ohne Taste anzeigen"
+cfg_status_icons_tip,"Kleine Symbole in einer Ecke von Geräten, Fischen und Ratten: ein Warnzeichen, wenn etwas zu beheben ist, Zz, wenn einem Gerät etwas hinzugefügt werden muss, bevor es laufen kann, und ein Häkchen, wenn es etwas zu holen gibt. Eine Wasserkaraffe bekommt das Warnzeichen, wenn ihr Filter verbraucht ist.\nAus = keine Symbole\nMit Taste = zusammen mit den Infoboxen anzeigen, über die Taste „Gegenstandsinfo anzeigen“\nImmer = auch ohne Taste anzeigen"
 cfg_status_icon_position,Symbolposition
 cfg_status_icon_position_tip,In welcher Ecke des Gegenstands die Statussymbole erscheinen.
 cfg_status_icon_background,Symbolhintergrund
@@ -66,24 +66,30 @@ cfg_status_icon_background_tip,"Der Kasten hinter den Statussymbolen: dunkel ode
 cfg_status_icon_opacity,Deckkraft des Symbolhintergrunds
 cfg_status_icon_opacity_tip,Wie deckend der Kasten hinter den Statussymbolen ist. Die Symbole selbst bleiben immer deckend.\n0 = kein Kasten\n100 = voll deckend
 cfg_warning_icon,Warnsymbol anzeigen
-# {0} = one of the reasons below (info_reason_no_power)
-cfg_warning_icon_tip,"Zeigt das Warnzeichen, wenn ein Gerät etwas zu tun hat, aber feststeckt (z. B. {0}), oder wenn der Filter einer Wasserkaraffe verbraucht ist."
+# {0} = one of the reasons below (info_reason_no_power), {1} = one of the game's animal statuses (Starving)
+cfg_warning_icon_tip,"Zeigt das Warnzeichen, wenn bei einem Gerät etwas zu beheben ist (z. B. {0}), wenn der Filter einer Wasserkaraffe verbraucht ist oder wenn Fische und Ratten Aufmerksamkeit brauchen (z. B. „{1}“ oder ein abgenutzter Tierkäfig)."
 cfg_idle_icon,Leerlaufsymbol anzeigen
 # {0}, {1} = two of the reasons below (info_reason_no_input, info_reason_no_seed); the choices are opt_icons_off, opt_except_empty, opt_all
 cfg_idle_icon_tip,"Zeigt Zz, wenn ein Gerät heute Nacht erst läuft, nachdem du etwas hinzugefügt hast, z. B. {0} oder {1}.\nAus = kein Zz\nAußer leeren = nicht, wenn die Eingänge des Geräts leer sind (z. B. kein Behälter oder ein leerer Kühlschrank)\nAlle = auch, wenn die Eingänge leer sind"
 cfg_done_icon,Fertig-Symbol anzeigen
-cfg_done_icon_tip,"Zeigt ein Häkchen, wenn es bei einem Gerät etwas zu holen gibt, z. B. Gegenstände in der Ausgabe (Einlauf- und Auslauftrichter zählen nicht) oder Wasser, das es gesammelt oder fertig gereinigt hat."
+cfg_done_icon_tip,"Zeigt ein Häkchen, wenn es bei einem Gerät etwas zu holen gibt, z. B. Gegenstände in der Ausgabe (Einlauf- und Auslauftrichter zählen nicht) oder Wasser, das es gesammelt oder fertig gereinigt hat, sowie auf einem laichreifen Stör oder einer Mausefalle, die eine Ratte gefangen hat."
+# Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
+cfg_turbo_ready_icon,Bereit-Symbol für Turbobooster anzeigen
+cfg_turbo_ready_icon_tip,"Zeigt ein Häkchen auf Turboboostern, die einsatzbereit sind: auf Einweg-Turboboostern immer, auf fortschrittlichen und Hypertech-Turboboostern, wenn ihr Status „Bereit“ ist (benötigt „Statussymbole“)."
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Mineralbereich-Warnung (Hydrokultur)
 cfg_mineral_warning_tip,"Wenn die Mineralien im Wasser eines Hydrokultursystems außerhalb der optimalen Nährstoffspanne des Saatguts liegen, wird das Warnzeichen gezeigt und in der Infobox steht {0} oder {1}."
-cfg_container_icons,Symbole auf Behältern
-cfg_container_icons_tip,"Zeigt Statussymbole auf einem Behälter (z. B. einer Gerätebox) für die Geräte darin. Treffen Warnzeichen und Zz beide zu, wird nur das Warnzeichen gezeigt; das Häkchen kommt dazu, wenn es bei irgendeinem Gerät etwas zu holen gibt.\nAus = keine Symbole auf Behältern\nNur Warnung = nur das Warnzeichen\nWarnung und Leerlauf = das Warnzeichen oder Zz\nAlle = auch das Häkchen"
+cfg_container_icons,Gerätesymbole auf Behältern anzeigen
+cfg_container_icons_tip,"Zeigt Statussymbole auf einem Behälter (z. B. einer Gerätebox oder einem Rucksack) für die Geräte darin. Treffen Warnzeichen und Zz beide zu, wird nur das Warnzeichen gezeigt; das Häkchen kommt dazu, wenn es bei irgendeinem Gerät etwas zu holen gibt oder ein Turbobooster bereit ist (benötigt „Statussymbole“).\nAus = keine Gerätesymbole\nNur Warnung = nur das Warnzeichen\nWarnung und Leerlauf = das Warnzeichen oder Zz\nAlle = auch das Häkchen"
 cfg_stolen_heat,Risiko von Diebesgut anzeigen
 # {0} = the heat line with the short prefix ("R 45%"), {1} = with the long prefix ("Risiko 45%"); the game calls heat "Risiko"
 cfg_stolen_heat_tip,Zeigt in Rot das Risiko eines gestohlenen Gegenstands.\nKurz: {0}\nLang: {1}
 cfg_use_count,Verbleibende Anwendungen anzeigen
 # {0} = the uses line with the short prefix ("N 3"), {1} = with the long prefix ("Anw. 3")
 cfg_use_count_tip,"Zeigt, wie viele Anwendungen ein Gegenstand noch hat. Rot, wenn aufgebraucht.\nKurz: {0}\nLang: {1}"
+# How many are left (new in 1.6.0): 5/9 is the same in every language.
+cfg_items_left,Verbleibende Anzahl anzeigen
+cfg_items_left_tip,"Zeigt, wie viele in kleinen Behältern wie einer Flasche mit Wasserreinigungstabletten noch übrig sind, z. B. 5/9."
 cfg_durability,Haltbarkeit anzeigen
 # {0} = the durability line with the short prefix ("H 320"), {1} = with the long prefix ("Haltb. 320"), {2} = the filter line with the long prefix ("Filter 400")
 cfg_durability_tip,"Zeigt die Haltbarkeit eines Gegenstands. Orange bei 1/4 oder weniger. Dinge mit Filtern zeigen stattdessen die Filter darin, zusammengezählt, z. B. {2}.\nKurz: {0}\nLang: {1}"
@@ -96,6 +102,47 @@ cfg_drug_purity_tip,"Zeigt die Reinheit von Präparaten, z. B. {0}."
 # Module bonuses (new in 1.5.0). {0} = the info box line of a Performance Module ("Leist. +16%"; info_prefix_performance below)
 cfg_module_bonus,Modulboni anzeigen
 cfg_module_bonus_tip,"Zeigt den höchsten der Boni eines Moduls (Leistung, Effizienz oder Qualität), z. B. {0}. Module für nur eine Art von Gerät werden nicht angezeigt."
+# DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
+cfg_dna_trait,Merkmale von DNA-Datendisks anzeigen
+cfg_dna_trait_tip,"Zeigt das Merkmal auf einer DNA-Datendisk, z. B. „{0}“."
+# BloomBerry quality (new in 1.6.0). {0} = one of the quality words below (info_berry_small); the choices are opt_dont_show, opt_berry_quality, opt_berry_wine_score
+cfg_berry_quality,Blühbeerenqualität anzeigen
+cfg_berry_quality_tip,"Zeigt die Qualität jeder Blühbeere.\nAus = nicht anzeigen\nQualität = die Begriffe aus dem „Leitfaden: Blühbeerenwein-Gärung“, z. B. „{0}“\nWeinpunkte = wie viel sie zum Wein beiträgt, von +2 bis -1"
+# Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
+cfg_wine_value,Weinwert anzeigen
+cfg_wine_value_tip,"Zeigt den geschätzten Wert von fertigem Wein, z. B. {0}, und wie viele Tage ein gärender Wein noch braucht."
+# Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
+# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
+# Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
+cfg_animal_container_icons,Tiersymbole auf Behältern anzeigen
+cfg_animal_container_icons_tip,"Zeigt Statussymbole auf einem Behälter (z. B. einem Tierkäfig, einem geschlossenen Aquakultursystem oder einem Rucksack) für die Fische und Ratten darin, z. B. bei ausgehungerten Ratten oder Fischen, die heute Nacht sterben; Tierkäfige mit geringer Haltbarkeit bekommen ebenfalls das Warnzeichen. Das Häkchen kommt dazu, wenn eine Mausefalle eine Ratte gefangen hat oder ein Stör laichreif ist (benötigt „Statussymbole“).\nAus = keine Tiersymbole\nNur Warnung = nur das Warnzeichen\nAlle = auch das Häkchen"
+cfg_animal_sex,Geschlecht der Tiere anzeigen
+cfg_animal_sex_tip,"Zeigt mit einem blauen oder rosafarbenen Symbol, ob ein Fisch oder eine Ratte männlich oder weiblich ist."
+cfg_animal_age,Alter und Gewicht der Tiere anzeigen
+cfg_animal_age_tip,"Zeigt Alter und Gewicht eines Fisches oder einer Ratte, z. B. {0}. Bei Brut steht, in wie vielen Tagen sie zu Jungfischen heranwächst."
+cfg_animal_status,Status der Tiere anzeigen
+cfg_animal_status_tip,"Zeigt den wichtigsten Status, z. B. „{0}“ oder „{1}“. Bei Rogen steht, ob er befruchtet ist, und bei trächtigen Ratten, wie weit die Trächtigkeit fortgeschritten ist, z. B. „{2}“. Für „Krank“ und „Prionenerkrankung“ gibt es eigene Einstellungen."
+cfg_animal_health,Gesundheit der Tiere anzeigen
+cfg_animal_health_tip,"Zeigt die Gesundheit eines Fisches oder einer Ratte, wenn sie unter 60 % liegt, z. B. {0}. Rot unter 25 %."
+# Show feed (new in 1.6.0, last row of the Animals tab). {0} in cfg_show_feed_tip = the calories line as drawn on the info box ("12000kcal (15d)": the number, the game's unit from mech_food_calories with no space, and info_days_short); the choices are opt_dont_show, opt_warning_only, opt_all.
+cfg_show_feed,Futter anzeigen
+cfg_show_feed_tip,"Zeigt auf Futterautomaten, geschlossenen Aquakultursystemen und Tierkäfigen die Kalorien, die die Tiere fressen können, und für wie viele Nächte sie reichen, z. B. {0}.\nAus = nicht anzeigen\nNur Warnung = nur das Warnzeichen und der Grund, wenn manche Tiere heute Nacht nichts fressen können\nAlle = auch die Kalorien"
+# Rats tab (new in 1.6.0). {0} in cfg_rat_disease_tip = the game's Diseased; in cfg_rat_prion_tip, {0} = info_status_prion below (the word written on the rat),
+# {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
+# {1} = info_status_neutered below (the word written on the rat).
+# The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
+# Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+cfg_rat_disease,Kranke Ratten anzeigen
+cfg_rat_disease_tip,"Zeigt „{0}“ bei kranken Ratten. Wird nicht angezeigt, solange noch Viehserum (Immunität) in der Ratte ist.\nAus = nicht anzeigen\nNur Text = nur der Text\nText und Warnung = zusätzlich das Warnzeichen"
+cfg_rat_prion,Prionenerkrankung anzeigen
+cfg_rat_prion_tip,"Zeigt „{0}“ bei betroffenen Ratten und markiert Rattenfleisch in Futterautomaten, die Ratten füttern, z. B. {1} (benötigt „Futter anzeigen“).\nAus = nicht anzeigen\nNur Text = nur der Text\nText und Warnung = zusätzlich das Warnzeichen (auch auf dem Tierkäfig, wenn sein Futterautomat Rattenfleisch enthält)"
+cfg_rat_genes,Rattengene und Kastration anzeigen
+cfg_rat_genes_tip,"Zeigt die unten ausgewählten Gene, z. B. {0}. Grün, wenn besser als üblich, rot, wenn schlechter.\nAus = nicht anzeigen\nNur Kastriert = nur „{1}“ bei kastrierten Ratten\nGene oder Kastriert = Gene anzeigen oder „{1}“ bei kastrierten Ratten"
+cfg_rat_gene_value,Genwert
+cfg_rat_gene_value_tip,"Der Wert, der für jedes Gen angezeigt wird.\nDurchschnitt = die Zahl im Tooltip\nBester = die bessere der beiden Zahlen des Genscanners\nSchlechtester = die schlechtere der beiden Zahlen des Genscanners"
+cfg_rat_genes_shown,Angezeigte Gene
+cfg_rat_genes_shown_tip,"W = Wachstumsrate, Wu = Erwartete Wurfgröße, I = Immunität, MG = Max. Gesundheit, L = Langlebigkeit, Hu = Hungerrate, F = Fruchtbarkeit. Viele gewählte Gene passen nicht auf kleine Ratten."
 # Special tab (new in 1.5.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Kühlschränke ohne Batterie ignorieren
 cfg_ignore_fridges_without_battery_tip,"Ein Kühlschrank ohne Batterie zeigt keine Statussymbole und keinen Grund wie {0}. Praktisch, wenn du Kühlschränke als Lager nutzt."
@@ -142,6 +189,17 @@ opt_dont_show,Aus
 opt_whole_number,Ganzzahl
 opt_one_decimal,1 Nachkommastelle
 opt_two_decimals,2 Nachkommastellen
+# BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
+opt_berry_quality,Qualität
+opt_berry_wine_score,Weinpunkte
+# Rats tab (new in 1.6.0): Diseased and Prion Disease (the Off choice reuses opt_dont_show), genes or neutering, and which gene value.
+opt_text_only,Nur Text
+opt_text_and_warning,Text und Warnung
+opt_neutered_only,Nur Kastriert
+opt_genes_or_neutered,Gene oder Kastriert
+opt_average,Durchschnitt
+opt_best,Bester
+opt_worst,Schlechtester
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Gegenstands-Schnellinfo: Einstellungen
@@ -152,6 +210,8 @@ ui_tab_batteries,Batterien
 ui_tab_machines,Geräte
 ui_tab_icons,Statussymbole
 ui_tab_items,Gegenstände
+ui_tab_animals,Tiere
+ui_tab_rats,Ratten
 ui_tab_special,Spezial
 ui_reset,Tab zurücksetzen
 ui_reset_sure,Sicher?
@@ -194,6 +254,26 @@ info_prefix_integrity_long,Stabilität
 info_prefix_performance,Leist.
 info_prefix_efficiency,Eff.
 info_prefix_quality,Qual.
+# Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
+info_prefix_hp,HP
+# Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.
+info_prefix_rat_meat,Rattenfleisch
+# Meat (new in 1.6.0): the prefix of a calories line that counts only meat ("Meat 300kcal (8d)": a fish tank with only carnivorous fish, or the first line of a tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes.
+info_prefix_meat,Fleisch
+# Feed (new in 1.6.0): the prefix of a calories line that counts only food other than meat ("Feed 4700kcal (40d)": the second line of a fish tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes; it shares the narrow Livestock Feed Dispenser with Meat.
+info_prefix_feed,Futter
+
+# Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
+# (the game's husbandry_stat_* and husbandry_tooltip_fertility). Written right before the number with no space ("G1.12 L3.2 I33"), and also the text
+# of the seven buttons of Genes to show. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
+# German: W = Wachstumsrate, Wu = Erwartete Wurfgröße, I = Immunität, MG = Max. Gesundheit, L = Langlebigkeit, Hu = Hungerrate, F = Fruchtbarkeit (R is heat, H is durability here).
+info_gene_growth,W
+info_gene_litter,Wu
+info_gene_immunity,I
+info_gene_max_health,MG
+info_gene_longevity,L
+info_gene_hunger,Hu
+info_gene_fertility,F
 
 # Machine progress: days until the machine finishes. {0} = number of days. German: .one (1), .other.
 info_days_short,{0}T
@@ -229,6 +309,20 @@ info_mineral_low,Wenig Mineralien
 info_mineral_high,Viele Mineralien
 # Makeshift reactor that will explode tonight: a red line of its own at the top, no prefix. 1 to 3 short words.
 info_reactor_explodes,Explodiert heute Nacht
+# Animal Cage whose durability is below 20 (rats start to escape): an orange line of its own at the top, no prefix. 1 to 3 short words.
+info_reason_low_durability,Geringe Haltbarkeit
+# Feed (new in 1.6.0): an orange line of its own at the top of a Livestock Feed Dispenser, Recirculating Aquaculture System or Animal Cage when some animals can't eat tonight, no prefix. No meat = carnivorous fish have no meat; Feed up to 0% = the dispenser has feed but its Feed up to slider is at 0% (the game's mech_feed_dispenser_feed_up_to); No feed = anything else. 1 to 3 short words.
+info_reason_no_meat,Kein Fleisch
+info_reason_no_feed,Kein Futter
+info_reason_feed_zero,Füttern bis 0%
+# Rat status words (new in 1.6.0): low immunity, prion disease and neutered, written on the rat with no prefix. These are the mod's own words,
+# not the game's, so they can be shorter where the game's word is wider than a 3x1 rat: English low immunity (the game's Immunocompromised),
+# French and Spanish low immunity, Spanish and Russian prion disease, and Russian neutered are short words. The other languages copy the game's
+# husbandry_status_immunocomp, husbandry_status_prion and husbandry_status_neutered. [g:male|female] is resolved by the rat's sex, like the game's words.
+# Keep them short: a word is replaced with a shorter one only if it is wider than a 3x1 rat.
+info_status_low_immunity,Immungeschwächt
+info_status_prion,Prionenerkrankung
+info_status_neutered,Kastriert
 
 # Metal Ingot purity grades, from best to worst. Only the grade, without the word "Reinheit": the info box sits on the ingot,
 # and a short line is less often cut off by the inventory edge. Based on the game's grade names (mech_condition_*_purity),
@@ -239,3 +333,11 @@ info_ingot_high,Hoch
 info_ingot_fair,Passabel
 info_ingot_low,Niedrig
 info_ingot_very_low,Sehr niedrig
+
+# BloomBerry quality (new in 1.6.0), from best to worst for wine: the Fermenting Guide's words (the game's book_wine_p3_s4, s1, s2, s3);
+# Overripe has no key of its own and comes from the guide's book_wine_p2_body3, written the way the word stands alone. No prefix.
+info_berry_small,Klein
+info_berry_normal,Normal
+info_berry_underripe,Unreif
+info_berry_overripe,Überreif
+info_berry_moldy,Schimmlig

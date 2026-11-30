@@ -18,6 +18,8 @@ namespace ProbablyStolenItemQuickInfo
         HashSet<GameItem> _runs;
         Dictionary<GameItem, TonightCharge> _charges;
         Dictionary<GameItem, ItemStatus> _status;
+        // 循環水養殖系統裡動物的部分（MachineInfo.AnimalStatus，原始的）：只存不是空的；建箱子表時算進那台所在箱子的動物台數
+        Dictionary<GameItem, ItemStatus> _rasAnimals;
         Dictionary<GameItem, BoxSummary> _boxes;
         // 種子的最佳範圍與每輪用水量（SeedOf）：第一次問到才建，跟著這一份丟掉
         Dictionary<GameItem, SeedStats> _seeds;
@@ -73,12 +75,16 @@ namespace ProbablyStolenItemQuickInfo
             if (perf) t = Lap(t, ref s.ChargesTicks);
 
             s._status = new Dictionary<GameItem, ItemStatus>();
+            s._rasAnimals = new Dictionary<GameItem, ItemStatus>();
             // 礦物質、忽略沒裝電池的冰箱照設定讀：水耕機範圍外的 ⚠、被忽略的冰箱沒有狀態都照樣反映到箱子上的圖示；
+            // 老鼠的生病、朊病毒病當不當 ⚠（1.6.0 第 ③ 段）也照設定，箱子裡老鼠的 ⚠ 和老鼠自己身上的一樣；
+            // 「顯示飼料」（第 ④ 段）也照設定：循環水養殖系統今晚有魚吃不到的 ⚠ 和畫它自己時一樣，機器區跟著。
             // 全店核對重新算的那份也走這裡，同一個設定
             var ctx = new ReadContext
             {
                 D = Display.AllOff(), Icons = true, Scan = s, MineralWarning = Settings.MineralWarning,
-                IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery,
+                IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery, RatDisease = Settings.RatDisease, RatPrion = Settings.RatPrion,
+                Feed = Settings.Feed,
             };
             foreach (var item in s._all)
             {
@@ -86,7 +92,9 @@ namespace ProbablyStolenItemQuickInfo
                 {
                     if (item == null || !ItemReader.IsMachine(item)) continue;
                     var m = MachineRules.Read(item, ctx);
+                    // 機器的狀態只存機器自己的部分；循環水養殖系統裡動物的部分另外存，箱子表算在動物那一邊
                     s._status[item] = m != null ? m.Status : default;
+                    if (m != null && !m.AnimalStatus.IsEmpty) s._rasAnimals[item] = m.AnimalStatus;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店機器的狀態 {item?.identifier}", e); }
             }
@@ -102,6 +110,9 @@ namespace ProbablyStolenItemQuickInfo
                     if (box == null || ItemReader.IsMachine(box)) continue;
                     s._boxes.TryGetValue(box, out var sum);
                     sum.Add(kv.Value);
+                    // 機器區裡的循環水養殖系統（主線定的）：機器的部分照上面算一台機器，動物的部分只記動物那一邊的 ⚠ ✓
+                    // （AddRasAnimal：不重複算成一台機器，也不再算成一個動物）
+                    if (s._rasAnimals.TryGetValue(item, out var animal)) sum.AddRasAnimal(animal);
                     s._boxes[box] = sum;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的機器 {item?.identifier}", e); }
@@ -120,6 +131,36 @@ namespace ProbablyStolenItemQuickInfo
                     s._boxes[box] = sum;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的反應爐 {item?.identifier}", e); }
+            }
+            // 非機器的物品的狀態（1.6.0 的非機器路線，MachineLogic.OtherStatus）：一次性渦輪增壓器的 ✓ 也算到裝它的箱子（機器那一邊 AddOther），
+            // 魚、老鼠、動物籠、捕鼠夾算動物那一邊（AddAnimal：跟著「在箱子上顯示動物圖示」，MachineLogic.IsAnimal）。
+            // 判斷和畫那個物品自己時同一個（ItemReader.Facts）。魚（第 ② 段，主線定）只算今晚會死的：放在缸外的活成魚、魚苗
+            // 只加 ⚠（FishReader.BoxStatus → FishRules.BoxStatus）；缸外懷卵的鱘魚的 ✓、缸外的魚卵（缸外不會死，HP 低畫的 ⚠ 也是）不算，
+            // 飼料分配器裡等著混合的魚分配器不算。缸裡的魚直接跳過（它們合併到養殖系統，在上面機器那一部分的 MachineRules.Read）。
+            // 只算直接那一層、本身是機器的箱子不記，和機器一樣；魚的箱子照格子快取找（ctx.ParentOf，判斷分配器時已經找過那一格）。
+            // 1.6.0 第 ③ 段：老鼠的 ⚠ 全部算到直接裝它的箱子（動物籠、背包、一般箱子、捕鼠夾都算），動物籠自己的耐久低 ⚠、
+            // 捕鼠夾抓到老鼠的 ✓也一樣 AddOther。一籠好幾十隻，箱子也照格子快取找（ParentOf）。
+            // 飼料分配器裡等著混合的老鼠分配器不算：RatRules.Icons 對牠回空的，下面 st.IsEmpty 就跳過。
+            // 只比 identifier，大部分的物品到這裡就跳過
+            foreach (var item in s._all)
+            {
+                try
+                {
+                    if (item == null) continue;
+                    var kind = ItemReader.OtherKindOf(item);
+                    if (kind == OtherKind.None) continue;
+                    bool fish = kind == OtherKind.Fish;
+                    if (fish && FishReader.InTank(item)) continue;
+                    var st = fish ? FishReader.BoxStatus(item, ctx) : MachineLogic.OtherStatus(kind, ItemReader.Facts(item, kind, ctx));
+                    if (st.IsEmpty) continue;
+                    var box = ctx.ParentOf(item.parentInventory);
+                    if (box == null || ItemReader.IsMachine(box)) continue;
+                    s._boxes.TryGetValue(box, out var sum);
+                    if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);
+                    else sum.AddOther(st);
+                    s._boxes[box] = sum;
+                }
+                catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的其他物品 {item?.identifier}", e); }
             }
             if (perf) Lap(t, ref s.BoxTicks);
 
@@ -216,7 +257,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 2. 還沒有快照（換場景以後畫面上一直沒有機器、電池，沒有一輪用到全店）：不比，只寫重新算一次的時間；
         ///    在任何畫面放開鍵都量得到全店重建一次的成本。
         /// 3. 和快照比：清單兩邊各自多的；充電表只在一邊的電池、兩邊都有但早充或全部不同的；
-        ///    機器狀態：新清單裡的每台機器，新算的和快照存的比，快照裡沒有那台的狀態也算不同。
+        ///    機器狀態：新清單裡的每台機器，新算的和快照存的比，快照裡沒有那台的狀態也算不同。比的是機器自己的部分：
+        ///    循環水養殖系統裡動物的部分在下面箱子的動物台數裡比（放在店裡各區、不在箱子裡的那台本來就沒有看不到的地方用它）。
         ///    比的是「快照過期時，看不到的機器的狀態會不會判錯」。快照建好之後計數又變過、事件來過（還沒輪到重建）也寫出來，
         ///    分得出是「還沒輪到重建」還是「漏了」。
         ///    箱子：照充電表的寫法，只在一邊的箱子、兩邊都有但台數（⚠、💤、✓、一共幾台）不同的箱子。

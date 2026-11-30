@@ -191,6 +191,9 @@ namespace ProbablyStolenItemQuickInfo
                 MineralWarning = Settings.MineralWarning,
                 Reactor = Settings.ShowReactor,
                 IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery,
+                RatDisease = Settings.RatDisease,
+                RatPrion = Settings.RatPrion,
+                Feed = Settings.Feed,
             };
             var style = Style(font, ShowState.Full);
             long t = perf ? Perf.Now() : 0;
@@ -232,19 +235,20 @@ namespace ProbablyStolenItemQuickInfo
                     try { drawn = LabelRenderer.Put(el, lines, style, Rules.TopIconsWidth(shown, icons)); }
                     catch (Exception e) { ItemQuickInfoMod.LogOnce($"畫標籤 {el.identifier}", e); }
                 }
-                int inBox = ctx.BoxMachines; // 箱子上的圖示：裡面一共幾台機器（不是箱子是 0）
+                // 箱子上的圖示：機器那一邊幾台、動物那一邊幾個（分開數；不是箱子都是 0）
+                int inBox = ctx.BoxMachines, inBoxAnimals = ctx.BoxAnimals;
                 if (!shown.IsEmpty)
                 {
                     bool iconsDrawn = false;
                     try { iconsDrawn = LabelRenderer.PutIcons(el, shown, icons); }
                     catch (Exception e) { ItemQuickInfoMod.LogOnce($"畫狀態圖示 {el.identifier}", e); }
                     drawn |= iconsDrawn;
-                    if (iconsDrawn && inBox > 0) boxIcons++;
+                    if (iconsDrawn && inBox + inBoxAnimals > 0) boxIcons++;
                 }
                 // 水耕機接礦物質的比例與範圍（設定開著、有種子、有水時才有）
                 if (drawn && debug != null && debug.Count < DebugItems)
                     debug.Add(shown.IsEmpty ? $"{el.identifier}：{string.Join("／", lines ?? NoLines)}{Rules.MineralNote(ctx.Mineral)}"
-                        : $"{el.identifier}：{string.Join("／", lines ?? NoLines)}｜圖示 {shown}{Rules.BoxIconNote(inBox)}{Rules.MineralNote(ctx.Mineral)}");
+                        : $"{el.identifier}：{string.Join("／", lines ?? NoLines)}｜圖示 {shown}{Rules.BoxIconNote(inBox, inBoxAnimals)}{Rules.MineralNote(ctx.Mineral)}");
                 if (perf) put += Perf.Now() - r1;
             }
             if (perf) t = Perf.Now();
@@ -311,11 +315,13 @@ namespace ProbablyStolenItemQuickInfo
             // 「水培礦物質範圍警告」開著時，只讀圖示這條也讀礦物質（⚠ 要用）
             // 「顯示反應爐」也一樣另外給（Display 是全關的一份；反應爐今晚爆炸的 ⚠ 要用）
             // 「忽略沒裝電池的冰箱」也照設定給（電池槽空的冰箱不畫 ⚠、💤）
+            // 「顯示飼料」也照設定給（循環水養殖系統、動物籠的飼料 ⚠；Display 是全關的一份）
             var iconCtx = icons.WithoutKey
                 ? new ReadContext
                 {
                     D = Display.AllOff(), Icons = true, IconSet = icons, MineralWarning = Settings.MineralWarning, Reactor = Settings.ShowReactor,
-                    IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery,
+                    IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery, RatDisease = Settings.RatDisease, RatPrion = Settings.RatPrion,
+                    Feed = Settings.Feed,
                 }
                 : null;
             var style = Style(font, ShowState.Names);
@@ -369,7 +375,7 @@ namespace ProbablyStolenItemQuickInfo
                     bool iconsDrawn = false;
                     try { iconsDrawn = LabelRenderer.PutIcons(el, status, icons); }
                     catch (Exception e) { ItemQuickInfoMod.LogOnce($"畫狀態圖示 {el.identifier}", e); }
-                    if (iconsDrawn && iconCtx.BoxMachines > 0) boxIcons++;
+                    if (iconsDrawn && iconCtx.BoxMachines + iconCtx.BoxAnimals > 0) boxIcons++;
                 }
                 if (perf) put += Perf.Now() - r1;
             }

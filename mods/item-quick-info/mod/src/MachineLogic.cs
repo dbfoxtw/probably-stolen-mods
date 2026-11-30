@@ -1,7 +1,42 @@
 namespace ProbablyStolenItemQuickInfo
 {
-    /// <summary>這一版認得的機器（identifier → 種類，MachineLogic.KindOf）。其他的（只看電、按按鈕才動、別的 mod 的機器）是 Other。</summary>
-    enum MachineKind { Other, Purifier, MoistureFarm, Evaporator, Furnace, Printer, Desequencer, Hydroponic, DnaManipulator, Fridge, VendingMachine, VendingFountain, WineRack, Ras }
+    /// <summary>
+    /// 這一版認得的機器（identifier → 種類，MachineLogic.KindOf）。其他的（只看電、按按鈕才動、別的 mod 的機器）是 Other。
+    /// TurboBooster（1.6.0）＝高級、超科技渦輪增壓器（有電池槽，mod 當機器畫）：沒有原因可判（Decide 照 Other 一律沒有），
+    /// 另外有就緒的 ✓、沒裝電池的 💤、還要幾晚；1.5.0 以前算 Other。
+    /// </summary>
+    enum MachineKind { Other, Purifier, MoistureFarm, Evaporator, Furnace, Printer, Desequencer, Hydroponic, DnaManipulator, Fridge, VendingMachine, VendingFountain, WineRack, Ras, TurboBooster }
+
+    /// <summary>
+    /// 不是機器、但有狀態圖示的物品（1.6.0 起的「非機器的圖示路線」，MachineLogic.OtherKindOf、OtherStatus；ItemReader.OtherStatus 讀、
+    /// StoreScan.Build 算進箱子）：DisposableTurbo＝一次性渦輪增壓器（永遠能用，畫 ✓）；Fish＝魚、魚卵、魚苗（1.6.0 第 ② 段，
+    /// 判斷在 FishRules.Icons，事實由 FishReader 讀、填進 OtherFacts；魚是照 identifier 對遊戲的 FishSpecies 認的，所以不在 OtherKindOf 裡，
+    /// ItemReader.OtherKindOf 先問 FishReader）。
+    /// 1.6.0 第 ③ 段：Rat＝老鼠（判斷在 RatRules.Icons）；Cage＝動物籠（自己的、耐久 &lt; 20 畫 ⚠）；MouseTrap＝捕鼠夾
+    /// （自己的、格槽裡是老鼠畫 ✓）。三種都照 identifier 認（OtherKindOf），ItemReader.OtherKindOf 另外看遊戲的 tag
+    /// （ANIMAL_ITEM_TAG、CAGE_TAG、MOUSE_TRAP_TAG）。動物籠、捕鼠夾有自己的視窗：自己的圖示算箱子上動物那一邊（ItemReader.WithBox）。
+    /// 魚、老鼠、動物籠、捕鼠夾算在箱子上的動物那一邊、一次性渦輪增壓器算在機器那一邊（MachineLogic.IsAnimal）。
+    /// 加種類＝加一個 OtherKind、在 OtherFacts 加要讀的事實、在 OtherStatus 加一個 case、在 IsAnimal 決定算哪一邊。
+    /// 水罐（PitcherStatus）、自製反應爐（ReactorStatus）在這條路以前就有，照舊各走各的。
+    /// </summary>
+    enum OtherKind { None, DisposableTurbo, Fish, Rat, Cage, MouseTrap }
+
+    /// <summary>
+    /// 非機器的物品判斷狀態圖示要的事實（ItemReader.OtherStatus 從遊戲讀；離線測試直接建）。值型別：常駐那條路每 0.25 秒每個物品讀一次，不配置。
+    /// </summary>
+    struct OtherFacts
+    {
+        /// <summary>自己的（GeneralHelper.IsItemOwned）：客人的東西不畫圖示。</summary>
+        public bool Owned;
+        /// <summary>魚（OtherKind.Fish）的 ⚠、✓（FishRules.Icons 算好的；不是自己的、死的、分配器裡的已經不畫 ⚠）。</summary>
+        public bool FishWarning, FishDone;
+        /// <summary>老鼠（OtherKind.Rat）的 ⚠（RatRules.Icons 算好的：生病、朊病毒病照設定；不是自己的、屍體、飼料分配器裡的已經不畫）。</summary>
+        public bool RatWarning;
+        /// <summary>動物籠（OtherKind.Cage）耐久低（RatRules.CageLow：自己的、耐久 &lt; 20）。</summary>
+        public bool CageLow;
+        /// <summary>捕鼠夾（OtherKind.MouseTrap）的格槽裡是老鼠（ANIMAL_ITEM_TAG；主線定的：死活都算，都是可以收的東西）。</summary>
+        public bool TrapCaught;
+    }
 
     /// <summary>
     /// 有進度的機器今晚的進度：None＝不顯示剩幾天；Working＝運作中（目前／目標讀機器的點數）；
@@ -29,25 +64,36 @@ namespace ProbablyStolenItemQuickInfo
         /// 只在 Icon 是 Idle 時才可能是 true。
         /// </summary>
         public readonly bool EmptyIdle;
+        /// <summary>
+        /// 渦輪增壓器可以用（一次性的一律、高級與超科技就緒時；自己的才算）：畫出來和 Done 是同一個 ✓，但跟著「顯示渦輪增壓器就緒圖示」
+        /// （IconSettings.Visible 照它合成 ✓，回傳的不帶這個記號）。箱子上的圖示另外記台數（BoxSummary.Ready）。
+        /// </summary>
+        public readonly bool Ready;
 
-        public ItemStatus(StatusIcon icon, bool done, bool emptyIdle = false)
+        public ItemStatus(StatusIcon icon, bool done, bool emptyIdle = false, bool ready = false)
         {
             Icon = icon;
             Done = done;
             EmptyIdle = icon == StatusIcon.Idle && emptyIdle;
+            Ready = ready;
         }
 
-        /// <summary>兩個都沒有：不畫。</summary>
-        public bool IsEmpty => Icon == StatusIcon.None && !Done;
+        /// <summary>都沒有：不畫。</summary>
+        public bool IsEmpty => Icon == StatusIcon.None && !Done && !Ready;
 
-        public bool Equals(ItemStatus o) => Icon == o.Icon && Done == o.Done && EmptyIdle == o.EmptyIdle;
+        public bool Equals(ItemStatus o) => Icon == o.Icon && Done == o.Done && EmptyIdle == o.EmptyIdle && Ready == o.Ready;
 
-        /// <summary>除錯 log 用：警告、閒置（空機器的寫「閒置（空機器）」）、完成，兩個時用「＋」接起來；沒有是「無」。</summary>
+        /// <summary>
+        /// 除錯 log 用：警告、閒置（空機器的寫「閒置（空機器）」）、完成、就緒（渦輪增壓器），好幾個時用「＋」接起來；沒有是「無」。
+        /// 沒有就緒時和 1.5.0 的字一樣。
+        /// </summary>
         public override string ToString()
         {
             string first = Icon == StatusIcon.Warning ? "警告" : Icon == StatusIcon.Idle ? (EmptyIdle ? "閒置（空機器）" : "閒置") : null;
-            if (first == null) return Done ? "完成" : "無";
-            return Done ? first + "＋完成" : first;
+            string s = first;
+            if (Done) s = s == null ? "完成" : s + "＋完成";
+            if (Ready) s = s == null ? "就緒" : s + "＋就緒";
+            return s ?? "無";
         }
     }
 
@@ -90,18 +136,72 @@ namespace ProbablyStolenItemQuickInfo
     /// 值型別：存在 Dictionary 裡，改的時候取出、Add、再放回去。
     /// Reactors 是裝在這個箱子裡、今晚會爆炸的自己的自製反應爐（2026-11-22 定：機器區、擴建機器區、超科技儲藏區都收機器，5×3 的反應爐
     /// 塞得進去）；和 Warning 分開記，「顯示反應爐」關著時 IconSettings.BoxStatus 不算它，換設定照樣不用重建快照。
+    /// Ready（1.6.0）是可以用的渦輪增壓器（機器的高級、超科技就緒，和非機器的一次性），和 Done 分開記：
+    /// 它跟著「顯示渦輪增壓器就緒圖示」（IconSettings.BoxStatus 套），不跟「顯示完成圖示」。
+    /// Others 是非機器、算在機器那一邊的物品（一次性渦輪增壓器）有幾個有狀態（AddOther），不算進 Machines。
+    /// 動物那一邊（缸外今晚會死的魚、老鼠的 ⚠、動物籠的耐久低、捕鼠夾的 ✓、機器區裡循環水養殖系統的動物部分）另外記原始的台數
+    /// （AnimalWarning、AnimalDone，AddAnimal、AddRasAnimal；Animals 是有動物狀態的非機器物品幾個，給除錯 log 與全店核對：
+    /// 養殖系統的動物部分不算，那台已經在 Machines 裡），跟著「在箱子上顯示動物圖示」（IconSettings.AnimalBoxStatus），
+    /// 不算進上面那幾個：機器那一邊的 IconSettings.BoxStatus 不看它們。
     /// </summary>
     struct BoxSummary
     {
-        public int Warning, Idle, IdleEmpty, Done, Machines, Reactors;
+        public int Warning, Idle, IdleEmpty, Done, Machines, Reactors, Ready, Others;
+        public int AnimalWarning, AnimalDone, Animals;
 
         /// <summary>加一台今晚會爆炸的反應爐（只有今晚會爆炸的才記，不算進 Machines）。</summary>
         public void AddReactor() => Reactors++;
 
-        /// <summary>加一台機器的狀態（⚠ 和 💤 一台只會有一個；💤 照 EmptyIdle 分兩種）。</summary>
+        /// <summary>加一台機器的狀態（⚠ 和 💤 一台只會有一個；💤 照 EmptyIdle 分兩種；渦輪增壓器就緒另外記 Ready）。</summary>
         public void Add(ItemStatus s)
         {
             Machines++;
+            Count(s);
+        }
+
+        /// <summary>
+        /// 加一個非機器、算在機器那一邊的物品的狀態（1.6.0 的非機器路線，StoreScan.Build；狀態是空的不用加）：一次性渦輪增壓器。
+        /// 台數照 Others 記，圖示照機器一樣算。
+        /// </summary>
+        public void AddOther(ItemStatus s)
+        {
+            Others++;
+            Count(s);
+        }
+
+        /// <summary>
+        /// 加一個非機器、算在動物那一邊的物品的狀態（StoreScan.Build，狀態是空的不用加）：魚、老鼠、動物籠、捕鼠夾，個數記 Animals。
+        /// 只有 ⚠ 和 ✓：💤、就緒不會出在動物身上，不記。
+        /// </summary>
+        public void AddAnimal(ItemStatus s)
+        {
+            Animals++;
+            CountAnimal(s);
+        }
+
+        /// <summary>
+        /// 加機器區裡循環水養殖系統的動物部分（StoreScan.Build，那台的機器部分另外 Add）：⚠、✓ 照 AddAnimal 記，
+        /// 但不算進 Animals——同一台已經在 Machines 裡，再算一個除錯 log 會把一台養殖系統寫成「機器 1 台、動物 1 個」。
+        /// </summary>
+        public void AddRasAnimal(ItemStatus s) => CountAnimal(s);
+
+        void CountAnimal(ItemStatus s)
+        {
+            if (s.Icon == StatusIcon.Warning) AnimalWarning++;
+            if (s.Done) AnimalDone++;
+        }
+
+        /// <summary>
+        /// 除錯 log 的機器那一邊一共幾台（Rules.BoxIconNote）：機器、今晚會爆炸的反應爐、有狀態的非機器物品（一次性渦輪增壓器）；
+        /// 動物那一邊另外寫 Animals，免得一籠 30 隻老鼠寫成「機器 30 台」。
+        /// </summary>
+        public int MachineSideCount => Machines + Reactors + Others;
+
+        /// <summary>動物那一邊有沒有任何東西（全店核對的字要不要接動物那一段）：養殖系統的動物部分只記 ⚠、✓，Animals 可能是 0。</summary>
+        bool HasAnimalSide => Animals > 0 || AnimalWarning > 0 || AnimalDone > 0;
+
+        void Count(ItemStatus s)
+        {
             if (s.Icon == StatusIcon.Warning) Warning++;
             else if (s.Icon == StatusIcon.Idle)
             {
@@ -109,14 +209,23 @@ namespace ProbablyStolenItemQuickInfo
                 else Idle++;
             }
             if (s.Done) Done++;
+            if (s.Ready) Ready++;
         }
 
         public bool Equals(BoxSummary o) =>
-            Warning == o.Warning && Idle == o.Idle && IdleEmpty == o.IdleEmpty && Done == o.Done && Machines == o.Machines && Reactors == o.Reactors;
+            Warning == o.Warning && Idle == o.Idle && IdleEmpty == o.IdleEmpty && Done == o.Done && Machines == o.Machines && Reactors == o.Reactors
+            && Ready == o.Ready && Others == o.Others && AnimalWarning == o.AnimalWarning && AnimalDone == o.AnimalDone && Animals == o.Animals;
 
-        /// <summary>全店核對用：「警告 1、閒置 0、空機器 1、完成 2（3 台）」；有今晚會爆炸的反應爐時後面接「、今晚爆炸的反應爐 1」。</summary>
+        /// <summary>
+        /// 全店核對用：「警告 1、閒置 0、空機器 1、完成 2（3 台）」；有就緒的渦輪增壓器時「完成 2」後面接「、就緒 1」，有非機器的物品時括號裡接「、其他 1 個」，
+        /// 有今晚會爆炸的反應爐時後面接「、今晚爆炸的反應爐 1」，有動物那一邊的狀態時最後接「、動物 3 個（警告 2、完成 1）」（沒有時和以前的字一樣）。
+        /// 動物的個數和除錯 log 一樣不算養殖系統的動物部分：只有養殖系統的 ⚠ ✓ 時寫「、動物（警告 1、完成 0）」，警告、完成的個數含養殖系統的。
+        /// </summary>
         public override string ToString() =>
-            $"警告 {Warning}、閒置 {Idle}、空機器 {IdleEmpty}、完成 {Done}（{Machines} 台）" + (Reactors > 0 ? $"、今晚爆炸的反應爐 {Reactors}" : "");
+            $"警告 {Warning}、閒置 {Idle}、空機器 {IdleEmpty}、完成 {Done}" + (Ready > 0 ? $"、就緒 {Ready}" : "")
+            + $"（{Machines} 台" + (Others > 0 ? $"、其他 {Others} 個" : "") + "）"
+            + (Reactors > 0 ? $"、今晚爆炸的反應爐 {Reactors}" : "")
+            + (HasAnimalSide ? "、動物" + (Animals > 0 ? $" {Animals} 個" : "") + $"（警告 {AnimalWarning}、完成 {AnimalDone}）" : "");
     }
 
     /// <summary>
@@ -155,6 +264,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 不能用 MachineInfo.Power == PowerKind.Empty 代替：MachineRules.ReadPower 對放的不是電源也設 Empty。MachineRules.Read 一律填。
         /// </summary>
         public bool BatteryEmpty;
+
+        // ── 渦輪增壓器──
+        /// <summary>高級、超科技渦輪增壓器就緒（TURBO_READY_TAG）而且是自己的：狀態圖示加 ✓（ItemStatus.Ready），不看今晚會不會跑、不看電池。</summary>
+        public bool TurboReady;
 
         // ── 容器格（淨水器、水分收集器、蒸餾器）──
         public bool HasContainer;
@@ -238,8 +351,55 @@ namespace ProbablyStolenItemQuickInfo
             "vending_fountain" => MachineKind.VendingFountain,
             "wine_rack" => MachineKind.WineRack,
             "ras" => MachineKind.Ras,
+            TurboBoosterAdvId or TurboBoosterHypertechId => MachineKind.TurboBooster,
             _ => MachineKind.Other,
         };
+
+        /// <summary>
+        /// 非機器的物品有沒有狀態圖示（1.6.0 的非機器路線）：一次性渦輪增壓器（turbo_booster）；第 ③ 段的老鼠（rat）、
+        /// 動物籠（animal_cage）、捕鼠夾（mouse_trap）（HusbandryDirectory 的 identifier）。其他是 None（照舊沒有圖示）。
+        /// 只比 identifier，不配置（常駐那條路與全店快照每個物品都問）；遊戲的 tag 由 ItemReader.OtherKindOf 另外看。
+        /// </summary>
+        internal static OtherKind OtherKindOf(string identifier) => identifier switch
+        {
+            TurboBoosterId => OtherKind.DisposableTurbo,
+            RatId => OtherKind.Rat,
+            CageId => OtherKind.Cage,
+            MouseTrapId => OtherKind.MouseTrap,
+            _ => OtherKind.None,
+        };
+
+        /// <summary>
+        /// 這種非機器的物品在箱子上算動物那一邊（魚、老鼠、動物籠、捕鼠夾，跟著「在箱子上顯示動物圖示」）；不是的（一次性渦輪增壓器）
+        /// 算機器那一邊、跟著「在箱子上顯示機器圖示」。
+        /// </summary>
+        internal static bool IsAnimal(OtherKind kind) => kind == OtherKind.Fish || kind == OtherKind.Rat || kind == OtherKind.Cage || kind == OtherKind.MouseTrap;
+
+        /// <summary>老鼠、動物籠、捕鼠夾的 identifier（HusbandryDirectory 的 Add）。</summary>
+        internal const string RatId = "rat", CageId = "animal_cage", MouseTrapId = "mouse_trap";
+
+        /// <summary>
+        /// 非機器的物品的狀態圖示（不碰 Unity；ItemReader.OtherStatus、StoreScan.Build 叫）：
+        /// - 一次性渦輪增壓器：沒有狀態、永遠能用，自己的一律畫 ✓（ItemStatus.Ready，跟著「顯示渦輪增壓器就緒圖示」）；客人的不畫。
+        /// - 魚：⚠ 與 ✓（鱘魚懷卵，跟著「顯示完成圖示」）照 FishRules.Icons 算好的；客人的不畫。沒有 💤。
+        /// - 老鼠：⚠ 照 RatRules.Icons 算好的；客人的不畫。沒有 ✓、沒有 💤。
+        /// - 動物籠：自己的、耐久 &lt; 20 時 ⚠（跟著「顯示警告圖示」）。
+        /// - 捕鼠夾：自己的、格槽裡是老鼠時 ✓（跟著「顯示完成圖示」）。
+        /// 其他種類（None）沒有圖示。
+        /// </summary>
+        internal static ItemStatus OtherStatus(OtherKind kind, OtherFacts f)
+        {
+            switch (kind)
+            {
+                case OtherKind.DisposableTurbo: return f.Owned ? new ItemStatus(StatusIcon.None, false, false, true) : default;
+                case OtherKind.Fish:
+                    return f.Owned ? new ItemStatus(f.FishWarning ? StatusIcon.Warning : StatusIcon.None, f.FishDone) : default;
+                case OtherKind.Rat: return f.Owned && f.RatWarning ? new ItemStatus(StatusIcon.Warning, false) : default;
+                case OtherKind.Cage: return f.Owned && f.CageLow ? new ItemStatus(StatusIcon.Warning, false) : default;
+                case OtherKind.MouseTrap: return f.Owned && f.TrapCaught ? new ItemStatus(StatusIcon.None, true) : default;
+                default: return default;
+            }
+        }
 
         /// <summary>
         /// 機器裡那瓶水在第幾格（MachineHelper.GetBodyStorage 的編號）：淨水器、水分收集器、蒸餾器的容器格 2，
@@ -284,6 +444,14 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>Deal Maker、高級渦輪增壓器的 identifier（NightlyPowerUse 另外處理的兩台）。</summary>
         internal const string DealMakerId = "deal_maker", TurboBoosterAdvId = "turbo_booster_adv";
+
+        /// <summary>一次性、超科技渦輪增壓器的 identifier（ToolDirectory）。</summary>
+        internal const string TurboBoosterId = "turbo_booster", TurboBoosterHypertechId = "turbo_booster_hypertech";
+
+        /// <summary>
+        /// 渦輪增壓器每晚充多少的基準（MachineTurboBoosterAdv.POWER_USE＝高級每晚 +5、HYPERTECH_BASE_RATE＝超科技的充能速度 ≤ 0 時當 5；照抄遊戲寫死的數字）。
+        /// </summary>
+        internal const int TurboBaseRate = 5;
 
         /// <summary>
         /// 白天按次用電的機器（沒有 machinery_drawn_power，每晚不收錢；接電流轉換器時電那行寫用一次的價錢，Rules.PerUseEnergies）：
@@ -371,6 +539,16 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
+        /// 循環水養殖系統今晚缺電（1.6.0 第 ② 段：缸裡的魚的窒息中，Claude 定的 1）：和資訊框的原因同一套（Decide＋WithPower），缸裡有活的
+        /// （問這個的時候一定有：問的是缸裡的魚），所以＝今晚會跑、有水、電那行紅字。沒水時原因是缺水（魚寫「無水」或「水量不足」），不是缺電。
+        /// </summary>
+        internal static bool RasSuffocates(bool runsTonight, bool hasWater, bool insufficient)
+        {
+            var f = new MachineFacts { RunsTonight = runsTonight, RasHasWater = hasWater, RasHasLiveStock = true };
+            return WithPower(Decide(MachineKind.Ras, f).reason, runsTonight, insufficient) == Reason.NoPower;
+        }
+
+        /// <summary>
         /// 狀態圖示：reason＝Decide 加上 WithPower 之後的原因（資訊框寫的那個），
         /// f＝同一份事實（OutputCount、循環水養殖系統的魚與濾材另外要讀，MachineRules 在要畫圖示時讀）。
         /// - 今晚不會跑的機器（客人的、不在店裡的）兩個都不畫，連 ✓ 也不畫。
@@ -386,10 +564,15 @@ namespace ProbablyStolenItemQuickInfo
         ///   本來就是 ⚠（缺水、缺電）或 💤（缺種子）的照舊，✓ 照舊（有成品就是 ⚠＋✓）。
         /// - 空機器：💤 而且輸入區全空（f.InputsEmpty）時帶「空機器」的記號（ItemStatus.EmptyIdle），畫不畫由「顯示閒置圖示」的三選一定
         ///   （IconSettings.Visible、BoxStatus）。放了一部分還缺一樣的（有容器但空了、有料不夠一爐、接著水罐沒種子、有水沒魚）不是空機器。
+        /// - 渦輪增壓器（1.6.0）：就緒（f.TurboReady）加 ✓ 的記號 Ready（跟著「顯示渦輪增壓器就緒圖示」，今晚不會跑的自己的也畫）；
+        ///   電池槽空著而缺電的是 💤＋空機器的記號（不是 ⚠）；有裝電池但電不夠照舊 ⚠（就緒的超科技是 ⚠＋✓）。
         /// </summary>
         internal static ItemStatus Status(MachineKind kind, MachineFacts f, Reason reason)
         {
-            if (!f.RunsTonight) return default;
+            // 就緒的渦輪增壓器：自己的就畫 ✓（MachineRules 已經把擁有權算進 TurboReady），不看今晚會不會跑、不看電池，
+            // 和一次性的一樣（OtherStatus）；不在店裡各區的自己的增壓器照樣打勾
+            bool ready = kind == MachineKind.TurboBooster && f.TurboReady;
+            if (!f.RunsTonight) return ready ? new ItemStatus(StatusIcon.None, false, false, true) : default;
             bool done = f.OutputCount > 0;
             switch (kind)
             {
@@ -399,8 +582,16 @@ namespace ProbablyStolenItemQuickInfo
             }
             var icon = kind == MachineKind.Ras ? RasIcon(f, reason) : IconOf(kind, f, reason);
             if (kind == MachineKind.Hydroponic && icon == StatusIcon.None && f.Mineral != MineralLevel.Ok) icon = StatusIcon.Warning;
+            bool empty = f.InputsEmpty;
+            // 沒裝電池的渦輪增壓器：電池槽空著、缺電的（高級還沒就緒、超科技）當空機器的 💤，「顯示閒置圖示」預設的空機器除外不畫，
+            // 收著備用的增壓器不會讓機器區一直亮 ⚠。資訊框照舊寫缺電（原因不變）；有裝電池但電不夠照舊 ⚠
+            if (kind == MachineKind.TurboBooster && f.BatteryEmpty && icon == StatusIcon.Warning && reason == Reason.NoPower)
+            {
+                icon = StatusIcon.Idle;
+                empty = true;
+            }
             // 空機器的 💤：輸入區全空時帶記號，「顯示閒置圖示」選空機器除外時不畫（IconSettings.Visible）；⚠、✓ 照舊
-            return new ItemStatus(icon, done, f.InputsEmpty);
+            return new ItemStatus(icon, done, empty, ready);
         }
 
         /// <summary>收成不看生長評分的種子（填心果、水蘆葦；PlantList 的 FILLERWEED_SEED、HYDROREED_SEED）：礦物質不提醒。</summary>

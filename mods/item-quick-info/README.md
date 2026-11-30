@@ -1,6 +1,6 @@
 # Probably Stolen 物品速覽 mod（Item Quick Info）
 
-*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成，還有你取的名稱；放開就消失。機器上另有狀態圖示：⚠ 卡住、Zz 要補東西、✓ 可以收。
+*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
 
@@ -8,16 +8,16 @@
 
 程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)、[工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)的留言，或 Nexus 頁面的 Bugs 分頁）。
 
-> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses and the names you gave things. Release to hide. Machines also get status icons: ⚠ stuck, Zz needs something, ✓ ready to collect. See [English](#english) below.
+> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
 
 ## 功能
 
 - **按住顯示**：在店鋪畫面按住 **Tab**，畫面上看得到的物品身上出現資訊框，放開就消失。店裡的格子、開著的箱子和機器視窗、櫃檯上客人的東西都算；拖著的物品不顯示。
   - 也可以在設定改成按一下顯示、再按一下消失（「按鍵方式」選「切換」）；讀檔、回主選單時自動關掉。
   - 打字中（遊戲或其他 mod 的輸入框）、正在設定按鍵時不會出現（設成一直顯示的名稱與狀態圖示照樣顯示）。
-- **狀態圖示**：機器的右上角畫一個小圖示。⚠ 是卡住了（例如缺電、產出滿了），Zz 是要補東西才會運作（例如缺料、沒容器），✓ 是有東西可以收。
+- **狀態圖示**：機器的右上角畫一個小圖示。⚠ 是需要處理（例如缺電、產出滿了），Zz 是要補東西才會運作（例如缺料、沒容器），✓ 是有東西可以收。
   - 一開始跟著資訊框一起出現，也可以改成一直顯示；可以挑要畫哪幾種、放右上角還是右下角。沒放任何東西的空機器一開始不畫 Zz。
-  - 機器收在箱子裡（例如機器區）時，箱子上也畫裡面機器的圖示。
+  - 機器收在箱子裡（例如機器區）時，箱子上也畫裡面機器的圖示（設定「在箱子上顯示機器圖示」）。魚和老鼠的圖示見下面「魚和老鼠」。
   - 裝了濾材的水罐，濾材耐久用完時畫 ⚠。
   - 設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱（例如拿來當倉庫用的）不畫圖示、不寫原因。
 - **液體**：液量（ml）與純度（量最多的那種液體佔多少，例如 `98.5%`），水和其他液體都一樣。純度一律是真實的值，不用水質掃描器檢測。
@@ -30,12 +30,29 @@
   - 輸出區的成品數（進料斗、出料斗不算）。
   - 機器裡的液體的液量與純度。
   - 水培系統：水裡的礦物質不在種子的範圍內時，寫「礦物質太少」或「礦物質太多」，並畫 ⚠。
-  - 簡易微型核反應爐：完好度、存的電；今晚會爆炸時寫「今晚爆炸」，並畫 ⚠。
+  - 簡易微型核反應爐：完整度、存的電；今晚會爆炸時寫「今晚爆炸」，並畫 ⚠。
+  - 渦輪增壓器：可以使用時畫 ✓（一次性的一直畫，高級、超科技的在狀態是「就緒」時）；還沒好時寫還要幾天，超科技的存了兩次以上寫 `×2`。
 - **模組**：性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。機器專用的模組不顯示。
 - **任何物品**：耐久度（剩 1/4 以下變橘色；水罐、循環水養殖系統顯示裡面濾材的耐久，水罐沒裝濾材時寫「沒濾材」）、金屬錠的純度等級、藥品的純度（例如 `88%`）、還能用幾次（用完變紅）、贓物的熱度（紅字）。
+- **個別物品**：
+  - 一瓶淨水錠、水培營養片藥瓶、水質檢測試劑盒寫還剩幾個，例如 `5/9`（空的紅字；試劑盒只算沒用過的試紙）；一包營養果種子寫還剩幾顆。
+  - DNA資料碟：特性（顏色照遊戲的提示框），下一行是剩餘次數。
+  - 螢光莓：品質（發酵指南裡的說法，例如「過熟」），也可以在設定改成對酒的加分 `+2`～`-1`。
+  - 酒：釀好的寫預估價值，例如 `175₡`；發酵中的寫還要幾天。
+- **魚和老鼠**：
+  - 第一行：性別（藍色 ♂、粉色 ♀）、年齡、體重；健康值低於 60% 時接著寫 HP（低於 25% 紅字）。
+  - 第二行：最要緊的一個狀態，例如挨餓、水體有毒、過度擁擠 2；懷孕的老鼠接著寫進度，例如 `懷孕 2/3`。魚卵寫已受精或未受精，魚苗寫還要幾天長成幼魚。
+  - 老鼠的最後一行：勾選的基因（一開始是生長速度、預期產仔數、免疫力，例如 `長1.12 仔3.2 免33`），比一般好時綠色、差時紅色；絕育的老鼠改寫灰字「絕育」。
+  - ⚠：魚是遊戲提示框裡紅字、橘字的狀態（例如挨餓、窒息中；恢復中除外）；老鼠是挨餓、過度擁擠 2 級以上、HP 低於 25%（生病、朊病毒病可以在設定改成也畫 ⚠）。懷卵的鱘魚畫 ✓。
+  - 循環水養殖系統也畫缸裡的魚的 ⚠ ✓；動物籠、背包、機器區這些箱子也畫裡面動物的圖示（設定「在箱子上顯示動物圖示」）。
+  - 動物籠寫耐久，耐久低時畫 ⚠、寫「耐久低」。捕鼠夾抓到老鼠時畫 ✓。
+- **飼料**：牲畜飼料分配器、循環水養殖系統、動物籠寫動物吃得到的熱量和還撐幾晚，例如 `12000kcal (15天)`；剩 3 晚以內橘字。
+  - 今晚有動物吃不到時紅字、畫 ⚠，最上面寫原因：缺肉、缺飼料或「餵食至 0%」。
+  - 同時養肉食魚和其他魚的缸寫兩行，例如 `肉 300kcal (8天)`、`飼料 4700kcal (40天)`；只養肉食魚的缸寫「肉」那行。
+  - 餵老鼠的分配器裡有鼠肉時，多寫一行橘字，例如 `鼠肉 1340`（朊病毒病的設定可以改成也畫 ⚠）。
 - **名稱**：你取過名稱的箱子、背包、機器和其他物品，用淺藍色顯示在物品上方置中，會讓開右上角的狀態圖示；按鍵顯示資訊時，也可以在設定改成放在資訊框的第一行。
   - 設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示，其他資訊照舊按鍵才顯示。料斗自動編的號碼（#1、#2…）照舊只在按鍵時顯示。只顯示名稱時的位置另外設定，可以放在物品上方置中、中間或左下角。
-  - 「長名稱換行」（一開始是開的）：比物品寬的名稱會換行，寬度不超過物品。
+  - 「長文字換行」（一開始是開的）：比物品寬的名稱和資訊框裡的長行（例如DNA資料碟的特性、老鼠的基因）會換行，寬度不超過物品。
 - **字的大小與寫法**：文字大小、每行開頭用短的字（`成 7`）還是長的詞（`成品 7`）、資訊框的底有多不透明，都可以在設定改。一格寬的物品放不下時，那個資訊框自動改用短的字，還放不下就拆成兩行。
 
 我還沒玩過所有的專精，之後會陸續加上新的資訊。新加的資訊預設都會顯示，不想看的話，可以在設定裡關掉。有希望優先加的資訊，歡迎到[工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)留言，我會評估。
@@ -54,17 +71,19 @@
 
 按鍵是點一下那列、再按想用的鍵，按套用就生效；Esc 和其他列已經用掉的鍵，遊戲會擋下來。
 
-**設定視窗**有 8 個分頁，分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
+**設定視窗**有 10 個分頁，放不下時用 ◀ ▶ 換頁；設定多的分頁可以捲動。分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的（例如「狀態圖示」選「不顯示」時，其他圖示的設定）。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
 
 | 分頁 | 設定 |
 |---|---|
-| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、資訊框不透明度 |
-| 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、長名稱換行、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
+| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、長文字換行、資訊框不透明度 |
+| 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
 | 液體 | 顯示液體量、顯示純度、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
 | 電池 | 顯示電池電量、顯示今晚會充多少電 |
-| 機器 | 顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、水培礦物質範圍警告、顯示進度、顯示輸出區的成品數、顯示反應爐 |
-| 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示、箱子上的圖示（不顯示／只有警告／警告和閒置／全部） |
-| 物品 | 顯示贓物熱度、顯示使用次數、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成 |
+| 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示渦輪增壓器就緒圖示、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、水培礦物質範圍警告、顯示進度、顯示輸出區的成品數、顯示反應爐 |
+| 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
+| 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值 |
+| 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡和體重、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部） |
+| 老鼠 | 顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
 | 特殊 | 忽略沒裝電池的冰箱 |
 
 開關一開始只有「總是顯示名稱」「忽略沒裝電池的冰箱」是關的，其他都是開的。
@@ -106,10 +125,12 @@
 
 - **剩幾天**照機器現在的作業速度算，假設之後每晚都會運作。模組效果（例如過載、退化）之後改了速度，天數會跟著變；中途缺料、缺水、沒電停下來的晚上也不算。
 - **電池還撐幾天**假設之後每晚的收入和耗電都和今晚一樣。
+- **飼料還撐幾晚**假設之後每晚的動物都和現在一樣：之後生出來、長大、死掉的不算。
 - **原因與收支**只看機器裡現在的東西：接了進料斗的機器，材料格空著時會寫缺料、收支也不扣今晚的耗電，就算料斗晚上會補上。
 - **電流轉換器的電費**是每台各自的價錢，好幾台加起來，可能和遊戲晚上實際收的差一點。
 - 預設分支（VERSION 100-REV13）上，反應爐不顯示存的電。
-- 名稱或資訊框比物品寬時（長名稱、大字）會伸出物品外，蓋住旁邊的物品；物品在格子邊緣時，伸出去太多的部分會被裁掉。名稱在物品上方時，一格高的物品的名稱和資訊框會疊在一起。「長名稱換行」開著時，窄的物品上長名稱會變成好幾行，蓋住上下的物品。
+- 名稱或資訊框比物品寬時（長名稱、大字）會伸出物品外，蓋住旁邊的物品；物品在格子邊緣時，伸出去太多的部分會被裁掉。名稱在物品上方時，一格高的物品的名稱和資訊框會疊在一起。「長文字換行」開著時，窄的物品上長名稱會變成好幾行，蓋住上下的物品。
+- 名稱位置選「資訊框」、資訊框高到物品的上緣時，右上角的狀態圖示可能蓋住第一行名稱的最後一個字。
 - 取過名的模組，加成寫在最上面那一排時（例如橫放的 L、T 形），名稱可能蓋住加成。
 - 遊戲之後如果改了物品或機器的做法，要等 mod 更新。
 
@@ -150,9 +171,9 @@ The code was written by AI (Claude); the feature design and in-game testing were
 - **Hold to show**: on the shop screen, hold **Tab** and small info boxes appear on the items you can see; release to hide them. Your shop's slots, open container and machine windows, and the client's items on the counter all count; the item you're dragging doesn't.
   - You can also switch it to press once to show and again to hide (set Key mode to Toggle); it turns off when you load a save or go back to the main menu.
   - Info boxes don't appear while you're typing (in the game's or another mod's text box) or setting a key; names and status icons set to always show stay.
-- **Status icons**: a small icon at the top right of a machine. ⚠ means it's stuck (e.g. No power, Output full), Zz means it needs something before it can run (e.g. No input, No container), ✓ means there's something to collect.
+- **Status icons**: a small icon at the top right of a machine. ⚠ means it needs fixing (e.g. No power, Output full), Zz means it needs something before it can run (e.g. No input, No container), ✓ means there's something to collect.
   - They appear with the info boxes at first; you can make them always show, pick which ones to draw, and put them at the top right or bottom right. Empty machines (nothing put in) don't get Zz at first.
-  - Machines stored in a container (e.g. a Machine Bay) show their icons on the container too.
+  - Machines stored in a container (e.g. a Machine Bay) show their icons on the container too (Show machine icons on containers). For fish and rats, see Fish and rats below.
   - A Water Pitcher with a filter gets ⚠ when the filter is used up.
   - With Ignore Fridges without a battery on, a Fridge with an empty battery slot (e.g. one kept as storage) gets no icon and no reason.
 - **Liquids**: volume (ml) and purity (the share of the main liquid, e.g. `98.5%`), for water and any other liquid. Purity is always the real value, no AquaScan needed.
@@ -166,11 +187,28 @@ The code was written by AI (Claude); the feature design and in-game testing were
   - Volume and purity of the liquid inside the machine.
   - Hydroponic System: Low minerals or High minerals, with ⚠, when the water is outside the seed's range.
   - Makeshift Micro Nuclear Reactor: its integrity and stored charge; Explodes tonight, with ⚠, when it will.
+  - Turbo Boosters: ✓ when ready to use (Disposable ones always, Advanced and Hypertech ones when their status is Ready); otherwise the days left until ready, and `×2` on a Hypertech one with two or more charges stored.
 - **Modules**: the highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row. Modules made for one kind of machine aren't shown.
 - **Any item**: durability (orange at 1/4 or less; Water Pitchers and the Recirculating Aquaculture System show their filters' durability, and a Water Pitcher without a filter says No filter), a Metal Ingot's purity grade, a drug's purity (e.g. `88%`), uses left (red when used up), and the heat of a stolen item (in red).
+- **Specific items**:
+  - A Bottle of Water Purification Tablets, a Hydroponic Nutrient Tablet Bottle and a Water Testing Kit show how many are left, e.g. `5/9` (red when empty; a kit only counts unused strips); a Packet of Nutrifruit Seeds shows how many seeds are left.
+  - DNA Data Disks: the trait (in the tooltip's colors), with uses left on the next line.
+  - BloomBerries: the quality (the words from the Fermenting Guide, e.g. Overripe), or the wine score from `+2` to `-1` in the settings.
+  - Wine: the estimated value of finished wine, e.g. `175₡`, or the days left while it ferments.
+- **Fish and rats**:
+  - First line: sex (blue ♂, pink ♀), age and weight; HP when it's below 60% (red below 25%).
+  - Second line: the most important status, e.g. Starving, Toxic Water, Overcrowding 2; pregnant rats also show how far along they are, e.g. `Pregnant 2/3`. Roe show Fertilized or Unfertilized, and fry show how many days until they grow into juveniles.
+  - The last line of a rat: the genes you pick (Growth Rate, Expected Litter Size and Immunity at first, e.g. `G1.12 L3.2 I33`), green when better than usual and red when worse; neutered rats show Neutered in gray instead.
+  - ⚠: for fish, the statuses the game's tooltip shows in red or orange (e.g. Starving, Suffocating; not Recovering); for rats, Starving, Overcrowding 2 or more, and HP below 25% (Diseased and Prion Disease can also get ⚠ in the settings). A gravid Sturgeon gets ✓.
+  - Recirculating Aquaculture Systems show the ⚠ and ✓ of their fish; Animal Cages, backpacks, Machine Bays and other containers show the icons of the animals inside (Show animal icons on containers).
+  - Animal Cages show their durability, with ⚠ and Low durability when it's low. Mouse Traps get ✓ when they caught a rat.
+- **Feed**: Livestock Feed Dispensers, Recirculating Aquaculture Systems and Animal Cages show the calories the animals can eat and how many nights it lasts, e.g. `12000kcal (15d)`, in orange at 3 nights or less.
+  - When some animals can't eat tonight, it turns red with ⚠, and the reason goes at the top: No meat, No feed or Feed up to 0%.
+  - Tanks with meat-eating and other fish show two lines, e.g. `Meat 300kcal (8d)` and `Feed 4700kcal (40d)`; tanks with only meat-eating fish show the Meat line.
+  - Dispensers that feed rats show an orange line when they hold rat meat, e.g. `Rat meat 1340` (the Prion Disease setting can make it a ⚠ too).
 - **Names**: the names you gave containers, backpacks, machines and other items, in light blue, centered at the top of the item and moved aside for the status icon. While the key shows the info, you can put them on the first line of the info box instead in the settings.
   - Turn on Always show names to keep names on screen without the key; the other info still needs the key. Hopper numbers the game assigns (#1, #2…) still show only with the key. Where names go when only names are shown is a separate setting: the top, the middle or the bottom-left corner of the item.
-  - Wrap long names (on at first): names wider than the item wrap onto more lines, within the item's width.
+  - Wrap long text (on at first): names and long lines in the info box (such as DNA Data Disk traits and rat genes) wider than the item wrap onto more lines, within the item's width.
 - **Text size and line prefixes**: change the text size, whether each line starts with a short word (`Out 7`) or a long one (`Output 7`), and how see-through the info boxes are, in the settings. When an info box doesn't fit an item one cell wide, it switches to the short words, and splits into two lines if it still doesn't fit.
 
 I haven't played every specialization yet, so more info will be added over time. New info is shown by default; you can turn it off in the settings. If there's info you'd like added first, feel free to leave a comment on the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383) and I'll consider it.
@@ -181,17 +219,19 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 
 - **Open the settings**: in your shop, hold Tab and click the Item Quick Info button at the top right of the screen (a hint shows the first time you enter the shop), or bind a key to Open Item Quick Info settings and press it to open and close the window. Changes apply right away; no Apply button, no restart. The gear on the Mods screen of the main menu is gray (from 1.4.0 the settings aren't there).
 - **Keys and the button**: in the game's Options (open it from the main menu, or press Esc in your shop), the Item Quick Info section after Key Binds: Show item info (Tab by default), Open Item Quick Info settings (not bound at first), and Settings button (Top right, Top left, Bottom right, Bottom left or Hidden). Click a key row, press the key you want, and apply. The game won't let you pick Esc or a key another row already uses.
-- **The settings window** has 8 tabs; the tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
+- **The settings window** has 10 tabs; ◀ ▶ switch tabs when they don't all fit, and tabs with many settings scroll. The tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off). Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
 
 | Tab | Settings |
 |---|---|
-| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Info box opacity |
-| Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Wrap long names; Show container names; Show machine names; Show other item names |
+| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Wrap long text, Info box opacity |
+| Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Show container names; Show machine names; Show other item names |
 | Liquids | Show liquid volume, Show purity, Show "No filter" on liquid containers, Show liquid in machines |
 | Batteries | Show battery charge, Show tonight's charge |
-| Machines | Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Hydroponic mineral range warning, Show machine progress, Show output count, Show reactor |
-| Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon, Icons on containers (Off / Warning only / Warning and idle / All) |
-| Items | Show stolen heat, Show uses left, Show durability, Show ingot purity, Show drug purity, Show module bonuses |
+| Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show Turbo Booster ready icon, Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Hydroponic mineral range warning, Show machine progress, Show output count, Show reactor |
+| Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
+| Items | Show stolen heat, Show uses left, Show how many are left, Show durability, Show ingot purity, Show drug purity, Show module bonuses, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value |
+| Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age and weight, Show animal status, Show animal health, Show feed (Off / Warning only / All) |
+| Rats | Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
 | Special | Ignore Fridges without a battery |
 
 Of the switches, only Always show names and Ignore Fridges without a battery start off. The settings, keys and the button's position are kept in `ModData\dbfoxtw_item-quick-info\settings.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`). If you update from 1.3.0 or earlier, your old settings (`ModConfigs\dbfoxtw.item-quick-info.json`) are moved over the first time you start the game; the old file isn't read or written after that.
@@ -225,10 +265,12 @@ If the mod is both in your `Mods` folder and subscribed on the Workshop, the gam
 
 - **Days left** goes by the machine's current Progress Speed and assumes it runs every night. If module effects (e.g. Overcharged, Degrading) change the speed later, the days change with it; nights it stops for lack of input, water or power aren't counted either.
 - **How many days the battery lasts** assumes every night's charge and use stay the same as tonight's.
+- **How many nights the feed lasts** assumes the animals stay the same every night: animals born, grown or dead later aren't counted.
 - **Reasons** and **tonight's net energy** only look at what's in the machine now: a machine fed by an Intake Hopper says No input while its input slot is empty, and its net energy leaves out tonight's use, even if the hopper will fill it at night.
 - **The Current Converter cost** is each machine's own price; added up, it can differ slightly from what the game charges at night.
 - On the default branch (VERSION 100-REV13), the reactor's stored charge isn't shown.
-- Names or info boxes wider than the item (long names, large text) stick out and cover the items next to it; on an item at the edge of a grid, what sticks out too far is cut off. With names at the top, the name and the info box of an item one cell high overlap. With Wrap long names on, a long name on a narrow item becomes several lines and covers the items above or below.
+- Names or info boxes wider than the item (long names, large text) stick out and cover the items next to it; on an item at the edge of a grid, what sticks out too far is cut off. With names at the top, the name and the info box of an item one cell high overlap. With Wrap long text on, a long name on a narrow item becomes several lines and covers the items above or below.
+- With Name position (info box shown) set to Info box, when the info box reaches the top of the item, the status icon can cover the last letter of the name's first line.
 - On a module you've named, the name can cover the bonus when the bonus sits on the top row (e.g. an L or T shape lying flat).
 - If a game update changes how items or machines work, wait for a mod update.
 

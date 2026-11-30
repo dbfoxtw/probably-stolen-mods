@@ -24,8 +24,8 @@ cfg_name_position,名前の位置（情報ボックス表示時）
 cfg_name_position_tip,キーで情報を表示しているときの、名前の位置。\n上＝アイテムの上部中央\n情報ボックス＝情報ボックスの1行目
 cfg_name_text_size,名前の文字サイズ
 cfg_name_text_size_tip,名前の大きさ：小、中、大、特大（「文字サイズ」と同じ4段階）。
-cfg_wrap_names,長い名前を折り返す
-cfg_wrap_names_tip,オンにすると、アイテムより幅の広い名前は複数行に折り返され、アイテムの幅に収まる。\nオフにすると、長い名前はアイテムからはみ出す。
+cfg_wrap_names,長いテキストを折り返す
+cfg_wrap_names_tip,"オンにすると、アイテムより幅の広い名前や、情報ボックスの長い行（DNAデータディスクの特性、ネズミの遺伝子など）は複数行に折り返され、アイテムの幅に収まる。\nオフにすると、アイテムからはみ出す。"
 cfg_water_volume,液体の量を表示
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml)
 cfg_water_volume_tip,容器に入っている液体の量を表示する（例：{0}）。
@@ -60,7 +60,7 @@ cfg_reactor,原子炉を表示
 cfg_reactor_tip,原子炉の完全性と蓄えた電力を表示する。今夜爆発するときは「{0}」と書き、警告を表示する。
 # Status icons (new in 1.4.0).
 cfg_status_icons,状態アイコン
-cfg_status_icons_tip,機械の角に小さなアイコンを表示する。止まっていて対処が必要なときは警告、動くために何かを補充する必要があるときは Zz、回収できるものがあるときはチェックマーク。ピッチャーのろ過器を使い切ったときも警告を表示する。\n表示しない＝アイコンを表示しない\nキーで表示＝「アイテム情報を表示」キーで、情報ボックスと一緒に表示する\n常に表示＝キーを押さなくても表示する
+cfg_status_icons_tip,機械、魚、ネズミの角に小さなアイコンを表示する。対処が必要なときは警告、機械が動くために何かを補充する必要があるときは Zz、回収できるものがあるときはチェックマーク。ピッチャーのろ過器を使い切ったときも警告を表示する。\n表示しない＝アイコンを表示しない\nキーで表示＝「アイテム情報を表示」キーで、情報ボックスと一緒に表示する\n常に表示＝キーを押さなくても表示する
 cfg_status_icon_position,アイコンの位置
 cfg_status_icon_position_tip,状態アイコンをアイテムのどの角に表示するか。
 cfg_status_icon_background,アイコンの背景
@@ -68,24 +68,30 @@ cfg_status_icon_background_tip,状態アイコンの後ろの背景を暗くす�
 cfg_status_icon_opacity,アイコンの背景の不透明度
 cfg_status_icon_opacity_tip,状態アイコンの後ろにある背景の不透明度。アイコンそのものは常に不透明。\n0＝背景なし\n100＝完全に不透明
 cfg_warning_icon,警告アイコンを表示
-# {0} = one of the reasons below (info_reason_no_power)
-cfg_warning_icon_tip,機械にやることがあるのに止まっているとき（例：「{0}」）や、ピッチャーのろ過器を使い切ったときに警告を表示する。
+# {0} = one of the reasons below (info_reason_no_power), {1} = one of the game's animal statuses (Starving)
+cfg_warning_icon_tip,"機械に対処が必要なとき（例：「{0}」）、ピッチャーのろ過器を使い切ったとき、魚やネズミに対処が必要なとき（例：「{1}」、傷んだ動物の檻）に警告を表示する。"
 cfg_idle_icon,待機アイコンを表示
 # {0}, {1} = two of the reasons below (info_reason_no_input, info_reason_no_seed); the choices are opt_icons_off, opt_except_empty, opt_all
 cfg_idle_icon_tip,何かを補充しないと機械が今夜動かないとき（例：「{0}」「{1}」）、Zz を表示する。\n表示しない＝Zz を表示しない\n空の機械以外＝機械の入力が空のとき（容器がない、冷蔵庫が空など）は表示しない\nすべて＝入力が空でも表示する
 cfg_done_icon,完了アイコンを表示
-cfg_done_icon_tip,機械から回収できるものがあるとき、チェックマークを表示する。たとえば出力にあるアイテム（投入ホッパーと排出ホッパーは数えない）や、集めた水、浄化し終わった水。
+cfg_done_icon_tip,"機械から回収できるものがあるとき、チェックマークを表示する。たとえば出力にあるアイテム（投入ホッパーと排出ホッパーは数えない）や、集めた水、浄化し終わった水。妊娠中のチョウザメや、ネズミがかかったネズミ捕りにも表示する。"
+# Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
+cfg_turbo_ready_icon,ターボブースターの準備完了アイコン
+cfg_turbo_ready_icon_tip,"使える状態のターボブースターにチェックマークを表示する。使い捨てのものは常に、高度なものとハイパーテックのものは状況が「準備完了」のとき（「状態アイコン」を有効にする必要がある）。"
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,水耕の鉱物範囲の警告
 cfg_mineral_warning_tip,水耕システムの水の鉱物が、種の最適な栄養範囲から外れているとき、警告を表示し、情報ボックスに「{0}」または「{1}」と表示する。
-cfg_container_icons,容器のアイコン
-cfg_container_icons_tip,容器（例：機械ケース）の中の機械に状態があるとき、容器にも状態アイコンを表示する。警告と Zz の両方に当てはまるときは警告だけを表示し、どれか1台でも回収できるものがあればチェックマークを加える。\n表示しない＝容器にアイコンを表示しない\n警告のみ＝警告だけ\n警告と待機＝警告または Zz\nすべて＝チェックマークも
+cfg_container_icons,容器に機械のアイコンを表示
+cfg_container_icons_tip,"容器（例：機械ケース、カバン）の中の機械に状態があるとき、容器にも状態アイコンを表示する。警告と Zz の両方に当てはまるときは警告だけを表示し、どれか1台でも回収できるものがあるか、使える状態のターボブースターがあればチェックマークを加える（「状態アイコン」を有効にする必要がある）。\n表示しない＝容器にアイコンを表示しない\n警告のみ＝警告だけ\n警告と待機＝警告または Zz\nすべて＝チェックマークも"
 cfg_stolen_heat,盗品のヒート値を表示
 # {0} = the heat line with the short prefix ("熱 45%"), {1} = with the long prefix ("ヒート 45%")
 cfg_stolen_heat_tip,盗品のヒート値を赤色で表示する。\n短い：{0}\n長い：{1}
 cfg_use_count,残り使用回数を表示
 # {0} = the uses line with the short prefix ("残 3"), {1} = with the long prefix ("残り 3")
 cfg_use_count_tip,アイテムの残り使用回数を表示する。使い切ると赤色になる。\n短い：{0}\n長い：{1}
+# How many are left (new in 1.6.0): 5/9 is the same in every language.
+cfg_items_left,残りの個数を表示
+cfg_items_left_tip,"浄水タブレット入れなどの小さな容器に、あといくつ残っているかを表示する（例：5/9）。"
 cfg_durability,耐久性を表示
 # {0} = the durability line with the short prefix ("耐 320"), {1} = with the long prefix ("耐久 320"), {2} = the filter line with the long prefix ("ろ過器 400")
 cfg_durability_tip,アイテムの耐久性を表示する。1/4以下になるとオレンジ色になる。ろ過器を入れるものは、代わりに中のろ過器の耐久性を合計して表示する（例：{2}）。\n短い：{0}\n長い：{1}
@@ -98,6 +104,47 @@ cfg_drug_purity_tip,薬品の純度を表示する（例：{0}）。
 # Module bonuses (new in 1.5.0). {0} = the info box line of a Performance Module ("性能 +16%"; info_prefix_performance below)
 cfg_module_bonus,モジュールのボーナスを表示
 cfg_module_bonus_tip,モジュールの性能・効率・品質のうち、いちばん高いボーナスを表示する（例：{0}）。特定の機械専用のモジュールは表示しない。
+# DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
+cfg_dna_trait,DNAデータディスクの特性を表示
+cfg_dna_trait_tip,"DNAデータディスクの特性を表示する（例：「{0}」）。"
+# BloomBerry quality (new in 1.6.0). {0} = one of the quality words below (info_berry_small); the choices are opt_dont_show, opt_berry_quality, opt_berry_wine_score
+cfg_berry_quality,ブルームベリーの品質を表示
+cfg_berry_quality_tip,"ブルームベリーそれぞれの品質を表示する。\n表示しない＝品質を表示しない\n品質＝発酵ガイドの言葉（例：「{0}」）\nワインの点数＝ワインに加わる点数（+2から-1まで）"
+# Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
+cfg_wine_value,ワインの価値を表示
+cfg_wine_value_tip,"完成したワインの推定価値（例：{0}）と、発酵中のワインが完成まであと何日かかるかを表示する。"
+# Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
+# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
+# Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
+cfg_animal_container_icons,容器に動物のアイコンを表示
+cfg_animal_container_icons_tip,"容器（例：動物の檻、循環式養殖システム、カバン）の中の魚やネズミについて、容器にも状態アイコンを表示する。たとえば空腹のネズミや、今夜死ぬ魚。耐久性が低い動物の檻にも警告を表示する。ネズミ捕りにネズミがかかったときや、チョウザメが卵を持っているときは、チェックマークを加える（「状態アイコン」を有効にする必要がある）。\n表示しない＝容器に動物のアイコンを表示しない\n警告のみ＝警告だけ\nすべて＝チェックマークも"
+cfg_animal_sex,動物の性別を表示
+cfg_animal_sex_tip,"魚やネズミがオスかメスかを、青またはピンクの記号で表示する。"
+cfg_animal_age,動物の年齢と体重を表示
+cfg_animal_age_tip,"魚やネズミの年齢と体重を表示する（例：{0}）。稚魚は、幼体期になるまでの日数を表示する。"
+cfg_animal_status,動物の状態を表示
+cfg_animal_status_tip,"いちばん重要な状態を表示する（例：「{0}」「{1}」）。卵は受精済みかどうかを、妊娠中のネズミは妊娠の進み具合を表示する（例：{2}）。病気とプリオン病は、それぞれ専用の設定で表示する。"
+cfg_animal_health,動物のHPを表示
+cfg_animal_health_tip,"魚やネズミのHPが60%未満のとき、HPを表示する（例：{0}）。25%未満で赤色になる。"
+# Show feed (new in 1.6.0, last row of the Animals tab). {0} in cfg_show_feed_tip = the calories line as drawn on the info box ("12000kcal (15d)": the number, the game's unit from mech_food_calories with no space, and info_days_short); the choices are opt_dont_show, opt_warning_only, opt_all.
+cfg_show_feed,エサを表示
+cfg_show_feed_tip,"家畜用エサやり器、循環式養殖システム、動物の檻に、動物が食べられるカロリーと、それで何晩もつかを表示する（例：{0}）。\n表示しない＝何も表示しない\n警告のみ＝今夜食べられない動物がいるときだけ、警告と理由を表示する\nすべて＝カロリーも表示する"
+# Rats tab (new in 1.6.0). {0} in cfg_rat_disease_tip = the game's Diseased; in cfg_rat_prion_tip, {0} = info_status_prion below (the word written on the rat),
+# {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
+# {1} = info_status_neutered below (the word written on the rat).
+# The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
+# Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+cfg_rat_disease,病気のネズミを表示
+cfg_rat_disease_tip,"病気のネズミに「{0}」と表示する。体内に家畜用免疫血清が残っている間は表示しない。\n表示しない＝何も表示しない\n文字のみ＝文字だけを表示する\n文字と警告＝警告も表示する"
+cfg_rat_prion,プリオン病を表示
+cfg_rat_prion_tip,"プリオン病のネズミに「{0}」と表示する。ネズミにエサをやる家畜用エサやり器では、中のネズミ肉にも印を付ける（例：{1}。「エサを表示」を有効にする必要がある）。\n表示しない＝何も表示しない\n文字のみ＝文字だけを表示する\n文字と警告＝警告も表示する（檻のエサやり器にネズミ肉があるときは、檻にも表示する）"
+cfg_rat_genes,ネズミの遺伝子と去勢を表示
+cfg_rat_genes_tip,"下で選んだ遺伝子を表示する（例：{0}）。普通より良いときは緑色、悪いときは赤色。\n表示しない＝何も表示しない\n去勢済みのみ＝去勢済みのネズミに「{1}」とだけ表示する\n遺伝子か去勢済み＝遺伝子を表示し、去勢済みのネズミには代わりに「{1}」と表示する"
+cfg_rat_gene_value,遺伝子の値
+cfg_rat_gene_value_tip,"遺伝子ごとに表示する値。\n平均＝ツールチップの数値\n最良＝遺伝子スキャナーの2つの数値のうち良いほう\n最悪＝遺伝子スキャナーの2つの数値のうち悪いほう"
+cfg_rat_genes_shown,表示する遺伝子
+cfg_rat_genes_shown_tip,"成＝成長速度、産＝予想出産数、免＝免疫力、体＝最大HP、寿＝寿命、腹＝空腹速度、繁＝繁殖力。たくさん選ぶと、小さいネズミには収まらない。"
 # Special tab (new in 1.5.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,バッテリーのない冷蔵庫を無視
 cfg_ignore_fridges_without_battery_tip,バッテリーのない冷蔵庫には、状態アイコンも「{0}」などの理由も表示しない。冷蔵庫を倉庫として使うときに便利。
@@ -144,6 +191,17 @@ opt_dont_show,表示しない
 opt_whole_number,整数
 opt_one_decimal,小数点以下1桁
 opt_two_decimals,小数点以下2桁
+# BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
+opt_berry_quality,品質
+opt_berry_wine_score,ワインの点数
+# Rats tab (new in 1.6.0): Diseased and Prion Disease (the Off choice reuses opt_dont_show), genes or neutering, and which gene value.
+opt_text_only,文字のみ
+opt_text_and_warning,文字と警告
+opt_neutered_only,去勢済みのみ
+opt_genes_or_neutered,遺伝子か去勢済み
+opt_average,平均
+opt_best,最良
+opt_worst,最悪
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,アイテム早見の設定
@@ -154,6 +212,8 @@ ui_tab_batteries,バッテリー
 ui_tab_machines,機械
 ui_tab_icons,状態アイコン
 ui_tab_items,アイテム
+ui_tab_animals,動物
+ui_tab_rats,ネズミ
 ui_tab_special,特殊
 ui_reset,このタブを初期化
 ui_reset_sure,本当に？
@@ -197,6 +257,25 @@ info_prefix_integrity_long,完全性
 info_prefix_performance,性能
 info_prefix_efficiency,効率
 info_prefix_quality,品質
+# Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
+info_prefix_hp,HP
+# Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.
+info_prefix_rat_meat,ネズミ肉
+# Meat (new in 1.6.0): the prefix of a calories line that counts only meat ("Meat 300kcal (8d)": a fish tank with only carnivorous fish, or the first line of a tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes.
+info_prefix_meat,肉
+# Feed (new in 1.6.0): the prefix of a calories line that counts only food other than meat ("Feed 4700kcal (40d)": the second line of a fish tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes; it shares the narrow Livestock Feed Dispenser with Meat.
+info_prefix_feed,エサ
+
+# Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
+# (the game's husbandry_stat_* and husbandry_tooltip_fertility). Written right before the number with no space ("G1.12 L3.2 I33"), and also the text
+# of the seven buttons of Genes to show. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
+info_gene_growth,成
+info_gene_litter,産
+info_gene_immunity,免
+info_gene_max_health,体
+info_gene_longevity,寿
+info_gene_hunger,腹
+info_gene_fertility,繁
 
 # Machine progress: days until the machine finishes, the whole line. {0} = number of days. Japanese has one plural form: only .other.
 info_days_short,{0}日
@@ -242,6 +321,20 @@ info_mineral_low,鉱物不足
 info_mineral_high,鉱物過多
 # Makeshift reactor that will explode tonight: a red line of its own at the top, no prefix. 1 to 3 short words.
 info_reactor_explodes,今夜爆発
+# Animal Cage whose durability is below 20 (rats start to escape): an orange line of its own at the top, no prefix. 1 to 3 short words.
+info_reason_low_durability,耐久低下
+# Feed (new in 1.6.0): an orange line of its own at the top of a Livestock Feed Dispenser, Recirculating Aquaculture System or Animal Cage when some animals can't eat tonight, no prefix. No meat = carnivorous fish have no meat; Feed up to 0% = the dispenser has feed but its Feed up to slider is at 0% (the game's mech_feed_dispenser_feed_up_to); No feed = anything else. 1 to 3 short words.
+info_reason_no_meat,肉なし
+info_reason_no_feed,エサなし
+info_reason_feed_zero,給餌上限 0%
+# Rat status words (new in 1.6.0): low immunity, prion disease and neutered, written on the rat with no prefix. These are the mod's own words,
+# not the game's, so they can be shorter where the game's word is wider than a 3x1 rat: English low immunity (the game's Immunocompromised),
+# French and Spanish low immunity, Spanish and Russian prion disease, and Russian neutered are short words. The other languages copy the game's
+# husbandry_status_immunocomp, husbandry_status_prion and husbandry_status_neutered. [g:male|female] is resolved by the rat's sex, like the game's words.
+# Keep them short: a word is replaced with a shorter one only if it is wider than a 3x1 rat.
+info_status_low_immunity,免疫不全
+info_status_prion,プリオン病
+info_status_neutered,去勢済み
 
 # Metal Ingot purity grades, from best to worst: copied from the game's mech_condition_*_purity.
 info_ingot_perfect,最高
@@ -250,3 +343,11 @@ info_ingot_high,高い
 info_ingot_fair,普通
 info_ingot_low,低い
 info_ingot_very_low,非常に低い
+
+# BloomBerry quality (new in 1.6.0), from best to worst for wine: the Fermenting Guide's words (the game's book_wine_p3_s4, s1, s2, s3);
+# Overripe has no key of its own and comes from the guide's book_wine_p2_body3, written the way the word stands alone. No prefix.
+info_berry_small,小さい
+info_berry_normal,通常
+info_berry_underripe,熟していない
+info_berry_overripe,熟しすぎた
+info_berry_moldy,カビあり

@@ -22,8 +22,8 @@ cfg_name_position,名称位置（信息框显示时）
 cfg_name_position_tip,按键显示信息时，名称显示的位置。\n上方＝物品上方置中\n信息框＝显示在信息框的第一行
 cfg_name_text_size,名称文字大小
 cfg_name_text_size_tip,名称的文字大小，四级和“文字大小”一样。
-cfg_wrap_names,长名称换行
-cfg_wrap_names_tip,打开时，比物品宽的名称会换行，宽度不超过物品。\n关掉时，长名称照样伸出物品外。
+cfg_wrap_names,长文字换行
+cfg_wrap_names_tip,打开时，比物品宽的名称和信息框里的长行（例如DNA数据盘的特性、老鼠的基因）会换行，宽度不超过物品。\n关掉时照样伸出物品外。
 cfg_water_volume,显示液体量
 # {0}＝信息框上液量那行实际画的字（250ml；数字和 ml 中间夹了看不见的零宽空格）
 cfg_water_volume_tip,显示容器里装了多少液体，例如{0}。
@@ -58,7 +58,7 @@ cfg_reactor,显示反应堆
 cfg_reactor_tip,显示反应堆的完好度和储存的电量。今晚会爆炸时写“{0}”，并显示警告图标。
 # 状态图标（1.4.0 加的）。
 cfg_status_icons,状态图标
-cfg_status_icons_tip,在机器的角落显示小图标：卡住、需要处理时显示警告；要补东西才会运作时显示 Zz；有东西可以收时显示对勾。水罐的滤材用完时也显示警告。\n不显示＝不画图标\n按键时＝按“显示物品信息”键时，和信息框一起显示\n一直显示＝不用按键也一直显示
+cfg_status_icons_tip,在机器、鱼和老鼠的角落显示小图标：需要处理时显示警告；机器要补东西才会运作时显示 Zz；有东西可以收时显示对勾。水罐的滤材用完时也显示警告。\n不显示＝不画图标\n按键时＝按“显示物品信息”键时，和信息框一起显示\n一直显示＝不用按键也一直显示
 cfg_status_icon_position,图标位置
 cfg_status_icon_position_tip,状态图标放在物品的哪个角。
 cfg_status_icon_background,图标底色
@@ -66,24 +66,30 @@ cfg_status_icon_background_tip,状态图标后面的底用深色还是浅色。�
 cfg_status_icon_opacity,图标底色不透明度
 cfg_status_icon_opacity_tip,状态图标后面那块底的不透明度。图标本身一直是不透明的。（0＝没有底、100＝完全不透明）
 cfg_warning_icon,显示警告图标
-# {0}＝下面的一个原因（info_reason_no_power）
-cfg_warning_icon_tip,机器有事要做却卡住时（例如{0}），或水罐的滤材用完时，显示警告。
+# {0}＝下面的一个原因（info_reason_no_power），{1}＝游戏的一个动物状态（挨饿）
+cfg_warning_icon_tip,机器需要处理时（例如{0}）、水罐的滤材用完时，或鱼和老鼠需要照顾时（例如{1}、动物笼耐久低），显示警告。
 cfg_idle_icon,显示闲置图标
 # {0}、{1}＝下面的两个原因（info_reason_no_input、info_reason_no_seed）；选项的字是 opt_icons_off、opt_except_empty、opt_all
 cfg_idle_icon_tip,机器要补东西今晚才会运作时（例如{0}、{1}），显示 Zz。\n不显示＝不显示 Zz\n空机器除外＝输入区没放东西时不显示（例如没放容器、冰箱空着）\n全部＝输入区空着也显示
 cfg_done_icon,显示完成图标
-cfg_done_icon_tip,机器有东西可以收时显示对勾，例如输出区有成品（进料斗、出料斗不算），或收集好、净化好的水。
+cfg_done_icon_tip,机器有东西可以收时显示对勾，例如输出区有成品（进料斗、出料斗不算），或收集好、净化好的水；怀卵的鲟鱼、抓到老鼠的捕鼠夹也显示。
+# 涡轮增压器就绪图标（1.6.0 加，机器页第二列）：自己一个开关，只关增压器的对勾、不用连完成图标一起关
+cfg_turbo_ready_icon,显示涡轮增压器就绪图标
+cfg_turbo_ready_icon_tip,涡轮增压器可以使用时显示对勾：一次性涡轮增压器一直显示，高级、超科技涡轮增压器在状态是“就绪”时显示（要打开“状态图标”）。
 # 水培系统的矿物质（1.4.0 新增）：{0}、{1}＝下面信息框的两个字（info_mineral_low、info_mineral_high）
 cfg_mineral_warning,水培矿物质范围警告
 cfg_mineral_warning_tip,水培系统的水，若矿物质不在种子的最佳养分浓度内时，显示警告，信息框也会写“{0}”或“{1}”。
-cfg_container_icons,箱子上的图标
-cfg_container_icons_tip,箱子（例如机器区）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收就加上对勾。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾
+cfg_container_icons,在箱子上显示机器图标
+cfg_container_icons_tip,箱子（例如机器区、背包）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收、或有涡轮增压器可以使用，就加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾
 cfg_stolen_heat,显示赃物热度
 # {0}＝短前缀的热度那行（热 45%），{1}＝长前缀的（热度 45%）
 cfg_stolen_heat_tip,用红色显示赃物的热度。\n短：{0}\n长：{1}
 cfg_use_count,显示使用次数
 # {0}＝短前缀的使用次数那行（剩 3），{1}＝长前缀的（剩余 3）
 cfg_use_count_tip,显示还能用几次。用完时变红。\n短：{0}\n长：{1}
+# 还剩几个（1.6.0 加）：5/9 各语言一样
+cfg_items_left,显示还剩几个
+cfg_items_left_tip,显示一瓶净水药片这类小容器里还剩几个，例如 5/9。
 cfg_durability,显示耐久度
 # {0}＝短前缀的耐久度那行（耐 320），{1}＝长前缀的（耐久 320），{2}＝长前缀的滤材那行（滤材 400）
 cfg_durability_tip,显示耐久度。剩 1/4 以下时变成橙色。装滤材的东西改成显示里面的滤材（几个就加起来），例如{2}。\n短：{0}\n长：{1}
@@ -96,6 +102,44 @@ cfg_drug_purity_tip,显示药品的纯度，例如{0}。
 # 模组加成（1.5.0 加）。{0}＝性能模组信息框那行（性能 +16%；下面的 info_prefix_performance）
 cfg_module_bonus,显示模组加成
 cfg_module_bonus_tip,显示模组在性能、效率、质量三项里最高的加成，例如{0}。机器专用的模组不显示。
+# DNA数据盘的特性（1.6.0 加）。{0}＝游戏里目前语言的一个特性名称（生命力顽强）
+cfg_dna_trait,显示DNA数据盘的特性
+cfg_dna_trait_tip,显示DNA数据盘上的特性，例如{0}。
+# 荧光莓的品质（1.6.0 加）。{0}＝下面的一个品质词（info_berry_small）；选项的字是 opt_dont_show、opt_berry_quality、opt_berry_wine_score
+cfg_berry_quality,显示荧光莓的品质
+cfg_berry_quality_tip,显示每颗荧光莓的品质。\n不显示＝不显示\n品质＝发酵指南里的说法，例如{0}\n酿酒加分＝对酒的加分，+2 到 -1
+# 酒的价值（1.6.0 加）。{0}＝酿好的酒那行（175 后面接游戏的信用点图标）
+cfg_wine_value,显示酒的价值
+cfg_wine_value_tip,显示酿好的酒的预估价值，例如{0}；发酵中的酒显示还要几天。
+# 动物分页（1.6.0 加）：现在是鱼，之后加老鼠。性别符号由模组自己画，这些文字里不要放雄性、雌性的符号。
+# cfg_animal_age_tip 的 {0}＝年龄和体重那行（13天 480g：info_days_short 加克数）；cfg_animal_status_tip 的 {0}、{1}＝游戏的两个状态
+#（挨饿、窒息中），{2}＝游戏的“怀孕”后面接“ 2/3”；cfg_animal_health_tip 的 {0}＝健康值那行（HP 45%，info_prefix_hp）。
+# 在箱子上显示动物图标（1.6.0 加，动物页第一列）：选项的字是 opt_dont_show、opt_warning_only、opt_all。动物只有警告和对勾，没有 Zz。
+cfg_animal_container_icons,在箱子上显示动物图标
+cfg_animal_container_icons_tip,箱子（例如动物笼、循环水养殖系统、背包）里的鱼或老鼠需要处理时，箱子上也显示警告，例如挨饿的老鼠、今晚会死的鱼；动物笼耐久低也显示警告。捕鼠夹抓到老鼠、鲟鱼怀卵时加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示动物的图标\n只有警告＝只显示警告\n全部＝也显示对勾
+cfg_animal_sex,显示动物的性别
+cfg_animal_sex_tip,用蓝色、粉色的符号显示鱼和老鼠是雄性还是雌性。
+cfg_animal_age,显示动物的年龄和体重
+cfg_animal_age_tip,显示鱼和老鼠的年龄和体重，例如{0}。鱼苗显示还要几天长成幼鱼。
+cfg_animal_status,显示动物的状态
+cfg_animal_status_tip,显示最重要的一个状态，例如{0}、{1}。鱼卵显示有没有受精，怀孕的老鼠显示进度，例如{2}。患病、朊病毒病另外设置。
+cfg_animal_health,显示动物的健康值
+cfg_animal_health_tip,鱼和老鼠的健康值低于 60% 时显示，例如{0}。低于 25% 时变红。
+# 显示饲料（1.6.0 加，动物页最后一列）。cfg_show_feed_tip 的 {0}＝信息框上热量那行实际画的字（12000kcal (15天)：数字、单位 kcal（中文不用游戏的“千卡”）、不空格，再接 info_days_short）；选项的字是 opt_dont_show、opt_warning_only、opt_all。
+cfg_show_feed,显示饲料
+cfg_show_feed_tip,在牲畜饲料分配器、循环水养殖系统、动物笼上显示动物吃得到的热量和还能撑几晚，例如{0}。\n不显示＝不显示\n只有警告＝今晚有动物吃不到时才显示警告和原因\n全部＝也显示热量
+# 老鼠页（1.6.0 新增）。cfg_rat_disease_tip 的 {0}＝游戏的“患病”；cfg_rat_prion_tip 的 {0}＝下面的 info_status_prion（老鼠上写的字）、{1}＝鼠肉那行（鼠肉 1340，info_prefix_rat_meat）；
+# cfg_rat_genes_tip 的 {0}＝基因那行的例子（长1.12 仔3.2 免33，info_gene_*）、{1}＝下面的 info_status_neutered（老鼠上写的字）。“显示哪些基因”是一行七个小按钮，按钮上的字是下面的 info_gene_*。
+cfg_rat_disease,显示患病的老鼠
+cfg_rat_disease_tip,患病的老鼠显示“{0}”。体内还有牲畜免疫血清时不显示。\n不显示＝不显示\n只写字＝只显示文字\n写字并显示警告＝也显示警告图标
+cfg_rat_prion,显示朊病毒病
+cfg_rat_prion_tip,得了朊病毒病的老鼠显示“{0}”，喂老鼠的牲畜饲料分配器里有鼠肉时也标出来，例如{1}（要打开“显示饲料”）。\n不显示＝不显示\n只写字＝只显示文字\n写字并显示警告＝也显示警告图标（分配器里有鼠肉时笼子上也显示）
+cfg_rat_genes,显示老鼠的基因和绝育
+cfg_rat_genes_tip,显示下面勾选的基因。比一般好时绿色，差时红色，例如{0}。\n不显示＝不显示\n只显示绝育＝绝育的老鼠写“{1}”\n显示基因或绝育＝其他老鼠也写基因
+cfg_rat_gene_value,基因显示哪个值
+cfg_rat_gene_value_tip,基因那行显示的数值。\n平均＝提示框的数字\n最佳＝基因扫描仪两个数字中较好的\n最差＝基因扫描仪两个数字中较差的
+cfg_rat_genes_shown,显示哪些基因
+cfg_rat_genes_shown_tip,长＝生长速度、仔＝预期产仔数、免＝免疫力、健＝最大健康值、寿＝寿命、饿＝饥饿速度、繁＝繁殖力。勾太多时小只的老鼠放不下。
 # 特殊分页（1.5.0 加）。{0}＝下面的一个原因（info_reason_no_power）
 cfg_ignore_fridges_without_battery,忽略没装电池的冰箱
 cfg_ignore_fridges_without_battery_tip,没装电池的冰箱不显示状态图标，也不显示{0}这类原因。适合把冰箱当仓库用的时候。
@@ -141,6 +185,17 @@ opt_dont_show,不显示
 opt_whole_number,整数
 opt_one_decimal,一位小数
 opt_two_decimals,两位小数
+# 荧光莓的品质（1.6.0 加）：不显示用 opt_dont_show
+opt_berry_quality,品质
+opt_berry_wine_score,酿酒加分
+# 老鼠页（1.6.0 新增）：患病、朊病毒病（“不显示”沿用 opt_dont_show）、写基因还是绝育、显示哪个值。
+opt_text_only,只写字
+opt_text_and_warning,写字并显示警告
+opt_neutered_only,只显示绝育
+opt_genes_or_neutered,显示基因或绝育
+opt_average,平均
+opt_best,最佳
+opt_worst,最差
 
 # ---- 店里的设置窗口（1.4.0 加的）。ui_hint 的 {0}＝“显示物品信息”现在的键（游戏的键名），{1}＝设置按钮在哪个角（ui_hint_top_right 这些） ----
 ui_title,物品速览设置
@@ -151,6 +206,8 @@ ui_tab_batteries,电池
 ui_tab_machines,机器
 ui_tab_icons,状态图标
 ui_tab_items,物品
+ui_tab_animals,动物
+ui_tab_rats,老鼠
 ui_tab_special,特殊
 ui_reset,恢复默认
 ui_reset_sure,确定？
@@ -193,6 +250,24 @@ info_prefix_integrity_long,完好度
 info_prefix_performance,性能
 info_prefix_efficiency,效率
 info_prefix_quality,质量
+# 动物的健康值（1.6.0 加）：鱼和老鼠的健康值低于 60% 时那行的前缀（HP 45%）。固定一个词，长短前缀都用它；两三个字母就好。
+info_prefix_hp,HP
+# 鼠肉（1.6.0 新增）：牲畜饲料分配器里的鼠肉那段的前缀（鼠肉 1340）。固定一份，不跟“前缀长短”换。
+info_prefix_rat_meat,鼠肉
+# 肉（1.6.0 加）：只算肉的热量那行前面的字（肉 300kcal (8天)：只有肉食鱼的鱼缸，或混养鱼缸的第一行）。固定一份，长短前缀都用它。
+info_prefix_meat,肉
+# 饲料（1.6.0 加）：只算肉以外的热量那行前面的字（饲料 4700kcal (40天)：混养鱼缸的第二行，或只有植食鱼（别的 mod 才有）的鱼缸）。固定一份，长短前缀都用它。
+info_prefix_feed,饲料
+
+# 老鼠的基因（1.6.0 新增），顺序：生长速度、预期产仔数、免疫力、最大健康值、寿命、饥饿速度、繁殖力。紧接数字（长1.12 仔3.2 免33），
+# 也是“显示哪些基因”七个按钮上的字。一个字（“长”避开“患病”的病）。
+info_gene_growth,长
+info_gene_litter,仔
+info_gene_immunity,免
+info_gene_max_health,健
+info_gene_longevity,寿
+info_gene_hunger,饿
+info_gene_fertility,繁
 
 # 机器还要几天完成（没有前缀，整行就是这个）。{0}＝天数。短的不分单复数；长的照单复数分，中文只有 .other。
 info_days_short,{0}天
@@ -227,6 +302,18 @@ info_mineral_low,矿物质太少
 info_mineral_high,矿物质太多
 # 反应堆今晚会爆炸：信息框最上面一行红字，没有前缀
 info_reactor_explodes,今晚爆炸
+# 动物笼耐久低于 20（老鼠开始会逃）：最上面一行橘字，没有前缀。
+info_reason_low_durability,耐久低
+# 饲料（1.6.0 加）：今晚有动物吃不到时，牲畜饲料分配器、循环水养殖系统、动物笼最上面自己一行橙字，没有前缀。缺肉＝肉食鱼没有肉吃；喂食至 0%＝分配器有饲料、但“喂食至”滑杆是 0%（游戏的 mech_feed_dispenser_feed_up_to）；缺饲料＝其他。
+info_reason_no_meat,缺肉
+info_reason_no_feed,缺饲料
+info_reason_feed_zero,喂食至 0%
+# 老鼠的状态字（1.6.0 加）：免疫力低下、朊病毒病、绝育，写在老鼠身上、没有前缀。是 mod 自己的字、不是游戏的：游戏的字比 3×1 老鼠宽的
+# 换成短字（英文的免疫力低下 Low immunity；法文、西文的免疫力低下，西文、俄文的朊病毒病，俄文的绝育），其他语言照抄游戏
+# husbandry_status_immunocomp、husbandry_status_prion、husbandry_status_neutered 的原字。[g:雄|雌] 照老鼠的性别解开（和游戏的字一样）。
+info_status_low_immunity,免疫力低下
+info_status_prion,朊病毒病
+info_status_neutered,绝育
 
 # 金属锭纯度的等级，从好到差，照游戏字串表的 mech_condition_*_purity
 info_ingot_perfect,完美纯度
@@ -235,3 +322,11 @@ info_ingot_high,高纯度
 info_ingot_fair,中等纯度
 info_ingot_low,低纯度
 info_ingot_very_low,极低纯度
+
+# 荧光莓的品质（1.6.0 加），照酿酒从好到差：发酵指南的说法（游戏的 book_wine_p3_s4、s1、s2、s3）；
+# 过熟没有自己的 key，从指南的 book_wine_p2_body3 抽，词形照单独出现的写法。没有前缀
+info_berry_small,较小
+info_berry_normal,正常
+info_berry_underripe,未熟
+info_berry_overripe,过熟
+info_berry_moldy,发霉

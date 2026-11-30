@@ -21,6 +21,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 多行的字串比各行寬度的總和：設定的說明框會自動折行，框要多高看折行後的總行數，總寬度越大折出來的行越多
         /// （只看最寬那一行會漏掉每行都長一點的語言，例如 en 500＋100、de 480＋450 時 de 的框比較高）。
         /// 各語言的換行在同樣的位置，強制換行多出來的行數各語言一樣，不影響比較；單行的標籤總和就是那一行的寬度。
+        /// 遊戲的性別標記 [g:雄|雌] 換成較寬的那個寫法再量（GenderWidest）。
         /// 同寬照 Western 的順序取前面的。一個都沒有時回傳 null（呼叫的人改走一般的查法）。
         /// </summary>
         internal static string Widest(IDictionary<string, string> texts, Func<string, float> width)
@@ -48,8 +49,56 @@ namespace ProbablyStolenItemQuickInfo
         internal static float TotalWidth(string text, Func<string, float> width)
         {
             float sum = 0;
-            foreach (var line in text.Split('\n')) sum += width(line);
+            foreach (var line in text.Split('\n')) sum += width(GenderWidest(line, width));
             return sum;
+        }
+
+        /// <summary>
+        /// 把遊戲的性別標記換成最寬的那一個寫法（量寬用，1.6.0 第 ③ 段審查後）：帶性別標記的字（例如俄文的 info_status_neutered＝
+        /// [g:Стерилизован|Стерилизована]、西文照抄遊戲的 [g:Castrado|Castrada]）畫之前會照性別解開，連標記一起量的話一定最寬、解開後卻可能比別的語言窄。
+        /// 格式照遊戲 LocGenderHelper 的 genderTokenRegex（「[g:雄|雌]」或「[g:雄|雌|中性]」，每段不含「[」「]」「|」，一行可能有好幾個）；
+        /// 不是這個格式的「[g:」照字面留著（遊戲也不換）。沒有標記時原樣回傳、不配置。不用 Regex：只是幾個 IndexOf。
+        /// 只用在量寬：挑中之後回的照舊是原字（RatReader.ModWord 照性別解開）。
+        /// </summary>
+        internal static string GenderWidest(string text, Func<string, float> width)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf("[g:", StringComparison.Ordinal) < 0) return text;
+            var sb = new System.Text.StringBuilder(text.Length);
+            int i = 0;
+            while (i < text.Length)
+            {
+                int start = text.IndexOf("[g:", i, StringComparison.Ordinal);
+                if (start < 0)
+                {
+                    sb.Append(text, i, text.Length - i);
+                    break;
+                }
+                int end = text.IndexOf(']', start + 3);
+                string inner = end < 0 ? null : text.Substring(start + 3, end - start - 3);
+                string[] parts = inner?.Split('|');
+                if (inner == null || inner.IndexOf('[') >= 0 || parts.Length < 2 || parts.Length > 3)
+                {
+                    // 不是標記：「[g:」照字面留著，從它後面繼續找（裡面可能還有真正的標記）
+                    sb.Append(text, i, start + 3 - i);
+                    i = start + 3;
+                    continue;
+                }
+                sb.Append(text, i, start - i);
+                string best = parts[0];
+                float bestWidth = width(best);
+                for (int k = 1; k < parts.Length; k++)
+                {
+                    float w = width(parts[k]);
+                    if (w > bestWidth)
+                    {
+                        best = parts[k];
+                        bestWidth = w;
+                    }
+                }
+                sb.Append(best);
+                i = end + 1;
+            }
+            return sb.ToString();
         }
 
         /// <summary>

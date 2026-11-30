@@ -18,8 +18,11 @@ namespace ProbablyStolenItemQuickInfo
             var battery = MachineHelper.GetBatterySlot(m);
             if (battery == null) return null;
             var info = new MachineInfo { Name = GeneralHelper.GetCustomName(m) };
-            var power = ReadPower(m, battery, info, ctx);
             var kind = MachineLogic.KindOf(m.identifier);
+            // 高級、超科技渦輪增壓器的儲能與就緒：判紅（高級滿 15 不扣電）、還要幾晚、存了幾次、✓ 都用這一次讀的
+            var turbo = kind == MachineKind.TurboBooster ? ReadTurbo(m) : null;
+            info.Turbo = turbo;
+            var power = ReadPower(m, battery, info, ctx, turbo);
             // 這一輪要畫狀態圖示：判斷用的事實照樣讀，就算原因、進度、成品數、收支的開關都關掉
             bool icons = ctx.Icons;
             // 機器裡的水：淨水器、水分收集器、蒸餾器的容器格，水耕機的水格，循環水養殖系統的水箱。
@@ -42,6 +45,9 @@ namespace ProbablyStolenItemQuickInfo
                 filters = RasFilters(m);
                 info.Filters = filters;
             }
+            // 循環水養殖系統的飼料（1.6.0 第 ④ 段）：「顯示飼料」不是不顯示時，不管今晚會不會跑都寫（遊戲沒電也照樣餵，
+            // TickTank；客人的也寫字，和濾材一樣），所以放在下面幾個提早回去的前面。⚠ 在下面合併（今晚會跑才畫）
+            if (kind == MachineKind.Ras && ctx.D.Feed != FeedMode.Off) FeedReader.RasLines(m, info, ctx);
             // 水耕機的礦物質：「水培礦物質範圍警告」開著時，不管今晚會不會跑都讀（客人的水耕機也寫橘字，和濾材、機器裡的水一樣），
             // 所以放在下面幾個提早回去的前面；狀態圖示的 ⚠ 由 MachineLogic.Status 看 facts.Mineral（今晚會跑才畫）
             if (kind == MachineKind.Hydroponic && ctx.MineralWarning) info.Mineral = ReadMineral(m, ctx);
@@ -60,6 +66,13 @@ namespace ProbablyStolenItemQuickInfo
             // 電池槽空著：「忽略沒裝電池的冰箱」看它。照 ReadPower 判斷電池槽空的同一個條件（childItem 是 null），
             // 不看 info.Power：放的不是電源時 ReadPower 也設 PowerKind.Empty，那種算「有東西」、照舊不忽略
             facts.BatteryEmpty = battery.childItem == null;
+            if (turbo != null)
+            {
+                // 就緒的 ✓只畫自己的：不看今晚會不會跑，所以擁有權另外看（RunsTonight 只涵蓋店裡各區的）
+                facts.TurboReady = turbo.Ready && GeneralHelper.IsItemOwned(m);
+                // 還要幾晚只在今晚會充時寫（客人的、不在店裡的不寫）
+                turbo.RunsTonight = facts.RunsTonight;
+            }
             // 被忽略的冰箱不讀格子：Judge 反正把原因與圖示清掉（冰箱的 Fill 會讀兩個格子、配置清單）
             if (facts.RunsTonight && !MachineLogic.IgnoresFridge(kind, facts, ctx.IgnoreFridgesWithoutBattery)) Fill(kind, m, facts, ctx);
             // 事實 → 原因（Decide＋缺電的 WithPower）與狀態圖示：不碰 Unity 的那一步在 MachineLogic.Judge（離線測試直接叫它）
@@ -72,13 +85,19 @@ namespace ProbablyStolenItemQuickInfo
                 facts.InputsEmpty = true;
                 info.Status = MachineLogic.Status(kind, facts, info.Reason);
             }
+            // 循環水養殖系統裡動物的部分：缸裡的魚的 ⚠ ✓ 另外存在 AnimalStatus（原始的），info.Status 只有機器自己的部分；
+            // 畫的時候照「在箱子上顯示動物圖示」換算再合併（IconSettings.WithAnimals），全店快照算進箱子表的動物台數（機器區跟著）。今晚不會跑的照舊不畫
+            if (icons && kind == MachineKind.Ras && facts.RunsTonight) info.AnimalStatus = WithFish(m, info, ctx);
+            // 飼料：今晚有魚吃不到時動物的部分 ⚠（有 ⚠ 就是 ⚠）；全店快照讀的也是這裡，機器區跟著。今晚不會跑的照舊不畫
+            if (icons && kind == MachineKind.Ras && facts.RunsTonight && FeedReader.RasWarns(m, ctx)) info.AnimalStatus = FishRules.MergeIntoRas(info.AnimalStatus, 1, 0);
             if (net)
             {
                 int draw = Rules.TonightDraw(facts.RunsTonight, info.Reason, info.Insufficient, power.Use);
                 bool drawFirst = MachineLogic.DrawsPowerEarly(m.identifier);
                 info.TonightNet = Rules.TonightNet(info.Energy, power.Max, power.Income, draw, drawFirst);
-                // 負的時候接著寫還撐幾天：假設之後每晚的收入、耗電都和今晚一樣，用同一組數字往後算
-                if (info.TonightNet < 0) info.NightsLeft = Rules.NightsLeft(info.Energy, power.Max, power.Income, draw, drawFirst);
+                // 負的時候接著寫還撐幾天：假設之後每晚的收入、耗電都和今晚一樣，用同一組數字往後算。
+                // 高級渦輪增壓器充滿就不再扣電：電撐得到充滿時不寫天數（Rules.TurboNights；turbo 是 null 的照舊）
+                if (info.TonightNet < 0) info.NightsLeft = Rules.TurboNights(turbo, Rules.NightsLeft(info.Energy, power.Max, power.Income, draw, drawFirst));
             }
             // 進度只給那一行用：開關關掉時不讀點數（只畫圖示的那一輪也是）
             if (!ctx.D.MachineProgress) return info;
@@ -103,6 +122,26 @@ namespace ProbablyStolenItemQuickInfo
                 info.ProgressSpeed = m.GetTagReadonly(MachineProgressHelper.CURRENT_PROCESSING_SPEED_TAG).GetInt();
             }
             return info;
+        }
+
+        /// <summary>
+        /// 高級、超科技渦輪增壓器：儲能 CURRENT_CHARGE_TAG、就緒 TURBO_READY_TAG（IsTag，不配置）、
+        /// 每晚充多少（高級固定 5；超科技是 HYPERTECH_CHARGE_RATE_TAG，≤ 0 當 5，和遊戲 GetHypertechChargeRate 同一個規則）。
+        /// 數字用 ItemReader.TagInt 讀：新的增壓器沒有 CURRENT_CHARGE_TAG（第一次充能才建），1.5.0 以前用 GetTagReadonly 讀會在物品上建一個空的（遊戲提示框也一樣，無害），
+        /// Rev15 起 ReadTagInt 不建、不配置；Rev13／14 照舊用 GetTagReadonly（TagInt 的退路）。三個 tag 名稱是遊戲的常數（const，編進 mod，Rev13 一樣）。
+        /// RunsTonight 等判斷完才填（Read）。
+        /// </summary>
+        static TurboInfo ReadTurbo(GameItem m)
+        {
+            bool hyper = m.identifier == MachineLogic.TurboBoosterHypertechId;
+            int rate = hyper ? ItemReader.TagInt(m, MachineTurboBoosterAdv.HYPERTECH_CHARGE_RATE_TAG) : MachineLogic.TurboBaseRate;
+            return new TurboInfo
+            {
+                Kind = hyper ? TurboKind.Hypertech : TurboKind.Advanced,
+                Charge = ItemReader.TagInt(m, MachineTurboBoosterAdv.CURRENT_CHARGE_TAG),
+                Ready = m.IsTag(MachineTurboBoosterAdv.TURBO_READY_TAG),
+                Rate = rate > 0 ? rate : MachineLogic.TurboBaseRate,
+            };
         }
 
         /// <summary>
@@ -134,11 +173,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 用得到充電表的電量那行（紅字）、原因（缺電看紅字）、進度（剩幾天藏不藏看紅字）、機器的今晚收支都關掉、也不畫狀態圖示（缺電的 ⚠ 看紅字）時
         /// 不建表（看不到，紅字只看現在的電量）。
         /// </summary>
-        static (int Max, long Income, int Use) ReadPower(GameItem m, GameSlotInventory slot, MachineInfo info, ReadContext ctx)
+        static (int Max, long Income, int Use) ReadPower(GameItem m, GameSlotInventory slot, MachineInfo info, ReadContext ctx, TurboInfo turboInfo,
+            bool forceCharge = false)
         {
             int draw = m.GetTagReadonly("machinery_drawn_power").GetInt();
-            // 高級渦輪增壓器的儲能（滿 15 就不扣電）；其他機器不讀。判紅與收支共用這一次
-            int turbo = m.identifier == MachineLogic.TurboBoosterAdvId ? m.GetTagReadonly(MachineTurboBoosterAdv.CURRENT_CHARGE_TAG).GetInt() : 0;
+            // 渦輪增壓器的儲能（高級滿 15 就不扣電；MachineLogic.NightlyPowerUse 只看高級的）：Read 已經讀好（ReadTurbo），判紅與收支共用這一次。
+            // 其他機器是 0
+            int turbo = turboInfo != null ? turboInfo.Charge : 0;
             int use = MachineLogic.NightlyPowerUse(m.identifier, draw, turbo);
             bool check = MachineLogic.ChecksPower(m.IsTag("machinery") || m.IsTag("machinery_drawn_power"), m.identifier, draw, turbo);
             var b = slot.childItem;
@@ -158,7 +199,8 @@ namespace ProbablyStolenItemQuickInfo
             int energy = b.GetTagReadonly("power_source_item_energy").GetInt();
             var d = ctx.D;
             // 原因那行也要：缺電看紅字，紅字要算進早充，不然「顯示電量」關掉時會誤報缺電
-            var charge = d.MachinePower || d.MachineReason || d.MachineProgress || d.MachineTonightNet || ctx.Icons ? ctx.ChargeOf(b) : default;
+            // forceCharge：魚的窒息中（RasSuffocates）不管開關都要算進早充（和養殖系統本身的缺電一致）
+            var charge = forceCharge || d.MachinePower || d.MachineReason || d.MachineProgress || d.MachineTonightNet || ctx.Icons ? ctx.ChargeOf(b) : default;
             // 判斷夠不夠用的早充：在 early 那一輪用電的機器算 0（照遊戲原本的判斷），收入不跟著歸零
             long earlyForCheck = MachineLogic.DrawsPowerEarly(m.identifier) ? 0 : charge.Early;
             bool ok;
@@ -189,6 +231,47 @@ namespace ProbablyStolenItemQuickInfo
             }
             info.Insufficient = check && !ok;
             return (max, charge.Early, use);
+        }
+
+        /// <summary>
+        /// 缸裡的魚今晚窒息（1.6.0 第 ② 段，Claude 定的 1）：照這台養殖系統自己的判斷，原因是缺電（MachineLogic.RasSuffocates：今晚會跑、有水、
+        /// 電那行紅字；紅字算進早充，所以電鰻自己發的電、能量陣列這些今晚會充的都算），不用遊戲 WillSuffocateTonight 的「現在電池夠不夠」
+        /// （MachineHelper.CanPower）。這樣魚的 ⚠ 和養殖系統本身的缺電一定一致。沒有電池槽（不是標準的機器）的當作不窒息。
+        /// FishReader 每台每輪最多叫一次（缸的事實存在 ReadContext）；MachineRules.Read 讀到養殖系統時直接用自己判斷出的原因（SeedTank），不叫這裡。
+        /// </summary>
+        internal static bool RasSuffocates(GameItem ras, bool hasWater, ReadContext ctx)
+        {
+            var battery = MachineHelper.GetBatterySlot(ras);
+            if (battery == null) return false;
+            var info = new MachineInfo();
+            ReadPower(ras, battery, info, ctx, null, true);
+            return MachineLogic.RasSuffocates(ctx.RunsTonight(ras), hasWater, info.Insufficient);
+        }
+
+        /// <summary>
+        /// 循環水養殖系統裡動物的部分：先把這一缸的事實照這台的判斷填進這一輪的快取（缺電＝原因是缺電），
+        /// 再對缸裡每一隻（含魚卵、魚苗）照 FishRules.Icons 數 ⚠、✓，回傳原始的 ⚠ ✓（FishRules.MergeIntoRas 併到什麼都沒有的一份上；機器自己的部分不在這裡）。
+        /// 魚造成的 ⚠ 不加原因行（Claude 定的 4）。缸的物品清單（childItems，每次新建）照格子一輪拿一次（ReadContext.ItemsOf，整缸的事實與飼料共用）；
+        /// 每隻魚的讀法和畫那隻魚時一樣（FishReader.Read）。
+        /// 這一輪有給圖示的設定、而且動物那一邊照設定一定畫不出來（IconSettings.ShowsAnimals）時不數魚：缸的事實照樣先填
+        /// （SeedTank：畫缸裡的魚時用的是這台判斷出的缺電，順便填快取的那一步不省，免得魚的窒息中和養殖系統的缺電不一致）。全店快照（沒有設定）照樣數。
+        /// </summary>
+        static ItemStatus WithFish(GameItem m, MachineInfo info, ReadContext ctx)
+        {
+            var grid = MachineRAS.GetTankGrid(m);
+            if (grid == null) return default;
+            FishReader.SeedTank(grid, m, ctx, info.Reason == Reason.NoPower);
+            if (ctx.IconSet != null && !ctx.IconSet.ShowsAnimals) return default;
+            int warnings = 0, done = 0;
+            foreach (var stock in ctx.ItemsOf(grid))
+            {
+                var species = FishReader.SpeciesOf(stock);
+                if (species == null) continue;
+                var icons = FishRules.Icons(FishReader.Read(stock, species, ctx, true, out var tank), tank);
+                if (icons.Icon == StatusIcon.Warning) warnings++;
+                if (icons.Done) done++;
+            }
+            return FishRules.MergeIntoRas(default, warnings, done);
         }
 
         /// <summary>
@@ -413,11 +496,18 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 循環水養殖系統的飼料分配器那一格，和遊戲 MachineRAS.GetDispenserSlot 找的同一格：儲存區 3 是 1×2 的 GridPixelElement
         /// （上面是包著單格的 MachineryIntake、下面是按鈕；MachineRAS.CreateRAS），遊戲經過 GridPixelElement.children 找第一個單格，
-        /// children 每次新建清單，這裡直接照順序看格子裡的元件（GetElement 不配置）。找不到（遊戲改了排法）才叫遊戲的。
+        /// children 每次新建清單，這裡直接照順序看格子裡的元件（PanelSlot）。找不到（遊戲改了排法）才叫遊戲的。
+        /// 1.6.0 第 ④ 段的飼料（FeedReader）也用它認插槽裡的分配器。
         /// </summary>
-        static GameSlotInventory DispenserSlot(GameItem m)
+        internal static GameSlotInventory DispenserSlot(GameItem m) => PanelSlot(m, 3) ?? MachineRAS.GetDispenserSlot(m);
+
+        /// <summary>
+        /// 一個 GridPixelElement 儲存區裡的第一個單格（直接放的，或 MachineryIntake 包著的；照順序看格子裡的元件，GetElement 不配置）；
+        /// 不是 GridPixelElement、找不到時 null。循環水養殖系統的分配器格（儲存區 3）與動物籠的分配器格（儲存區 1，FeedReader）是同一種結構。
+        /// </summary>
+        internal static GameSlotInventory PanelSlot(GameItem m, int index)
         {
-            if (Body(m, 3) is GridPixelElement grid)
+            if (Body(m, index) is GridPixelElement grid)
                 for (int y = 0; y < grid.gridHeight; y++)
                     for (int x = 0; x < grid.gridWidth; x++)
                     {
@@ -425,7 +515,7 @@ namespace ProbablyStolenItemQuickInfo
                         if (e is GameSlotInventory slot) return slot;
                         if (e is MachineryIntake intake && intake.content is GameSlotInventory inner) return inner;
                     }
-            return MachineRAS.GetDispenserSlot(m);
+            return null;
         }
 
         /// <summary>水罐裡的水那個 tag（Liquid.GetCurrentPartFromId("water")，µl）。</summary>

@@ -260,14 +260,21 @@ namespace ProbablyStolenItemQuickInfo
         /// 箱子（有自己視窗、不是機器、不是水容器）照裡面的機器換算（BoxStatus），反應爐今晚會爆炸時 ⚠，其他物品沒有。
         /// 行全被關掉時照樣算（圖示和資訊框的開關各自獨立）。
         /// </summary>
-        internal static List<Line> Read(GameItem item, ReadContext ctx, out ItemStatus status) =>
-            Rules.WithExtras(ReadBody(item, ctx, out status), ctx.S, ReadExtras(item, ctx.D), ctx.D);
+        internal static List<Line> Read(GameItem item, ReadContext ctx, out ItemStatus status)
+        {
+            var body = ReadBody(item, ctx, out status, out var cage);
+            return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx.D, cage), ctx.D);
+        }
 
-        /// <summary>本來的那幾種（機器、水容器、電池、箱子的名稱）的行；不是這幾種回 null。說明見 Read。</summary>
-        static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status)
+        /// <summary>
+        /// 本來的那幾種（機器、水容器、電池、箱子的名稱）的行；不是這幾種回 null。說明見 Read。
+        /// cage＝動物籠這一輪讀到的耐久（原因行、狀態圖示、ReadExtras 的耐久那行共用，一輪只讀一次）；不是籠子、或三個都用不到時是 null。
+        /// </summary>
+        static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status, out CageFacts? cage)
         {
             status = default;
-            ctx.BoxMachines = 0;
+            cage = null;
+            ctx.BoxMachines = ctx.BoxAnimals = 0;
             ctx.Mineral = default;
             // 名稱的分類和常駐的名稱（ReadName）共用：哪種物品看哪個名稱開關，兩條路一定一樣
             var kind = NameKindOf(item);
@@ -276,7 +283,7 @@ namespace ProbablyStolenItemQuickInfo
                 var m = MachineRules.Read(item, ctx);
                 if (m != null)
                 {
-                    status = m.Status;
+                    status = MachineStatus(m, ctx);
                     ctx.Mineral = m.Mineral; // 除錯 log 的礦物質（Runner）
                     return Rules.MachineLines(ctx.S, m, ctx.D);
                 }
@@ -329,8 +336,63 @@ namespace ProbablyStolenItemQuickInfo
                 if (ctx.D.ModuleBonus)
                     body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag));
             }
-            // 箱子上的圖示：和「顯示箱子名稱」同一類（有自己視窗、不是機器）。水罐也有自己的視窗（濾材格），照上面看濾材、不當箱子
-            if (w == null && kind == NameKind.Container) status = BoxStatus(item, ctx);
+            else if (item.IsTag(DnaDiskTag))
+            {
+                // DNA 資料碟：特性名稱（第一行）、使用次數（第二行）。空白碟、登記裡找不到的特性不畫（取了名的照舊畫名稱）
+                if (ctx.D.DnaTrait || ctx.D.UseCount) body = ReadDnaDisk(item, ctx);
+            }
+            else if (item.IsTag(BerryTag))
+            {
+                // 螢光莓：品質一行，三選一照設定
+                if (ctx.D.BerryQuality != BerryQualityMode.Off) body = OneLine(Rules.BerryLine(ctx.S, TagInt(item, BerryConditionTag), TagInt(item, BerryVariantTag), ctx.D.BerryQuality));
+            }
+            else if (item.IsTag(WineTag))
+            {
+                // 酒瓶：釀好寫預估價值、發酵中寫剩幾天；空瓶不畫。液體容器的路（ReadWater）照遊戲不收酒瓶
+                if (ctx.D.WineValue) body = OneLine(Rules.WineLine(ctx.S, ReadWine(item)));
+            }
+            else if (SmallContainers.IsCounted(item.identifier))
+            {
+                // 藥瓶與種子包：還剩幾個「5/9」，客人的也畫。有自己的視窗，名稱照「顯示箱子名稱」
+                if (ctx.D.ItemsLeft && ItemsLeft(item, out int left, out int capacity)) body = OneLine(Rules.ItemsLeftLine(left, capacity));
+            }
+            else if (FishReader.SpeciesOf(item) is FishSpecies species)
+            {
+                // 魚、魚卵、魚苗（1.6.0 第 ② 段）：性別＋年齡體重、狀態＋HP，跟著動物頁的四個開關；⚠ ✓ 照狀態圖示的設定（非機器的圖示路線）。
+                // 沒有視窗，名稱照「顯示其他物品名稱」；偷來的魚照舊接熱度這些行（ReadExtras）
+                body = ReadFish(item, species, ctx, out status);
+            }
+            else if (item.IsTag(FeedReader.DispenserTag))
+            {
+                // 牲畜飼料分配器（1.6.0 第 ④ 段）：那一群今晚吃不到的原因、它自己吃得到的熱量與那一群還撐幾晚、鼠肉，跟著「顯示飼料」。
+                // 有自己的視窗，名稱照「顯示箱子名稱」；不畫 ⚠，箱子上的圖示照舊（下面 WithBox；裡面等著混合的魚、老鼠不算）
+                if (ctx.D.Feed != FeedMode.Off) body = FeedReader.DispenserLines(item, ctx);
+            }
+            else if (RatReader.IsRat(item))
+            {
+                // 老鼠（1.6.0 第 ③ 段）：性別＋年齡體重、狀態＋HP（動物頁四個開關）、基因或絕育（老鼠頁）；
+                // ⚠ 照狀態圖示的設定（非機器的圖示路線）。沒有視窗，名稱照「顯示其他物品名稱」
+                body = ReadRat(item, ctx, out status);
+            }
+            else
+            {
+                // 非機器的狀態圖示（1.6.0：一次性渦輪增壓器，第 ③ 段的動物籠、捕鼠夾；魚、老鼠在上面那兩條）
+                var other = OtherKindOf(item);
+                if (other == OtherKind.Cage)
+                {
+                    // 動物籠：耐久一輪只讀一次，狀態圖示、原因行、ReadExtras 的耐久那行共用。耐久低時最上面（名稱後面）一行原因「耐久低」，
+                    // 跟著「顯示耐久度」；耐久那行本身在 ReadExtras（和任何物品的耐久度那行一樣）
+                    if (ctx.Icons || ctx.D.Durability) cage = RatReader.Cage(item);
+                    if (ctx.Icons) status = MachineLogic.OtherStatus(other, RatReader.Facts(cage.Value));
+                    if (ctx.D.Durability) body = OneLine(RatRules.CageReason(ctx.S, cage.Value, ctx.D));
+                    // 飼料（1.6.0 第 ④ 段）：今晚吃不到的原因、熱量那行、鼠肉，接在「耐久低」後面（耐久那行在 ReadExtras，排在它們後面）
+                    if (ctx.D.Feed != FeedMode.Off) body = FeedReader.CageLines(body, item, ctx);
+                }
+                else if (other != OtherKind.None) status = OtherStatus(item, other, ctx);
+            }
+            // 箱子上的圖示：和「顯示箱子名稱」同一類（有自己視窗、不是機器）。水罐也有自己的視窗（濾材格），照上面看濾材、不當箱子。
+            // 動物籠、捕鼠夾有自己的圖示（耐久低的 ⚠、抓到老鼠的 ✓）：算箱子上動物那一邊，換算好再和箱子上的圖示照決定 154 合併（WithBox）
+            if (w == null && kind == NameKind.Container) status = WithBox(item, status, ctx);
             // 名稱：有自己視窗的照「顯示箱子名稱」，其他物品照「顯示其他物品名稱」。
             // 開關關掉或沒取名時直接回 body，不另外配置清單（大部分的物品；每 0.25 秒對畫面上每個物品叫一次）
             if (!Rules.ShowsName(kind, ctx.D) || !GeneralHelper.HasCustomName(item)) return body;
@@ -352,12 +414,12 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static ItemStatus ReadStatus(GameItem item, ReadContext ctx)
         {
-            ctx.BoxMachines = 0;
+            ctx.BoxMachines = ctx.BoxAnimals = 0;
             ctx.Mineral = default;
             if (IsMachine(item))
             {
                 var m = MachineRules.Read(item, ctx);
-                return m != null ? m.Status : default;
+                return m != null ? MachineStatus(m, ctx) : default;
             }
             if (item.IsTag(LiquidTag) && !item.IsTag(WineTag))
             {
@@ -365,15 +427,154 @@ namespace ProbablyStolenItemQuickInfo
                 bool owned = GeneralHelper.IsItemOwned(item);
                 return MachineLogic.PitcherStatus(owned, owned ? PitcherFilters(item) : null);
             }
+            // 非機器的狀態圖示（1.6.0：一次性渦輪增壓器，魚，第 ② 段；老鼠、動物籠、捕鼠夾，第 ③ 段）：和完整資訊那條路同一個判斷（OtherStatus）。
+            // 動物籠、捕鼠夾有自己的視窗：自己的圖示算箱子上動物那一邊、和箱子上的圖示合併（WithBox），和完整資訊那條路一樣
+            var other = OtherKindOf(item);
+            if (other != OtherKind.None)
+            {
+                var own = OtherStatus(item, other, ctx);
+                return item.contentWindow != null ? WithBox(item, own, ctx) : own;
+            }
             if (item.contentWindow != null) return BoxStatus(item, ctx);
             // 自製反應爐：今晚會爆炸時 ⚠（和水罐一樣走非機器的路；沒有視窗，不會被當成箱子）
             return ReactorHelper.IsReactor(item) ? ReactorStatus(item, ctx) : default;
         }
 
         /// <summary>
-        /// 箱子上的圖示：箱子（有自己視窗、不是機器）裡的機器的狀態，從全店快照的表（ctx.BoxOf）拿台數，
-        /// 照 IconSettings.BoxStatus 換算（三個開關 → 合併 → 下拉）。只算直接裝著機器的那一層（快照建表時就只記那一層）。
-        /// 狀態圖示整個關著（ctx.Icons）、沒給設定（ctx.IconSet，全店快照自己讀機器時）、照設定一定畫不出圖示時（ShowsContainers）不查：
+        /// 非機器的物品的狀態圖示（1.6.0 的非機器路線；判斷在 MachineLogic.OtherStatus，不碰 Unity）：這裡只讀判斷要的事實（OtherFacts）。
+        /// 狀態圖示整個關著（ctx.Icons）時不讀。完整資訊（ReadBody）、常駐的圖示（ReadStatus）走這裡；全店快照算箱子時（StoreScan.Build）
+        /// 用同一個 Facts 的讀法（Facts）。
+        /// </summary>
+        static ItemStatus OtherStatus(GameItem item, OtherKind kind, ReadContext ctx) =>
+            ctx.Icons ? MachineLogic.OtherStatus(kind, Facts(item, kind, ctx)) : default;
+
+        /// <summary>
+        /// 非機器的物品判斷狀態圖示要的事實（OtherStatus、StoreScan.Build 共用）：擁有權；魚另外讀它自己與那缸的事實、
+        /// 照 FishRules.Icons 算好 ⚠ ✓（FishReader.Facts；缸的事實用 ctx 這一輪的快取）。全店快照算箱子時魚不走這裡
+        /// （箱子只算今晚會死的魚，FishReader.BoxStatus）。
+        /// </summary>
+        internal static OtherFacts Facts(GameItem item, OtherKind kind, ReadContext ctx)
+        {
+            switch (kind)
+            {
+                case OtherKind.Fish:
+                    var species = FishReader.SpeciesOf(item);
+                    if (species != null) return FishReader.Facts(FishReader.Read(item, species, ctx, true, out var tank), tank);
+                    break;
+                // 老鼠：⚠ 照 RatRules.Icons；全店快照的箱子也用這個（箱子裡老鼠的 ⚠ 全部算；
+                // 飼料分配器裡的不畫、分配器也不算）。只要圖示：只讀 ⚠ 用得到的 tag（RatReader.Read 的 lines 是 null）
+                case OtherKind.Rat: return RatReader.Facts(RatReader.Read(item, ctx, null, true, out _), ctx);
+                // 動物籠：自己的、耐久 < 20
+                case OtherKind.Cage: return RatReader.Facts(RatReader.Cage(item));
+                // 捕鼠夾：格槽裡是老鼠
+                case OtherKind.MouseTrap: return new OtherFacts { Owned = GeneralHelper.IsItemOwned(item), TrapCaught = RatReader.TrapCaught(item) };
+            }
+            return new OtherFacts { Owned = GeneralHelper.IsItemOwned(item) };
+        }
+
+        /// <summary>
+        /// 非機器的圖示路線的種類（常駐那條路、全店快照共用）：魚照 identifier 對遊戲的 FishSpecies 查（FishReader.SpeciesOf），
+        /// 其他照 MachineLogic.OtherKindOf（只比 identifier）；1.6.0 第 ③ 段的老鼠、動物籠、捕鼠夾另外看遊戲的 tag（RatReader.IsRat／IsCage／IsMouseTrap），
+        /// identifier 對了、tag 不對的（別的 mod 同名的物品）當作不是。
+        /// </summary>
+        internal static OtherKind OtherKindOf(GameItem item)
+        {
+            if (FishReader.SpeciesOf(item) != null) return OtherKind.Fish;
+            var kind = MachineLogic.OtherKindOf(item.identifier);
+            switch (kind)
+            {
+                case OtherKind.Rat: return RatReader.IsRat(item) ? kind : OtherKind.None;
+                case OtherKind.Cage: return RatReader.IsCage(item) ? kind : OtherKind.None;
+                case OtherKind.MouseTrap: return RatReader.IsMouseTrap(item) ? kind : OtherKind.None;
+                default: return kind;
+            }
+        }
+
+        /// <summary>
+        /// 老鼠的資訊框與狀態圖示：動物頁四個開關都關、「顯示老鼠的基因和絕育」是 Off、
+        /// 狀態圖示也不畫時什麼都不讀。
+        /// 狀態字照最重要的那個（RatRules.StatusOf，生病、朊病毒病照老鼠頁的兩個下拉）向 RatReader 取字（遊戲的字照語言、性別、擁擠等級快取；
+        /// 免疫力低下、朊病毒病與絕育是 mod 自己的字），懷孕的「懷孕」另外取、接在狀態後面；
+        /// 照開關只讀用得到的 tag（RatReader.Read 的 lines、icons）：狀態字和狀態圖示都用不到時（「顯示動物的狀態」關、這一輪 ctx.Icons 關）不算擁擠、
+        /// 不讀免疫力；只畫字的那一輪不找飼料分配器（只管 ⚠）。
+        /// 基因與絕育跟著「顯示老鼠的基因和絕育」，不看基因掃描器；基因每隻快取（RatReader.GenesOf）。
+        /// ⚠ 走非機器的圖示路線（MachineLogic.OtherStatus），和常駐那條路、全店快照同一個判斷（生病、朊病毒病當不當 ⚠ 照 ctx）。
+        /// </summary>
+        static List<Line> ReadRat(GameItem item, ReadContext ctx, out ItemStatus status)
+        {
+            status = default;
+            var d = ctx.D;
+            bool lines = d.AnimalSex || d.AnimalAge || d.AnimalStatus || d.AnimalHealth || d.RatGenes != RatGenesMode.Off;
+            if (!lines && !ctx.Icons) return null;
+            var f = RatReader.Read(item, ctx, lines ? d : null, ctx.Icons, out var g);
+            if (ctx.Icons) status = MachineLogic.OtherStatus(OtherKind.Rat, RatReader.Facts(f, ctx));
+            if (!lines) return null;
+            var st = d.AnimalStatus ? RatRules.StatusOf(f, d.RatDisease, d.RatPrion) : RatStatus.None;
+            string text = d.AnimalStatus ? RatReader.StatusText(st, f.Overcrowding, f.Sex, ctx.S) : null;
+            string pregnant = d.AnimalStatus && f.Pregnant ? RatReader.PregnantText(f.Sex) : null;
+            string neutered = d.RatGenes != RatGenesMode.Off && f.Neutered ? RatReader.NeuteredText(f.Sex, ctx.S) : null;
+            return RatRules.Lines(ctx.S, f, st, text, pregnant, d, g, neutered);
+        }
+
+        /// <summary>
+        /// 機器的狀態圖示：循環水養殖系統裡動物的部分（m.AnimalStatus）有東西時，照 IconSettings.WithAnimals 和機器的部分合併
+        /// （機器的部分照三個開關、動物的部分照「在箱子上顯示動物圖示」各自先換算，再合併：機器出事時動物那個選不顯示也照樣 ⚠）；
+        /// 沒給設定（ctx.IconSet）時兩個直接併（FishRules.MergeIntoRas，和拆開以前一樣）。其他機器、動物的部分什麼都沒有時就是機器的部分（和以前一樣，
+        /// Runner 照樣過 Visible）。完整資訊（ReadBody）、常駐的圖示（ReadStatus）都走這裡。
+        /// </summary>
+        static ItemStatus MachineStatus(MachineInfo m, ReadContext ctx)
+        {
+            var animal = m.AnimalStatus;
+            if (animal.IsEmpty) return m.Status;
+            return ctx.IconSet != null ? ctx.IconSet.WithAnimals(m.Status, animal)
+                : FishRules.MergeIntoRas(m.Status, animal.Icon == StatusIcon.Warning ? 1 : 0, animal.Done ? 1 : 0);
+        }
+
+        /// <summary>
+        /// 有自己視窗的物品（箱子）的狀態圖示：箱子上的圖示（BoxStatus：機器那一邊與動物那一邊各自換算、合併好的），自己有圖示的
+        /// （1.6.0 第 ③ 段的動物籠耐久低 ⚠、捕鼠夾抓到老鼠的 ✓）和動物籠的飼料 ⚠（第 ④ 段，今晚有老鼠吃不到、朊病毒病當 ⚠ 時能到的分配器有鼠肉）
+        /// 都算動物那一邊：合在一起照「在箱子上顯示動物圖示」換算（IconSettings.AnimalStatus），再和箱子上的那份照決定 154 合併（IconSettings.Merge：
+        /// 有 ⚠ 就是 ⚠，沒有才看 💤；任何一個 ✓ 就加 ✓）。兩邊各自先套開關再合併：警告圖示關掉時，籠子的耐久低不會把箱子裡的 💤 蓋掉；
+        /// 動物那個不顯示時，籠子的耐久低、捕鼠夾的 ✓ 也不畫，機器那個不影響它們。完整資訊、常駐兩條路都經過這裡。
+        /// 自己沒有圖示時就是箱子上的那份（和 1.5.0 一樣）；沒給設定（ctx.IconSet）時只用自己的。
+        /// </summary>
+        static ItemStatus WithBox(GameItem item, ItemStatus own, ReadContext ctx)
+        {
+            var box = BoxStatus(item, ctx);
+            var cfg = ctx.IconSet;
+            if (cfg == null) return own;
+            // 動物籠的飼料 ⚠（1.6.0 第 ④ 段）：和籠子自己的耐久低一樣算動物那一邊（跟著「在箱子上顯示動物圖示」與警告圖示開關）
+            if (FeedReader.CageWarns(item, ctx)) own = IconSettings.Merge(own, new ItemStatus(StatusIcon.Warning, false));
+            if (own.IsEmpty) return box;
+            return IconSettings.Merge(box, cfg.AnimalStatus(own));
+        }
+
+        /// <summary>
+        /// 魚的資訊框與狀態圖示：動物頁四個開關都關、狀態圖示也不畫時什麼都不讀。
+        /// 狀態字照最重要的那個（FishRules.StatusOf）向 FishReader 取遊戲的字（照語言與性別快取）；只開性別、年齡、HP 時不取字。
+        /// 狀態字和狀態圖示都用不到時（「顯示動物的狀態」關、這一輪 ctx.Icons 關）只讀魚自己的 tag：不找它在哪裡、不算整缸的事實、
+        /// 不叫 RasSuffocates、不碰全店快照（FishReader.Read 的 where）。
+        /// ⚠ ✓ 走非機器的圖示路線（MachineLogic.OtherStatus），和常駐那條路同一個判斷。
+        /// </summary>
+        static List<Line> ReadFish(GameItem item, FishSpecies species, ReadContext ctx, out ItemStatus status)
+        {
+            status = default;
+            var d = ctx.D;
+            bool lines = d.AnimalSex || d.AnimalAge || d.AnimalStatus || d.AnimalHealth;
+            if (!lines && !ctx.Icons) return null;
+            var f = FishReader.Read(item, species, ctx, d.AnimalStatus || ctx.Icons, out var tank);
+            if (ctx.Icons) status = MachineLogic.OtherStatus(OtherKind.Fish, FishReader.Facts(f, tank));
+            if (!lines) return null;
+            var st = d.AnimalStatus ? FishRules.StatusOf(f, tank) : FishStatus.None;
+            string text = d.AnimalStatus ? FishReader.StatusText(st, f.Sex) : null;
+            return FishRules.Lines(ctx.S, f, st, text, d);
+        }
+
+        /// <summary>
+        /// 箱子上的圖示：箱子（有自己視窗、不是機器）裡的機器與動物的狀態，從全店快照的表（ctx.BoxOf）拿台數，
+        /// 照 IconSettings.ContainerStatus 換算（機器那一邊 BoxStatus：三個開關 → 合併 → 下拉；動物那一邊 AnimalBoxStatus；兩邊再合併）。
+        /// 只算直接裝著的那一層（快照建表時就只記那一層）。
+        /// 狀態圖示整個關著（ctx.Icons）、沒給設定（ctx.IconSet，全店快照自己讀機器時）、照設定兩邊都一定畫不出圖示時（ShowsContainers、ShowsAnimals）不查：
         /// 只有這種物品會讓那一輪去拿快照，畫面上沒有機器、電池、箱子的那一輪照舊不碰全店。
         /// 不是自己的箱子也不查（和「客人的東西不畫圖示」一致）：表裡只會有自己的箱子（機器區、超科技儲藏區、走私者暗格、
         /// 一般儲藏區收東西的條件都要求箱子本身是自己的，機器又只有自己的在全店清單裡），客人的、戰利品、店外的箱子查了也一定沒有，
@@ -383,9 +584,11 @@ namespace ProbablyStolenItemQuickInfo
         static ItemStatus BoxStatus(GameItem item, ReadContext ctx)
         {
             var cfg = ctx.IconSet;
-            if (!ctx.Icons || cfg == null || !cfg.ShowsContainers || !GeneralHelper.IsItemOwned(item) || !ctx.BoxOf(item, out var box)) return default;
-            ctx.BoxMachines = box.Machines + box.Reactors; // 除錯 log 的台數：今晚會爆炸的反應爐也算一台
-            return cfg.BoxStatus(box);
+            if (!ctx.Icons || cfg == null || (!cfg.ShowsContainers && !cfg.ShowsAnimals) || !GeneralHelper.IsItemOwned(item) || !ctx.BoxOf(item, out var box)) return default;
+            // 除錯 log 的台數：機器那一邊（今晚會爆炸的反應爐、有狀態的非機器物品也算一台）與動物那一邊分開數（養殖系統的動物部分不另外算，那台已經在機器裡）
+            ctx.BoxMachines = box.MachineSideCount;
+            ctx.BoxAnimals = box.Animals;
+            return cfg.ContainerStatus(box);
         }
 
         /// <summary>模組的 tag（ModuleHelper.MODULE_TAG；節點也有，所以另外看 identifier 的白名單）。</summary>
@@ -498,8 +701,9 @@ namespace ProbablyStolenItemQuickInfo
         /// - 熱度：STOLEN_TAG → STOLEN_VALUE_INT（StolenHelper.CreateStolenItemTooltip，任何物品都顯示）。
         /// - 使用次數：USE_COUNT_ITEM_TAG → CURRENT_USE_COUNT_INT（UseCountHelper.CreateUseCountItemTooltip；上限不顯示）。
         /// - 耐久度、金屬錠純度：tag ＋ 同名的特徵（FindItemFeatureByID；沒有特徵、或提示框看不到時不顯示，見 Visible）。值見 ShowsReal。
+        /// cage＝ReadBody 這一輪讀到的動物籠耐久（一輪只讀一次）；是 null 時照舊自己讀（ReadBody 沒走到籠子那一支時）。
         /// </summary>
-        static ItemExtras ReadExtras(GameItem item, Display d)
+        static ItemExtras ReadExtras(GameItem item, Display d, CageFacts? cage)
         {
             ItemExtras x = null;
             if (d.StolenHeat && item.IsTag(StolenTag))
@@ -525,6 +729,13 @@ namespace ProbablyStolenItemQuickInfo
                     x.Durability = item.GetTagReadonly(ShowsReal(f) ? DurabilityTag : DurabilityFakeTag).GetInt();
                     x.DurabilityMax = item.GetTagReadonly(MaxDurabilityTag).GetInt();
                 }
+            }
+            // 動物籠的耐久（1.6.0 第 ③ 段）：籠子的耐久不是 DURABILITY_TAG，照遊戲 AnimalCage 讀 CAGE_HEALTH_TAG／CAGE_MAX_HEALTH_TAG，
+            // 寫法和上面的耐久度那行一樣（剩 1/4 以下橘字，跟著「顯示耐久度」）；提示框一律顯示，沒有特徵、不用看藏不藏
+            if (d.Durability && RatReader.IsCage(item))
+            {
+                x ??= new ItemExtras();
+                RatRules.CageDurability(x, cage ?? RatReader.Cage(item));
             }
             if (d.IngotPurity && item.IsTag(IngotPurityTag))
             {
@@ -594,7 +805,7 @@ namespace ProbablyStolenItemQuickInfo
                 catch (System.MissingMethodException)
                 {
                     _noReadTagInt = true;
-                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagInt（Rev14 以前），液量與水耕機的水改用 GetTagReadonly 讀");
+                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagInt（Rev14 以前），液量、水耕機的水、老鼠的年齡與動物籠的耐久改用 GetTagReadonly 讀");
                 }
             }
             return item.GetTagReadonly(tag).GetInt();
@@ -605,6 +816,178 @@ namespace ProbablyStolenItemQuickInfo
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         static int TagIntCore(GameItem item, string tag) => item.ReadTagInt(tag);
+
+        /// <summary>
+        /// 讀物品的字串 tag（1.6.0，DNA 資料碟的特性 id）：寫法照 TagInt。Rev15 起用遊戲的 GameItem.ReadTagString
+        /// （TryGetTag：不配置、tag 不存在時回 ""、不建）；Rev13／14 沒有這個方法，改用那一版遊戲自己的讀法 GetTagReadonly(tag).GetString()
+        /// （每次 Clone 一個 TagState；遊戲的 GetDiskTrait 也這樣讀；DNA 資料碟一定有這個 tag，不會多建）。null 一律回 ""（和 ReadTagString 一樣）。
+        /// 呼叫放在不內聯的 TagStringCore 裡、這裡接 MissingMethodException：直接寫在呼叫的方法裡的話，Rev13／14 上 Mono 編譯那個方法時就丟例外。
+        /// 接到就記住（_noReadTagString）、log 寫一次，之後直接用舊的讀法。mod/verify 的 Part8Source 擋這個結構被改掉（ReadTagString 只能在 TagStringCore 裡叫）。
+        /// </summary>
+        internal static string TagString(GameItem item, string tag)
+        {
+            if (!_noReadTagString)
+            {
+                try { return TagStringCore(item, tag) ?? ""; }
+                catch (System.MissingMethodException)
+                {
+                    _noReadTagString = true;
+                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagString（Rev14 以前），DNA 資料碟的特性與老鼠的性別改用 GetTagReadonly 讀");
+                }
+            }
+            return item.GetTagReadonly(tag).GetString() ?? "";
+        }
+
+        /// <summary>這一版遊戲沒有 GameItem.ReadTagString（Rev14 以前；接到過 MissingMethodException）：之後不再試。</summary>
+        static bool _noReadTagString;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static string TagStringCore(GameItem item, string tag) => item.ReadTagString(tag);
+
+        /// <summary>
+        /// 讀物品的浮點數 tag（1.6.0 第 ② 段，魚的飢餓、健康、魚卵克數、長進身體的熱量）：寫法照 TagInt。Rev15 起用遊戲的
+        /// GameItem.ReadTagFloat（TryGetTag：不配置、tag 不存在時回 0、不建；Rev16 的 GameItem.cs 約 740 行）。Rev13／14 沒有這個方法，
+        /// 改用 GetTagReadonly(tag).GetFloat()，但那個讀法在 tag 不存在時會替物品新建一個（TagSystem.GetTag → InitTagString），所以先看 IsTag：
+        /// 沒有（或沒啟用）的回 0、不建。兩版只差在「有這個 tag 但沒啟用」時：Rev15 讀得到存的值、退路回 0；魚的這幾個 tag 遊戲寫的時候一律 Enable，
+        /// 不會有這種情況。呼叫放在不內聯的 TagFloatCore 裡、這裡接 MissingMethodException（直接寫在呼叫的方法裡的話，Rev13／14 上 Mono 編譯
+        /// 那個方法時就丟例外）。接到就記住（_noReadTagFloat）、log 寫一次。mod/verify 擋 ReadTagFloat 出現在 TagFloatCore 以外。
+        /// </summary>
+        internal static float TagFloat(GameItem item, string tag)
+        {
+            if (!_noReadTagFloat)
+            {
+                try { return TagFloatCore(item, tag); }
+                catch (System.MissingMethodException)
+                {
+                    _noReadTagFloat = true;
+                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagFloat（Rev14 以前），魚的飢餓、健康與體重，老鼠的健康、體重與基因改用 GetTagReadonly 讀");
+                }
+            }
+            return item.IsTag(tag) ? item.GetTagReadonly(tag).GetFloat() : 0f;
+        }
+
+        /// <summary>這一版遊戲沒有 GameItem.ReadTagFloat（Rev14 以前；接到過 MissingMethodException）：之後不再試。</summary>
+        static bool _noReadTagFloat;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static float TagFloatCore(GameItem item, string tag) => item.ReadTagFloat(tag);
+
+        // ── 1.6.0 物品頁的新資訊──
+
+        /// <summary>DNA 資料碟的 tag（PlantGeneticsHelper；遊戲的 IsDisk 也看 DNA_DISK_TAG）。特性 id 是字串、次數是整數。</summary>
+        const string DnaDiskTag = "DNA_DISK_TAG", DnaTraitTag = "DNA_DISK_TRAIT_STRING", DnaUsesTag = "DNA_DISK_USES_INT";
+        /// <summary>螢光莓（WineHelper：只有螢光莓有 BERRY_TAG）的品級與哪一張圖（−1 時分未熟、過熟）。</summary>
+        const string BerryTag = "BERRY_TAG", BerryConditionTag = "BERRY_CONDITION_INT", BerryVariantTag = "BERRY_VISUAL_VARIANT_INT";
+        /// <summary>酒瓶（WineHelper）的狀態、剩下的發酵量、酵母的力道、酒的分數（有它時遊戲提示框才寫剩幾天）。WineTag 在上面。</summary>
+        const string WineStateTag = "WINE_CONTAINER_STATE", WineRemainingTag = "FERMENTATION_TIME_REMAINING_INT", WineYeastTag = "WINE_YEAST_POWER_INT",
+            WineScoreTag = "WINE_SCORE_INT";
+        /// <summary>用過的水質檢測試紙（WaterTestHelper.IS_SPENT）：留在盒子裡也不算還剩的。</summary>
+        const string SpentTag = "IS_SPENT";
+
+        /// <summary>只有一行或沒有（Rules 回 null）的資訊框。</summary>
+        static List<Line> OneLine(Line? line) => line.HasValue ? new List<Line>(1) { line.Value } : null;
+
+        /// <summary>
+        /// DNA 資料碟：特性 id 用 TagString 讀（Rev13 有退路），
+        /// PlantTraitRegistry.Get 查（字典，不配置；空字串、登記裡找不到的回 null＝遊戲當空白碟，不畫）。名稱照語言快取（TraitName）。
+        /// 次數照遊戲 GetDiskUses 的規則（有 DNA_DISK_USES_INT 時 Math.Max(1, 值)，沒有是 1），用 TagInt 讀：遊戲的 GetDiskUses、GetDiskRank 每次配置，不直接叫。
+        /// 精準提取模組記住的特性不畫（它是模組，不是資料碟）。
+        /// </summary>
+        static List<Line> ReadDnaDisk(GameItem item, ReadContext ctx)
+        {
+            var trait = PlantTraitRegistry.Get(TagString(item, DnaTraitTag));
+            if (trait == null) return null;
+            int uses = item.IsTag(DnaUsesTag) ? System.Math.Max(1, TagInt(item, DnaUsesTag)) : 1;
+            return Rules.DnaLines(ctx.S, TraitName(trait), trait.IsNegative, uses, ctx.D);
+        }
+
+        /// <summary>特性名稱的快取（PlantTrait → displayName）與它建的時候的遊戲語言。</summary>
+        static readonly Dictionary<PlantTrait, string> _traitNames = new Dictionary<PlantTrait, string>();
+        static string _traitNamesCode;
+
+        /// <summary>
+        /// 特性給玩家看的名稱（PlantTrait.displayName，跟著遊戲語言）：displayName 每次都重查字串表、組字串（產出那三種還要 string.Format），
+        /// 所以照語言快取：遊戲的語系代碼變了整份清掉（24 種 × 語言）。用 PlantTrait 物件當 key：別的 mod 換掉同一個 id 的特性（PlantTraitRegistry.Add）時自然是新的一筆。
+        /// 中文時繁中 mod 會把畫出來的字轉成繁體（資訊框與設定說明的 TMP 都經過它），這裡不用分。
+        /// 「顯示DNA資料碟的特性」說明的例子也從這裡拿（ExampleTraitName）。
+        /// </summary>
+        internal static string TraitName(PlantTrait trait)
+        {
+            string code = GameState.LocaleCode();
+            if (!string.Equals(code, _traitNamesCode, System.StringComparison.Ordinal))
+            {
+                _traitNames.Clear();
+                _traitNamesCode = code;
+            }
+            if (_traitNames.TryGetValue(trait, out var name)) return name;
+            name = trait.displayName;
+            _traitNames[trait] = name;
+            return name;
+        }
+
+        /// <summary>
+        /// 「顯示DNA資料碟的特性」說明的 {0}（目前語言的一個特性名稱，例如 hardy 的「生命力頑強」）：Tips 不碰遊戲，
+        /// ItemQuickInfoMod.Init 把這個交給 Tips.TraitExample。登記裡沒有 hardy（別的 mod 拿掉了）或出錯時回 null，Tips 改用英文的 Hardy。
+        /// </summary>
+        internal static string ExampleTraitName()
+        {
+            var trait = PlantTraitRegistry.Get(ExampleTraitId);
+            return trait != null ? TraitName(trait) : null;
+        }
+
+        /// <summary>說明裡舉的特性（PlantTraitList 的 hardy：生命力頑強）。</summary>
+        const string ExampleTraitId = "hardy";
+
+        /// <summary>
+        /// 酒瓶：狀態、發酵中的剩下的量與酵母（照遊戲提示框 WineHelper.CreateTooltip 讀的 tag），釀好時的預估價值。
+        /// 價值叫遊戲的 GameItem.GetCurrentValue()（和遊戲提示框的「預估價值」同一個數：特徵沒揭露時用表面值、含陳化、議價時跟著變），
+        /// 它會讀 StoreStation.Instance 的事件清單。StoreStation.Instance 沒有實例時會自己建一個（不會是 null），所以照 mod 其他地方的做法
+        /// 先看 PlayerStore.HasInstance（在遊戲裡）才叫；不在遊戲裡（照理看不到酒瓶）就不寫價值（HasValue 是 false）。
+        /// 數字都用 TagInt 讀（不配置；Rev13 有退路）。
+        /// </summary>
+        static WineInfo ReadWine(GameItem item)
+        {
+            var w = new WineInfo { State = TagInt(item, WineStateTag) };
+            if (w.State == Rules.WineFermenting)
+            {
+                w.HasScore = item.IsTag(WineScoreTag);
+                w.Remaining = TagInt(item, WineRemainingTag);
+                w.YeastPower = TagInt(item, WineYeastTag);
+            }
+            else if (w.State == Rules.WineFinished && PlayerStore.HasInstance)
+            {
+                w.Value = item.GetCurrentValue();
+                w.HasValue = true;
+            }
+            return w;
+        }
+
+        /// <summary>
+        /// 藥瓶與種子包還剩幾個：
+        /// MachineHelper.GetBodyStorage 對它們回 null（只認機器視窗的面板），所以直接拿物品自己的視窗（contentWindow，物品建立時就建好、關著也讀得到）
+        /// 的 childElement（DirectoryUtils.CreateInventoryWindow 掛的 GameGridInventory）。PixelWindow、GameGridInventory 都是一般的 C# 類別（不是 Unity 物件）。
+        /// - 剩幾個：childItems 的個數（每次新建清單，遊戲沒有不配置的公開讀法；只讀畫面上看得到的這幾種、0.25 秒一次）。單顆不能疊，一格一顆。
+        ///   水質檢測試劑盒只算沒用過的試紙（IS_SPENT 的不算）。不快取：試紙在盒子裡用掉不經過物品進出（ItemMoves 抓不到）。
+        /// - 格數：inventoryShape 裡 Get(x, y) == 0 的格子（建構時 SetDataFill(0).SetDataOutside(1)；遊戲自己數空格也這樣讀），
+        ///   再照一顆佔幾格換成個數（SmallContainers.Capacity：試劑盒 20 格、試紙 1×2，放得下 10 張）。三種藥瓶與種子包是 9、試劑盒 10。
+        /// 讀不到視窗或格子回 false（不畫）。
+        /// </summary>
+        static bool ItemsLeft(GameItem item, out int left, out int capacity)
+        {
+            left = capacity = 0;
+            var window = item.contentWindow;
+            if (window == null || !(window.childElement is GameGridInventory grid)) return false;
+            var shape = grid.inventoryShape;
+            if (shape == null) return false;
+            for (int y = 0; y < shape.height; y++)
+                for (int x = 0; x < shape.width; x++)
+                    if (shape.Get(x, y) == 0) capacity++;
+            capacity = SmallContainers.Capacity(item.identifier, capacity);
+            bool skipSpent = SmallContainers.SkipsSpent(item.identifier);
+            foreach (var child in grid.childItems)
+                if (child != null && !(skipSpent && child.IsTag(SpentTag))) left++;
+            return true;
+        }
 
         /// <summary>
         /// 自製反應爐（makeshift_reactor）：照遊戲提示框 ReactorHelper.CreateTooltip 用的方法讀完好度與上限、今晚會不會爆炸、
@@ -682,10 +1065,11 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public IconSettings IconSet;
         /// <summary>
-        /// 剛讀的那個物品是箱子、狀態是照箱子裡的機器換算的時候，裡面一共幾台機器；不是是 0。ItemReader.Read、ReadStatus 每個物品先清成 0，
-        /// Runner 拿來寫除錯 log（「箱子，機器 3 台」「其中箱子 B 組」）。
+        /// 剛讀的那個物品是箱子、狀態是照箱子表換算的時候，機器那一邊一共幾台（BoxSummary.MachineSideCount）與動物那一邊幾個（BoxSummary.Animals，
+        /// 分開數）；不是箱子都是 0。ItemReader.Read、ReadStatus 每個物品先清成 0，
+        /// Runner 拿來寫除錯 log（「箱子，機器 3 台、動物 2 個」「其中箱子 B 組」；兩個加起來大於 0＝是箱子）。
         /// </summary>
-        public int BoxMachines;
+        public int BoxMachines, BoxAnimals;
         /// <summary>
         /// 「水培礦物質範圍警告」：開著時 MachineRules 讀水耕機的礦物質（資訊框的橘字、狀態圖示的 ⚠）。
         /// 完整資訊、常駐的圖示、全店快照讀全店機器的狀態（StoreScan.Build，全店核對也是它）都照 Settings 給，箱子上的圖示才會跟著。
@@ -703,6 +1087,170 @@ namespace ProbablyStolenItemQuickInfo
         /// 完整資訊、常駐的圖示、全店快照讀全店機器的狀態（StoreScan.Build，全店核對也是它）都照 Settings 給，箱子上的圖示才會跟著。
         /// </summary>
         public bool IgnoreFridgesWithoutBattery;
+        /// <summary>
+        /// 「顯示生病的老鼠」「顯示朊病毒病」（1.6.0 第 ③ 段）：生病、朊病毒病當不當 ⚠（Warning 才畫）。常駐的圖示那條路的 Display 是全關的一份，
+        /// 所以和 IgnoreFridgesWithoutBattery 一樣，完整資訊、常駐的圖示、全店快照（StoreScan.Build）三個建 ReadContext 的地方都照 Settings 給：
+        /// 老鼠自己身上、箱子上的 ⚠ 三條路的判斷一樣。資訊框的字照 Display 的同名兩個（完整資訊那條路兩份一樣）。
+        /// </summary>
+        public RatAlertMode RatDisease, RatPrion;
+        /// <summary>
+        /// 「顯示飼料」（1.6.0 第 ④ 段）：循環水養殖系統、動物籠的飼料 ⚠ 畫不畫（不是不顯示才畫）。常駐的圖示那條路的 Display 是全關的一份，
+        /// 所以和 RatPrion 一樣，完整資訊、常駐的圖示、全店快照（StoreScan.Build）三個建 ReadContext 的地方都照 Settings 給。資訊框的字照 Display.Feed
+        /// （完整資訊那條路兩份一樣）。
+        /// </summary>
+        public FeedMode Feed;
+
+        /// <summary>
+        /// 這一輪算過的飼料的一群（FeedReader：魚缸的格子、老鼠的格子），宿主與它的分配器共用、一群一輪只算一次。第一次用到時才建（4 格，不夠再加倍）；
+        /// 這一輪結束就丟了，不留遊戲物件的參照。
+        /// </summary>
+        GameInventory[] _feedKey;
+        FeedOutcome[] _feed;
+        int _feedCount;
+
+        /// <summary>
+        /// 這一群這一輪算過了（照格子 ReferenceEquals 找，線性找就好：一輪裡的格子很少）：full＝要照 100 晚算的（熱量那行）；這一輪只算了今晚的
+        /// （只要原因、⚠）不算數，呼叫端重算後 RememberFeed 換掉。
+        /// </summary>
+        internal bool FeedOf(GameInventory key, bool full, out FeedOutcome outcome)
+        {
+            for (int i = 0; i < _feedCount; i++)
+                if (ReferenceEquals(_feedKey[i], key))
+                {
+                    outcome = _feed[i];
+                    return outcome.Full || !full;
+                }
+            outcome = default;
+            return false;
+        }
+
+        /// <summary>記下這一群這一輪的結果（已經有了就換掉：只算了今晚的換成照 100 晚算的）。</summary>
+        internal void RememberFeed(GameInventory key, FeedOutcome outcome)
+        {
+            for (int i = 0; i < _feedCount; i++)
+                if (ReferenceEquals(_feedKey[i], key))
+                {
+                    _feed[i] = outcome;
+                    return;
+                }
+            if (_feedKey == null)
+            {
+                _feedKey = new GameInventory[4];
+                _feed = new FeedOutcome[4];
+            }
+            else if (_feedCount == _feedKey.Length)
+            {
+                System.Array.Resize(ref _feedKey, _feedCount * 2);
+                System.Array.Resize(ref _feed, _feedCount * 2);
+            }
+            _feedKey[_feedCount] = key;
+            _feed[_feedCount++] = outcome;
+        }
+
+        /// <summary>這一輪算過擁擠等級的格子（CrowdOf）：第一次用到時才建（4 格，不夠再加倍）；這一輪結束就丟了，不留遊戲物件的參照。</summary>
+        GameInventory[] _crowdInv;
+        int[] _crowdLevel;
+        int _crowdCount;
+
+        /// <summary>
+        /// 這個格子的擁擠等級（1.6.0 第 ③ 段，決定 285、289：遊戲 HusbandryHelper.GetAnimalOvercrowdingLevel，每次走一遍 childItems（新建清單）、
+        /// 每隻叫 GetItemSize），照格子一輪只算一次、同格子的老鼠共用（一籠最多約 40 隻）。不是格子型的（格槽：捕鼠夾）照遊戲一律 0、不算也不記。
+        /// 照 ReferenceEquals 比；一輪裡的格子很少，線性找就好（照 ParentOf）。
+        /// </summary>
+        internal int CrowdOf(GameInventory inv)
+        {
+            if (!(inv is GameGridInventory)) return 0;
+            for (int i = 0; i < _crowdCount; i++)
+                if (ReferenceEquals(_crowdInv[i], inv)) return _crowdLevel[i];
+            int level = HusbandryHelper.GetAnimalOvercrowdingLevel(inv);
+            if (_crowdInv == null)
+            {
+                _crowdInv = new GameInventory[4];
+                _crowdLevel = new int[4];
+            }
+            else if (_crowdCount == _crowdInv.Length)
+            {
+                System.Array.Resize(ref _crowdInv, _crowdCount * 2);
+                System.Array.Resize(ref _crowdLevel, _crowdCount * 2);
+            }
+            _crowdInv[_crowdCount] = inv;
+            _crowdLevel[_crowdCount++] = level;
+            return level;
+        }
+
+        /// <summary>
+        /// 這一輪讀過的魚缸（1.6.0 第 ② 段：FishReader.TankOf、SeedTank）：每台養殖系統的整缸事實一輪只算一次，缸裡每隻魚共用。
+        /// 第一次有魚時才建（4 格，不夠再加倍）；這一輪結束 ReadContext 就丟了，不留遊戲物件的參照。
+        /// </summary>
+        internal TankSlot[] Tanks;
+        internal int TankCount;
+
+        /// <summary>
+        /// 這一輪找過的「格子往上的第一個物品」（ParentOf）：缸外的魚找自己在不在飼料分配器、全店快照找魚裝在哪個箱子。
+        /// 第一次用到時才建（4 格，不夠再加倍）；這一輪結束就丟了，不留遊戲物件的參照。
+        /// </summary>
+        GameInventory[] _parentInv;
+        GameItem[] _parentItem;
+        int _parentCount;
+
+        /// <summary>
+        /// 這個格子往上找到的第一個物品（遊戲的 GameInventory.GetParentItem），照格子一輪只找一次：遊戲的 GetParentItem 走 FindParentsType，
+        /// 每次建 HashSet、Queue、List 和 lambda，常駐那條路每 0.25 秒對畫面上每隻缸外的魚都要問；同一個背包裡的好幾隻魚共用一次。
+        /// 格子是 null 回 null。找不到（null）也記下。照 ReferenceEquals 比（不走 Unity 的 ==）；一輪裡的格子很少，線性找就好。
+        /// </summary>
+        internal GameItem ParentOf(GameInventory inv)
+        {
+            if (inv == null) return null;
+            for (int i = 0; i < _parentCount; i++)
+                if (ReferenceEquals(_parentInv[i], inv)) return _parentItem[i];
+            var parent = inv.GetParentItem();
+            if (_parentInv == null)
+            {
+                _parentInv = new GameInventory[4];
+                _parentItem = new GameItem[4];
+            }
+            else if (_parentCount == _parentInv.Length)
+            {
+                System.Array.Resize(ref _parentInv, _parentCount * 2);
+                System.Array.Resize(ref _parentItem, _parentCount * 2);
+            }
+            _parentInv[_parentCount] = inv;
+            _parentItem[_parentCount++] = parent;
+            return parent;
+        }
+
+        /// <summary>這一輪讀過的格子的物品清單（ItemsOf）：第一次用到時才建（4 格，不夠再加倍）；這一輪結束就丟了，不留遊戲物件的參照。</summary>
+        GameInventory[] _itemsInv;
+        List<GameItem>[] _items;
+        int _itemsCount;
+
+        /// <summary>
+        /// 這個格子的 childItems（遊戲每次新建一份清單），照格子一輪只拿一次（1.6.0 第 ④ 段審查後）：循環水養殖系統的缸，整缸的事實（FishReader.ComputeTank）、
+        /// 合併缸裡的魚（MachineRules.WithFish）、飼料（FeedReader.Tank）都要走一遍，同一缸每 0.25 秒本來要複製三次；老鼠的格子（FeedReader.Rats）也走這裡。
+        /// 拿到的清單是遊戲新建的那一份，只在這一輪裡讀、不改。照 ReferenceEquals 比；一輪裡的格子很少，線性找就好（照 ParentOf）。格子是 null 回空的清單。
+        /// </summary>
+        internal List<GameItem> ItemsOf(GameInventory inv)
+        {
+            if (inv == null) return _noItems;
+            for (int i = 0; i < _itemsCount; i++)
+                if (ReferenceEquals(_itemsInv[i], inv)) return _items[i];
+            var list = inv.childItems ?? _noItems;
+            if (_itemsInv == null)
+            {
+                _itemsInv = new GameInventory[4];
+                _items = new List<GameItem>[4];
+            }
+            else if (_itemsCount == _itemsInv.Length)
+            {
+                System.Array.Resize(ref _itemsInv, _itemsCount * 2);
+                System.Array.Resize(ref _items, _itemsCount * 2);
+            }
+            _itemsInv[_itemsCount] = inv;
+            _items[_itemsCount++] = list;
+            return list;
+        }
+
+        static readonly List<GameItem> _noItems = new List<GameItem>();
 
         /// <summary>這一輪重建的快照；沒重建（直接用現在那份、或沒用到全店）是 null。</summary>
         internal StoreScan Rebuilt => ScanRebuilt ? Scan : null;

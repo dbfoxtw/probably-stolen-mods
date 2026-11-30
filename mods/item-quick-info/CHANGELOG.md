@@ -1,5 +1,54 @@
 # 版本紀錄（Changelog）
 
+## v1.6.0（2026-11-30）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 魚和老鼠（新的「動物」「老鼠」分頁）：
+  - 第一行是性別（藍色 ♂、粉色 ♀）、年齡、體重，健康值低於 60% 時接著寫 HP（低於 25% 紅字）。
+  - 第二行是最要緊的一個狀態，例如挨餓、水體有毒、過度擁擠 2；懷孕的老鼠接著寫進度，例如 `懷孕 2/3`。魚卵寫已受精或未受精，魚苗寫還要幾天長成幼魚。
+  - 需要照顧時顯示 ⚠，例如挨餓的老鼠、今晚會死的魚；懷卵的鱘魚顯示 ✓。循環水養殖系統也畫缸裡的魚的 ⚠ ✓。
+  - 新設定：在箱子上顯示動物圖示、顯示動物的性別、顯示動物的年齡和體重、顯示動物的狀態、顯示動物的健康值、顯示生病的老鼠、顯示朊病毒病。
+- 老鼠的基因：最後一行寫勾選的基因（一開始是生長速度、預期產仔數、免疫力，例如 `長1.12 仔3.2 免33`），比一般好時綠色、差時紅色；絕育的老鼠改寫灰字「絕育」。新設定：顯示老鼠的基因和絕育、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因。
+- 飼料（新設定「顯示飼料」）：牲畜飼料分配器、循環水養殖系統、動物籠寫動物吃得到的熱量和還撐幾晚，例如 `12000kcal (15天)`，剩 3 晚以內橘字。今晚有動物吃不到時紅字、顯示 ⚠，最上面寫原因（缺肉、缺飼料、餵食至 0%）。同時養肉食魚和其他魚的缸，「肉」「飼料」分兩行寫。餵老鼠的分配器裡有鼠肉時多寫一行「鼠肉」。
+- 動物籠寫耐久，耐久低時顯示 ⚠、寫「耐久低」；捕鼠夾抓到老鼠時顯示 ✓。
+- 渦輪增壓器：可以使用時顯示 ✓（新設定「顯示渦輪增壓器就緒圖示」）；還沒好時寫還要幾天，超科技渦輪增壓器存了兩次以上寫 `×2`。
+- 物品（物品頁的新設定）：
+  - 顯示還剩幾個：一瓶淨水錠、水培營養片藥瓶、水質檢測試劑盒寫 `5/9` 這樣（空的紅字），一包營養果種子寫還剩幾顆。
+  - 顯示DNA資料碟的特性：顏色照遊戲的提示框。
+  - 顯示螢光莓的品質：發酵指南裡的說法，也可以改成對酒的加分 `+2`～`-1`。
+  - 顯示酒的價值：釀好的酒寫預估價值，例如 `175₡`；發酵中的寫還要幾天。
+- 設定改名、搬位置（原本的值都保留）：「箱子上的圖示」改名「在箱子上顯示機器圖示」，和「顯示渦輪增壓器就緒圖示」一起放在機器頁；「長名稱換行」改名「長文字換行」、搬到一般頁，也管DNA資料碟的特性、老鼠的基因這些長行。
+- 更新後會多出來的圖示：
+  - 原本把「顯示警告圖示」「顯示閒置圖示」「顯示完成圖示」都關掉的，就緒的渦輪增壓器還是會顯示 ✓；不要的話關掉「顯示渦輪增壓器就緒圖示」。
+  - 原本把「箱子上的圖示」設成「不顯示」的，新設定「在箱子上顯示動物圖示」照樣從「全部」開始，動物籠、背包、機器區上會出現裡面動物的 ⚠ ✓。
+- 設定視窗：沒有作用的設定變灰（例如「狀態圖示」選「不顯示」時，其他圖示的設定）；分頁放不下時用 ◀ ▶ 換頁，設定多的分頁可以捲動。
+- 繁中：反應爐的「完好度」改成「完整度」，和繁中 mod 的遊戲提示框一樣。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- Fish and rats (new Animals and Rats tabs):
+  - The first line shows sex (blue ♂, pink ♀), age and weight, then HP when it's below 60% (red below 25%).
+  - The second line shows the most important status, e.g. Starving, Toxic Water, Overcrowding 2; pregnant rats also show how far along they are, e.g. `Pregnant 2/3`. Roe show Fertilized or Unfertilized, and fry show how many days until they grow into juveniles.
+  - ⚠ when they need attention, e.g. a starving rat or a fish that will die tonight; ✓ on a gravid Sturgeon. Recirculating Aquaculture Systems also show the ⚠ and ✓ of their fish.
+  - New settings: Show animal icons on containers, Show animal sex, Show animal age and weight, Show animal status, Show animal health, Show diseased rats, Show prion disease.
+- Rat genes: the last line shows the genes you pick (Growth Rate, Expected Litter Size and Immunity at first, e.g. `G1.12 L3.2 I33`), green when better than usual and red when worse; neutered rats show Neutered in gray instead. New settings: Show rat genes and neutering, Gene value (Average / Best / Worst), Genes to show.
+- Feed (new setting Show feed): Livestock Feed Dispensers, Recirculating Aquaculture Systems and Animal Cages show the calories the animals can eat and how many nights it lasts, e.g. `12000kcal (15d)`, in orange at 3 nights or less. When some animals can't eat tonight, it turns red with ⚠, and the reason goes at the top (No meat, No feed, Feed up to 0%). Tanks with meat-eating and other fish show Meat and Feed on separate lines. Dispensers that feed rats show Rat meat when they hold rat meat.
+- Animal Cages show their durability, with ⚠ and Low durability when it's low; Mouse Traps get ✓ when they caught a rat.
+- Turbo Boosters: ✓ when ready to use (new setting Show Turbo Booster ready icon); otherwise the days left until ready, and `×2` on a Hypertech Turbo Booster with two or more charges stored.
+- Items (new settings on the Items tab):
+  - Show how many are left: a Bottle of Water Purification Tablets, a Hydroponic Nutrient Tablet Bottle and a Water Testing Kit show e.g. `5/9` (red when empty); a Packet of Nutrifruit Seeds shows how many seeds are left.
+  - Show DNA Data Disk traits: in the tooltip's colors.
+  - Show BloomBerry quality: the words from the Fermenting Guide, or the wine score from `+2` to `-1`.
+  - Show wine value: the estimated value of finished wine, e.g. `175₡`, or the days left while it ferments.
+- Renamed and moved (your values are kept): Icons on containers is now Show machine icons on containers, on the Machines tab with Show Turbo Booster ready icon; Wrap long names is now Wrap long text, on the General tab, and also wraps long lines such as DNA Data Disk traits and rat genes.
+- New icons after the update:
+  - If you turned off Show warning icon, Show idle icon and Show done icon, ready Turbo Boosters still get ✓; turn off Show Turbo Booster ready icon if you don't want it.
+  - If you set Icons on containers to Off, the new Show animal icons on containers still starts on All, so cages, backpacks and Machine Bays get the ⚠ and ✓ of the animals inside.
+- Settings window: settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off); ◀ ▶ switch tabs when they don't all fit, and tabs with many settings scroll.
+
 ## v1.5.0（2026-11-24）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

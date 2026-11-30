@@ -4,11 +4,14 @@ using System.Collections.Generic;
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 店內設定視窗的 8 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
-    /// Machines、Status icons、Items），1.5.0 在最後加 Special（特殊，特殊用法的設定）。分頁名稱的字在 csv（ui_tab_*）。
-    /// Water 這頁決定 179 改名「液體」（Liquids），enum 名稱與 key 照舊。數字存進 settings.json 的 window.tab：只能往後加，不要插在中間。
+    /// 店內設定視窗的 10 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
+    /// Machines、Status icons、Items），1.5.0 在最後加 Special（特殊，特殊用法的設定），1.6.0 在 Items 後面、Special 前面加 Animals
+    /// （動物）、Rats（老鼠，第 ③ 段，特殊照舊最後）。分頁名稱的字在 csv（ui_tab_*）。Water 這頁決定 179 改名「液體」（Liquids），enum 名稱與 key 照舊。
+    /// 數字存進 settings.json 的 window.tab：1.6.0 插了 Animals、Rats，1.5.0 存的 7（特殊）讀進來會打開動物頁（主線定的 7：接受、不另外搬）；
+    /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來打開老鼠頁（主線定的：1.6.0 還沒發布，接受、不搬）。
+    /// 之後別再插在中間，往後加。
     /// </summary>
-    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Special }
+    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Animals, Rats, Special }
 
     /// <summary>
     /// 設定鈕放在畫面的哪個角（遊戲「選項 → 按鍵綁定」的下拉）：Hidden＝不顯示。存名稱，不要改；
@@ -16,14 +19,17 @@ namespace ProbablyStolenItemQuickInfo
     /// </summary>
     enum ButtonCorner { Hidden, TopRight, TopLeft, BottomRight, BottomLeft }
 
-    /// <summary>設定的種類：開關、下拉（有選項的）、百分比（滑桿）。</summary>
-    enum SettingKind { Toggle, Choice, Percent }
+    /// <summary>
+    /// 設定的種類：開關、下拉（有選項的）、百分比（滑桿）、一行好幾個勾選（Flags，1.6.0 第 ③ 段「顯示哪些基因」，
+    /// 值是位元遮罩，第 i 項是 1 &lt;&lt; i；Choices 是每一項存的名稱，ChoiceLabels 是按鈕上的字）。
+    /// </summary>
+    enum SettingKind { Toggle, Choice, Percent, Flags }
 
     /// <summary>
     /// 一個設定（31 個設定的 key、預設、分頁照 1.3.0 以前的 ModConfig；1.4.0 加兩個不透明度，箱子上的圖示，
     /// 藥品純度、反應爐）。開關存 0／1，有選項的存選項的位置
     /// （Choices 是 enum 的名稱、照宣告順序，和 ModConfig.DefineEnum 的 Enum.GetNames 一樣；mod 的 enum 都是從 0 連號），
-    /// 百分比存百分比本身（0～100、每格 PercentStep）。
+    /// 百分比存百分比本身（0～100、每格 PercentStep），勾選列存位元遮罩（1.6.0 第 ③ 段）。
     /// 標籤、說明、選項的字是函式：用到時才向 Loc 取（換語言跟著換），程式裡寫字面的 key，tools/locale_check.py 才比得到。
     /// 不碰 Unity，離線測試也編這個檔。
     /// </summary>
@@ -55,6 +61,10 @@ namespace ProbablyStolenItemQuickInfo
         internal bool IsToggle => Kind == SettingKind.Toggle;
         internal bool IsChoice => Kind == SettingKind.Choice;
         internal bool IsPercent => Kind == SettingKind.Percent;
+        internal bool IsFlags => Kind == SettingKind.Flags;
+
+        /// <summary>勾選列一項都沒勾時存的字（Flags；單獨出現才是 0，和其他名稱一起寫算讀不懂）。</summary>
+        internal const string NoFlags = "None";
 
         internal SettingDef(string key, SettingPage page, SettingKind kind, string[] choices, int def, Func<string> label, Func<Strings, string> tip, Func<string>[] choiceLabels,
             int oldTrue = -1, int oldFalse = -1)
@@ -71,24 +81,34 @@ namespace ProbablyStolenItemQuickInfo
             OldFalse = oldFalse;
         }
 
-        /// <summary>這個值存得進來嗎：開關 0／1、選項 0～選項數−1、百分比 0～100 而且是 PercentStep 的倍數。</summary>
+        /// <summary>這個值存得進來嗎：開關 0／1、選項 0～選項數−1、百分比 0～100 而且是 PercentStep 的倍數、勾選列 0～2^項數−1。</summary>
         internal bool IsValid(int value) => Kind switch
         {
             SettingKind.Toggle => value == 0 || value == 1,
             SettingKind.Choice => value >= 0 && value < Choices.Length,
+            SettingKind.Flags => value >= 0 && value < (1 << Choices.Length),
             _ => value >= 0 && value <= PercentMax && value % PercentStep == 0,
         };
 
-        /// <summary>值 → 存的字（開關 true／false，選項是名稱，百分比是數字）；存不進來的當預設。</summary>
+        /// <summary>
+        /// 值 → 存的字（開關 true／false，選項是名稱，百分比是數字，勾選列是勾了的名稱照固定順序用逗號接「Growth,Litter,Immunity」、一項都沒勾是 None）；
+        /// 存不進來的當預設。
+        /// </summary>
         internal string NameOf(int value)
         {
             if (!IsValid(value)) value = Default;
-            return Kind switch
+            switch (Kind)
             {
-                SettingKind.Toggle => value != 0 ? "true" : "false",
-                SettingKind.Choice => Choices[value],
-                _ => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            };
+                case SettingKind.Toggle: return value != 0 ? "true" : "false";
+                case SettingKind.Choice: return Choices[value];
+                case SettingKind.Flags:
+                    if (value == 0) return NoFlags;
+                    var names = new List<string>();
+                    for (int i = 0; i < Choices.Length; i++)
+                        if ((value & (1 << i)) != 0) names.Add(Choices[i]);
+                    return string.Join(",", names);
+                default: return value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
         }
 
         /// <summary>
@@ -96,6 +116,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 選項不分大小寫、去前後空白比名稱。只收名稱、不收數字（遊戲的 Enum.Parse 會收「1」，我們自己存的一律是名稱）；
         /// 以前是開關的（OldTrue ≥ 0）另外收舊的 true／false（bool.TryParse），換成 OldTrue／OldFalse。
         /// 百分比收數字（InvariantCulture，有小數也收；PercentOf 夾範圍、對齊格子），不是數字的讀不懂。
+        /// 勾選列（Flags）：逗號分開，每一段去空白、不分大小寫比名稱；None 單獨出現是 0；有任何一段認不得（含空的一段、None 和別的名稱一起寫）就是讀不懂。
         /// </summary>
         internal bool TryParse(string text, out int value)
         {
@@ -103,6 +124,7 @@ namespace ProbablyStolenItemQuickInfo
             if (text == null) return false;
             var s = text.Trim();
             if (s.Length == 0) return false;
+            if (IsFlags) return TryParseFlags(s, out value);
             if (IsToggle)
             {
                 if (!bool.TryParse(s, out bool b)) return false;
@@ -126,6 +148,29 @@ namespace ProbablyStolenItemQuickInfo
             return false;
         }
 
+        /// <summary>勾選列的讀法（TryParse 的 Flags 那一條）；讀不懂時 value 是預設。</summary>
+        bool TryParseFlags(string s, out int value)
+        {
+            value = Default;
+            if (string.Equals(s, NoFlags, StringComparison.OrdinalIgnoreCase))
+            {
+                value = 0;
+                return true;
+            }
+            int mask = 0;
+            foreach (var part in s.Split(','))
+            {
+                var name = part.Trim();
+                int bit = -1;
+                for (int i = 0; i < Choices.Length; i++)
+                    if (string.Equals(Choices[i], name, StringComparison.OrdinalIgnoreCase)) { bit = i; break; }
+                if (bit < 0) return false;
+                mask |= 1 << bit;
+            }
+            value = mask;
+            return true;
+        }
+
         /// <summary>存的字是以前開關的 true／false 嗎（OldTrue ≥ 0 的設定才算；搬舊設定時記一行用）。</summary>
         internal bool IsOldToggleValue(string text) => OldTrue >= 0 && text != null && bool.TryParse(text.Trim(), out _);
 
@@ -142,8 +187,9 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 40 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
-    /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」）與分頁的字。
+    /// 56 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
+    /// 在箱子上顯示動物圖示）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -161,6 +207,19 @@ namespace ProbablyStolenItemQuickInfo
 
         static SettingDef Choice<T>(string key, SettingPage page, T def, Func<string> label, Func<Strings, string> tip, params Func<string>[] labels)
             where T : struct, Enum => MakeChoice(key, page, def, label, tip, labels, -1, -1);
+
+        /// <summary>
+        /// 一行好幾個勾選（Flags）：每一項存 enum 的名稱、按鈕上的字是 labels（和 enum 一樣多個），def 是位元遮罩。
+        /// </summary>
+        static SettingDef Flags<T>(string key, SettingPage page, int def, Func<string> label, Func<Strings, string> tip, params Func<string>[] labels)
+            where T : struct, Enum
+        {
+            var names = Enum.GetNames(typeof(T));
+            if (labels.Length != names.Length) throw new ArgumentException($"{key} 的按鈕字有 {labels.Length} 個，enum 有 {names.Length} 個");
+            var d = new SettingDef(key, page, SettingKind.Flags, names, def, label, tip, labels);
+            if (!d.IsValid(def)) throw new ArgumentException($"{key} 的預設 {def} 超出範圍");
+            return d;
+        }
 
         /// <summary>以前是開關、改成選項的：舊的 true 換成 whenTrue、false 換成 whenFalse（SettingDef.OldTrue／OldFalse）。</summary>
         static SettingDef ChoiceFromToggle<T>(string key, SettingPage page, T def, T whenTrue, T whenFalse, Func<string> label, Func<Strings, string> tip,
@@ -182,18 +241,23 @@ namespace ProbablyStolenItemQuickInfo
         static string ExtraLarge() => Loc.Get("opt_extra_large");
         static string Top() => Loc.Get("opt_top");
 
-        // General：按鍵方式、每行開頭的字、文字大小、資訊框不透明度
+        // General：按鍵方式、每行開頭的字、文字大小、長文字換行、資訊框不透明度
         internal static readonly SettingDef KeyMode = Choice("KeyMode", SettingPage.General, ProbablyStolenItemQuickInfo.KeyMode.Hold,
             () => Loc.Get("cfg_key_mode"), _ => Loc.Get("cfg_key_mode_tip"), () => Loc.Get("opt_hold"), () => Loc.Get("opt_toggle"));
         internal static readonly SettingDef Prefix = Choice("Prefix", SettingPage.General, PrefixStyle.Long,
             () => Loc.Get("cfg_prefix"), Tips.Prefix, () => Loc.Get("opt_short"), () => Loc.Get("opt_long"));
         internal static readonly SettingDef TextSize = Choice("TextSize", SettingPage.General, ProbablyStolenItemQuickInfo.TextSize.Medium,
             () => Loc.Get("cfg_text_size"), _ => Loc.Get("cfg_text_size_tip"), Small, Medium, Large, ExtraLarge);
+        // 長文字換行：預設開（1.3.0 加的時候是關）。1.6.0 第 ③ 段重測後從名稱頁搬來、改名「長文字換行」：
+        // 它除了名稱也管資訊框裡的長行（DNA 資料碟的特性、螢光莓的品質、老鼠的基因），所以放在整個 mod 的一般頁、文字大小下面。
+        // key 照舊 WrapLongNames（玩家的值留著），「恢復預設」跟著它所在的頁
+        internal static readonly SettingDef WrapLongNames = Toggle("WrapLongNames", SettingPage.General, true,
+            () => Loc.Get("cfg_wrap_names"), _ => Loc.Get("cfg_wrap_names_tip"));
         // 資訊框與名稱框的黑底：預設 90%（alpha 230；1.3.0 以前固定 235，約 92%，不在每格 5 的格子上）
         internal static readonly SettingDef InfoBoxOpacity = Percent("InfoBoxOpacity", SettingPage.General, 90,
             () => Loc.Get("cfg_info_box_opacity"), _ => Loc.Get("cfg_info_box_opacity_tip"));
 
-        // Names：總是顯示名稱、名稱位置兩個（未顯示時、顯示時）、名稱文字大小、長名稱換行、三種名稱
+        // Names：總是顯示名稱、名稱位置兩個（未顯示時、顯示時）、名稱文字大小、三種名稱（長名稱換行搬到一般頁）
         internal static readonly SettingDef AlwaysShowNames = Toggle("AlwaysShowNames", SettingPage.Names, false,
             () => Loc.Get("cfg_always_names"), _ => Loc.Get("cfg_always_names_tip"));
         internal static readonly SettingDef IdleNamePosition = Choice("IdleNamePosition", SettingPage.Names, ProbablyStolenItemQuickInfo.IdleNamePosition.Top,
@@ -202,9 +266,6 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_name_position"), _ => Loc.Get("cfg_name_position_tip"), Top, () => Loc.Get("opt_info_box"));
         internal static readonly SettingDef NameTextSize = Choice("NameTextSize", SettingPage.Names, ProbablyStolenItemQuickInfo.TextSize.Large,
             () => Loc.Get("cfg_name_text_size"), _ => Loc.Get("cfg_name_text_size_tip"), Small, Medium, Large, ExtraLarge);
-        // 長名稱換行預設開（1.3.0 加的時候是關）
-        internal static readonly SettingDef WrapLongNames = Toggle("WrapLongNames", SettingPage.Names, true,
-            () => Loc.Get("cfg_wrap_names"), _ => Loc.Get("cfg_wrap_names_tip"));
         internal static readonly SettingDef ShowContainerName = Toggle("ShowContainerName", SettingPage.Names, true,
             () => Loc.Get("cfg_container_name"), _ => Loc.Get("cfg_container_name_tip"));
         internal static readonly SettingDef ShowMachineName = Toggle("ShowMachineName", SettingPage.Names, true,
@@ -236,7 +297,17 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowBatteryTonightCharge = Toggle("ShowBatteryTonightCharge", SettingPage.Batteries, true,
             () => Loc.Get("cfg_battery_tonight_charge"), _ => Loc.Get("cfg_battery_tonight_charge_tip"));
 
-        // Machines：電量、今晚的電力收支、原因、水培礦物質範圍警告、進度、成品數、顯示反應爐
+        // Machines：在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示（這兩列 1.6.0 第 ④ 段測完從狀態圖示頁搬來）、
+        // 電量、今晚的電力收支、原因、水培礦物質範圍警告、進度、成品數、顯示反應爐。
+        // 在箱子上顯示機器圖示（1.6.0 第 ④ 段測完以前叫「箱子上的圖示」、在狀態圖示頁最後、也管動物）：機器頁最上面，預設全部。
+        // key 照舊 ContainerIcons（玩家的值留著），「恢復預設」跟著它所在的頁。「不顯示」和狀態圖示的 Off 共用一個字
+        internal static readonly SettingDef ContainerIcons = Choice("ContainerIcons", SettingPage.Machines, ContainerIconMode.All,
+            () => Loc.Get("cfg_container_icons"), _ => Loc.Get("cfg_container_icons_tip"),
+            () => Loc.Get("opt_icons_off"), () => Loc.Get("opt_warning_only"), () => Loc.Get("opt_warning_and_idle"), () => Loc.Get("opt_all"));
+        // 顯示渦輪增壓器就緒圖示（1.6.0）：機器頁第二列（第 ④ 段測完以前在狀態圖示頁「顯示完成圖示」下面），預設開。
+        // 可以用的增壓器的 ✓ 跟著它、不跟「顯示完成圖示」。舊的 ModConfig 與 1.5.0 的 settings.json 沒有這個 key，用預設
+        internal static readonly SettingDef ShowTurboReadyIcon = Toggle("ShowTurboReadyIcon", SettingPage.Machines, true,
+            () => Loc.Get("cfg_turbo_ready_icon"), _ => Loc.Get("cfg_turbo_ready_icon_tip"));
         internal static readonly SettingDef ShowMachinePower = Toggle("ShowMachinePower", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_power"), Tips.MachinePower);
         internal static readonly SettingDef ShowMachineTonightNet = Toggle("ShowMachineTonightNet", SettingPage.Machines, true,
@@ -255,7 +326,8 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowReactor = Toggle("ShowReactor", SettingPage.Machines, true,
             () => Loc.Get("cfg_reactor"), Tips.Reactor);
 
-        // Status icons：狀態圖示、圖示位置、圖示底色、圖示底色不透明度、三個開關（閒置是三選一）、箱子上的圖示
+        // Status icons：狀態圖示、圖示位置、圖示底色、圖示底色不透明度、三個開關（閒置是三選一）。
+        // 1.6.0 第 ④ 段測完起只剩共用的 7 列：渦輪增壓器就緒圖示與箱子上的圖示搬到機器頁、動物的箱子上的圖示在動物頁
         internal static readonly SettingDef StatusIcons = Choice("StatusIcons", SettingPage.Icons, StatusIconMode.WithKey,
             () => Loc.Get("cfg_status_icons"), _ => Loc.Get("cfg_status_icons_tip"),
             () => Loc.Get("opt_icons_off"), () => Loc.Get("opt_icons_with_key"), () => Loc.Get("opt_icons_always"));
@@ -277,16 +349,15 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("opt_icons_off"), () => Loc.Get("opt_except_empty"), () => Loc.Get("opt_all"));
         internal static readonly SettingDef ShowDoneIcon = Toggle("ShowDoneIcon", SettingPage.Icons, true,
             () => Loc.Get("cfg_done_icon"), _ => Loc.Get("cfg_done_icon_tip"));
-        // 箱子上的圖示：這一頁最後（三個開關下面），預設全部。「不顯示」和狀態圖示的 Off 共用一個字
-        internal static readonly SettingDef ContainerIcons = Choice("ContainerIcons", SettingPage.Icons, ContainerIconMode.All,
-            () => Loc.Get("cfg_container_icons"), _ => Loc.Get("cfg_container_icons_tip"),
-            () => Loc.Get("opt_icons_off"), () => Loc.Get("opt_warning_only"), () => Loc.Get("opt_warning_and_idle"), () => Loc.Get("opt_all"));
 
         // Items：熱度、使用次數、耐久度、金屬錠純度、藥品純度、模組加成
         internal static readonly SettingDef ShowStolenHeat = Toggle("ShowStolenHeat", SettingPage.Items, true,
             () => Loc.Get("cfg_stolen_heat"), Tips.StolenHeat);
         internal static readonly SettingDef ShowUseCount = Toggle("ShowUseCount", SettingPage.Items, true,
             () => Loc.Get("cfg_use_count"), Tips.UseCount);
+        // 顯示還剩幾個（1.6.0）：使用次數後面，預設開。說明的例子 5/9 各語言一樣，直接寫在 csv
+        internal static readonly SettingDef ShowItemsLeft = Toggle("ShowItemsLeft", SettingPage.Items, true,
+            () => Loc.Get("cfg_items_left"), _ => Loc.Get("cfg_items_left_tip"));
         internal static readonly SettingDef ShowDurability = Toggle("ShowDurability", SettingPage.Items, true,
             () => Loc.Get("cfg_durability"), Tips.Durability);
         internal static readonly SettingDef ShowIngotPurity = Toggle("ShowIngotPurity", SettingPage.Items, true,
@@ -297,20 +368,82 @@ namespace ProbablyStolenItemQuickInfo
         // 顯示模組加成（1.5.0）：藥品純度後面（物品頁最後），預設開。舊的 ModConfig 與 1.4.0 的 settings.json 沒有這個 key，用預設
         internal static readonly SettingDef ShowModuleBonus = Toggle("ShowModuleBonus", SettingPage.Items, true,
             () => Loc.Get("cfg_module_bonus"), Tips.ModuleBonus);
+        // 1.6.0：模組加成後面依序是 DNA 資料碟的特性、螢光莓的品質（三選一）、酒的價值，都預設顯示。
+        // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這三個 key，用預設
+        internal static readonly SettingDef ShowDnaTrait = Toggle("ShowDnaTrait", SettingPage.Items, true,
+            () => Loc.Get("cfg_dna_trait"), Tips.DnaTrait);
+        // 螢光莓的品質：不顯示／品質（預設）／釀酒加分。「不顯示」用 opt_dont_show（和顯示純度一樣）
+        internal static readonly SettingDef ShowBerryQuality = Choice("ShowBerryQuality", SettingPage.Items, BerryQualityMode.Quality,
+            () => Loc.Get("cfg_berry_quality"), Tips.BerryQuality,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_berry_quality"), () => Loc.Get("opt_berry_wine_score"));
+        internal static readonly SettingDef ShowWineValue = Toggle("ShowWineValue", SettingPage.Items, true,
+            () => Loc.Get("cfg_wine_value"), Tips.WineValue);
+
+        // 動物（1.6.0 第 ② 段）：在箱子上顯示動物圖示（第 ④ 段測完加的，最上面）、
+        // 魚（第 ③ 段的老鼠共用）的性別、年齡和體重、狀態、健康值，都預設開（全部）。
+        // 在箱子上顯示動物圖示：不顯示／只有警告／全部（預設，和拆開以前一樣）。選項用現成的字（opt_dont_show、opt_warning_only、opt_all）。
+        // 舊的 ModConfig 與 1.5.0 的 settings.json、第 ④ 段測完以前的開發版都沒有這個 key，用預設（不照 ContainerIcons 搬：拆開以前動物也跟著它，
+        // 但它的「警告和閒置」對動物沒有意義，沒定要搬，用預設）。只影響畫的時候怎麼換算，不在 AffectsSnapshot
+        internal static readonly SettingDef AnimalContainerIcons = Choice("AnimalContainerIcons", SettingPage.Animals, AnimalIconMode.All,
+            () => Loc.Get("cfg_animal_container_icons"), _ => Loc.Get("cfg_animal_container_icons_tip"),
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_warning_only"), () => Loc.Get("opt_all"));
+        // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這四個 key，用預設。說明是決定 339 的定稿（含老鼠）
+        internal static readonly SettingDef ShowAnimalSex = Toggle("ShowAnimalSex", SettingPage.Animals, true,
+            () => Loc.Get("cfg_animal_sex"), _ => Loc.Get("cfg_animal_sex_tip"));
+        internal static readonly SettingDef ShowAnimalAge = Toggle("ShowAnimalAge", SettingPage.Animals, true,
+            () => Loc.Get("cfg_animal_age"), Tips.AnimalAge);
+        internal static readonly SettingDef ShowAnimalStatus = Toggle("ShowAnimalStatus", SettingPage.Animals, true,
+            () => Loc.Get("cfg_animal_status"), Tips.AnimalStatus);
+        internal static readonly SettingDef ShowAnimalHealth = Toggle("ShowAnimalHealth", SettingPage.Animals, true,
+            () => Loc.Get("cfg_animal_health"), Tips.AnimalHealth);
+        // 顯示飼料（1.6.0 第 ④ 段）：不顯示／只有警告／全部（預設），放動物頁最後。選項用現成的字（opt_dont_show、opt_warning_only、opt_all）。
+        // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這個 key，用預設。改了會改變全店快照存的循環水養殖系統的 ⚠（AffectsSnapshot）
+        internal static readonly SettingDef ShowFeed = Choice("ShowFeed", SettingPage.Animals, FeedMode.All,
+            () => Loc.Get("cfg_show_feed"), Tips.ShowFeed,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_warning_only"), () => Loc.Get("opt_all"));
+
+        // 老鼠（1.6.0 第 ③ 段）：顯示生病的老鼠、顯示朊病毒病（三選一，預設只寫字）、
+        // 顯示老鼠的基因和絕育（三選一，預設顯示基因或絕育（344 時是只顯示絕育）；key 照舊是 ShowRatGenes，開發中存的 WithScanner、Always 讀不懂、退回預設，決定 344）、
+        // 基因顯示哪個值（三選一，預設平均）、顯示哪些基因（一行七個勾選，預設長、仔、免）。都不看基因掃描器。
+        // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這五個 key，用預設。「不顯示」用 opt_dont_show（和顯示純度一樣）。
+        // 生病、朊病毒病改了會改變全店快照存的箱子台數（AffectsSnapshot）
+        internal static readonly SettingDef ShowRatDisease = Choice("ShowRatDisease", SettingPage.Rats, RatAlertMode.Text,
+            () => Loc.Get("cfg_rat_disease"), Tips.RatDisease,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_text_only"), () => Loc.Get("opt_text_and_warning"));
+        internal static readonly SettingDef ShowRatPrion = Choice("ShowRatPrion", SettingPage.Rats, RatAlertMode.Text,
+            () => Loc.Get("cfg_rat_prion"), Tips.RatPrion,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_text_only"), () => Loc.Get("opt_text_and_warning"));
+        internal static readonly SettingDef ShowRatGenes = Choice("ShowRatGenes", SettingPage.Rats, RatGenesMode.GenesOrNeutered,
+            () => Loc.Get("cfg_rat_genes"), Tips.RatGenes,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_neutered_only"), () => Loc.Get("opt_genes_or_neutered"));
+        internal static readonly SettingDef RatGeneValue = Choice("RatGeneValue", SettingPage.Rats, RatGeneValueMode.Average,
+            () => Loc.Get("cfg_rat_gene_value"), _ => Loc.Get("cfg_rat_gene_value_tip"),
+            () => Loc.Get("opt_average"), () => Loc.Get("opt_best"), () => Loc.Get("opt_worst"));
+        // 按鈕上的字是資訊框的縮寫（info_gene_*，和基因那行同一組字），說明寫全名
+        internal static readonly SettingDef RatGenesShown = Flags<RatGene>("RatGenesShown", SettingPage.Rats, RatRules.DefaultGenesShown,
+            () => Loc.Get("cfg_rat_genes_shown"), _ => Loc.Get("cfg_rat_genes_shown_tip"),
+            () => Loc.Get("info_gene_growth"), () => Loc.Get("info_gene_litter"), () => Loc.Get("info_gene_immunity"), () => Loc.Get("info_gene_max_health"),
+            () => Loc.Get("info_gene_longevity"), () => Loc.Get("info_gene_hunger"), () => Loc.Get("info_gene_fertility"));
 
         // Special：忽略沒裝電池的冰箱，預設關（更新後畫面不變）。舊的 ModConfig 沒有這個 key，搬的時候用預設
         internal static readonly SettingDef IgnoreFridgesWithoutBattery = Toggle("IgnoreFridgesWithoutBattery", SettingPage.Special, false,
             () => Loc.Get("cfg_ignore_fridges_without_battery"), Tips.IgnoreFridges);
 
-        /// <summary>全部 40 個，照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。</summary>
+        /// <summary>
+        /// 全部 56 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
+        /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面），照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
+        /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
-            KeyMode, Prefix, TextSize, InfoBoxOpacity,
-            AlwaysShowNames, IdleNamePosition, NamePosition, NameTextSize, WrapLongNames, ShowContainerName, ShowMachineName, ShowItemName,
+            KeyMode, Prefix, TextSize, WrapLongNames, InfoBoxOpacity,
+            AlwaysShowNames, IdleNamePosition, NamePosition, NameTextSize, ShowContainerName, ShowMachineName, ShowItemName,
             ShowWaterVolume, ShowWaterPurity, ShowNoFilter, ShowMachineWater,
             ShowBatteryCharge, ShowBatteryTonightCharge,
-            ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, MineralWarning, ShowMachineProgress, ShowMachineOutput, ShowReactor,
-            StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon, ContainerIcons,
-            ShowStolenHeat, ShowUseCount, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus,
+            ContainerIcons, ShowTurboReadyIcon, ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, MineralWarning, ShowMachineProgress, ShowMachineOutput, ShowReactor,
+            StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
+            ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
+            AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowAnimalStatus, ShowAnimalHealth, ShowFeed,
+            ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
             IgnoreFridgesWithoutBattery);
 
         static IReadOnlyList<SettingDef> Build(params SettingDef[] defs)
@@ -319,21 +452,26 @@ namespace ProbablyStolenItemQuickInfo
             return defs;
         }
 
-        /// <summary>分頁的數量（SettingPage 的個數；1.5.0 加 Special 變 8）。</summary>
-        internal const int PageCount = 8;
+        /// <summary>分頁的數量（SettingPage 的個數；1.5.0 加 Special 變 8，1.6.0 加 Animals 變 9，第 ③ 段加 Rats 變 10）。</summary>
+        internal const int PageCount = 10;
 
         /// <summary>
-        /// settings.json 的 window.tab 讀得回來的分頁（0～PageCount-1；Settings 讀檔時照它，不收的從第一頁開）。
-        /// 1.4.0 存的 0～6 照讀；之後減少分頁時，超出的舊值也照這裡不收。
+        /// settings.json 的 window.tab 讀得回來的分頁（0～PageCount-1，1.6.0 起 0～9；Settings 讀檔時照它，不收的從第一頁開）。
+        /// 1.4.0 存的 0～6 照讀；1.5.0 存的 7（特殊）讀進來是動物頁（Animals 插在 Special 前面，主線定的：接受、不另外搬）；
+        /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來是老鼠頁（主線定的：還沒發布，接受、不搬）。
+        /// 之後減少分頁時，超出的舊值也照這裡不收。
         /// </summary>
         internal static bool IsValidTab(int tab) => tab >= 0 && tab < PageCount;
 
         /// <summary>
         /// 改了會讓全店快照存的機器狀態過時的設定（Settings.Set、ResetPage 改到時丟掉快照，箱子上的圖示馬上照新設定）：
-        /// 「水培礦物質範圍警告」（水耕機的 ⚠）、「忽略沒裝電池的冰箱」（被忽略的冰箱在箱子表裡是沒有狀態的一台）。
+        /// 「水培礦物質範圍警告」（水耕機的 ⚠）、「忽略沒裝電池的冰箱」（被忽略的冰箱在箱子表裡是沒有狀態的一台）、
+        /// 1.6.0 第 ③ 段的「顯示生病的老鼠」「顯示朊病毒病」（生病、朊病毒病當不當 ⚠：箱子表存的老鼠 ⚠ 台數跟著變）、
+        /// 第 ④ 段的「顯示飼料」（不顯示時循環水養殖系統沒有飼料的 ⚠，機器區跟著）。
         /// 其他設定只影響畫的時候怎麼換算（IconSettings.BoxStatus）或資訊框的行，快照存的原始台數不用重算。
         /// </summary>
-        internal static bool AffectsSnapshot(SettingDef d) => ReferenceEquals(d, MineralWarning) || ReferenceEquals(d, IgnoreFridgesWithoutBattery);
+        internal static bool AffectsSnapshot(SettingDef d) => ReferenceEquals(d, MineralWarning) || ReferenceEquals(d, IgnoreFridgesWithoutBattery)
+            || ReferenceEquals(d, ShowRatDisease) || ReferenceEquals(d, ShowRatPrion) || ReferenceEquals(d, ShowFeed);
 
         /// <summary>分頁的名稱。</summary>
         internal static string PageLabel(SettingPage page)
@@ -346,6 +484,8 @@ namespace ProbablyStolenItemQuickInfo
                 case SettingPage.Batteries: return Loc.Get("ui_tab_batteries");
                 case SettingPage.Machines: return Loc.Get("ui_tab_machines");
                 case SettingPage.Icons: return Loc.Get("ui_tab_icons");
+                case SettingPage.Animals: return Loc.Get("ui_tab_animals");
+                case SettingPage.Rats: return Loc.Get("ui_tab_rats");
                 case SettingPage.Special: return Loc.Get("ui_tab_special");
                 default: return Loc.Get("ui_tab_items");
             }
@@ -375,7 +515,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 40 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 56 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues
@@ -563,6 +703,18 @@ namespace ProbablyStolenItemQuickInfo
             return (first, last, true);
         }
 
+        /// <summary>
+        /// 分頁列至少要多寬（回傳內容寬；拿掉內容的最窄 700 以後留的安全下限）：◀、最寬的一個分頁、▶ 與間距要放得下，
+        /// 不然 Fit 連選中的那頁都放不下。Fit 能用的寬是內容寬－spacing（分頁列裡撐開的空白多一個間距，SettingsUI.SelectPage），
+        /// 箭頭那段是 2 × (arrow ＋ spacing)，所以內容寬 ≥ 最寬的分頁 ＋ 2 × (arrow ＋ spacing) ＋ spacing。
+        /// </summary>
+        internal static float MinContentWidth(IReadOnlyList<float> widths, float arrow, float spacing)
+        {
+            float widest = 0f;
+            for (int i = 0; i < widths.Count; i++) if (widths[i] > widest) widest = widths[i];
+            return widest + 2f * (arrow + spacing) + spacing;
+        }
+
         /// <summary>第 a～b 頁排在一起的寬（含中間的距離）。</summary>
         static float Span(IReadOnlyList<float> widths, float spacing, int a, int b)
         {
@@ -576,6 +728,101 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>▶：下一頁（最後一頁時不動）。</summary>
         internal static int Next(int selected, int count) => selected < count - 1 ? selected + 1 : count - 1;
+    }
+
+    /// <summary>
+    /// 設定之間的依賴：控制它的設定在某個值時，這一列沒有作用，店內設定視窗把它變灰、點不動（值保留不改，條件回來時照舊）。
+    /// 只做使用者定的四組，控制的列都在被控制的列上面（「狀態圖示」那組有三列在別頁）：
+    /// - 老鼠頁：「顯示老鼠的基因和絕育」不是「顯示基因或絕育」時，「基因顯示哪個值」「顯示哪些基因」。
+    /// - 狀態圖示頁：「狀態圖示」選「不顯示」時，下面 6 列（位置、底色、不透明度、警告、閒置、完成），和搬到別頁的 3 列
+    ///   （機器頁的在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示，動物頁的在箱子上顯示動物圖示）。
+    /// - 名稱頁：「總是顯示名稱」關著時，「名稱位置（資訊框未顯示時）」。
+    /// - 液體頁：「顯示液體量」關、而且「顯示純度」是「不顯示」時，「顯示機器裡的液體」（「顯示「沒濾材」」不受影響）。
+    /// 不做的（使用者定）：三個名稱開關都關時名稱頁上面幾列、四個圖示開關都關時位置與底色（都是「反向」或要好幾個一起關）；
+    /// 老鼠頁生病、朊病毒病的「只寫字」跟著動物頁「顯示動物的狀態」（只有一部分沒作用、又跨頁）。
+    /// 只管視窗的樣子：Runner、Rules 讀值照舊（變灰的列的值本來就沒有作用）。不碰 Unity，離線測試。
+    /// </summary>
+    static class SettingDeps
+    {
+        /// <summary>
+        /// 「狀態圖示」選「不顯示」時變灰的 9 列：狀態圖示頁的 6 列照視窗裡由上往下的順序，後面是搬到別頁的 3 列
+        /// （機器頁最上面兩列、動物頁第一列）。跨頁也照樣變灰：視窗換頁建列時每一列都問 IsEnabled，讀的是設定的值、不是那一頁的控制項。
+        /// 宣告成陣列：IsEnabled 每次刷新每一列都走它，走介面（IReadOnlyList）的 foreach 在 Mono 會每次配置一個列舉器（審查提的）。
+        /// </summary>
+        internal static readonly SettingDef[] IconDependents =
+        {
+            SettingDefs.StatusIconPosition, SettingDefs.StatusIconBackground, SettingDefs.StatusIconOpacity, SettingDefs.ShowWarningIcon,
+            SettingDefs.ShowIdleIcon, SettingDefs.ShowDoneIcon,
+            SettingDefs.ContainerIcons, SettingDefs.ShowTurboReadyIcon, SettingDefs.AnimalContainerIcons,
+        };
+
+        /// <summary>d 這一列現在能不能用（get＝讀目前的值）；沒有依賴的一律能用。</summary>
+        internal static bool IsEnabled(SettingDef d, Func<SettingDef, int> get)
+        {
+            if (d == null || get == null) return true;
+            if (ReferenceEquals(d, SettingDefs.RatGeneValue) || ReferenceEquals(d, SettingDefs.RatGenesShown))
+                return get(SettingDefs.ShowRatGenes) == (int)RatGenesMode.GenesOrNeutered;
+            if (ReferenceEquals(d, SettingDefs.IdleNamePosition))
+                return get(SettingDefs.AlwaysShowNames) != 0;
+            if (ReferenceEquals(d, SettingDefs.ShowMachineWater))
+                return get(SettingDefs.ShowWaterVolume) != 0 || get(SettingDefs.ShowWaterPurity) != (int)PurityFormat.Off;
+            foreach (var dep in IconDependents)
+                if (ReferenceEquals(d, dep)) return get(SettingDefs.StatusIcons) != (int)StatusIconMode.Off;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 店內設定視窗的欄寬（取代「數字接在後面」）與捲軸留的空間。不碰 Unity，離線測試；
+    /// 量字、量捲軸的部分在 SettingsUI.Layout。
+    /// </summary>
+    static class SettingsLayout
+    {
+        /// <summary>滑桿最短多少（選的長度）：控制項那一欄扣掉間距與數字放不下時，把那一欄撐寬。</summary>
+        internal const float MinSliderWidth = 104f;
+        /// <summary>捲軸和列的右緣之間的間距（兩個列間距，使用者看 8、16、24 三種示意圖選的 16）。</summary>
+        internal const float ScrollbarGap = 16f;
+        /// <summary>量不到捲軸時當作它佔多寬（2026-11-29 實機截圖量的：捲軸約 20 寬、右緣離內容右緣約 6.5）。</summary>
+        internal const float FallbackScrollbarWidth = 27f;
+        /// <summary>量到的捲軸寬超過這個就當作量錯（用退路）：捲軸約 20 寬，80 已經是四倍。</summary>
+        internal const float MaxScrollbarWidth = 80f;
+        /// <summary>
+        /// 量不到列的左內縮時的退路：遊戲機器樣式的捲動區 prefab（metaScrollViewPrefab，2026-11-29 用 UnityPy 讀的）裡，viewport 貼著根物件的左緣，
+        /// content 是 viewport 寬－12、往右移 4（pivot 置中），所以 content 的左緣在根物件左緣往右 10；content 的排版內距 SetupScroll 歸 0。
+        /// </summary>
+        internal const float FallbackRowInset = 10f;
+        /// <summary>量到的左內縮超過這個就當作量錯（用退路）。</summary>
+        internal const float MaxRowInset = 40f;
+
+        /// <summary>
+        /// 控制項那一欄與滑桿的寬：滑桿＋間距＋數字合起來＝控制項那一欄，數字一欄照舊 valueW（最寬的「100%」）、靠右，
+        /// 數字的右緣和下拉、開關、勾選列的右緣同一條線。滑桿＝那一欄－間距－數字，短於 MinSliderWidth 時把那一欄撐寬到放得下。
+        /// 沒有滑桿列時 controlW 照舊、滑桿寬 0。
+        /// </summary>
+        internal static (float controlW, float sliderW) SliderColumn(float controlW, float valueW, float spacing, bool hasSlider)
+        {
+            if (!hasSlider) return (controlW, 0f);
+            float need = MinSliderWidth + spacing + valueW;
+            if (controlW < need) controlW = need;
+            return (controlW, controlW - spacing - valueW);
+        }
+
+        /// <summary>列的寬：名稱＋間距＋控制項那一欄＋捲軸留的空間（滑桿列不再多出數字那一截）。</summary>
+        internal static float RowsWidth(float labelW, float controlW, float spacing, float scrollbarRoom) => labelW + spacing + controlW + scrollbarRoom;
+
+        /// <summary>
+        /// 列的右邊多留的寬：捲軸實際佔的寬（捲動區根物件的右緣到捲軸左緣）＋ ScrollbarGap ＋ 列的左內縮
+        /// （根物件的左緣到 content 的左緣：列從 content 的左緣排起，比根物件往右縮，2026-11-29 重測量到只隔約 6.5 就是少算了這一段），
+        /// 兩個都是 SettingsUI 量的。這樣列的右緣到捲軸左緣剛好 ScrollbarGap。
+        /// 捲軸量不到（負的、0、NaN）或不合理（超過 MaxScrollbarWidth）時用 FallbackScrollbarWidth；左內縮量不到（負的、NaN）或超過 MaxRowInset 時用
+        /// FallbackRowInset（0 是合理的值）。scrollbarUsed、insetUsed＝有沒有用量到的值（給除錯 log）。
+        /// </summary>
+        internal static float ScrollbarRoom(float measuredScrollbar, float measuredInset, out bool scrollbarUsed, out bool insetUsed)
+        {
+            scrollbarUsed = measuredScrollbar > 0f && measuredScrollbar <= MaxScrollbarWidth;
+            insetUsed = measuredInset >= 0f && measuredInset <= MaxRowInset;
+            return (scrollbarUsed ? measuredScrollbar : FallbackScrollbarWidth) + ScrollbarGap + (insetUsed ? measuredInset : FallbackRowInset);
+        }
     }
 
     /// <summary>

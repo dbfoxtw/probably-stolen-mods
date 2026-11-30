@@ -24,8 +24,8 @@ cfg_name_position,Position des noms (encadré d'infos affiché)
 cfg_name_position_tip,Où les noms sont affichés pendant que la touche affiche les infos.\nEn haut = centrés en haut de l'objet\nEncadré d'infos = première ligne de l'encadré d'infos
 cfg_name_text_size,Taille du texte des noms
 cfg_name_text_size_tip,"Taille des noms : Petit, Moyen, Grand ou Très grand, les mêmes tailles que pour « Taille du texte »."
-cfg_wrap_names,Retour à la ligne des noms longs
-cfg_wrap_names_tip,Activé : les noms plus larges que l'objet passent sur plusieurs lignes pour rester dans la largeur de l'objet.\nDésactivé : les noms longs dépassent de l'objet.
+cfg_wrap_names,Retour à la ligne des textes longs
+cfg_wrap_names_tip,"Activé : les noms et les longues lignes de l'encadré d'infos (comme les traits des disquettes de données ADN et les gènes des rats) plus larges que l'objet passent sur plusieurs lignes pour rester dans la largeur de l'objet.\nDésactivé : ils dépassent de l'objet."
 cfg_water_volume,Afficher le volume de liquide
 # {0} = la ligne du volume telle qu'elle est affichée (« 250ml » ; un espace sans chasse invisible sépare le nombre et ml)
 cfg_water_volume_tip,"Affiche la quantité de liquide d'un récipient, par exemple {0}."
@@ -60,7 +60,7 @@ cfg_reactor,Afficher le réacteur
 cfg_reactor_tip,"Affiche l'intégrité du réacteur et la charge stockée. S'il va exploser cette nuit, il indique « {0} » et affiche le panneau d'avertissement."
 # Icônes d'état (nouveau en 1.4.0).
 cfg_status_icons,Icônes d'état
-cfg_status_icons_tip,"Petites icônes dans un coin d'une machine : un panneau d'avertissement quand elle est bloquée et qu'il faut intervenir, Zz quand il faut lui ajouter quelque chose pour qu'elle tourne, et une coche quand il y a quelque chose à récupérer. Une carafe affiche le panneau d'avertissement quand son filtre est usé.\nDésactivées = pas d'icônes\nAvec la touche = afficher avec les encadrés d'infos, avec la touche « Afficher les infos des objets »\nToujours = afficher même sans la touche"
+cfg_status_icons_tip,"Petites icônes dans un coin des machines, des poissons et des rats : un panneau d'avertissement quand quelque chose est à régler, Zz quand il faut ajouter quelque chose à une machine pour qu'elle tourne, et une coche quand il y a quelque chose à récupérer. Une carafe affiche le panneau d'avertissement quand son filtre est usé.\nDésactivées = pas d'icônes\nAvec la touche = afficher avec les encadrés d'infos, avec la touche « Afficher les infos des objets »\nToujours = afficher même sans la touche"
 cfg_status_icon_position,Position des icônes
 cfg_status_icon_position_tip,Dans quel coin de l'objet placer les icônes d'état.
 cfg_status_icon_background,Fond des icônes
@@ -68,24 +68,31 @@ cfg_status_icon_background_tip,Le fond derrière les icônes d'état : sombre ou
 cfg_status_icon_opacity,Opacité du fond des icônes
 cfg_status_icon_opacity_tip,Opacité du fond derrière les icônes d'état. Les icônes elles-mêmes restent toujours opaques.\n0 = pas de fond\n100 = complètement opaque
 cfg_warning_icon,Afficher l'icône d'avertissement
-# {0} = une des raisons ci-dessous (info_reason_no_power)
-cfg_warning_icon_tip,"Affiche le panneau d'avertissement quand une machine a du travail mais est bloquée (par exemple « {0} »), ou que le filtre d'une carafe est usé."
+# {0} = une des raisons ci-dessous (info_reason_no_power), {1} = un des états d'animaux du jeu (Starving)
+cfg_warning_icon_tip,"Affiche le panneau d'avertissement quand une machine a un problème à régler (par exemple « {0} »), que le filtre d'une carafe est usé, ou que des poissons ou des rats demandent votre attention (par exemple « {1} », ou une cage à animaux usée)."
 cfg_idle_icon,Afficher l'icône d'inactivité
 # {0}, {1} = deux des raisons ci-dessous (info_reason_no_input, info_reason_no_seed) ; les choix sont opt_icons_off, opt_except_empty, opt_all
 cfg_idle_icon_tip,"Affiche Zz quand une machine ne tournera pas cette nuit tant que vous n'aurez rien ajouté, par exemple « {0} » ou « {1} ».\nDésactivées = pas de Zz\nSauf vides = pas quand les entrées de la machine sont vides (par exemple pas de récipient, ou un réfrigérateur vide)\nToutes = même quand les entrées sont vides"
 cfg_done_icon,Afficher l'icône de fin
-cfg_done_icon_tip,"Affiche une coche quand une machine a quelque chose à récupérer, comme des objets dans sa sortie (les trémies d'entrée et de sortie ne comptent pas) ou de l'eau qu'elle a collectée ou fini de purifier."
+cfg_done_icon_tip,"Affiche une coche quand une machine a quelque chose à récupérer, comme des objets dans sa sortie (les trémies d'entrée et de sortie ne comptent pas) ou de l'eau qu'elle a collectée ou fini de purifier, ainsi que sur un esturgeon gravide ou un piège à souris qui a attrapé un rat."
+# Icône d'accélérateur prêt (nouveau en 1.6.0, deuxième ligne de l'onglet Machines) : un réglage à part, pour pouvoir masquer la coche des accélérateurs prêts sans masquer l'icône de fin.
+cfg_turbo_ready_icon,Afficher l'icône d'accélérateur prêt
+cfg_turbo_ready_icon_tip,"Affiche une coche sur les accélérateurs prêts à l'emploi : les jetables toujours, les supérieurs et les Hypertech quand leur état est « machine prête » (nécessite « Icônes d'état »)."
 # Minéraux du Système hydroponique (nouveau en 1.4.0). {0}, {1} = les deux lignes de l'encadré d'infos ci-dessous (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Alerte de plage de minéraux (hydroponie)
 cfg_mineral_warning_tip,"Quand les minéraux de l'eau d'un système hydroponique sont hors de la plage optimale de nutriments de la graine, affiche le panneau d'avertissement, et l'encadré d'infos indique « {0} » ou « {1} »."
-cfg_container_icons,Icônes sur les conteneurs
-cfg_container_icons_tip,"Affiche les icônes d'état sur un conteneur (comme un casier de machiniste) pour les machines qu'il contient. Quand le panneau d'avertissement et Zz s'appliquent tous les deux, seul le panneau d'avertissement s'affiche ; la coche s'ajoute si au moins une machine a quelque chose à récupérer.\nDésactivées = pas d'icônes sur les conteneurs\nAvertissement seul = seulement le panneau d'avertissement\nAvertissement et inactivité = le panneau d'avertissement ou Zz\nToutes = la coche aussi"
+# Icônes des machines sur les conteneurs (nouveau en 1.4.0 sous le nom « Icônes sur les conteneurs » ; renommé en 1.6.0 et déplacé en haut de l'onglet Machines) : le choix Désactivées reprend opt_icons_off ; les trois autres sont opt_warning_only, opt_warning_and_idle, opt_all.
+cfg_container_icons,Icônes des machines sur les conteneurs
+cfg_container_icons_tip,"Affiche les icônes d'état sur un conteneur (comme un casier de machiniste ou un sac à dos) pour les machines qu'il contient. Quand le panneau d'avertissement et Zz s'appliquent tous les deux, seul le panneau d'avertissement s'affiche ; la coche s'ajoute si au moins une machine a quelque chose à récupérer ou si au moins un accélérateur est prêt (nécessite « Icônes d'état »).\nDésactivées = pas d'icônes de machines\nAvertissement seul = seulement le panneau d'avertissement\nAvertissement et inactivité = le panneau d'avertissement ou Zz\nToutes = la coche aussi"
 cfg_stolen_heat,Afficher le danger des objets volés
 # {0} = ligne du danger avec le préfixe court (« R 45% »), {1} = avec le préfixe long (« Dang 45% »)
 cfg_stolen_heat_tip,Affiche en rouge le danger d'un objet volé.\nCourts : {0}\nLongs : {1}
 cfg_use_count,Afficher les utilisations restantes
 # {0} = ligne des utilisations avec le préfixe court (« U 3 »), {1} = avec le préfixe long (« Util 3 »)
 cfg_use_count_tip,Affiche combien d'utilisations il reste à un objet. En rouge quand il n'en reste plus.\nCourts : {0}\nLongs : {1}
+# Quantité restante (nouveau en 1.6.0) : 5/9 s'écrit pareil dans toutes les langues.
+cfg_items_left,Afficher la quantité restante
+cfg_items_left_tip,"Affiche combien il en reste dans les petits contenants comme un tube de tablettes assainissantes, par exemple 5/9."
 cfg_durability,Afficher la durabilité
 # {0} = ligne de la durabilité avec le préfixe court (« D 320 »), {1} = avec le préfixe long (« Dur 320 »), {2} = ligne des filtres avec le préfixe long (« Filtre 400 »)
 cfg_durability_tip,"Affiche la durabilité d'un objet. En orange à 1/4 ou moins. Ce qui contient des filtres affiche à la place les filtres à l'intérieur, additionnés, par exemple {2}.\nCourts : {0}\nLongs : {1}"
@@ -98,6 +105,47 @@ cfg_drug_purity_tip,"Affiche la pureté des médicaments, par exemple {0}."
 # Bonus des modules (nouveau en 1.5.0). {0} = la ligne de l'encadré d'un module de performance (« Perf +16% » ; info_prefix_performance plus bas)
 cfg_module_bonus,Afficher les bonus des modules
 cfg_module_bonus_tip,"Affiche le plus élevé des bonus d'un module (performance, efficacité ou qualité), par exemple {0}. Les modules conçus pour un seul type de machine ne sont pas affichés."
+# Traits des disquettes de données ADN (nouveau en 1.6.0). {0} = un nom de trait du jeu dans la langue actuelle (« Robustesse »)
+cfg_dna_trait,Traits des disquettes de données ADN
+cfg_dna_trait_tip,"Affiche le trait d'une disquette de données ADN, par exemple « {0} »."
+# Qualité des floraisins (nouveau en 1.6.0). {0} = un des mots de qualité ci-dessous (info_berry_small, « Petits grains ») ; les choix sont opt_dont_show, opt_berry_quality, opt_berry_wine_score
+cfg_berry_quality,Afficher la qualité des floraisins
+cfg_berry_quality_tip,"Affiche la qualité de chaque floraisin.\nNe pas afficher = pas de qualité\nQualité = les mots du guide du petit vigneron, par exemple « {0} »\nNote pour le vin = ce qu'il apporte au vin, de +2 à -1"
+# Valeur du vin (nouveau en 1.6.0). {0} = la ligne sur un vin prêt (« 175 » suivi de l'icône de crédit du jeu)
+cfg_wine_value,Afficher la valeur du vin
+cfg_wine_value_tip,"Affiche la valeur estimée du vin prêt, par exemple {0}, et combien de jours il faut encore à un vin en fermentation."
+# Onglet Animaux (nouveau en 1.6.0) : poissons et rats. Les symboles de sexe sont dessinés par le mod : ne pas mettre les caractères des symboles mâle et femelle dans ces textes.
+# {0} dans cfg_animal_age_tip = la ligne de l'âge et du poids (« 13j 480g » : info_days_short et grammes) ; dans cfg_animal_status_tip, {0} et {1} = deux états du jeu
+# (« Animal affamé », « Suffocation »), {2} = « Animal gestant » du jeu suivi de « 2/3 » ; {0} dans cfg_animal_health_tip = la ligne des HP (« HP 45% », info_prefix_hp).
+# Icônes des animaux sur les conteneurs (nouveau en 1.6.0, première ligne de l'onglet Animaux) : les choix sont opt_dont_show, opt_warning_only, opt_all. Les animaux n'ont que le panneau d'avertissement et la coche, pas de Zz.
+cfg_animal_container_icons,Icônes des animaux sur les conteneurs
+cfg_animal_container_icons_tip,"Affiche les icônes d'état sur un conteneur (comme une cage à animaux, un système de circuit recirculé ou un sac à dos) pour les poissons et les rats qu'il contient, par exemple des rats affamés ou des poissons qui vont mourir cette nuit ; les cages à animaux dont la durabilité est faible affichent aussi le panneau d'avertissement. La coche s'ajoute quand un piège à souris a attrapé un rat ou qu'un esturgeon porte des œufs (nécessite « Icônes d'état »).\nNe pas afficher = pas d'icônes d'animaux\nAvertissement seul = seulement le panneau d'avertissement\nToutes = la coche aussi"
+cfg_animal_sex,Afficher le sexe des animaux
+cfg_animal_sex_tip,"Affiche par un symbole bleu ou rose si un poisson ou un rat est mâle ou femelle."
+cfg_animal_age,Afficher l'âge et le poids des animaux
+cfg_animal_age_tip,"Affiche l'âge et le poids d'un poisson ou d'un rat, par exemple {0}. Les alevins indiquent dans combien de jours ils deviennent juvéniles."
+cfg_animal_status,Afficher l'état des animaux
+cfg_animal_status_tip,"Affiche l'état le plus important, par exemple « {0} » ou « {1} ». Les œufs indiquent s'ils sont fécondés, et les rates gestantes où en est leur gestation, par exemple « {2} ». « Animal malade » et « Maladie à prions » ont leurs propres réglages."
+cfg_animal_health,Afficher la santé des animaux
+cfg_animal_health_tip,"Affiche la santé d'un poisson ou d'un rat quand elle est sous 60 %, par exemple {0}. En rouge sous 25 %."
+# Afficher la nourriture (nouveau en 1.6.0, dernière ligne de l'onglet Animaux). {0} dans cfg_show_feed_tip = la ligne des calories telle qu'elle est affichée (« 12000cal (15j) » : le nombre, l'unité du jeu tirée de mech_food_calories sans espace, et info_days_short) ; les choix sont opt_dont_show, opt_warning_only, opt_all.
+cfg_show_feed,Afficher la nourriture
+cfg_show_feed_tip,"Sur les distributeurs de nourriture pour animaux, les systèmes de circuit recirculé et les cages à animaux, affiche les calories que les animaux peuvent manger et combien de nuits elles durent, par exemple {0}.\nNe pas afficher = rien\nAvertissement seul = seulement le panneau d'avertissement et la raison quand des animaux ne peuvent pas manger cette nuit\nToutes = les calories aussi"
+# Onglet Rats (nouveau en 1.6.0). {0} dans cfg_rat_disease_tip = « Animal malade » du jeu ; dans cfg_rat_prion_tip, {0} = info_status_prion ci-dessous (le mot écrit sur le rat),
+# {1} = la ligne de la viande de rat (« Viande de rat 1340 », info_prefix_rat_meat) ; {0} dans cfg_rat_genes_tip = un exemple de ligne de gènes (« C1.12 P3.2 I33 », info_gene_*),
+# {1} = info_status_neutered ci-dessous (le mot écrit sur le rat).
+# Les choix sont opt_dont_show, opt_text_only, opt_text_and_warning ; opt_dont_show, opt_neutered_only, opt_genes_or_neutered ; opt_average, opt_best, opt_worst.
+# « Gènes à afficher » est une ligne de sept petits boutons dont le texte est info_gene_* ci-dessous ; cfg_rat_genes_shown_tip explique chacun.
+cfg_rat_disease,Afficher les rats malades
+cfg_rat_disease_tip,"Affiche « {0} » sur les rats malades. Masqué tant que le rat contient encore du sérum immunitaire pour animaux.\nNe pas afficher = rien\nTexte seul = juste le texte\nTexte et avertissement = affiche aussi le panneau d'avertissement"
+cfg_rat_prion,Afficher la maladie à prions
+cfg_rat_prion_tip,"Affiche « {0} » sur les rats atteints, et signale la viande de rat dans les distributeurs de nourriture pour animaux qui nourrissent des rats, par exemple {1} (nécessite « Afficher la nourriture »).\nNe pas afficher = rien\nTexte seul = juste le texte\nTexte et avertissement = affiche aussi le panneau d'avertissement (sur la cage aussi quand son distributeur contient de la viande de rat)"
+cfg_rat_genes,Afficher les gènes et la stérilisation
+cfg_rat_genes_tip,"Affiche les gènes choisis ci-dessous, par exemple {0}. En vert quand ils sont meilleurs que la normale, en rouge quand ils sont moins bons.\nNe pas afficher = rien\nStérilisation seule = affiche seulement « {1} » sur les rats stérilisés\nGènes ou stérilisation = affiche les gènes, ou « {1} » sur les rats stérilisés"
+cfg_rat_gene_value,Valeur des gènes
+cfg_rat_gene_value_tip,"La valeur affichée pour chaque gène.\nMoyenne = le nombre de l'infobulle\nMeilleure = le meilleur des deux nombres du scanner génétique\nPire = le moins bon des deux nombres du scanner génétique"
+cfg_rat_genes_shown,Gènes à afficher
+cfg_rat_genes_shown_tip,"C = Taux de croissance, P = Petits par portée (estimation), I = Système immunitaire, S = Santé max, L = Longévité, A = Taux d'appétit, F = Fertilité. Si vous en choisissez beaucoup, ils ne tiendront pas tous sur les petits rats."
 # Onglet Spécial (nouveau en 1.5.0). {0} = une des raisons ci-dessous (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Ignorer les réfrigérateurs sans batterie
 cfg_ignore_fridges_without_battery_tip,Un réfrigérateur sans batterie n'affiche ni icônes d'état ni raison comme « {0} ». Pratique si vous utilisez des réfrigérateurs comme rangement.
@@ -144,6 +192,17 @@ opt_dont_show,Ne pas afficher
 opt_whole_number,Nombre entier
 opt_one_decimal,1 décimale
 opt_two_decimals,2 décimales
+# Qualité des floraisins (nouveau en 1.6.0) : le choix Ne pas afficher reprend opt_dont_show.
+opt_berry_quality,Qualité
+opt_berry_wine_score,Note pour le vin
+# Onglet Rats (nouveau en 1.6.0) : « Animal malade » et « Maladie à prions » (le choix Ne pas afficher reprend opt_dont_show), gènes ou stérilisation, et quelle valeur de gène.
+opt_text_only,Texte seul
+opt_text_and_warning,Texte et avertissement
+opt_neutered_only,Stérilisation seule
+opt_genes_or_neutered,Gènes ou stérilisation
+opt_average,Moyenne
+opt_best,Meilleure
+opt_worst,Pire
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Infos rapides sur les objets : réglages
@@ -154,6 +213,8 @@ ui_tab_batteries,Batteries
 ui_tab_machines,Machines
 ui_tab_icons,Icônes d'état
 ui_tab_items,Objets
+ui_tab_animals,Animaux
+ui_tab_rats,Rats
 ui_tab_special,Spécial
 ui_reset,Réinitialiser l'onglet
 ui_reset_sure,Sûr ?
@@ -197,6 +258,25 @@ info_prefix_integrity_long,Intégrité
 info_prefix_performance,Perf
 info_prefix_efficiency,Eff
 info_prefix_quality,Qual
+# HP des animaux (nouveau en 1.6.0) : le préfixe de la santé d'un poisson ou d'un rat sous 60 % (« HP 45% »). Un seul mot fixe, utilisé avec les préfixes courts et longs ; HP dans toutes les langues.
+info_prefix_hp,HP
+# Viande de rat (nouveau en 1.6.0) : le préfixe de la viande de rat dans un distributeur de nourriture pour animaux (« Viande de rat 1340 »). Un seul mot fixe, utilisé avec les préfixes courts et longs.
+info_prefix_rat_meat,Viande de rat
+# Viande (nouveau en 1.6.0) : le préfixe d'une ligne de calories qui ne compte que la viande (« Viande 300cal (8j) » : un bassin avec seulement des poissons carnivores, ou la première ligne d'un bassin avec des poissons carnivores et d'autres). Un seul mot fixe, utilisé avec les préfixes courts et longs.
+info_prefix_meat,Viande
+# Aliments (nouveau en 1.6.0) : le préfixe d'une ligne de calories qui ne compte que les aliments autres que la viande (« Aliments 4700cal (40j) » : la deuxième ligne d'un bassin avec des poissons carnivores et d'autres, ou la seule ligne d'un bassin avec seulement des poissons herbivores d'autres mods ; le jeu dit « Autres aliments »). Un seul mot fixe, utilisé avec les préfixes courts et longs ; il partage l'étroit distributeur de nourriture pour animaux avec « Viande ».
+info_prefix_feed,Aliments
+
+# Gènes des rats (nouveau en 1.6.0), dans cet ordre : Taux de croissance, Petits par portée (estimation), Système immunitaire, Santé max, Longévité, Taux d'appétit, Fertilité
+# (husbandry_stat_* et husbandry_tooltip_fertility du jeu). Écrits juste avant le nombre, sans espace (« C1.12 P3.2 I33 »), et aussi le texte
+# des sept boutons de « Gènes à afficher ». Une lettre chacun, l'initiale du mot principal du nom du jeu ; à éviter : R (danger, info_prefix_heat_short) et HP.
+info_gene_growth,C
+info_gene_litter,P
+info_gene_immunity,I
+info_gene_max_health,S
+info_gene_longevity,L
+info_gene_hunger,A
+info_gene_fertility,F
 
 # Progression d'une machine : nombre de jours avant la fin. Pas de préfixe : c'est toute la ligne. {0} = nombre de jours.
 # info_days_short : forme la plus courte, la même pour tous les nombres (« 3j »). info_days_long : en toutes lettres, .one (0 et 1) et .other.
@@ -234,6 +314,20 @@ info_mineral_low,Peu de minéraux
 info_mineral_high,Trop de minéraux
 # Réacteur qui va exploser cette nuit : une ligne rouge en haut, sans préfixe. 1 à 3 mots courts.
 info_reactor_explodes,Explose cette nuit
+# Cage à animaux dont la durabilité est sous 20 (les rats commencent à s'échapper) : une ligne orange à part en haut, sans préfixe. 1 à 3 mots courts.
+info_reason_low_durability,Durabilité faible
+# Nourriture (nouveau en 1.6.0) : une ligne orange à part en haut d'un distributeur de nourriture pour animaux, d'un système de circuit recirculé ou d'une cage à animaux quand des animaux ne peuvent pas manger cette nuit, sans préfixe. Sans viande = les poissons carnivores n'ont pas de viande ; Nourrir jusqu'à 0% = le distributeur a de la nourriture mais son curseur « Nourrir jusqu'à » est à 0 % (mech_feed_dispenser_feed_up_to du jeu) ; Sans nourriture = tous les autres cas. 1 à 3 mots courts.
+info_reason_no_meat,Sans viande
+info_reason_no_feed,Sans nourriture
+info_reason_feed_zero,Nourrir jusqu'à 0%
+# Rat status words (new in 1.6.0): low immunity, prion disease and neutered, written on the rat with no prefix. These are the mod's own words,
+# not the game's, so they can be shorter where the game's word is wider than a 3x1 rat: English low immunity (the game's Immunocompromised),
+# French and Spanish low immunity, Spanish and Russian prion disease, and Russian neutered are short words. The other languages copy the game's
+# husbandry_status_immunocomp, husbandry_status_prion and husbandry_status_neutered. [g:male|female] is resolved by the rat's sex, like the game's words.
+# Keep them short: a word is replaced with a shorter one only if it is wider than a 3x1 rat.
+info_status_low_immunity,[g:Immunodéprimé|Immunodéprimée]
+info_status_prion,Maladie à prions
+info_status_neutered,Animal stérilisé
 
 # Niveaux de pureté des lingots de métal, du meilleur au pire. Seulement le niveau, sans le mot « pureté » : l'encadré est dessiné
 # sur le lingot, et une ligne courte risque moins d'être coupée par le bord de l'inventaire. D'après les noms du jeu
@@ -245,3 +339,11 @@ info_ingot_high,Élevée
 info_ingot_fair,Acceptable
 info_ingot_low,Faible
 info_ingot_very_low,Très faible
+
+# BloomBerry quality (new in 1.6.0), from best to worst for wine: the Fermenting Guide's words (the game's book_wine_p3_s4, s1, s2, s3);
+# Overripe has no key of its own and comes from the guide's book_wine_p2_body3, written the way the word stands alone. No prefix.
+info_berry_small,Petits grains
+info_berry_normal,Normale
+info_berry_underripe,Cueillie trop tôt
+info_berry_overripe,Trop mûre
+info_berry_moldy,Partiellement moisie

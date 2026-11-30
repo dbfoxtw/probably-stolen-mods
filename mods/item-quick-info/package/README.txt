@@ -2,9 +2,9 @@ Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 ======================================================
 
 按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、
-機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成，還有你取的名稱；
-放開就消失。
-機器上另有狀態圖示：⚠ 卡住、Zz 要補東西、✓ 可以收。
+機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、
+飼料還撐幾晚，還有你取的名稱；放開就消失。
+機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
 
 程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
@@ -33,7 +33,7 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 【功能】
 - 按住顯示：在店鋪畫面按住 Tab，畫面上看得到的物品（店裡的格子、開著的箱子和機器視窗、櫃檯上客人的東西）
   身上出現資訊框，放開就消失。設定的「按鍵方式」選「切換」時，按一下顯示、再按一下消失；讀檔、回主選單時自動關掉。
-- 狀態圖示：機器的右上角畫一個小圖示，⚠ 是卡住了（例如缺電、產出滿了）、Zz 是要補東西才會運作（例如缺料）、
+- 狀態圖示：機器的右上角畫一個小圖示，⚠ 是需要處理（例如缺電、產出滿了）、Zz 是要補東西才會運作（例如缺料）、
   ✓ 是有東西可以收。可以改成一直顯示；機器收在箱子裡時，箱子上也畫裡面機器的圖示。
   設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱不畫圖示、不寫原因。
 - 液體：液量（ml）與純度（量最多的那種液體佔多少，例如 98.5%）。純度一律是真實的值，不用水質掃描器檢測。
@@ -41,11 +41,17 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 - 機器：今晚不會運作的原因（橘字，排在最上面）、還要幾天完成（例如 剩3天）、電量（不夠今晚用時變紅；
   接了電流轉換器時改寫今晚的電費）、今晚的電力收支（增加綠字、減少橘字，括號裡是電池還撐幾天，例如 -8kJ (10天)）、
   輸出區的成品數、機器裡的液體。水培系統的礦物質不在種子的範圍內時寫「礦物質太少」或「礦物質太多」；
-  簡易微型核反應爐顯示完好度、存的電，今晚會爆炸時寫「今晚爆炸」。
+  簡易微型核反應爐顯示完整度、存的電，今晚會爆炸時寫「今晚爆炸」。渦輪增壓器可以使用時畫 ✓，還沒好時寫還要幾天。
 - 模組：性能、效率、品質三項裡最高的加成（例如 性能 +16%）；機器專用的模組不顯示。
 - 任何物品：耐久度（水罐、循環水養殖系統顯示濾材的耐久）、金屬錠的純度等級、藥品的純度、還能用幾次、贓物的熱度。
+- 個別物品：藥瓶和試劑盒還剩幾個（例如 5/9）、DNA資料碟的特性、螢光莓的品質、酒的預估價值（發酵中寫還要幾天）。
+- 魚和老鼠：性別、年齡、體重、偏低的 HP、最要緊的狀態（例如挨餓、懷孕 2/3）、魚卵有沒有受精、魚苗還要幾天長大；
+  老鼠的基因（比一般好時綠色、差時紅色）或「絕育」。需要照顧時畫 ⚠，動物籠、背包這些箱子上也畫。
+  動物籠寫耐久，捕鼠夾抓到老鼠時畫 ✓。
+- 飼料：牲畜飼料分配器、循環水養殖系統、動物籠寫動物吃得到的熱量和還撐幾晚（例如 12000kcal (15天)），
+  今晚有動物吃不到時畫 ⚠ 並寫原因。
 - 名稱：你取過名稱的箱子、背包、機器和其他物品，用淺藍色顯示在物品上方（也可以放在資訊框的第一行）。
-  設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示。「長名稱換行」一開始是開的：比物品寬的名稱會換行。
+  設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示。「長文字換行」一開始是開的：比物品寬的名稱和資訊框裡的長行會換行。
 - 文字大小、每行開頭用短的字（成 7）還是長的詞（成品 7）、資訊框的底有多不透明，都可以在設定改。
 我還沒玩過所有的專精，之後會陸續加上新的資訊。新加的資訊預設都會顯示，不想看的話，可以在設定裡關掉。
 有希望優先加的資訊，歡迎到工作坊頁面留言，我會評估。
@@ -53,8 +59,8 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 
 【設定】
 - 打開設定：在店裡按住 Tab，點畫面右上角的「物品速覽」設定鈕；也可以替「打開物品速覽設定」綁一個鍵。
-  改了馬上生效，不用重開遊戲。8 個分頁：一般、名稱、液體、電池、機器、狀態圖示、物品、特殊；
-  設定名稱後面的 ⓘ，滑鼠指著就看得到說明。主選單「模組」畫面的齒輪是灰的（1.4.0 起設定不在那裡）。
+  改了馬上生效，不用重開遊戲。10 個分頁：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠、特殊；
+  設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的。主選單「模組」畫面的齒輪是灰的（1.4.0 起設定不在那裡）。
 - 按鍵與設定鈕的位置：遊戲「選項」裡「按鍵綁定」後面的「物品速覽」一區（顯示物品資訊預設 Tab）。
 - 設定、按鍵存在存檔資料夾的 ModData\dbfoxtw_item-quick-info\settings.json。
   1.3.0 以前的設定（ModConfigs\dbfoxtw.item-quick-info.json）第一次開遊戲時自動搬過來。
@@ -63,10 +69,12 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 - 不讀寫遊戲的存檔檔案，也不改任何物品：只讀物品身上的資訊、畫自己的資訊框與圖示。
 - 資訊框、設定視窗的字跟著遊戲語言：英文、簡中（裝了繁體中文化 mod 時是繁中）、俄文、德文、日文、
   法文、西班牙文、波蘭文，其他語言是英文。
-- 已知限制：剩幾天照機器現在的作業速度算，假設之後每晚都會運作；電池還撐幾天假設之後每晚的收支都和今晚一樣。
+- 已知限制：剩幾天照機器現在的作業速度算，假設之後每晚都會運作；電池還撐幾天假設之後每晚的收支都和今晚一樣；
+  飼料還撐幾晚假設之後每晚的動物都和現在一樣。
   原因與收支只看機器裡現在的東西（接了進料斗的機器，材料格空著時會寫缺料）。
   預設分支（VERSION 100-REV13）上，反應爐不顯示存的電。
-  名稱或資訊框比物品寬時會伸出物品外，蓋住旁邊的物品。遊戲之後如果改了物品或機器的做法，要等 mod 更新。
+  名稱或資訊框比物品寬時會伸出物品外，蓋住旁邊的物品；名稱放在資訊框裡時，狀態圖示可能蓋住名稱第一行的最後一個字。
+  遊戲之後如果改了物品或機器的做法，要等 mod 更新。
 - 相容性：和一鍵關窗、視窗分頁一起測過，鎖頭和分頁條不會被蓋住。
   工作坊的「容器与标签切换 / Container & Tab Switch」也用 Tab，一起裝時把其中一個改成別的鍵。
   其他也在物品身上畫標示的 mod 一起裝時，兩邊的標示可能疊在同一個物品上。
@@ -81,8 +89,9 @@ Probably Stolen Item Quick Info mod v{version}
 
 Hold a key (Tab by default) to show key info right on the items on screen: liquid volume and purity,
 battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left,
-stolen heat, module bonuses and the names you gave things. Release to hide.
-Machines also get status icons: ⚠ stuck, Zz needs something, ✓ ready to collect.
+stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, and the names
+you gave things. Release to hide.
+Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
 Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
 
 The code was written by AI (Claude); the feature design and in-game testing were done by the author.
@@ -118,7 +127,7 @@ Features
   slots, open container and machine windows, the client's items on the counter); release to hide them.
   With Key mode set to Toggle in the settings, press once to show and again to hide; it turns off when
   you load a save or go back to the main menu.
-- Status icons: a small icon at the top right of a machine. ⚠ means it's stuck (e.g. No power, Output full),
+- Status icons: a small icon at the top right of a machine. ⚠ means it needs fixing (e.g. No power, Output full),
   Zz means it needs something before it can run (e.g. No input), ✓ means there's something to collect.
   You can make them always show; machines stored in a container show their icons on the container too.
   With Ignore Fridges without a battery on, a Fridge with an empty battery slot gets no icon and no reason.
@@ -131,14 +140,24 @@ Features
   it goes up, orange when it goes down, with how many days the battery lasts in brackets, e.g. -8kJ (10d)),
   how many items are in its output, and the liquid inside it. A Hydroponic System shows Low minerals or
   High minerals when the water is outside the seed's range; the Makeshift Micro Nuclear Reactor shows its
-  integrity, stored charge, and Explodes tonight when it will.
+  integrity, stored charge, and Explodes tonight when it will. Turbo Boosters get ✓ when ready to use,
+  otherwise they show the days left.
 - Modules: the highest bonus among Performance, Efficiency and Quality (e.g. Perf +16%); modules made
   for one kind of machine aren't shown.
 - Any item: durability (Water Pitchers and the Recirculating Aquaculture System show their filters'),
   a Metal Ingot's purity grade, a drug's purity, uses left, and the heat of a stolen item.
+- Specific items: what's left in bottles and kits (e.g. 5/9), DNA Data Disk traits, BloomBerry quality,
+  and the estimated value of wine (the days left while it ferments).
+- Fish and rats: sex, age, weight, HP when low, the most important status (e.g. Starving, Pregnant 2/3),
+  whether roe are fertilized and how many days until fry grow up; rat genes (green when better than usual,
+  red when worse) or Neutered. ⚠ when they need attention, also on cages, backpacks and other containers.
+  Animal Cages show their durability, and Mouse Traps get ✓ when they caught a rat.
+- Feed: Livestock Feed Dispensers, Recirculating Aquaculture Systems and Animal Cages show the calories
+  the animals can eat and how many nights it lasts (e.g. 12000kcal (15d)), with ⚠ and the reason when
+  some animals can't eat tonight.
 - Names: the names you gave containers, backpacks, machines and other items, in light blue above the item
   (or on the first line of the info box). Turn on Always show names to keep names on screen without the key.
-  Wrap long names (on at first) wraps names wider than the item onto more lines.
+  Wrap long text (on at first) wraps names and long lines in the info box wider than the item.
 - Change the text size, whether each line starts with a short word (Out 7) or a long one (Output 7), and
   how see-through the info boxes are, in the settings.
 I haven't played every specialization yet, so more info will be added over time. New info is shown
@@ -150,9 +169,9 @@ to this mod, not to the game developers.
 Settings
 - Open the settings: in your shop, hold Tab and click the Item Quick Info button at the top right of the
   screen, or bind a key to Open Item Quick Info settings. Changes apply right away; no restart needed.
-  8 tabs: General, Names, Liquids, Batteries, Machines, Status icons, Items, Special; point at the ⓘ
-  after a setting's name to see what it does. The gear on the Mods screen of the main menu is gray
-  (from 1.4.0 the settings aren't there).
+  10 tabs: General, Names, Liquids, Batteries, Machines, Status icons, Items, Animals, Rats, Special;
+  point at the ⓘ after a setting's name to see what it does. Settings with no effect are grayed out.
+  The gear on the Mods screen of the main menu is gray (from 1.4.0 the settings aren't there).
 - Keys and where the button goes: the Item Quick Info section after Key Binds in the game's Options
   (Show item info is Tab by default).
 - The settings and keys are kept in ModData\dbfoxtw_item-quick-info\settings.json in the save folder.
@@ -166,11 +185,13 @@ Notes
   (Traditional Chinese with the Traditional Chinese mod), Russian, German, Japanese, French, Spanish
   or Polish, English for any other language.
 - Known limitations: days left goes by the machine's current Progress Speed and assumes it runs every
-  night; how many days the battery lasts assumes every night's charge and use stay the same as tonight's.
+  night; how many days the battery lasts assumes every night's charge and use stay the same as tonight's;
+  how many nights the feed lasts assumes the animals stay the same every night.
   Reasons and tonight's net energy only look at what's in the machine now (a machine fed by an Intake
   Hopper says No input while its input slot is empty). On the default branch (VERSION 100-REV13), the
   reactor's stored charge isn't shown. Names or info boxes wider than the item stick out and cover the
-  items next to it. If a game update changes how items or machines work, wait for a mod update.
+  items next to it; with names in the info box, the status icon can cover the last letter of the name's
+  first line. If a game update changes how items or machines work, wait for a mod update.
 - Compatibility: tested with Close All Windows and Window Tabs; nothing covers the padlocks or
   the tab bars. "Container & Tab Switch" on the Workshop also uses Tab: if you use both, change one of them
   to another key. Other mods that also draw markers on items may put theirs on the same item as this mod's.

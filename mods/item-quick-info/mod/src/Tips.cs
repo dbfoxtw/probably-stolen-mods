@@ -1,7 +1,12 @@
+using System;
+
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 設定說明裡有例子的那幾條（19 條；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
+    /// 設定說明裡有例子的那幾條（29 條；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；1.6.0 加 DNA 資料碟 DnaTrait、螢光莓 BerryQuality、酒 WineValue，
+    /// 第 ② 段加動物的年齡和體重 AnimalAge、狀態 AnimalStatus、健康值 AnimalHealth，警告圖示多一個魚和老鼠的例子；
+    /// 第 ③ 段加老鼠頁的生病 RatDisease、朊病毒病 RatPrion、基因 RatGenes；第 ④ 段加動物頁的顯示飼料 ShowFeed；
+    /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
     /// 例子的行用和資訊框同一個組法（Line.Prefixed：前綴、空一格、數值；沒有前綴的電那行用 Rules.Kj、Rules.CostText），數值用 Rules 的格式（各語言一樣）。
@@ -77,8 +82,11 @@ namespace ProbablyStolenItemQuickInfo
         internal static string MachineReason(Strings s) =>
             Loc.Get("cfg_machine_reason_tip", s.NoInput, s.NoPower, s.OutputFull);
 
-        /// <summary>警告圖示的例子：缺電。</summary>
-        internal static string WarningIcon(Strings s) => Loc.Get("cfg_warning_icon_tip", s.NoPower);
+        /// <summary>
+        /// 警告圖示的例子：{0}＝缺電（資訊框的字），{1}＝魚和老鼠要處理的例子：遊戲的「挨餓」（husbandry_status_starving，
+        /// 魚和老鼠共用的字；Claude 定的：沒寫 {1} 是哪個，挑兩種動物都有、⚠ 也畫的那個）。
+        /// </summary>
+        internal static string WarningIcon(Strings s) => Loc.Get("cfg_warning_icon_tip", s.NoPower, GameStatusText(StarvingKey, AnimalSex.None));
 
         /// <summary>
         /// 閒置圖示：{0}、{1} 是缺料、缺種子（放了一部分還缺一樣的例子：空機器除外時照樣畫）。
@@ -114,6 +122,173 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>忽略沒裝電池的冰箱：{0} 是資訊框的「缺電」（info_reason_no_power），被忽略的冰箱不寫的那個原因。</summary>
         internal static string IgnoreFridges(Strings s) => Loc.Get("cfg_ignore_fridges_without_battery_tip", s.NoPower);
+
+        // ── 1.6.0──
+
+        /// <summary>
+        /// 「顯示DNA資料碟的特性」說明的 {0}：目前語言的一個特性名稱（hardy：生命力頑強），從遊戲拿（PlantTrait.displayName，和資訊框畫的同一個快取）。
+        /// Tips 不碰遊戲：ItemQuickInfoMod.Init 把 ItemReader.ExampleTraitName 交給這裡（和 Rules.CreditIcon 一樣），離線測試給假的。
+        /// 沒給、或給的回 null（登記裡沒有 hardy）時用英文的 Hardy（PlantTraitList 的 englishName）。
+        /// </summary>
+        internal static Func<string> TraitExample;
+
+        /// <summary>沒有遊戲的特性名稱時的例子（hardy 的英文名稱）。</summary>
+        internal const string FallbackTrait = "Hardy";
+
+        /// <summary>「顯示DNA資料碟的特性」：{0} 是目前語言的一個特性名稱（TraitExample）。</summary>
+        internal static string DnaTrait(Strings s)
+        {
+            string name = null;
+            try { name = TraitExample?.Invoke(); }
+            catch { name = null; } // 取遊戲的名稱出錯時照樣有說明（設定視窗打開時才叫）
+            return Loc.Get("cfg_dna_trait_tip", string.IsNullOrEmpty(name) ? FallbackTrait : name);
+        }
+
+        /// <summary>
+        /// 「顯示螢光莓的品質」：{0} 是目前語言的一個品質詞（資訊框畫的字）：較小（Strings.BerrySmall），
+        /// 發酵指南裡最好、也最不直覺的那個（Claude 定的）。
+        /// </summary>
+        internal static string BerryQuality(Strings s) => Loc.Get("cfg_berry_quality_tip", s.BerrySmall);
+
+        /// <summary>
+        /// 「顯示酒的價值」：{0} 是釀好的酒那行實際畫的字「175₡」（Rules.ValueText：瓊漿玉液剛釀好的預估價值 175）。
+        /// 現組、不存成 static readonly：ValueText 接 Rules.CreditIcon，Init 才設（和 MachinePower 的錢一樣）。
+        /// </summary>
+        internal static string WineValue(Strings s) => Loc.Get("cfg_wine_value_tip", Rules.ValueText(ExampleWine));
+
+        /// <summary>酒的價值的例子（瓊漿玉液剛釀好，(100＋0) × 1.75）。</summary>
+        const long ExampleWine = 175;
+
+        // ── 1.6.0 第 ② 段：動物頁──
+
+        /// <summary>
+        /// 遊戲的狀態字（key、文法性別 → 目前語言的字；FishReader.GameWord：LocHelper.GetLocalizedMechanic＋LocGenderHelper.Resolve）。
+        /// Tips 不碰遊戲：ItemQuickInfoMod.Init 交給這裡（和 TraitExample 一樣），離線測試給假的。沒給、回 null 或出錯時用英文（FallbackStatus）。
+        /// </summary>
+        internal static Func<string, AnimalSex, string> GameStatus;
+
+        /// <summary>
+        /// 說明裡舉的遊戲狀態字：挨餓、窒息中、懷孕；第 ③ 段加生病（繁中「生病」、簡中「患病」）、朊病毒病，
+        /// 實測後加絕育。字照遊戲的；決定 377 起朊病毒病、絕育的例子跟著資訊框畫的 mod 自己的字（ModStatusText），
+        /// 這兩個 key 只拿來挑拿不到字時的英文（FallbackStatus）。
+        /// </summary>
+        internal const string StarvingKey = "husbandry_status_starving", SuffocatingKey = "aquaculture_status_suffocating", PregnantKey = "husbandry_status_pregnant",
+            DiseasedKey = "husbandry_status_diseased", PrionKey = "husbandry_status_prion", NeuteredKey = RatRules.NeuteredKey;
+
+        /// <summary>沒有遊戲的字時的例子（遊戲的英文字串表）。</summary>
+        internal static string FallbackStatus(string key) => key switch
+        {
+            StarvingKey => "Starving",
+            SuffocatingKey => "Suffocating",
+            PregnantKey => "Pregnant",
+            DiseasedKey => "Diseased",
+            PrionKey => "Prion Disease",
+            NeuteredKey => "Neutered",
+            _ => key,
+        };
+
+        /// <summary>遊戲的狀態字（GameStatus），拿不到時用英文。設定視窗打開時才叫，不在每輪重算裡。</summary>
+        static string GameStatusText(string key, AnimalSex sex)
+        {
+            string text = null;
+            try { text = GameStatus?.Invoke(key, sex); }
+            catch { text = null; } // 取遊戲的字出錯時照樣有說明
+            return string.IsNullOrEmpty(text) ? FallbackStatus(key) : text;
+        }
+
+        /// <summary>
+        /// mod 自己的字照性別解開 [g:雄|雌|中性]（RatReader.ResolveWord：遊戲的 LocGenderHelper.Resolve）。Tips 不碰遊戲：ItemQuickInfoMod.Init 交給這裡
+        /// （和 GameStatus 一樣），離線測試給照抄遊戲 regex 的。
+        /// </summary>
+        internal static Func<string, AnimalSex, string> GenderWord;
+
+        /// <summary>
+        /// 說明裡舉的 mod 自己的狀態字（朊病毒病 Strings.Prion、絕育 Strings.Neutered，和資訊框畫的同一個字）：中性的寫法
+        /// （沒有第三段時遊戲取第一個，例如俄文的 Стерилизован）。沒有性別標記的照原字；有標記但解不開（沒給 GenderWord、回空的、出錯）
+        /// 或 csv 沒有這個字時用英文（FallbackStatus(fallbackKey)）。設定視窗打開時才叫，不在每輪重算裡。
+        /// </summary>
+        static string ModStatusText(string raw, string fallbackKey)
+        {
+            if (string.IsNullOrEmpty(raw)) return FallbackStatus(fallbackKey);
+            if (raw.IndexOf("[g:", StringComparison.Ordinal) < 0) return raw;
+            string text = null;
+            try { text = GenderWord?.Invoke(raw, AnimalSex.None); }
+            catch { text = null; } // 解性別出錯時照樣有說明
+            return string.IsNullOrEmpty(text) ? FallbackStatus(fallbackKey) : text;
+        }
+
+        /// <summary>動物的例子：13 天、480 克的魚；HP 45%；懷孕的老鼠 2/3。</summary>
+        const int ExampleAge = 13, ExampleGrams = 480, ExampleHp = 45;
+        const string ExamplePregnancy = " 2/3";
+
+        /// <summary>「顯示動物的年齡和體重」：{0} 是資訊框實際畫的字（「13天 480g」「13d 480g」，FishRules.AgeWeightText 同一個組法）。</summary>
+        internal static string AnimalAge(Strings s) => Loc.Get("cfg_animal_age_tip", FishRules.AgeWeightText(s, ExampleAge, ExampleGrams));
+
+        /// <summary>
+        /// 「顯示動物的狀態」：{0}＝遊戲的「挨餓」、{1}＝遊戲的「窒息中」（中性的寫法）、{2}＝遊戲的「懷孕」（雌性的寫法）＋「 2/3」。
+        /// </summary>
+        internal static string AnimalStatus(Strings s) => Loc.Get("cfg_animal_status_tip",
+            GameStatusText(StarvingKey, AnimalSex.None), GameStatusText(SuffocatingKey, AnimalSex.None), GameStatusText(PregnantKey, AnimalSex.Female) + ExamplePregnancy);
+
+        /// <summary>「顯示動物的健康值」：{0} 是資訊框實際畫的字（「HP 45%」，FishRules.HpText 同一個組法）。</summary>
+        internal static string AnimalHealth(Strings s) => Loc.Get("cfg_animal_health_tip", FishRules.HpText(s, ExampleHp));
+
+        // ── 1.6.0 第 ④ 段：顯示飼料──
+
+        /// <summary>
+        /// 熱量的單位（FeedReader.UnitText：中文 kcal，其他語言遊戲 mech_food_calories 的「kcal」「cal」「ккал」）。Tips 不碰遊戲：ItemQuickInfoMod.Init 交給這裡
+        /// （和 GameStatus 一樣），離線測試給假的。沒給、回 null 或出錯時用英文的 kcal（FeedRules.FallbackUnit）。
+        /// </summary>
+        internal static Func<string> FeedUnit;
+
+        /// <summary>例子：12000 千卡撐 15 晚（中文寫「12000kcal (15天)」）。</summary>
+        const long ExampleFeedKcal = 12000;
+        const int ExampleFeedNights = 15;
+
+        /// <summary>遊戲的熱量單位（FeedUnit），拿不到時用 kcal。設定視窗打開時才叫，不在每輪重算裡。</summary>
+        static string FeedUnitText()
+        {
+            string unit = null;
+            try { unit = FeedUnit?.Invoke(); }
+            catch { unit = null; } // 取遊戲的字出錯時照樣有說明
+            return string.IsNullOrEmpty(unit) ? FeedRules.FallbackUnit : unit;
+        }
+
+        /// <summary>
+        /// 「顯示飼料」的例子：目前語言的 `12000kcal (15天)`、`12000kcal (15d)`，和資訊框的熱量那行同一個組法（FeedRules.AmountText；天數是 info_days_short；
+        /// 不加前綴：只有雜食魚的缸、老鼠的那行）。
+        /// </summary>
+        internal static string FeedExample(Strings s) => FeedRules.AmountText(s, FeedUnitText(), ExampleFeedKcal, true, ExampleFeedNights, null);
+
+        /// <summary>「顯示飼料」：{0}＝FeedExample。</summary>
+        internal static string ShowFeed(Strings s) => Loc.Get("cfg_show_feed_tip", FeedExample(s));
+
+        // ── 1.6.0 第 ③ 段：老鼠頁──
+
+        /// <summary>「顯示生病的老鼠」：{0}＝遊戲的「生病／患病」（中性的寫法）。</summary>
+        internal static string RatDisease(Strings s) => Loc.Get("cfg_rat_disease_tip", GameStatusText(DiseasedKey, AnimalSex.None));
+
+        /// <summary>鼠肉的例子（前綴 info_prefix_rat_meat＋空格＋熱量，第 ④ 段的分配器行同一個組法）。</summary>
+        const string ExampleRatMeat = "1340";
+
+        /// <summary>
+        /// 「顯示朊病毒病」（第一句補「要打開顯示飼料」）：{0}＝資訊框畫的「朊病毒病」（mod 自己的字 Strings.Prion，
+        /// 中性的寫法），{1}＝「鼠肉 1340」（Strings.RatMeat）。
+        /// </summary>
+        internal static string RatPrion(Strings s) => Loc.Get("cfg_rat_prion_tip", ModStatusText(s.Prion, PrionKey), Ex(s.RatMeat, ExampleRatMeat));
+
+        /// <summary>
+        /// 「顯示老鼠的基因」的例子（`長1.12 仔3.2 免33`，目前語言的縮寫組；顏色不用）：和資訊框的基因那行同一個組法（RatRules.GeneItemText），
+        /// 項目之間一個空白。
+        /// </summary>
+        internal static string RatGenesExample(Strings s) =>
+            RatRules.GeneItemText(s, RatGene.Growth, 1.12f) + " " + RatRules.GeneItemText(s, RatGene.Litter, 3.2f) + " " + RatRules.GeneItemText(s, RatGene.Immunity, 33f);
+
+        /// <summary>
+        /// 「顯示老鼠的基因和絕育」：{0}＝RatGenesExample，{1}＝資訊框畫的「絕育」（mod 自己的字 Strings.Neutered，
+        /// 中性的寫法，照其他例子；拿不到時用英文的 Neutered）。
+        /// </summary>
+        internal static string RatGenes(Strings s) => Loc.Get("cfg_rat_genes_tip", RatGenesExample(s), ModStatusText(s.Neutered, NeuteredKey));
 
         /// <summary>
         /// 前綴設定：短、長各六個的對照（{0}～{5} 是短的，{6}～{11} 是長的），順序是剩幾天（3 天）、成品數、熱度、使用次數、耐久度、濾材。

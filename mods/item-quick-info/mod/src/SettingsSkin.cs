@@ -348,16 +348,50 @@ namespace ProbablyStolenItemQuickInfo
             var vimg = viewport != null ? viewport.GetComponent<Image>() : null;
             if (vimg != null) Flat(vimg, ListBack);
 
-            var bar = template.GetComponentInChildren<Scrollbar>(true);
-            if (bar != null)
-            {
-                var track = bar.GetComponent<Image>();
-                if (track != null) Flat(track, ListTrack);
-                var handle = bar.handleRect != null ? bar.handleRect.GetComponent<Image>() : null;
-                if (handle != null) Sliced(handle, MachineryStyle.ButtonNormal, Color.white);
-            }
+            ScrollbarLook(template.GetComponentInChildren<Scrollbar>(true));
 
             ListFrame(template);
+        }
+
+        /// <summary>
+        /// 捲軸（下拉清單、設定視窗的頁區共用；主線定的：和下拉清單的捲軸同一個樣子）：深色的槽（ListTrack #292234）＋遊戲的米色按鈕圖的把手。
+        /// 機器樣式的 Reskin 把槽和把手都換成缺角的板子（把手是 SLIDER_FILL 的灰），這裡蓋掉。null 時不做。
+        /// </summary>
+        static void ScrollbarLook(Scrollbar bar)
+        {
+            if (bar == null) return;
+            EnsureSprites();
+            var track = bar.GetComponent<Image>();
+            if (track != null) Flat(track, ListTrack);
+            var handle = bar.handleRect != null ? bar.handleRect.GetComponent<Image>() : null;
+            if (handle != null) Sliced(handle, MachineryStyle.ButtonNormal, Color.white);
+        }
+
+        /// <summary>
+        /// 設定視窗的頁區（框架的捲動區）：機器樣式的 Reskin 把 prefab 裡每張圖都換成缺角的深色板子（SLIDER_TRACK），放在米色內頁上是一大塊深色，
+        /// 所以捲軸以外的圖都拿掉顏色：有 Mask 的（viewport 的遮罩）換成方的、只藏起遮罩的圖（showMaskGraphic 關掉；alpha 0 的話遮罩會把內容一起藏掉），
+        /// 其他的設成全透明（照樣接滑鼠：列與列之間的空白也捲得動、點得到視窗）。捲軸照下拉清單的（ScrollbarLook）。
+        /// </summary>
+        internal static void ScrollView(GameObject root)
+        {
+            if (root == null) return;
+            EnsureSprites();
+            var bars = root.GetComponentsInChildren<Scrollbar>(true);
+            foreach (var img in root.GetComponentsInChildren<Image>(true))
+            {
+                bool inBar = false;
+                foreach (var bar in bars)
+                    if (img.transform.IsChildOf(bar.transform)) { inBar = true; break; }
+                if (inBar) continue;
+                var mask = img.GetComponent<Mask>();
+                if (mask != null)
+                {
+                    Flat(img, Color.white);
+                    mask.showMaskGraphic = false;
+                }
+                else Flat(img, new Color(1f, 1f, 1f, 0f));
+            }
+            foreach (var bar in bars) ScrollbarLook(bar);
         }
 
         /// <summary>

@@ -8,7 +8,7 @@ namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
     /// 設定（寫法照一鍵關窗的 Settings）：
-    /// - 40 個設定（SettingDefs）1.4.0 起存在 mod 自己的 ModData\dbfoxtw_item-quick-info\settings.json 的 "settings"，
+    /// - 56 個設定（SettingDefs）1.4.0 起存在 mod 自己的 ModData\dbfoxtw_item-quick-info\settings.json 的 "settings"，
     ///   在店內設定視窗（SettingsUI）改，改了馬上生效、每改一次就存檔；滑桿（兩個不透明度）拖的時候生效、放開才存檔（SetLive、CommitLive）。
     ///   主選單模組畫面的齒輪變灰（不再定義 ModConfig）。
     ///   ModData 裡還沒有 "settings" 時（第一次跑 1.4.0）從 1.3.0 以前的 ModConfigs\dbfoxtw.item-quick-info.json 搬過來（MigrateFromModConfig）。
@@ -84,6 +84,20 @@ namespace ProbablyStolenItemQuickInfo
             IngotPurity = On(SettingDefs.ShowIngotPurity),
             DrugPurity = On(SettingDefs.ShowDrugPurity),
             ModuleBonus = On(SettingDefs.ShowModuleBonus),
+            ItemsLeft = On(SettingDefs.ShowItemsLeft),
+            DnaTrait = On(SettingDefs.ShowDnaTrait),
+            BerryQuality = (BerryQualityMode)Get(SettingDefs.ShowBerryQuality),
+            WineValue = On(SettingDefs.ShowWineValue),
+            AnimalSex = On(SettingDefs.ShowAnimalSex),
+            AnimalAge = On(SettingDefs.ShowAnimalAge),
+            AnimalStatus = On(SettingDefs.ShowAnimalStatus),
+            AnimalHealth = On(SettingDefs.ShowAnimalHealth),
+            RatDisease = (RatAlertMode)Get(SettingDefs.ShowRatDisease),
+            RatPrion = (RatAlertMode)Get(SettingDefs.ShowRatPrion),
+            RatGenes = (RatGenesMode)Get(SettingDefs.ShowRatGenes),
+            RatGeneValue = (RatGeneValueMode)Get(SettingDefs.RatGeneValue),
+            RatGenesShown = Get(SettingDefs.RatGenesShown),
+            Feed = (FeedMode)Get(SettingDefs.ShowFeed),
         };
 
         /// <summary>狀態圖示的設定：每輪重算時讀成一份（拖滑桿改的不透明度下一輪就套上）。</summary>
@@ -97,7 +111,9 @@ namespace ProbablyStolenItemQuickInfo
             Idle = (IdleIconMode)Get(SettingDefs.ShowIdleIcon),
             Done = On(SettingDefs.ShowDoneIcon),
             Containers = (ContainerIconMode)Get(SettingDefs.ContainerIcons),
+            Animals = (AnimalIconMode)Get(SettingDefs.AnimalContainerIcons),
             Reactor = On(SettingDefs.ShowReactor),
+            TurboReady = On(SettingDefs.ShowTurboReadyIcon),
         };
 
         /// <summary>
@@ -118,12 +134,27 @@ namespace ProbablyStolenItemQuickInfo
         internal static bool IgnoreFridgesWithoutBattery => On(SettingDefs.IgnoreFridgesWithoutBattery);
 
         /// <summary>
-        /// 狀態圖示不按鍵也要畫（Always，而且三個開關至少開一個；閒置是三選一，不是「不顯示」就算開）：每幀都讀
+        /// 「顯示生病的老鼠」「顯示朊病毒病」（1.6.0 第 ③ 段，預設只寫字）：當不當 ⚠ 要在完整資訊、常駐的圖示、全店快照三條路都一樣，
+        /// 常駐那條路的 Display 是全關的一份，所以和 IgnoreFridgesWithoutBattery 一樣每輪重算時另外給 ReadContext。
+        /// </summary>
+        internal static RatAlertMode RatDisease => (RatAlertMode)Get(SettingDefs.ShowRatDisease);
+        internal static RatAlertMode RatPrion => (RatAlertMode)Get(SettingDefs.ShowRatPrion);
+
+        /// <summary>
+        /// 「顯示飼料」（1.6.0 第 ④ 段，預設全部）：循環水養殖系統、動物籠的飼料 ⚠ 要在完整資訊、常駐的圖示、全店快照三條路都一樣，
+        /// 常駐那條路的 Display 是全關的一份，所以和 RatPrion 一樣每輪重算時另外給 ReadContext。
+        /// </summary>
+        internal static FeedMode Feed => (FeedMode)Get(SettingDefs.ShowFeed);
+
+        /// <summary>
+        /// 狀態圖示不按鍵也要畫（Always，而且圖示的開關至少開一個；閒置是三選一，不是「不顯示」就算開，1.6.0 起渦輪增壓器就緒圖示也算，
+        /// 和 IconSettings.AnySwitch 同一個條件）：每幀都讀
         /// （Runner 決定要不要進常駐那條路），不配置記憶體。
         /// </summary>
         internal static bool AlwaysIcons =>
             (StatusIconMode)Get(SettingDefs.StatusIcons) == StatusIconMode.Always
-            && (On(SettingDefs.ShowWarningIcon) || (IdleIconMode)Get(SettingDefs.ShowIdleIcon) != IdleIconMode.Off || On(SettingDefs.ShowDoneIcon));
+            && (On(SettingDefs.ShowWarningIcon) || (IdleIconMode)Get(SettingDefs.ShowIdleIcon) != IdleIconMode.Off || On(SettingDefs.ShowDoneIcon)
+                || On(SettingDefs.ShowTurboReadyIcon));
 
         /// <summary>按鍵方式（預設 Hold＝按住顯示）：Toggle 是按一下開、再按一下關（Runner、KeySwitch）。每幀都讀。</summary>
         internal static KeyMode KeyMode => (KeyMode)Get(SettingDefs.KeyMode);
@@ -425,7 +456,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 整份寫回 settings.json（按鍵、設定鈕、提示、視窗、40 個設定）。讀到的檔裡不認得的欄位與 "settings" 裡不認得的 key 保留。
+        /// 整份寫回 settings.json（按鍵、設定鈕、提示、視窗、56 個設定）。讀到的檔裡不認得的欄位與 "settings" 裡不認得的 key 保留。
         /// 整份寫出去，拖滑桿還沒存的改動（_pending）也一起寫了，所以先清掉。
         /// 寫檔失敗只警告一次（這次遊戲照樣用新的值，重開遊戲後回到上次存成功的）。
         /// 這次遊戲讀不到檔（SettingsFile.CanSave）時不寫：記憶體裡是預設值，寫了會蓋掉檔裡玩家的設定（Load 已經警告過，這裡只記第一次跳過）。

@@ -12,9 +12,11 @@ namespace ProbablyStolenItemQuickInfo
     /// 外觀是米色：框架的機器樣式建好以後由 SettingsSkin 重新上色（金屬框、深色標題列、米色內頁、深色字、金色／灰的開關、深色的下拉清單）。
     /// - 視窗：遊戲官方的 UI 框架（CustomUIManager.CreateWindow＋CustomUIBuilder，機器樣式），paper 層（和視窗群組的群組清單、遊戲的漏斗一樣：
     ///   畫在箱子視窗與紙張面板上面、框架替它加 StoreUI 與 PaperPanelFocusStamp）。不擋畫面、照常玩；標題列可以拖（自己的 SettingsDragHandle，
-    ///   框架的 UIDragHandler 會停靠到黑邊，關掉），× 或 Esc 關。8 個分頁一排（TabStrip：放不下時 ◀ ▶），每列是設定名稱＋遊戲的 ⓘ＋開關、下拉或滑桿
-    ///   （兩個不透明度，右邊寫數字），滑鼠指著 ⓘ 顯示遊戲的提示框（說明）；改了馬上生效、每改一次就存檔（Settings.Set）；
+    ///   框架的 UIDragHandler 會停靠到黑邊，關掉），× 或 Esc 關。10 個分頁一排（TabStrip：放不下時 ◀ ▶，中文也會有），頁區固定 7 列高、
+    ///   超過的頁在頁裡捲動（框架的捲動區），每列是設定名稱＋遊戲的 ⓘ＋開關、下拉或滑桿
+    ///   （兩個不透明度，右邊寫數字），或一行好幾個勾選（1.6.0 第 ③ 段「顯示哪些基因」，滑上去顯示全名），滑鼠指著 ⓘ 顯示遊戲的提示框（說明）；改了馬上生效、每改一次就存檔（Settings.Set）；
     ///   滑桿拖的時候生效、放開才存檔（Settings.SetLive、CommitLive）。右下角「恢復預設」兩段確認（ConfirmArm）。
+    ///   有依賴的列在條件不成立時變灰、點不動（SettingDeps；RefreshEnabled）。
     ///   記住位置與分頁（Settings 存 ModData），第一次打開在畫面中間；離開店鋪畫面（讀檔、回主選單）、外出、讀完存檔時關掉。
     /// - 設定鈕：資訊框顯示時（Runner.ShowingFull）畫在畫面的角落（Settings.Corner），自己畫的齒輪＋mod 名稱；放在框架的 overlay 層
     ///   （CustomUIManager 自己的 Canvas，sortingOrder 900 起，在遊戲的視窗上面；遊戲共用的提示框也在這層、出現時排到最後，蓋得住設定鈕）。
@@ -44,13 +46,30 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         const float LabelMaxWidth = 360f, MinControlWidth = 72f;
         /// <summary>
-        /// 內容最窄多少：中文的 8 個分頁要一排、不出現箭頭；英文照舊出現箭頭。1.4.0 是 520（中文 7 個分頁一排約 470），
-        /// 1.5.0 加「特殊」改 560。估法：按鈕字 14（MachineryStyle.BUTTON_TEXT_SIZE 7 × CustomUIMachineryStyle.SCALE 2），分頁按鈕寬＝字寬＋ButtonPadding，
-        /// 按鈕間距 Spacing，分頁能用的寬＝內容寬－Spacing（SelectPage）。中文是 7 個兩個字的頁＋1 個四個字的（狀態圖示／状态图标）：
-        /// 一個字 14 寬時 7×54＋82＋7×8＝516，15 寬時 534，16 寬時 552，所以 560（能用 552）放得下到每個字 16 寬；520（能用 512）連 14 寬都放不下。
-        /// 這是雲端估的、沒有量實際的字寬：回本機實機看簡中、繁中的 8 個分頁是不是一排、沒有箭頭。
+        /// 頁區的高：固定 7 列（7 × RowHeight ＋ 6 × Spacing），超過的頁（物品 10、機器 9 列（狀態圖示剩 7 列）；最長字串模式名稱換行變高的也算；
+        /// 名稱頁決定 355 把長文字換行搬到一般頁以後剩 7 列）在頁裡捲動，換頁時視窗不跳、「恢復預設」一直在同一個位置。
+        /// 1.6.0 第 ③ 段以前視窗照最高的那頁算，實測嫌太高。
+        /// 列的右邊留給捲軸的空間照實際的捲軸量（_scrollbarRoom，以前固定 24），各頁同一個寬。
         /// </summary>
-        const float MinContentWidth = 560f;
+        const int PageRows = 7;
+        const float PageAreaHeight = PageRows * RowHeight + (PageRows - 1) * Spacing;
+        /// <summary>
+        /// 變灰的列的不透明度：和框架 CustomUIElement.SetInteractable 用的 DISABLED_ALPHA（0.45）一樣，
+        /// 框架自己調得到的（機器樣式的按鈕）和這裡自己補的（下拉、滑桿、名稱的字、滑桿的數字）看起來一樣淡。
+        /// </summary>
+        const float DisabledAlpha = 0.45f;
+        /// <summary>
+        /// 滾輪一格捲多少（ScrollRect.scrollSensitivity）：遊戲用舊的輸入模組（StandaloneInputModule，滾輪一格的 scrollDelta 大約是 1），
+        /// 所以設成一列的高（RowHeight ＋ Spacing），一格大約捲一列；遊戲自己的捲動區是 30～40（NewGameDifficultyUI、TransitUI）。
+        /// 除錯模式 log 一行 prefab 原本的值與這個值，實機看。
+        /// </summary>
+        const float ScrollSensitivity = RowHeight + Spacing;
+        /// <summary>
+        /// 一行好幾個勾選的小按鈕（「顯示哪些基因」）：沿用開關的樣子（勾了金色底深色字、沒勾灰底白字），內距與間距比開關小，
+        /// 七個加起來大約一個下拉選單寬（中文一個字約 16：7×(16＋10)＋6×3＝200）。按鈕的字之外左右各 FlagPadding（框架的按鈕是 12），
+        /// 再多 2 免得剛好被切到；最窄 FlagMinWidth（一個窄字母「I」的按鈕不會窄成一條）。實際寬不寬回本機實機看（最長字串模式也看）。
+        /// </summary>
+        const float FlagPadding = 4f, FlagSpacing = 3f, FlagMinWidth = 22f;
         /// <summary>
         /// 視窗外框（CustomUIMachineryStyle.CreateFrame）：內容左右各留 16；上面 58（框架的標題列 40＋分隔線 2＋16；米色外觀把標題列縮進來、
         /// 內容的位置不變）、下面 16。標題左右各讓出 40 給 ×，米色外觀的標題列左右又各縮進 8（SettingsSkin.Frame），所以標題要多留 96，
@@ -73,11 +92,18 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         const string InfoSprite = "<space=0.15em><voffset=0.08em><size=80%><sprite name=\"info\" tint=1></size></voffset>";
 
-        /// <summary>一列：設定、名稱（後面接遊戲的 ⓘ）、控制項（開關是按鈕，有選項的是下拉，百分比是滑桿＋右邊的數字 Value）。</summary>
+        /// <summary>
+        /// 一列：設定、名稱（後面接遊戲的 ⓘ）、控制項（開關是按鈕，有選項的是下拉，百分比是滑桿＋右邊的數字 Value；
+        /// 勾選列沒有 Control，是 FlagHost 那一排裡的 Flags 幾個小按鈕）。
+        /// </summary>
         sealed class Row
         {
             public SettingDef Def;
             public CustomUIElement Label, Control, Value;
+            public List<CustomUIElement> Flags;
+            public RectTransform FlagHost;
+            /// <summary>變灰的狀態：套過了沒、目前能不能用（RefreshEnabled 只在變了時才動控制項、記 log）。</summary>
+            public bool StateKnown, Enabled;
         }
 
         // ---------------- 視窗 ----------------
@@ -90,8 +116,23 @@ namespace ProbablyStolenItemQuickInfo
         static readonly List<TMP_Dropdown> _dropdowns = new List<TMP_Dropdown>();
         static CustomUIElement _prev, _next, _reset;
         static RectTransform _tabBar, _pageHost, _resetRow;
+        /// <summary>
+        /// 頁區的捲動區（框架的 BeginScroll）：ScrollRect 與它的根物件（BeginScroll 生的 prefab，排版的 LayoutElement 在這裡）。
+        /// 框架沒有 scrollViewPrefab 時（BeginScroll 退回一般的一欄）兩個都是 null，頁區照 1.6.0 第 ③ 段以前的做法：高照最高的那頁。
+        /// </summary>
+        static ScrollRect _scroll;
+        static RectTransform _scrollRoot;
         static int _page, _firstTab;
         static float _contentWidth, _arrowWidth;
+        /// <summary>
+        /// 列的右邊多留的寬：每次 Layout 先量捲軸實際佔的寬（MeasureScrollbar）與列的左內縮（MeasureRowInset），留「捲軸＋16＋左內縮」，
+        /// 列的右緣到捲軸左緣剛好 16；量不到的那一項用退路（捲軸 27、左內縮 10，SettingsLayout.ScrollbarRoom）。沒有捲動區時是 0。
+        /// </summary>
+        static float _scrollbarRoom;
+        /// <summary>量捲軸用的四個角（GetWorldCorners 重用）。</summary>
+        static readonly Vector3[] _corners = new Vector3[4];
+        /// <summary>讀設定目前的值（SettingDeps.IsEnabled 用；只建一次，不每次刷新都配置）。</summary>
+        static readonly Func<SettingDef, int> GetValue = Settings.Get;
         static readonly ConfirmArm _arm = new ConfirmArm();
         /// <summary>為什麼關（給除錯 log；框架自己關的，例如 × 或一鍵關窗，是 null）。</summary>
         static string _closeReason;
@@ -335,6 +376,8 @@ namespace ProbablyStolenItemQuickInfo
             _dropdowns.Clear();
             _prev = _next = _reset = null;
             _tabBar = _pageHost = _resetRow = null;
+            _scroll = null;
+            _scrollRoot = null;
             _arm.Cancel();
             _closeReason = null;
             _escSuspended = false;
@@ -374,7 +417,7 @@ namespace ProbablyStolenItemQuickInfo
         // ================= 視窗：內容 =================
 
         /// <summary>
-        /// 建內容：分頁列（◀、8 個分頁、▶）、分隔線、8 頁（每頁一欄，一次只開一頁）、恢復預設那一列。
+        /// 建內容：分頁列（◀、10 個分頁、▶）、分隔線、頁區（捲動區裡一欄放 10 頁，一次只開一頁）、恢復預設那一列。
         /// 說明用目前語言、長前綴的資訊框字填（Tips），換語言時整個重建（Tick）。
         /// </summary>
         static void Build(CustomUIBuilder b)
@@ -406,6 +449,21 @@ namespace ProbablyStolenItemQuickInfo
             b.AddSeparator();
             SettingsSkin.Try("分隔線", () => SettingsSkin.Separator(b.Last));
 
+            // 頁區：框架的捲動區（照視窗群組的群組清單），固定 7 列高，裡面一欄放 10 頁。BeginScroll 把生的 prefab 接在目前容器的最後，
+            // 根物件（排版的 LayoutElement）就是那個容器的最後一個子物件；ScrollRect 在根物件或它底下，從 content 往上找
+            var scrollParent = b.CurrentContainer;
+            b.BeginScroll(PageAreaHeight);
+            _scroll = b.CurrentContainer != null ? b.CurrentContainer.GetComponentInParent<ScrollRect>() : null;
+            if (_scroll != null && scrollParent != null && scrollParent.childCount > 0)
+            {
+                _scrollRoot = scrollParent.GetChild(scrollParent.childCount - 1) as RectTransform;
+                SetupScroll();
+            }
+            else
+            {
+                _scroll = null;
+                ItemQuickInfoMod.DebugLog("設定視窗：框架沒有捲動區（BeginScroll 退回一般的一欄），頁區照最高的那頁算");
+            }
             b.BeginColumn(Spacing);
             _pageHost = b.CurrentContainer;
             _pageHost.gameObject.AddComponent<LayoutElement>();
@@ -418,6 +476,7 @@ namespace ProbablyStolenItemQuickInfo
                 b.End();
             }
             b.End();
+            b.End(); // 捲動區（沒有 prefab 時是退回的那一欄）
 
             // 恢復預設在右下角：這一列和內容一樣寬（Layout 定）、靠右
             b.BeginRow(Spacing, TextAnchor.MiddleRight);
@@ -428,6 +487,44 @@ namespace ProbablyStolenItemQuickInfo
             Plain(_reset);
             _reset.SetTooltip(Loc.Get("ui_reset_tip"));
             b.End();
+        }
+
+        /// <summary>
+        /// 捲動區的設定：只捲直的（內容寬固定）、捲到頭不回彈（Clamped，Claude 定的：設定視窗不需要彈性，照遊戲 TransitUI 的捲動區）、
+        /// 滾輪一格約一列（ScrollSensitivity）、用不到捲時藏起捲軸（prefab 一直顯示的才改成 AutoHide；寬度照樣留好捲軸的空間 _scrollbarRoom（Layout 量），各頁同一個寬）。
+        /// content 的排版內距歸 0：7 列剛好放滿 7 列高，不會因為 prefab 的內距多出一點點捲動。外觀照下拉清單的捲軸（SettingsSkin.ScrollView）。
+        /// 要在建列之前叫（BeginScroll 之後馬上）：ScrollView 拿掉 prefab 底圖的顏色時走過底下全部的 Image，列建好以後再叫會把按鈕、下拉也一起拿掉。
+        /// 除錯模式 log prefab 原本的值（滾輪的靈敏度、捲軸的顯示方式、內距），實機看。
+        /// </summary>
+        static void SetupScroll()
+        {
+            var sc = _scroll;
+            float oldSensitivity = sc.scrollSensitivity;
+            var oldVisibility = sc.verticalScrollbarVisibility;
+            sc.horizontal = false;
+            sc.vertical = true;
+            sc.movementType = ScrollRect.MovementType.Clamped;
+            sc.scrollSensitivity = ScrollSensitivity;
+            // prefab 一直顯示捲軸的才改成用不到時藏起來；原本就自動藏的（含自動藏並撐開 viewport 的）照舊，不動 prefab 的 viewport
+            if (sc.verticalScrollbarVisibility == ScrollRect.ScrollbarVisibility.Permanent)
+                sc.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            string padding = "沒有排版";
+            var group = sc.content != null ? sc.content.GetComponent<HorizontalOrVerticalLayoutGroup>() : null;
+            if (group != null)
+            {
+                var pad = group.padding;
+                padding = $"內距 {pad.left},{pad.right},{pad.top},{pad.bottom}";
+                group.padding = new RectOffset(0, 0, 0, 0);
+            }
+            if (sc.verticalScrollbar != null)
+            {
+                var nav = sc.verticalScrollbar.navigation;
+                nav.mode = Navigation.Mode.None; // 照滑桿：按下時不選它，方向鍵、WASD 的 Move 動不到它
+                sc.verticalScrollbar.navigation = nav;
+            }
+            SettingsSkin.Try("捲動區", () => SettingsSkin.ScrollView(_scrollRoot != null ? _scrollRoot.gameObject : sc.gameObject));
+            ItemQuickInfoMod.DebugLog($"設定視窗的捲動區：滾輪靈敏度 {oldSensitivity:0.##} → {ScrollSensitivity:0.##}、捲軸 {oldVisibility} → {sc.verticalScrollbarVisibility}、" +
+                                      $"content {padding}（歸 0）、捲軸 {(sc.verticalScrollbar != null ? "有" : "沒有")}");
         }
 
         /// <summary>
@@ -458,6 +555,7 @@ namespace ProbablyStolenItemQuickInfo
                 StyleToggle(row);
             }
             else if (d.IsPercent) BuildSlider(b, row);
+            else if (d.IsFlags) BuildFlags(b, row);
             else
             {
                 var options = new List<string>();
@@ -476,7 +574,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 百分比的列：框架的滑桿（AddSlider，0～20 的整數 × 5 ＝ 每格 5%）＋右邊的數字（深色字，寬度在 Layout 照「100%」定，
-        /// 數字變長滑桿不跳）。樣子照決定 157：軌道與把手照框架，填滿的部分換金色（SettingsSkin.Slider）。
+        /// 數字變長滑桿不跳；滑桿＋數字合起來和開關、下拉同寬）。樣子照決定 157：軌道與把手照框架，填滿的部分換金色（SettingsSkin.Slider）。
         /// - 拖的時候改記憶體裡的值（Settings.SetLive：資訊框、名稱框、圖示的底下一輪重算就換），放開滑鼠才存檔（SettingsSliderRelease →
         ///   Settings.CommitLive；直接點軌道跳過去的那一下也是按下、放開）。拖到一半關視窗、換場景時由 Cleanup 存。
         /// - 不進 EventSystem 的選取（navigation 設 None：按下時 Selectable 不選它，方向鍵、WASD 的 Move 動不到它；每幀的 ClearSelection 照樣補清）。
@@ -509,6 +607,91 @@ namespace ProbablyStolenItemQuickInfo
             SettingsSkin.Label(row.Value);
         }
 
+        /// <summary>
+        /// 一行好幾個勾選（「顯示哪些基因」）：控制項那欄放一排小按鈕，字是資訊框的縮寫（SettingDef.ChoiceLabels），說明寫全名。
+        /// 樣子沿用開關（勾了金色底深色字、沒勾灰底白字，SettingsSkin.Button 的 On／Off），按鈕的內距縮小（FlagPadding）、按鈕之間 FlagSpacing；
+        /// 寬度在 Layout 照字量（和開關、下拉一樣算進控制項那一欄）。點一下切換那一位、馬上存檔（FlagClicked）。
+        /// 滑鼠移上去用遊戲共用的提示框顯示那一項的全名（FlagTip；和「恢復預設」一樣是框架的 SetTooltip）。
+        /// </summary>
+        static void BuildFlags(CustomUIBuilder b, Row row)
+        {
+            row.Flags = new List<CustomUIElement>();
+            b.BeginRow(FlagSpacing, TextAnchor.MiddleLeft);
+            row.FlagHost = b.CurrentContainer;
+            row.FlagHost.gameObject.AddComponent<LayoutElement>();
+            for (int i = 0; i < row.Def.ChoiceLabels.Length; i++)
+            {
+                int bit = i;
+                b.AddButton(row.Def.ChoiceLabels[i](), () => FlagClicked(row, bit));
+                var e = b.Last;
+                Plain(e);
+                var hlg = e.root != null ? e.root.GetComponent<HorizontalLayoutGroup>() : null;
+                if (hlg != null)
+                {
+                    int pad = Mathf.RoundToInt(FlagPadding);
+                    hlg.padding = new RectOffset(pad, pad, 0, 0);
+                }
+                string tip = FlagTip(row.Def, i);
+                if (tip != null) e.SetTooltip(tip);
+                row.Flags.Add(e);
+            }
+            b.End();
+            StyleFlags(row);
+        }
+
+        /// <summary>
+        /// 勾選列一個按鈕的提示：「顯示哪些基因」的第 bit 項的全名，用遊戲字串表的字（RatRules.GeneNameKeys：husbandry_stat_*、
+        /// 繁殖力是 husbandry_tooltip_fertility），照中性解開 [g:…|…]（FishReader.GameWord，和狀態字同一個取法），去掉頭尾空白與尾端的冒號
+        /// （RatRules.GeneFullName）。取到空的、key 本身或出錯時回 null（不掛提示，視窗照樣打得開）。換語言時視窗整個重建，提示跟著換。
+        /// </summary>
+        static string FlagTip(SettingDef d, int bit)
+        {
+            if (d != SettingDefs.RatGenesShown || bit < 0 || bit >= RatRules.GeneNameKeys.Length) return null;
+            try
+            {
+                string key = RatRules.GeneNameKeys[bit];
+                return RatRules.GeneFullName(FishReader.GameWord(key, AnimalSex.None), key);
+            }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.LogOnce("設定視窗的基因全名", e);
+                return null;
+            }
+        }
+
+        /// <summary>勾選列的一個按鈕：切換那一位，馬上存檔、生效。按鈕不留在選取狀態（照開關：不然按 Enter／空白會再切一次）。</summary>
+        static void FlagClicked(Row row, int bit)
+        {
+            try
+            {
+                if (row.Flags != null && bit >= 0 && bit < row.Flags.Count) Deselect(row.Flags[bit]);
+                Settings.Set(row.Def, Settings.Get(row.Def) ^ (1 << bit));
+                StyleFlags(row);
+                RefreshEnabled($"改了 {row.Def.Key}");
+            }
+            catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗改 {row.Def.Key} 出錯：{e}"); }
+        }
+
+        /// <summary>勾選列的樣子：勾了的金色底深色字、沒勾的灰底白字（和開關的開、關一樣）。</summary>
+        static void StyleFlags(Row row)
+        {
+            if (row.Flags == null) return;
+            int value = Settings.Get(row.Def);
+            for (int i = 0; i < row.Flags.Count; i++)
+                SettingsSkin.Button(row.Flags[i], (value & (1 << i)) != 0 ? SettingsSkin.Look.On : SettingsSkin.Look.Off);
+        }
+
+        /// <summary>勾選列一個按鈕的寬（字寬＋左右 FlagPadding＋2，最窄 FlagMinWidth）。</summary>
+        static float FlagWidth(CustomUIElement e) => Mathf.Ceil(Mathf.Max(FlagMinWidth, TextWidth(e) + FlagPadding * 2f + 2f));
+
+        /// <summary>勾選列整排的寬（按鈕加間距）。</summary>
+        static float FlagsWidth(Row row)
+        {
+            float w = 0f;
+            for (int i = 0; i < row.Flags.Count; i++) w += FlagWidth(row.Flags[i]) + (i > 0 ? FlagSpacing : 0f);
+            return w;
+        }
+
         /// <summary>右邊的數字（ui_percent：英文 90%，法文、德文這類 % 前面空一格）。數字先用 InvariantCulture 轉好（照資訊框的數字）。</summary>
         static string PercentText(int value) => Loc.Get("ui_percent", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
@@ -521,7 +704,10 @@ namespace ProbablyStolenItemQuickInfo
             try
             {
                 int value = Mathf.RoundToInt(v) * SettingDef.PercentStep;
-                if (Settings.SetLive(row.Def, value) && row.Value != null) row.Value.SetText(PercentText(value));
+                if (!Settings.SetLive(row.Def, value)) return;
+                if (row.Value != null) row.Value.SetText(PercentText(value));
+                // 目前沒有設定看不透明度變灰，照樣對一次：之後加了依賴不會漏（值沒變時上面就回去了，拖的時候每跨一格才一次）
+                RefreshEnabled($"拖了 {row.Def.Key}");
             }
             catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗拖 {row.Def.Key} 出錯：{e}"); }
         }
@@ -600,11 +786,15 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 量字定大小（照視窗群組的 GroupList.Layout：機器樣式的視窗沒有自動大小，先設字再量元件自己的字，繁中 mod 的轉換已經做完）：
         /// - 每個分頁按鈕照字寬；◀ ▶ 照圖。
-        /// - 設定名稱一欄同寬（最長的名稱連同後面的 ⓘ，最多 LabelMaxWidth，再長換行）；控制項一欄同寬（「開」「關」、每個下拉選項最寬的，
-        ///   取最寬的；滑桿列的滑桿和這一欄同寬、數字另外接在後面）。
-        /// - 內容寬＝名稱＋控制項（滑桿列再加數字），至少 MinContentWidth；標題太長時照標題加寬（加寬的部分分頁列也用得到）。
-        /// - 滑桿列：滑桿和控制項那一欄同寬，數字固定寬（最寬的「100%」）接在後面。
-        /// - 頁區的高照最高的那頁（換分頁時視窗不跳、恢復預設一直在同一個位置）。
+        /// - 設定名稱一欄同寬（最長的名稱連同後面的 ⓘ，最多 LabelMaxWidth，再長換行）；控制項一欄同寬（「開」「關」、每個下拉選項最寬的、勾選列整排，
+        ///   取最寬的）。
+        /// - 滑桿列（取代「數字接在後面」）：滑桿＋間距＋數字合起來＝控制項那一欄，數字固定寬（最寬的「100%」）、靠右，
+        ///   右緣和其他列的控制項對齊；滑桿最短 104，不夠時把控制項那一欄撐寬（SettingsLayout.SliderColumn）。
+        /// - 內容寬＝名稱＋控制項＋捲軸的空間（_scrollbarRoom：先排一次版、量捲軸實際佔的寬＋16），照內容算、不另外設最窄
+        ///   （右邊不留空，中文的分頁也用 ◀ ▶）；只留一個安全的下限：分頁列至少放得下 ◀、最寬的一個分頁、▶ 與間距（TabStrip.MinContentWidth）。
+        ///   標題太長時照標題加寬（加寬的部分分頁列也用得到）。
+        /// - 頁區固定 7 列高（PageAreaHeight，換分頁時視窗不跳、恢復預設一直在同一個位置），超過的頁在捲動區裡捲。
+        ///   捲動區的根物件比裡面的 viewport 高（prefab 的邊距）時把差補上，viewport 剛好 7 列高。沒有捲動區時照最高的那頁（退路）。
         /// </summary>
         static void Layout()
         {
@@ -621,6 +811,20 @@ namespace ProbablyStolenItemQuickInfo
             _prev.SetFixedWidth(_arrowWidth);
             _next.SetFixedWidth(_arrowWidth);
 
+            // 捲軸實際佔的寬與列的左內縮：寬度要用到它們，所以在定寬之前量。先照目前的寬排一次版，捲動區的根物件才有寬；
+            // 捲軸靠右、寬固定，content 的左緣離根物件左緣固定（prefab 的錨點與位移），量到的距離都和視窗寬無關，每次打開都在這裡量，
+            // 第一次打開和之後用的是同一個值（排完在下面再量一次，除錯 log 對照）
+            float measured = -1f, inset = -1f;
+            bool measuredUsed = false, insetUsed = false;
+            _scrollbarRoom = 0f;
+            if (_scroll != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_window.ContentRoot);
+                measured = MeasureScrollbar();
+                inset = MeasureRowInset();
+                _scrollbarRoom = SettingsLayout.ScrollbarRoom(measured, inset, out measuredUsed, out insetUsed);
+            }
+
             // 名稱的字已經接上 ⓘ，量的寬連 ⓘ 一起
             float labelW = 0f, controlW = MinControlWidth, valueW = 0f;
             bool hasSlider = false;
@@ -632,9 +836,14 @@ namespace ProbablyStolenItemQuickInfo
                     controlW = Mathf.Max(controlW, Mathf.Max(TextWidth(r.Control, on), TextWidth(r.Control, off)) + ButtonPadding);
                 else if (r.Def.IsPercent)
                 {
-                    // 數字一欄照最寬的「100%」（各語言的 ui_percent），加 2 免得剛好被切到。數字不算進控制項那一欄
+                    // 數字一欄照最寬的「100%」（各語言的 ui_percent），加 2 免得剛好被切到。滑桿＋數字合起來是控制項那一欄（下面 SliderColumn）
                     valueW = Mathf.Max(valueW, Mathf.Ceil(TextWidth(r.Value, widest) + 2f));
                     hasSlider = true;
+                }
+                else if (r.Def.IsFlags)
+                {
+                    // 勾選列：整排的寬算進控制項那一欄（最長字串模式換成最寬的字時照樣量得到）
+                    if (r.Flags != null) controlW = Mathf.Max(controlW, FlagsWidth(r));
                 }
                 else
                 {
@@ -650,13 +859,32 @@ namespace ProbablyStolenItemQuickInfo
             }
             labelW = Mathf.Min(Mathf.Ceil(labelW), LabelMaxWidth);
             controlW = Mathf.Ceil(controlW);
+            // 滑桿＋間距＋數字＝控制項那一欄；滑桿短於 104 時那一欄撐寬，其他列的控制項跟著同寬
+            var (columnW, sliderW) = SettingsLayout.SliderColumn(controlW, valueW, Spacing, hasSlider);
+            controlW = columnW;
             foreach (var r in _rows)
             {
                 r.Label.SetFixedWidth(labelW);
                 if (r.Def.IsPercent)
                 {
-                    // 數字固定寬；滑桿的寬等內容寬定了才知道（下面，撐到內容的右緣）。滑桿照框架的高（16），一列照樣 RowHeight 高、上下置中
+                    // 滑桿與數字固定寬（框架滑桿的 minWidth 192 不是擋著縮不了：SetFixedWidth 會把 minWidth 蓋掉）。
+                    // 滑桿照框架的高（16），一列照樣 RowHeight 高、上下置中
+                    r.Control.SetFixedWidth(sliderW);
                     r.Value.SetFixedWidth(valueW);
+                    continue;
+                }
+                if (r.Def.IsFlags)
+                {
+                    // 每個按鈕照字寬、和開關一樣高；整排佔控制項那一欄的寬（按鈕靠左），和其他列的控制項對齊
+                    if (r.Flags == null) continue;
+                    foreach (var f in r.Flags)
+                    {
+                        f.SetFixedWidth(FlagWidth(f));
+                        var fle = f.root != null ? f.root.GetComponent<LayoutElement>() : null;
+                        if (fle != null) { fle.minHeight = RowHeight; fle.preferredHeight = RowHeight; }
+                    }
+                    var hostLe0 = r.FlagHost != null ? r.FlagHost.GetComponent<LayoutElement>() : null;
+                    if (hostLe0 != null) hostLe0.minWidth = hostLe0.preferredWidth = controlW;
                     continue;
                 }
                 r.Control.SetFixedWidth(controlW);
@@ -666,26 +894,145 @@ namespace ProbablyStolenItemQuickInfo
             float resetW = Mathf.Ceil(Mathf.Max(TextWidth(_reset, Loc.Get("ui_reset")), TextWidth(_reset, Loc.Get("ui_reset_sure"))) + ButtonPadding);
             _reset.SetFixedWidth(resetW);
 
-            // 滑桿列比其他列多一個數字（滑桿和開關、下拉同寬，數字接在後面）：放不下時照它把內容撐寬
-            float sliderRow = hasSlider ? labelW + Spacing + controlW + Spacing + valueW : 0f;
-            _contentWidth = Mathf.Max(MinContentWidth, labelW + Spacing + controlW, sliderRow, resetW);
+            // 每一列一樣寬（滑桿列不再多出數字那一截）。頁區在捲動區裡：列的右邊留捲軸的空間
+            // （各頁同一個寬，用不到捲的頁捲軸藏起來、空間照留，換頁時列的右緣不跳）
+            float rowsW = SettingsLayout.RowsWidth(labelW, controlW, Spacing, _scrollbarRoom);
+            _contentWidth = Mathf.Ceil(Mathf.Max(rowsW, TabStrip.MinContentWidth(_tabWidths, _arrowWidth, Spacing), resetW));
             float width = _contentWidth + ChromeX;
             var title = _window.frame != null ? _window.frame.titleText : null;
             if (title != null) width = Mathf.Max(width, Mathf.Ceil(title.GetPreferredValues().x) + TitleRoom);
             _contentWidth = width - ChromeX;
-            // 滑桿和開關、下拉同寬，數字接在後面（實測時全部拉到 238 嫌開關太寬、滑桿撐到右緣嫌滑桿太長）。
-            // 框架的滑桿 minWidth 192 不是擋著縮不了：SetFixedWidth 會把 minWidth 蓋掉
-            if (hasSlider)
-                foreach (var r in _rows)
-                    if (r.Def.IsPercent) r.Control.SetFixedWidth(controlW);
             var resetLe = _resetRow.GetComponent<LayoutElement>();
             resetLe.minWidth = resetLe.preferredWidth = _contentWidth;
             var barLe = _tabBar.GetComponent<LayoutElement>();
             barLe.minWidth = barLe.preferredWidth = _contentWidth;
 
-            // 先定寬再量每一頁的高（名稱換行後的高要在寬定了以後才知道）。重排要從內容那層開始：視窗本身沒有排版元件
+            // 先定寬再排（名稱換行後的高要在寬定了以後才知道）。重排要從內容那層開始：視窗本身沒有排版元件
             var content = _window.ContentRoot;
             rt.sizeDelta = new Vector2(width, Mathf.Max(rt.sizeDelta.y, 100f));
+            if (_scroll != null) LayoutPageArea(content);
+            else LayoutTallestPage(content);
+            for (int j = 0; j < _pages.Count; j++) _pages[j].gameObject.SetActive(j == _page);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float height = Mathf.Ceil(LayoutUtility.GetPreferredHeight(content)) + ChromeY;
+            rt.sizeDelta = new Vector2(width, height);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            // 除錯：排完再量一次捲軸與左內縮，和排版前量的對照（不一樣表示位置跟著寬變，要回來看量法）；
+            // 再照量到的值算列的右緣到捲軸左緣、到 viewport 右緣（遮罩）各隔多少（要約 16、要 ≥ 0）。
+            // 以前另外直接量這一頁控制項的右緣對照，會量到別頁的列、數字不準（實測量到一般頁的 KeyMode），1.6.0 發布前拿掉
+            if (_scroll != null && ItemQuickInfoMod.Debug)
+            {
+                string how = (measuredUsed ? "捲軸量到的" : "捲軸量不到，用退路 " + SettingsLayout.FallbackScrollbarWidth.ToString("0"))
+                             + "＋" + SettingsLayout.ScrollbarGap.ToString("0") + "＋"
+                             + (insetUsed ? "左內縮量到的" : "左內縮量不到，用退路 " + SettingsLayout.FallbackRowInset.ToString("0"));
+                float after = MeasureScrollbar(), insetAfter = MeasureRowInset();
+                float rowsRight = (insetUsed ? inset : SettingsLayout.FallbackRowInset) + labelW + Spacing + controlW;
+                float rootW = _scrollRoot != null ? _scrollRoot.rect.width : float.NaN;
+                float toBar = rootW - (measuredUsed ? measured : SettingsLayout.FallbackScrollbarWidth) - rowsRight;
+                float toMask = RootLocalRight(_scroll.viewport) - rowsRight;
+                ItemQuickInfoMod.DebugLog($"設定視窗的捲軸：排版前量到捲軸佔 {measured:0.#}、左內縮 {inset:0.#}，排完再量 {after:0.#}、{insetAfter:0.#}；" +
+                                          $"列的右邊留 {_scrollbarRoom:0.#}（{how}）；控制項一欄 {controlW:0}、滑桿 {sliderW:0}、數字 {valueW:0}；" +
+                                          $"算出來列的右緣到捲軸左緣 {toBar:0.#}（要約 {SettingsLayout.ScrollbarGap:0}）、到 viewport 右緣 {toMask:0.#}（要 ≥ 0）；" +
+                                          $"根物件寬 {rootW:0.#}");
+            }
+        }
+
+        /// <summary>除錯用：一個 RectTransform 的右緣，換到捲動區根物件的本地座標、從根物件的左緣算起。量不到回 NaN。</summary>
+        static float RootLocalRight(RectTransform t)
+        {
+            try
+            {
+                if (_scrollRoot == null || t == null) return float.NaN;
+                t.GetWorldCorners(_corners);
+                float x = float.MinValue;
+                for (int i = 0; i < 4; i++) x = Mathf.Max(x, _scrollRoot.InverseTransformPoint(_corners[i]).x);
+                return x - _scrollRoot.rect.xMin;
+            }
+            catch (Exception) { return float.NaN; }
+        }
+
+        /// <summary>
+        /// 列的左內縮（2026-11-29 重測後補）：捲動區根物件的左緣到 content（ScrollRect.content）左緣的距離，加上 content 排版的左內距
+        /// （SetupScroll 歸 0）。列從這裡排起；機器樣式的 prefab 是 10（viewport 貼左、content 是 viewport 寬－12 往右移 4）。
+        /// content 的左緣照錨點和位移固定，和視窗寬無關。沒有 content 或出錯回 -1（SettingsLayout.ScrollbarRoom 用退路）。
+        /// </summary>
+        static float MeasureRowInset()
+        {
+            try
+            {
+                if (_scroll == null || _scrollRoot == null) return -1f;
+                var c = _scroll.content;
+                if (c == null) return -1f;
+                c.GetWorldCorners(_corners);
+                float xMin = float.MaxValue;
+                for (int i = 0; i < 4; i++) xMin = Mathf.Min(xMin, _scrollRoot.InverseTransformPoint(_corners[i]).x);
+                var group = c.GetComponent<HorizontalOrVerticalLayoutGroup>();
+                return xMin - _scrollRoot.rect.xMin + (group != null ? group.padding.left : 0);
+            }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.DebugLog($"設定視窗：量列的左內縮失敗（用退路）：{e.Message}");
+                return -1f;
+            }
+        }
+
+        /// <summary>
+        /// 捲軸實際佔的寬：捲動區根物件（_scrollRoot）的右緣到捲軸（ScrollRect.verticalScrollbar）左緣的距離，在根物件的本地座標量
+        /// （捲軸的四個角換到根物件的座標）。prefab 的捲軸靠右錨定、寬固定時和視窗寬無關。沒有捲軸或出錯回 -1（SettingsLayout.ScrollbarRoom 用退路）。
+        /// 捲軸用不到時被 ScrollRect 藏起來（AutoHide）也量得到：關著的物件的 RectTransform 照樣算得出位置。
+        /// </summary>
+        static float MeasureScrollbar()
+        {
+            try
+            {
+                if (_scroll == null || _scrollRoot == null) return -1f;
+                var bar = _scroll.verticalScrollbar;
+                var brt = bar != null ? bar.transform as RectTransform : null;
+                if (brt == null) return -1f;
+                brt.GetWorldCorners(_corners);
+                float xMin = float.MaxValue;
+                for (int i = 0; i < 4; i++) xMin = Mathf.Min(xMin, _scrollRoot.InverseTransformPoint(_corners[i]).x);
+                return _scrollRoot.rect.xMax - xMin;
+            }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.DebugLog($"設定視窗：量捲軸的寬失敗（用退路）：{e.Message}");
+                return -1f;
+            }
+        }
+
+        /// <summary>
+        /// 頁區固定 7 列高：捲動區的根物件設成 PageAreaHeight，排一次以後量 viewport 的高，根物件比 viewport 高（prefab 的邊距）就把差補上，
+        /// 讓 viewport 剛好 7 列高（7 列的頁不會多出一點點捲動）。除錯模式 log 每一頁的高、要不要捲。
+        /// </summary>
+        static void LayoutPageArea(RectTransform content)
+        {
+            var le = _scrollRoot != null ? _scrollRoot.GetComponent<LayoutElement>() : null;
+            if (le == null) return;
+            le.minHeight = le.preferredHeight = PageAreaHeight;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            var viewport = _scroll.viewport != null ? _scroll.viewport : _scroll.transform as RectTransform;
+            float extra = viewport != null ? _scrollRoot.rect.height - viewport.rect.height : 0f;
+            if (extra > 0.5f)
+            {
+                le.minHeight = le.preferredHeight = Mathf.Ceil(PageAreaHeight + extra);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            }
+            if (!ItemQuickInfoMod.Debug) return;
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < _pages.Count; i++)
+            {
+                for (int j = 0; j < _pages.Count; j++) _pages[j].gameObject.SetActive(j == i);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+                float h = LayoutUtility.GetPreferredHeight(_pages[i]);
+                sb.Append(i == 0 ? "" : "、").Append(i).Append(' ').Append(Mathf.Ceil(h)).Append(h > PageAreaHeight + 0.5f ? "（捲）" : "");
+            }
+            ItemQuickInfoMod.DebugLog($"設定視窗的頁區：{PageAreaHeight:0} 高（捲動區比 viewport 多 {Mathf.Max(0f, extra):0.#}），每一頁的高 {sb}");
+        }
+
+        /// <summary>沒有捲動區時的退路（1.6.0 第 ③ 段以前的做法）：頁區的高照最高的那頁，換分頁時視窗不跳。</summary>
+        static void LayoutTallestPage(RectTransform content)
+        {
             float pageH = 0f;
             for (int i = 0; i < _pages.Count; i++)
             {
@@ -695,16 +1042,11 @@ namespace ProbablyStolenItemQuickInfo
             }
             var hostLe = _pageHost.GetComponent<LayoutElement>();
             hostLe.minHeight = hostLe.preferredHeight = Mathf.Ceil(pageH);
-            for (int j = 0; j < _pages.Count; j++) _pages[j].gameObject.SetActive(j == _page);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            float height = Mathf.Ceil(LayoutUtility.GetPreferredHeight(content)) + ChromeY;
-            rt.sizeDelta = new Vector2(width, height);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
         }
 
         /// <summary>
         /// 換分頁：只開那一頁、分頁的樣子（選中的金色底深色字、其他米色）、分頁列捲到選中的那頁（TabStrip.Fit）、
-        /// ◀ ▶ 在頭尾時變灰（框架的 SetInteractable 把按鈕調成半透明）；
+        /// ◀ ▶ 在頭尾時變灰（框架的 SetInteractable 把按鈕調成半透明）；頁區捲回最上面（打開、換語言重建時也是這裡）；
         /// 恢復預設的確認取消。save＝記下分頁（打開時照記住的那頁開，不用再寫）。
         /// </summary>
         static void SelectPage(int page, bool save)
@@ -729,7 +1071,19 @@ namespace ProbablyStolenItemQuickInfo
                 _next.SetInteractable(page < _tabs.Count - 1);
             }
             if (save) Settings.SetWindowTab(page);
-            if (_window != null && _window.IsAlive) LayoutRebuilder.ForceRebuildLayoutImmediate(_window.ContentRoot);
+            if (_window != null && _window.IsAlive)
+            {
+                // 捲動區的 content 先照新的那頁排好（高度變了），再捲回最上面
+                if (_scroll != null && _scroll.content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_window.ContentRoot);
+                if (_scroll != null)
+                {
+                    _scroll.StopMovement();
+                    _scroll.verticalNormalizedPosition = 1f;
+                }
+            }
+            // 變灰：打開、換語言重建時第一次套，換分頁時照樣再對一次（沒變的不動）
+            RefreshEnabled(save ? "換分頁" : "打開視窗");
         }
 
         static void TabClicked(int page)
@@ -761,6 +1115,7 @@ namespace ProbablyStolenItemQuickInfo
                 Deselect(row.Control);
                 Settings.Set(row.Def, Settings.Get(row.Def) != 0 ? 0 : 1);
                 StyleToggle(row);
+                RefreshEnabled($"改了 {row.Def.Key}");
             }
             catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗改 {row.Def.Key} 出錯：{e}"); }
         }
@@ -774,6 +1129,7 @@ namespace ProbablyStolenItemQuickInfo
             try
             {
                 Settings.Set(row.Def, index);
+                RefreshEnabled($"改了 {row.Def.Key}");
             }
             catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗改 {row.Def.Key} 出錯：{e}"); }
         }
@@ -785,6 +1141,78 @@ namespace ProbablyStolenItemQuickInfo
             bool on = Settings.Get(row.Def) != 0;
             e.SetText(SettingDefs.OnOff(on));
             SettingsSkin.Button(e, on ? SettingsSkin.Look.On : SettingsSkin.Look.Off);
+        }
+
+        /// <summary>
+        /// 有依賴的列變灰、點不動（規則在 SettingDeps.IsEnabled，值保留不改）。打開視窗、換分頁、換語言重建（都經過 SelectPage）、
+        /// 任何設定改了（開關、下拉、勾選列、拖滑桿）、恢復預設之後叫。每次全部的列都看一遍（10 頁的列打開視窗時一起建好，56 列、只比一個值），
+        /// 只有狀態變了的才動控制項。決定 366 起「狀態圖示」控制的列有 3 列在別頁（機器頁、動物頁）：別頁的列也在 _rows 裡、IsEnabled 讀的是設定的值，
+        /// 所以在狀態圖示頁改了，換到那頁時已經是灰的。why 給除錯 log：狀態變了時記一行哪幾個 key 變灰、恢復（打開時本來就能用的不記）。
+        /// </summary>
+        static void RefreshEnabled(string why)
+        {
+            System.Text.StringBuilder grey = null, back = null;
+            foreach (var r in _rows)
+            {
+                bool on = SettingDeps.IsEnabled(r.Def, GetValue);
+                if (r.StateKnown && r.Enabled == on) continue;
+                bool first = !r.StateKnown;
+                r.StateKnown = true;
+                r.Enabled = on;
+                // 剛建好的列本來就能用：第一次是能用的不動它（不替每顆按鈕多掛 CanvasGroup），也不記 log
+                if (first && on) continue;
+                ApplyEnabled(r, on);
+                if (!ItemQuickInfoMod.Debug) continue;
+                var sb = on ? (back ??= new System.Text.StringBuilder()) : (grey ??= new System.Text.StringBuilder());
+                sb.Append(sb.Length > 0 ? "、" : "").Append(r.Def.Key);
+            }
+            if (grey != null || back != null)
+                ItemQuickInfoMod.DebugLog($"設定視窗（{why}）：變灰 {(grey != null ? grey.ToString() : "（沒有）")}；恢復 {(back != null ? back.ToString() : "（沒有）")}");
+        }
+
+        /// <summary>
+        /// 一列變灰或恢復。控制項用框架的 CustomUIElement.SetInteractable（關掉 Button、Toggle、Slider、TMP_Dropdown 的 interactable；
+        /// 它只替用 SpriteSwap、沒有 disabledSprite 的「按鈕」加 CanvasGroup 調成 0.45、不接滑鼠，下拉與滑桿沒有變淡），所以每一個控制項另外由 Fade 補同樣的
+        /// CanvasGroup（框架加過的照用）：
+        /// - 開關、下拉、滑桿：半透明、不接滑鼠（點下去落到後面的頁區，照樣算點在視窗上、不點到物品）。
+        /// - 勾選列的小按鈕：半透明，但照樣接滑鼠（blocksRaycasts 開著），全名的提示框（掛在按鈕上的 CustomUITooltipTrigger）照樣出現；
+        ///   Button 的 interactable 關著，點了不切換、也不進選取。
+        /// - 名稱的字、滑桿的數字：只調半透明，名稱照樣接滑鼠，後面的 ⓘ 說明照樣滑得到（ⓘ 是名稱字裡的圖，跟著一起變淡）。
+        /// </summary>
+        static void ApplyEnabled(Row r, bool on)
+        {
+            if (r.Label != null) Fade(r.Label.root, on, true);
+            if (r.Flags != null)
+            {
+                foreach (var f in r.Flags)
+                {
+                    f.SetInteractable(on);
+                    Fade(f.root, on, true);
+                }
+            }
+            else if (r.Control != null)
+            {
+                r.Control.SetInteractable(on);
+                Fade(r.Control.root, on, on);
+            }
+            if (r.Value != null) Fade(r.Value.root, on, true);
+        }
+
+        /// <summary>
+        /// 調一個物件的 CanvasGroup（變灰用）：能用時不透明、接滑鼠；變灰時 DisabledAlpha，blocksRaycasts 照給的。
+        /// 沒有 CanvasGroup 而且是能用的就不加（沒變灰過的列不多掛元件）。CanvasGroup 的 interactable 不動（框架也不動它）。
+        /// </summary>
+        static void Fade(GameObject go, bool on, bool blocksRaycasts)
+        {
+            if (go == null) return;
+            var cg = go.GetComponent<CanvasGroup>();
+            if (cg == null)
+            {
+                if (on) return;
+                cg = go.AddComponent<CanvasGroup>();
+            }
+            cg.alpha = on ? 1f : DisabledAlpha;
+            cg.blocksRaycasts = on || blocksRaycasts;
         }
 
         /// <summary>
@@ -803,6 +1231,7 @@ namespace ProbablyStolenItemQuickInfo
                     {
                         if ((int)r.Def.Page != _page) continue;
                         if (r.Def.IsToggle) StyleToggle(r);
+                        else if (r.Def.IsFlags) StyleFlags(r);
                         else if (r.Def.IsPercent)
                         {
                             // SetFloat 不通知（不會再叫 SliderMoved）；ResetPage 已經存檔
@@ -812,6 +1241,7 @@ namespace ProbablyStolenItemQuickInfo
                         }
                         else r.Control.SetIndex(Settings.Get(r.Def));
                     }
+                    RefreshEnabled("恢復預設");
                     ShowArmed(false);
                 }
                 else ShowArmed(true);

@@ -49,6 +49,53 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public string ModulePerformance, ModuleEfficiency, ModuleQuality;
         /// <summary>
+        /// 螢光莓的品質（1.6.0）：發酵指南的詞，8 種語言照遊戲的字串表（UI.json 的 book_wine_p3_s4 較小、s1 正常、s2 未熟、s3 發黴；
+        /// 「過熟」沒有自己的 key，從 book_wine_p2_body3 的句子抽，詞形照單獨出現的寫法）。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string BerrySmall, BerryNormal, BerryUnderripe, BerryOverripe, BerryMoldy;
+        /// <summary>
+        /// 動物的健康值那段的前綴（1.6.0 第 ② 段）：`HP 45%`。固定一份、不跟「前綴長短」換（和模組加成一樣，WithLongPrefixes 不換）；
+        /// 英文、簡中、繁中都是 HP。和狀態併成一行，不拆兩行（FishRules.Lines 用沒有前綴的行）。
+        /// </summary>
+        public string Hp;
+        /// <summary>
+        /// 老鼠的七個基因的縮寫（1.6.0 第 ③ 段，順序照 RatGene：長 仔 免 健 壽 餓 繁、G L I MH Lg Hu F）：基因那行「長1.12」緊接數字，
+        /// 設定視窗「顯示哪些基因」的七個小按鈕也是這幾個字。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] Genes;
+        /// <summary>動物籠的耐久低：資訊框最上面一行橘字的原因，沒有前綴、長短一樣。不是機器今晚不會動的原因，不在 Reason 裡。</summary>
+        public string LowDurability;
+        /// <summary>
+        /// 老鼠的免疫力低下（1.6.0 第 ③ 段實測後）：mod 自己的字（csv 的 info_status_low_immunity），不用遊戲的 husbandry_status_immunocomp：
+        /// 英文的 Immunocompromised 太長，蓋到旁邊那隻。英文是短字 Low immunity；第 ⑤ 段照遊戲字型量的長度放不下的法文、西文也換短字
+        /// ，其他語言照抄遊戲的原字。帶 [g:…|…] 的（西文、法文）由 RatReader 照性別解開。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string LowImmunity;
+        /// <summary>
+        /// 老鼠的朊病毒病：mod 自己的字（csv 的 info_status_prion），不用遊戲的 husbandry_status_prion：西文、俄文的遊戲原字比 3×1 老鼠寬
+        /// ，換成短字；其他語言照抄遊戲的原字（繁中是繁中 mod 的譯文）。遊戲之後改翻譯時不會跟著。取法同 LowImmunity。
+        /// </summary>
+        public string Prion;
+        /// <summary>
+        /// 老鼠的絕育：mod 自己的字（csv 的 info_status_neutered），不用遊戲的 husbandry_status_neutered：俄文的遊戲原字
+        /// （Стерилизованное животное）比 3×1 老鼠寬，換成照性別的短字 [g:Стерилизован|Стерилизована]；其他語言照抄遊戲的原字。取法同 LowImmunity。
+        /// </summary>
+        public string Neutered;
+        /// <summary>
+        /// 鼠肉那段的前綴（`鼠肉 1340`）：餵老鼠的飼料分配器與動物籠的鼠肉那行（1.6.0 第 ④ 段，FeedRules.RatMeatLine），和「顯示朊病毒病」說明的例子。固定一份、不跟「前綴長短」換。
+        /// </summary>
+        public string RatMeat;
+        /// <summary>
+        /// 飼料（1.6.0 第 ④ 段）：今晚有動物吃不到時最上面那行橘字的原因：缺肉（肉食魚吃不到肉）、缺飼料、餵食至 0%
+        /// （分配器有飼料、但「餵食至」滑桿是 0%，要改的是滑桿不是補飼料）。沒有前綴、長短一樣。不是機器今晚不會動的原因，不在 Reason 裡。
+        /// </summary>
+        public string NoMeat, NoFeed, FeedZero;
+        /// <summary>
+        /// 熱量那行的前綴：Meat＝只算肉的那行（只有肉食魚的缸、混養缸的第一行：`肉 300kcal (8天)`），
+        /// Feed＝只算肉以外的那行（混養缸的第二行、只有植食魚的缸：`飼料 4700kcal (40天)`）。固定一份、不跟「前綴長短」換（WithLongPrefixes 不換），後面接半形空白。
+        /// </summary>
+        public string Meat, Feed;
+        /// <summary>
         /// 金屬錠純度的等級名稱，順序同 Rules.IngotPurityConstants（完美、極高、高、中等、低、極低）。
         /// 以遊戲字串表的 mech_condition_*_purity（遊戲提示框「[標籤] 金屬純度：高純度」那個名稱）為基礎，不加前綴，長短一樣。
         /// 西文只寫等級（High，不寫 High Purity）：框畫在金屬錠上，整句會伸出物品欄邊框。中文、日文照遊戲的字。
@@ -146,6 +193,32 @@ namespace ProbablyStolenItemQuickInfo
                 ModulePerformance = Loc.Get("info_prefix_performance"),
                 ModuleEfficiency = Loc.Get("info_prefix_efficiency"),
                 ModuleQuality = Loc.Get("info_prefix_quality"),
+                BerrySmall = Loc.Get("info_berry_small"),
+                BerryNormal = Loc.Get("info_berry_normal"),
+                BerryUnderripe = Loc.Get("info_berry_underripe"),
+                BerryOverripe = Loc.Get("info_berry_overripe"),
+                BerryMoldy = Loc.Get("info_berry_moldy"),
+                Hp = Loc.Get("info_prefix_hp"),
+                Genes = new[]
+                {
+                    Loc.Get("info_gene_growth"),
+                    Loc.Get("info_gene_litter"),
+                    Loc.Get("info_gene_immunity"),
+                    Loc.Get("info_gene_max_health"),
+                    Loc.Get("info_gene_longevity"),
+                    Loc.Get("info_gene_hunger"),
+                    Loc.Get("info_gene_fertility"),
+                },
+                LowDurability = Loc.Get("info_reason_low_durability"),
+                LowImmunity = Loc.Get("info_status_low_immunity"),
+                Prion = Loc.Get("info_status_prion"),
+                Neutered = Loc.Get("info_status_neutered"),
+                RatMeat = Loc.Get("info_prefix_rat_meat"),
+                NoMeat = Loc.Get("info_reason_no_meat"),
+                NoFeed = Loc.Get("info_reason_no_feed"),
+                FeedZero = Loc.Get("info_reason_feed_zero"),
+                Meat = Loc.Get("info_prefix_meat"),
+                Feed = Loc.Get("info_prefix_feed"),
                 IngotPurities = new[]
                 {
                     Loc.Get("info_ingot_perfect"),

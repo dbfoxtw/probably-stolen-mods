@@ -43,6 +43,14 @@ namespace ProbablyStolenItemQuickInfo
             // 電流轉換器的錢後面接遊戲的信用點圖示：Rules 不碰遊戲，字串從這裡給（遊戲改了寫法也跟著）
             try { Rules.CreditIcon = GeneralHelper.CreditIcon(); }
             catch (Exception e) { LogOnce("取遊戲的信用點圖示（照舊用預設的寫法）", e); }
+            // 「顯示DNA資料碟的特性」說明的例子：Tips 不碰遊戲，打開設定視窗時才從這裡拿目前語言的特性名稱
+            Tips.TraitExample = ItemReader.ExampleTraitName;
+            // 動物頁與警告圖示說明的遊戲狀態字：照樣不碰遊戲，打開設定視窗時才從 FishReader 拿
+            Tips.GameStatus = FishReader.GameWord;
+            // 老鼠頁說明的 mod 自己的狀態字（朊病毒病、絕育）照性別解開：照樣不碰遊戲，用 RatReader 的同一個取法
+            Tips.GenderWord = RatReader.ResolveWord;
+            // 「顯示飼料」說明的熱量單位：照樣不碰遊戲，打開設定視窗時才從 FeedReader 拿遊戲的 mech_food_calories
+            Tips.FeedUnit = FeedReader.UnitText;
             // 每幀的工作（讀鍵、畫標籤）交給一個不隨場景銷毀的物件：官方的 IMod 沒有每幀的回呼
             var go = new GameObject("ItemQuickInfo");
             UnityEngine.Object.DontDestroyOnLoad(go);

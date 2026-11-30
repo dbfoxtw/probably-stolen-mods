@@ -23,8 +23,8 @@ cfg_name_position,Name position (info box shown)
 cfg_name_position_tip,Where names are shown while the key shows the info.\nTop = centered at the top of the item\nInfo box = first line of the info box
 cfg_name_text_size,Name text size
 cfg_name_text_size_tip,"Size of the names: Small, Medium, Large or Extra large, the same sizes as Text size."
-cfg_wrap_names,Wrap long names
-cfg_wrap_names_tip,"When on, names wider than the item wrap onto more lines to stay within the item's width.\nWhen off, long names extend past the item."
+cfg_wrap_names,Wrap long text
+cfg_wrap_names_tip,"When on, names and long lines in the info box (such as DNA Data Disk traits and rat genes) that are wider than the item wrap onto more lines to stay within the item's width.\nWhen off, they extend past the item."
 cfg_water_volume,Show liquid volume
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml)
 cfg_water_volume_tip,"Show how much liquid a container holds, for example {0}."
@@ -59,7 +59,7 @@ cfg_reactor,Show reactor
 cfg_reactor_tip,"Show the reactor's integrity and stored charge. If it will explode tonight, it says {0} and shows the warning sign."
 # Status icons (new in 1.4.0).
 cfg_status_icons,Status icons
-cfg_status_icons_tip,"Small icons in a corner of a machine: a warning sign when it is stuck and needs fixing, Zz when it needs something added before it can run, and a check mark when there is something to collect. A Water Pitcher gets the warning sign when its filter is used up.\nOff = don't show\nWith key = show with the info boxes, using the Show item info key\nAlways = always show"
+cfg_status_icons_tip,"Small icons in a corner of machines, fish and rats: a warning sign when something needs fixing, Zz when a machine needs something added before it can run, and a check mark when there is something to collect. A Water Pitcher gets the warning sign when its filter is used up.\nOff = don't show\nWith key = show with the info boxes, using the Show item info key\nAlways = always show"
 cfg_status_icon_position,Icon position
 cfg_status_icon_position_tip,Which corner of the item the status icons go in.
 cfg_status_icon_background,Icon background
@@ -68,25 +68,31 @@ cfg_status_icon_background_tip,The box behind the status icons: dark or light. I
 cfg_status_icon_opacity,Icon background opacity
 cfg_status_icon_opacity_tip,How solid the box behind the status icons is. The icons themselves always stay solid.\n0 = no box\n100 = fully solid
 cfg_warning_icon,Show warning icon
-# {0} = one of the reasons below (info_reason_no_power)
-cfg_warning_icon_tip,"Show the warning sign when a machine has work to do but is stuck (for example {0}), or a Water Pitcher's filter is used up."
+# {0} = one of the reasons below (info_reason_no_power), {1} = one of the game's animal statuses (Starving)
+cfg_warning_icon_tip,"Show the warning sign when a machine needs fixing (for example {0}), a Water Pitcher's filter is used up, or fish and rats need attention (for example {1}, or a worn-out Animal Cage)."
 cfg_idle_icon,Show idle icon
 # {0}, {1} = two of the reasons below (info_reason_no_input, info_reason_no_seed); the choices are opt_icons_off, opt_except_empty, opt_all
 cfg_idle_icon_tip,"Show Zz when a machine won't run tonight until you add something, for example {0} or {1}.\nOff = don't show\nExcept empty = not when the machine's inputs are empty (such as no container, or an empty Fridge)\nAll = even when the inputs are empty"
 cfg_done_icon,Show done icon
-cfg_done_icon_tip,"Show a check mark when a machine has something to collect, such as items in its output (Intake and Outlet Hoppers don't count) or water it has collected or finished purifying."
+cfg_done_icon_tip,"Show a check mark when a machine has something to collect, such as items in its output (Intake and Outlet Hoppers don't count) or water it has collected or finished purifying, and on a gravid Sturgeon or a Mouse Trap that caught a rat."
+# Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
+cfg_turbo_ready_icon,Show Turbo Booster ready icon
+cfg_turbo_ready_icon_tip,"Show a check mark on Turbo Boosters that are ready to use: Disposable ones always, Advanced and Hypertech ones when their status is Ready (needs Status icons)."
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Hydroponic mineral range warning
 cfg_mineral_warning_tip,"When the minerals in a Hydroponic System's water are outside the seed's Optimal Nutriment Range, show the warning sign, and the info box says {0} or {1}."
-# Icons on containers (new in 1.4.0): the Off choice reuses opt_icons_off; the other three are opt_warning_only, opt_warning_and_idle, opt_all.
-cfg_container_icons,Icons on containers
-cfg_container_icons_tip,"Show status icons on a container (such as a Machine Bay) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect.\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too"
+# Show machine icons on containers (new in 1.4.0 as Icons on containers; 1.6.0 renamed it and moved it to the top of the Machines tab): the Off choice reuses opt_icons_off; the other three are opt_warning_only, opt_warning_and_idle, opt_all.
+cfg_container_icons,Show machine icons on containers
+cfg_container_icons_tip,"Show status icons on a container (such as a Machine Bay or a backpack) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too"
 cfg_stolen_heat,Show stolen heat
 # {0} = the heat line with the short prefix ("H 45%"), {1} = with the long prefix ("Heat 45%")
 cfg_stolen_heat_tip,"Show the heat of a stolen item in red.\nShort: {0}\nLong: {1}"
 cfg_use_count,Show uses left
 # {0} = the uses line with the short prefix ("U 3"), {1} = with the long prefix ("Uses 3")
 cfg_use_count_tip,"Show how many uses an item has left. Red when used up.\nShort: {0}\nLong: {1}"
+# How many are left (new in 1.6.0): 5/9 is the same in every language.
+cfg_items_left,Show how many are left
+cfg_items_left_tip,"Show how many are left in small containers such as a Bottle of Water Purification Tablets, for example 5/9."
 cfg_durability,Show durability
 # {0} = the durability line with the short prefix ("D 320"), {1} = with the long prefix ("Dur 320"), {2} = the filter line with the long prefix ("Filter 400")
 cfg_durability_tip,"Show an item's durability. Orange at 1/4 or less. Things that hold filters show the filters inside instead, added up, for example {2}.\nShort: {0}\nLong: {1}"
@@ -99,6 +105,47 @@ cfg_drug_purity_tip,"Show the purity of drugs, for example {0}."
 # Module bonuses (new in 1.5.0). {0} = the info box line of a Performance Module ("Perf +16%"; info_prefix_performance below)
 cfg_module_bonus,Show module bonuses
 cfg_module_bonus_tip,"Show a module's highest bonus among Performance, Efficiency and Quality, for example {0}. Modules made for one kind of machine aren't shown."
+# DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
+cfg_dna_trait,Show DNA Data Disk traits
+cfg_dna_trait_tip,"Show the trait on a DNA Data Disk, for example {0}."
+# BloomBerry quality (new in 1.6.0). {0} = one of the quality words below (info_berry_small); the choices are opt_dont_show, opt_berry_quality, opt_berry_wine_score
+cfg_berry_quality,Show BloomBerry quality
+cfg_berry_quality_tip,"Show each BloomBerry's quality.\nOff = don't show\nQuality = the words from the Fermenting Guide, for example {0}\nWine score = how much it adds to the wine, from +2 to -1"
+# Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
+cfg_wine_value,Show wine value
+cfg_wine_value_tip,"Show the estimated value of finished wine, for example {0}, and how many days a fermenting wine still needs."
+# Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
+# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
+# Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
+cfg_animal_container_icons,Show animal icons on containers
+cfg_animal_container_icons_tip,"Show status icons on a container (such as an Animal Cage, a Recirculating Aquaculture System or a backpack) for the fish and rats inside it, such as starving rats or fish that will die tonight; Animal Cages with low durability also get the warning sign. The check mark is added when a Mouse Trap caught a rat or a sturgeon is carrying eggs (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nAll = the check mark too"
+cfg_animal_sex,Show animal sex
+cfg_animal_sex_tip,"Show whether a fish or rat is male or female, with a blue or pink symbol."
+cfg_animal_age,Show animal age and weight
+cfg_animal_age_tip,"Show a fish's or rat's age and weight, for example {0}. Fry show how many days until they grow into juveniles."
+cfg_animal_status,Show animal status
+cfg_animal_status_tip,"Show the most important status, for example {0} or {1}. Roe show whether they are fertilized, and pregnant rats show how far along they are, for example {2}. Diseased and Prion Disease have their own settings."
+cfg_animal_health,Show animal health
+cfg_animal_health_tip,"Show a fish's or rat's HP when it's below 60%, for example {0}. Red below 25%."
+# Show feed (new in 1.6.0, last row of the Animals tab). {0} in cfg_show_feed_tip = the calories line as drawn on the info box ("12000kcal (15d)": the number, the game's unit from mech_food_calories with no space, and info_days_short); the choices are opt_dont_show, opt_warning_only, opt_all.
+cfg_show_feed,Show feed
+cfg_show_feed_tip,"On Livestock Feed Dispensers, Recirculating Aquaculture Systems and Animal Cages, show the calories the animals can eat and how many nights they last, for example {0}.\nOff = don't show\nWarning only = only the warning sign and the reason when some animals can't eat tonight\nAll = the calories too"
+# Rats tab (new in 1.6.0). {0} in cfg_rat_disease_tip = the game's Diseased; in cfg_rat_prion_tip, {0} = info_status_prion below (the word written on the rat),
+# {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
+# {1} = info_status_neutered below (the word written on the rat).
+# The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
+# Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+cfg_rat_disease,Show diseased rats
+cfg_rat_disease_tip,"Show {0} on diseased rats. Not shown while Livestock Immunity Serum is still in the rat.\nOff = don't show\nText only = just the text\nText and warning = also show the warning sign"
+cfg_rat_prion,Show prion disease
+cfg_rat_prion_tip,"Show {0} on rats that have it, and mark rat meat in Livestock Feed Dispensers that feed rats, for example {1} (needs Show feed).\nOff = don't show\nText only = just the text\nText and warning = also show the warning sign (on the cage too when its dispenser has rat meat)"
+cfg_rat_genes,Show rat genes and neutering
+cfg_rat_genes_tip,"Show the genes you pick below, for example {0}. Green when better than usual, red when worse.\nOff = don't show\nNeutered only = just show {1} on neutered rats\nGenes or Neutered = show genes, or {1} on neutered rats"
+cfg_rat_gene_value,Gene value
+cfg_rat_gene_value_tip,"The value shown for each gene.\nAverage = the number in the tooltip\nBest = the better of the Gene Scanner's two numbers\nWorst = the worse of the Gene Scanner's two numbers"
+cfg_rat_genes_shown,Genes to show
+cfg_rat_genes_shown_tip,"G = Growth Rate, L = Expected Litter Size, I = Immunity, MH = Max Health, Lg = Longevity, Hu = Hunger Rate, F = Fertility. Picking many won't fit on small rats."
 # Special tab (new in 1.5.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Ignore Fridges without a battery
 cfg_ignore_fridges_without_battery_tip,A Fridge with no battery shows no status icons and no reason such as {0}. Useful when you keep Fridges as storage.
@@ -148,9 +195,20 @@ opt_dont_show,Off
 opt_whole_number,Whole number
 opt_one_decimal,1 decimal
 opt_two_decimals,2 decimals
+# BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
+opt_berry_quality,Quality
+opt_berry_wine_score,Wine score
+# Rats tab (new in 1.6.0): Diseased and Prion Disease (the Off choice reuses opt_dont_show), genes or neutering, and which gene value.
+opt_text_only,Text only
+opt_text_and_warning,Text and warning
+opt_neutered_only,Neutered only
+opt_genes_or_neutered,Genes or Neutered
+opt_average,Average
+opt_best,Best
+opt_worst,Worst
 
 # ---- Settings window in the store (new in 1.4.0) ----
-# ui_tab_* = the 8 tabs in one row (arrows appear when they don't fit). ui_reset = bottom-right button; one click turns it into ui_reset_sure,
+# ui_tab_* = the 10 tabs in one row (arrows appear when they don't fit). ui_reset = bottom-right button; one click turns it into ui_reset_sure,
 # a second click within a few seconds resets the tab. ui_button = the button on screen that opens the window (a gear is drawn before it):
 # use the mod's name in your language. ui_hint = shown in the store until ui_hint_ok is clicked: {0} = the key bound to Show item info
 # (the game's key name), {1} = one of ui_hint_top_right ... (the corner the button is in).
@@ -162,6 +220,8 @@ ui_tab_batteries,Batteries
 ui_tab_machines,Machines
 ui_tab_icons,Status icons
 ui_tab_items,Items
+ui_tab_animals,Animals
+ui_tab_rats,Rats
 ui_tab_special,Special
 ui_reset,Reset tab
 ui_reset_sure,Sure?
@@ -209,6 +269,25 @@ info_prefix_integrity_long,Integrity
 info_prefix_performance,Perf
 info_prefix_efficiency,Eff
 info_prefix_quality,Qual
+# Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
+info_prefix_hp,HP
+# Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.
+info_prefix_rat_meat,Rat meat
+# Meat (new in 1.6.0): the prefix of a calories line that counts only meat ("Meat 300kcal (8d)": a fish tank with only carnivorous fish, or the first line of a tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes.
+info_prefix_meat,Meat
+# Feed (new in 1.6.0): the prefix of a calories line that counts only food other than meat ("Feed 4700kcal (40d)": the second line of a fish tank with both carnivorous and other fish, or the only line of a tank with only herbivorous fish from other mods). One fixed word, used with both short and long prefixes; it shares the narrow Livestock Feed Dispenser with Meat.
+info_prefix_feed,Feed
+
+# Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
+# (the game's husbandry_stat_* and husbandry_tooltip_fertility). Written right before the number with no space ("G1.12 L3.2 I33"), and also the text
+# of the seven buttons of Genes to show. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
+info_gene_growth,G
+info_gene_litter,L
+info_gene_immunity,I
+info_gene_max_health,MH
+info_gene_longevity,Lg
+info_gene_hunger,Hu
+info_gene_fertility,F
 
 # Machine progress: how many days until the machine finishes. No prefix: this is the whole line. {0} = number of days.
 # info_days_short: shortest form, the same for every number ("3d").
@@ -260,6 +339,20 @@ info_mineral_low,Low minerals
 info_mineral_high,High minerals
 # Makeshift reactor that will explode tonight: a red line of its own at the top, no prefix. 1 to 3 short words.
 info_reactor_explodes,Explodes tonight
+# Animal Cage whose durability is below 20 (rats start to escape): an orange line of its own at the top, no prefix. 1 to 3 short words.
+info_reason_low_durability,Low durability
+# Feed (new in 1.6.0): an orange line of its own at the top of a Livestock Feed Dispenser, Recirculating Aquaculture System or Animal Cage when some animals can't eat tonight, no prefix. No meat = carnivorous fish have no meat; Feed up to 0% = the dispenser has feed but its Feed up to slider is at 0% (the game's mech_feed_dispenser_feed_up_to); No feed = anything else. 1 to 3 short words.
+info_reason_no_meat,No meat
+info_reason_no_feed,No feed
+info_reason_feed_zero,Feed up to 0%
+# Rat status words (new in 1.6.0): low immunity, prion disease and neutered, written on the rat with no prefix. These are the mod's own words,
+# not the game's, so they can be shorter where the game's word is wider than a 3x1 rat: English low immunity (the game's Immunocompromised),
+# French and Spanish low immunity, Spanish and Russian prion disease, and Russian neutered are short words. The other languages copy the game's
+# husbandry_status_immunocomp, husbandry_status_prion and husbandry_status_neutered. [g:male|female] is resolved by the rat's sex, like the game's words.
+# Keep them short: a word is replaced with a shorter one only if it is wider than a 3x1 rat.
+info_status_low_immunity,Low immunity
+info_status_prion,Prion Disease
+info_status_neutered,Neutered
 
 # Metal Ingot purity grades, from best to worst. Only the grade, without the word "purity":
 # the info box sits on the ingot, and a short line is less often cut off by the inventory edge
@@ -271,3 +364,11 @@ info_ingot_high,High
 info_ingot_fair,Fair
 info_ingot_low,Low
 info_ingot_very_low,Very Low
+
+# BloomBerry quality (new in 1.6.0), from best to worst for wine: the Fermenting Guide's words (the game's book_wine_p3_s4, s1, s2, s3);
+# Overripe has no key of its own and comes from the guide's book_wine_p2_body3, written the way the word stands alone. No prefix.
+info_berry_small,Small
+info_berry_normal,Normal
+info_berry_underripe,Underripe
+info_berry_overripe,Overripe
+info_berry_moldy,Moldy

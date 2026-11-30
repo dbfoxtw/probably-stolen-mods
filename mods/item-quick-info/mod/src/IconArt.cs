@@ -88,6 +88,66 @@ namespace ProbablyStolenItemQuickInfo
             "....................",
         };
 
+        // ── 動物的性別（1.6.0 第 ② 段）：資訊框第一行最前面的像素 ♂ ♀ ──
+        // 西文字型沒有 ♂ ♀（tools/game_fonts.json），9 種語言都畫這兩張圖、不靠字型。藍 ♂ (120,180,255)、粉 ♀ (255,150,200)。
+        // 和狀態圖示一樣一個像素半個 UI 單位（1080p 一個螢幕像素、4K 兩個），7 列高＝3.5 單位：中、小字級的數字差不多高；特大字級放大兩倍（7 單位），
+        // 只用整數倍，Point 取樣才不會掉像素（SexScale）。字元「m」藍、「f」粉（Palette）。
+
+        /// <summary>♂：7×7。左下一個 5×5 的圈，右上角往外的箭頭（橫、直各 3 格）。</summary>
+        internal static readonly string[] Male =
+        {
+            "....mmm",
+            ".....mm",
+            ".mmmm.m",
+            "m...m..",
+            "m...m..",
+            "m...m..",
+            ".mmm...",
+        };
+
+        /// <summary>♀：5×7。上面一個 5×4 的圈，下面十字（直 3 格、橫 3 格）。</summary>
+        internal static readonly string[] Female =
+        {
+            ".fff.",
+            "f...f",
+            "f...f",
+            ".fff.",
+            "..f..",
+            ".fff.",
+            "..f..",
+        };
+
+        /// <summary>性別符號用得到的字元。</summary>
+        internal const string SexChars = ".mf";
+
+        /// <summary>符號放大幾倍（整數）：字級 8（特大）起兩倍，其他一倍。</summary>
+        internal static int SexScale(float fontSize) => fontSize >= 8f ? 2 : 1;
+
+        /// <summary>符號的寬、高（UI 單位）：像素數 × 半個單位 × 倍數。</summary>
+        internal static float SexWidth(bool female, float fontSize) => (female ? Female : Male)[0].Length * 0.5f * SexScale(fontSize);
+        internal static float SexHeight(float fontSize) => Male.Length * 0.5f * SexScale(fontSize);
+
+        /// <summary>
+        /// 符號從行框的正中間往下移多少（UI 單位）：字級的 5%，最多移到貼著行框的底。
+        /// 為什麼：TMP 的行框下面留了下降部的空間，數字、中文的中心比行框中心低。2026-11-28 實機（4K）量到，置中時中字的 ♂ ♀
+        /// 比數字高約 2 像素（半個單位），特大字高約 2.5 像素，♀ 的圈在上面看起來更明顯。第一次改成移一成：中字和數字的上下剛好切齊、
+        /// 特大字低 1～2 像素，看起來反而偏下；改成移 5%，留約 1 像素比數字高（看起來置中）。
+        /// </summary>
+        internal static float SexDrop(float fontSize)
+        {
+            float drop = 0.05f * fontSize, room = (fontSize * Rules.LineHeightRatio - SexHeight(fontSize)) * 0.5f;
+            return drop < room ? drop : room;
+        }
+
+        /// <summary>符號和後面的字之間空多少（UI 單位；1 單位 × 倍數，約一個半形空白）。</summary>
+        internal static float SexGap(float fontSize) => 1f * SexScale(fontSize);
+
+        /// <summary>
+        /// 那一行的字要往右讓多少（LabelRenderer.SetRows：框寬＝字寬＋這個）：符號寬，後面有字時再加間距（只開性別、字是空的時不加）。
+        /// </summary>
+        internal static float SexAdvance(bool female, float fontSize, bool hasText) =>
+            SexWidth(female, fontSize) + (hasText ? SexGap(fontSize) : 0f);
+
         // ── 店內設定視窗：設定鈕的齒輪、分頁列的 ◀ ▶、下拉的 ▼ ──
         // 西文字型沒有 ⚙ ◀ ▶ ▼，所以和狀態圖示一樣自己畫。
         // 畫在機器樣式的淺色按鈕上，用按鈕字的深色「B」（MachineryStyle.BUTTON_TEXT）單色畫；一個像素是 2 個 UI 單位（GearUnitsPerPixel）。
@@ -261,6 +321,9 @@ namespace ProbablyStolenItemQuickInfo
             'b' => (214, 191, 143, 255), // 指著時的面 #d6bf8f
             'a' => (231, 219, 191, 255), // 指著時的亮邊 #e7dbbf
             'c' => (167, 139, 81, 255),  // 指著時的暗邊 #a78b51
+            // 決定 248 的性別符號：藍 ♂、粉 ♀
+            'm' => (120, 180, 255, 255),
+            'f' => (255, 150, 200, 255),
             _ => (0, 0, 0, 0),
         };
 

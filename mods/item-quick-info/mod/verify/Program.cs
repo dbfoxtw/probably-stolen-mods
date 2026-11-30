@@ -42,7 +42,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
     /// 形狀裡選哪一塊（6 種形狀 × 四個方向 × 翻轉、平手的規則）、換成圖層座標、設定的讀寫與搬法、說明，和碰 Unity 那一半的原始碼。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify -c Release
     /// </summary>
-    static class Program
+    static partial class Program
     {
         static int _fail, _pass;
 
@@ -115,6 +115,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             IgnoreFridges192();
             ModuleBonus200();
             NoFilter210();
+            Part160();
+            Part160Fish();
+            Part160Rats();
+            Part160Feed();
+            Part160Split();
+            Window358();
             SettingsOrder();
             SettingsStore();
             SettingsMigration();
@@ -844,7 +850,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 int j = reader.IndexOf("\n        }\n", i, StringComparison.Ordinal);
                 return j < 0 ? reader.Substring(i) : reader.Substring(i, j - i);
             }
-            string readBody = Body("static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status)");
+            string readBody = Body("static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status, out CageFacts? cage)");
             string readName = Body("internal static List<Line> ReadName(GameItem item, Display d, List<Line> into)");
             Check(readBody.Contains("var kind = NameKindOf(item);"), "ReadBody 用 NameKindOf(item) 分類");
             Check(readBody.Contains("if (kind == NameKind.Machine)"), "ReadBody 的機器分支看 kind == NameKind.Machine");
@@ -1635,11 +1641,18 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(machineAt >= 0 && liquidAt > machineAt && boxAt > liquidAt && readStatus.Contains("if (item.contentWindow != null) return BoxStatus(item, ctx);"),
                 "箱子：常駐那條路先看機器、水罐，最後才是有自己視窗的箱子");
             string readBody = Body(reader, "static List<Line> ReadBody(");
-            Check(readBody.Contains("if (w == null && kind == NameKind.Container) status = BoxStatus(item, ctx);"), "箱子：完整資訊那條路，有自己視窗、不是機器、不是水容器的查箱子");
-            Check(readBody.Contains("ctx.BoxMachines = 0;") && readStatus.Contains("ctx.BoxMachines = 0;"), "箱子：兩條路每個物品先把箱子的台數清成 0");
+            Check(readBody.Contains("if (w == null && kind == NameKind.Container) status = WithBox(item, status, ctx);"), "箱子：完整資訊那條路，有自己視窗、不是機器、不是水容器的查箱子");
+            // 1.6.0 第 ③ 段：自己沒有圖示的箱子照舊只看箱子上的圖示（和 1.5.0 一樣），動物籠、捕鼠夾自己的圖示照決定 154 合併（主線定的）；
+            // 決定 366 起自己的圖示算動物那一邊、照「在箱子上顯示動物圖示」換算再合併
+            string withBox = Body(reader, "static ItemStatus WithBox(");
+            Check(withBox.Contains("var box = BoxStatus(item, ctx);") && withBox.Contains("if (own.IsEmpty) return box;") && withBox.Contains("return IconSettings.Merge(box, cfg.AnimalStatus(own));")
+                && withBox.Contains("if (cfg == null) return own;"),
+                "箱子：自己沒有圖示時就是箱子上的圖示，有的換算成動物那一邊再照決定 154 合併；沒給設定時只用自己的");
+            Check(readBody.Contains("ctx.BoxMachines = ctx.BoxAnimals = 0;") && readStatus.Contains("ctx.BoxMachines = ctx.BoxAnimals = 0;"), "箱子：兩條路每個物品先把箱子的台數（機器、動物）清成 0");
             string boxStatus = Body(reader, "static ItemStatus BoxStatus(");
-            Check(Regex.IsMatch(boxStatus, @"if \(!ctx\.Icons \|\| cfg == null \|\| !cfg\.ShowsContainers \|\| !GeneralHelper\.IsItemOwned\(item\) \|\| !ctx\.BoxOf\(item, out var box\)\) return default;"),
-                "箱子：狀態圖示關著、沒給設定、照設定畫不出圖示、不是自己的箱子時不碰快照");
+            Check(Regex.IsMatch(boxStatus, @"if \(!ctx\.Icons \|\| cfg == null \|\| \(!cfg\.ShowsContainers && !cfg\.ShowsAnimals\) \|\| !GeneralHelper\.IsItemOwned\(item\) \|\| !ctx\.BoxOf\(item, out var box\)\) return default;")
+                && boxStatus.Contains("return cfg.ContainerStatus(box);"),
+                "箱子：狀態圖示關著、沒給設定、照設定兩邊都畫不出圖示、不是自己的箱子時不碰快照；兩邊換算好合併");
             Check(reader.Contains("internal bool BoxOf(GameItem box, out BoxSummary summary) => Snapshot().BoxOf(box, out summary);"), "箱子：和 RunsTonight、ChargeOf 同一份快照");
             string runner = Src("Runner.cs");
             Check(Regex.Matches(runner, @"IconSet = icons").Count == 2, "箱子：兩條路都把這一輪的圖示設定交給 ReadContext");
@@ -2115,11 +2128,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (StatusIconMode mode in Enum.GetValues(typeof(StatusIconMode)))
                 foreach (bool any in new[] { false, true })
                 {
-                    var s = new IconSettings { Mode = mode, Warning = any, Idle = IdleOf(any), Done = any };
+                    var s = new IconSettings { Mode = mode, Warning = any, Idle = IdleOf(any), Done = any, TurboReady = any };
                     Eq(s.WithFullInfo, mode != StatusIconMode.Off && any, $"{mode}、開關{(any ? "開" : "全關")}：按鍵時畫不畫");
                     Eq(s.WithoutKey, mode == StatusIconMode.Always && any, $"{mode}、開關{(any ? "開" : "全關")}：不按鍵時畫不畫");
                 }
-            Check(new IconSettings { Mode = StatusIconMode.Always, Warning = false, Idle = IdleIconMode.Off, Done = true }.WithoutKey, "Always、只開完成：照樣常駐");
+            Check(new IconSettings { Mode = StatusIconMode.Always, Warning = false, Idle = IdleIconMode.Off, Done = true, TurboReady = false }.WithoutKey, "Always、只開完成：照樣常駐");
+            Check(new IconSettings { Mode = StatusIconMode.Always, Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = true }.WithoutKey,
+                "Always、只開渦輪增壓器就緒圖示：照樣常駐");
         }
 
         /// <summary>
@@ -2194,7 +2209,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         string first = hW && sW && allowed.Contains('W') ? "警告" : !(hW && sW) && hI && sI && allowed.Contains('I') ? "閒置" : null;
                         bool done = hD && sD && allowed.Contains('D');
                         string expected = first == null ? (done ? "完成" : "無") : done ? first + "＋完成" : first;
-                        var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, Containers = mode };
+                        var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, Containers = mode, TurboReady = false };
                         var got = cfg.BoxStatus(box);
                         Eq(got.ToString(), expected, $"箱子：{mode}、開關（警告 {sW}、閒置 {sI}、完成 {sD}）、裡面（⚠ {hW}、💤 {hI}、✓ {hD}）");
                         Check(cfg.Visible(got).Equals(got), $"箱子：換算後再過 Visible 不變（{mode}、{sw}、{has}）");
@@ -2229,7 +2244,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         ContainerIconMode.WarningAndIdle => sW || sI,
                         _ => sW || sI || sD,
                     };
-                    var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, Containers = mode };
+                    var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, Containers = mode, TurboReady = false };
                     string where = $"{mode}、開關（警告 {sW}、閒置 {sI}、完成 {sD}）";
                     Eq(cfg.ShowsContainers, expected, $"箱子：要不要查（{where}）");
                     bool anyDrawn = false;
@@ -2242,8 +2257,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "箱子：只有警告配警告圖示關掉 → 不查（以前只看下拉，只有箱子的畫面每 2 秒白建一次快照）");
 
             // 除錯 log 的註記
-            Eq(Rules.BoxIconNote(3), "（箱子，機器 3 台）", "箱子：除錯 log 的箱子那一項");
-            Eq(Rules.BoxIconNote(0), "", "箱子：不是箱子不接");
+            Eq(Rules.BoxIconNote(3, 0), "（箱子，機器 3 台）", "箱子：除錯 log 的箱子那一項（沒有動物時和以前逐字相同）");
+            Eq(Rules.BoxIconNote(0, 0), "", "箱子：不是箱子不接");
             Eq(Rules.BoxIconsNote(2), "（其中箱子 2 組）", "箱子：除錯 log 的「其中箱子 B 組」");
             Eq(Rules.BoxIconsNote(0), "", "箱子：0 組時不接（和以前逐字相同）");
         }
@@ -2425,9 +2440,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 ("cfg_status_icons", "Status icons", "状态图标", "狀態圖示"),
                 ("cfg_status_icons_tip",
-                    "Small icons in a corner of a machine: a warning sign when it is stuck and needs fixing, Zz when it needs something added before it can run, and a check mark when there is something to collect. A Water Pitcher gets the warning sign when its filter is used up.\nOff = don't show\nWith key = show with the info boxes, using the Show item info key\nAlways = always show",
-                    "在机器的角落显示小图标：卡住、需要处理时显示警告；要补东西才会运作时显示 Zz；有东西可以收时显示对勾。水罐的滤材用完时也显示警告。\n不显示＝不画图标\n按键时＝按“显示物品信息”键时，和信息框一起显示\n一直显示＝不用按键也一直显示",
-                    "在機器的角落顯示小圖示：卡住、需要處理時顯示警告；要補東西才會運作時顯示 Zz；有東西可以收時顯示勾號。水罐的濾材用完時也顯示警告。\n不顯示＝不畫圖示\n按鍵時＝按「顯示物品資訊」鍵時，和資訊框一起顯示\n一直顯示＝不用按鍵也一直顯示"),
+                    "Small icons in a corner of machines, fish and rats: a warning sign when something needs fixing, Zz when a machine needs something added before it can run, and a check mark when there is something to collect. A Water Pitcher gets the warning sign when its filter is used up.\nOff = don't show\nWith key = show with the info boxes, using the Show item info key\nAlways = always show",
+                    "在机器、鱼和老鼠的角落显示小图标：需要处理时显示警告；机器要补东西才会运作时显示 Zz；有东西可以收时显示对勾。水罐的滤材用完时也显示警告。\n不显示＝不画图标\n按键时＝按“显示物品信息”键时，和信息框一起显示\n一直显示＝不用按键也一直显示",
+                    "在機器、魚和老鼠的角落顯示小圖示：需要處理時顯示警告；機器要補東西才會運作時顯示 Zz；有東西可以收時顯示勾號。水罐的濾材用完時也顯示警告。\n不顯示＝不畫圖示\n按鍵時＝按「顯示物品資訊」鍵時，和資訊框一起顯示\n一直顯示＝不用按鍵也一直顯示"),
                 ("cfg_status_icon_position", "Icon position", "图标位置", "圖示位置"),
                 ("cfg_status_icon_position_tip", "Which corner of the item the status icons go in.", "状态图标放在物品的哪个角。", "狀態圖示放在物品的哪個角。"),
                 ("cfg_status_icon_background", "Icon background", "图标底色", "圖示底色"),
@@ -2443,8 +2458,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "状态图标后面那块底的不透明度。图标本身一直是不透明的。（0＝没有底、100＝完全不透明）",
                     "狀態圖示後面那塊底的不透明度。圖示本身一直是不透明的。（0＝沒有底、100＝完全不透明）"),
                 ("cfg_warning_icon", "Show warning icon", "显示警告图标", "顯示警告圖示"),
-                ("cfg_warning_icon_tip", "Show the warning sign when a machine has work to do but is stuck (for example {0}), or a Water Pitcher's filter is used up.",
-                    "机器有事要做却卡住时（例如{0}），或水罐的滤材用完时，显示警告。", "機器有事要做卻卡住時（例如{0}），或水罐的濾材用完時，顯示警告。"),
+                // 決定 324 的定稿（1.6.0 第 ② 段）：補魚和老鼠，{1}＝遊戲的「挨餓」
+                ("cfg_warning_icon_tip", "Show the warning sign when a machine needs fixing (for example {0}), a Water Pitcher's filter is used up, or fish and rats need attention (for example {1}, or a worn-out Animal Cage).",
+                    "机器需要处理时（例如{0}）、水罐的滤材用完时，或鱼和老鼠需要照顾时（例如{1}、动物笼耐久低），显示警告。",
+                    "機器需要處理時（例如{0}）、水罐的濾材用完時，或魚和老鼠需要照顧時（例如{1}、動物籠耐久低），顯示警告。"),
                 ("cfg_idle_icon", "Show idle icon", "显示闲置图标", "顯示閒置圖示"),
                 // 決定 183 的定稿：閒置圖示改成三選一
                 ("cfg_idle_icon_tip",
@@ -2454,15 +2471,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("opt_except_empty", "Except empty", "空机器除外", "空機器除外"),
                 ("cfg_done_icon", "Show done icon", "显示完成图标", "顯示完成圖示"),
                 ("cfg_done_icon_tip",
-                    "Show a check mark when a machine has something to collect, such as items in its output (Intake and Outlet Hoppers don't count) or water it has collected or finished purifying.",
-                    "机器有东西可以收时显示对勾，例如输出区有成品（进料斗、出料斗不算），或收集好、净化好的水。",
-                    "機器有東西可以收時顯示勾號，例如輸出區有成品（進料斗、出料斗不算），或收集好、淨化好的水。"),
-                // 決定 168 的定稿：箱子上的圖示
-                ("cfg_container_icons", "Icons on containers", "箱子上的图标", "箱子上的圖示"),
+                    "Show a check mark when a machine has something to collect, such as items in its output (Intake and Outlet Hoppers don't count) or water it has collected or finished purifying, and on a gravid Sturgeon or a Mouse Trap that caught a rat.",
+                    "机器有东西可以收时显示对勾，例如输出区有成品（进料斗、出料斗不算），或收集好、净化好的水；怀卵的鲟鱼、抓到老鼠的捕鼠夹也显示。",
+                    "機器有東西可以收時顯示勾號，例如輸出區有成品（進料斗、出料斗不算），或收集好、淨化好的水；懷卵的鱘魚、抓到老鼠的捕鼠夾也顯示。"),
+                // 決定 168 的定稿：箱子上的圖示；決定 366、368 拆成機器、動物兩個以後改名「在箱子上顯示機器圖示」、只講機器（動物那個在 Part160Split）
+                ("cfg_container_icons", "Show machine icons on containers", "在箱子上显示机器图标", "在箱子上顯示機器圖示"),
                 ("cfg_container_icons_tip",
-                    "Show status icons on a container (such as a Machine Bay) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect.\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too",
-                    "箱子（例如机器区）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收就加上对勾。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾",
-                    "箱子（例如機器區）裡的機器有狀態時，箱子上也顯示狀態圖示。同時有警告和 Zz 時，優先顯示警告；任何一台有東西可以收就加上勾號。\n不顯示＝箱子上不顯示圖示\n只有警告＝只顯示警告\n警告和閒置＝顯示警告或 Zz\n全部＝也顯示勾號"),
+                    "Show status icons on a container (such as a Machine Bay or a backpack) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too",
+                    "箱子（例如机器区、背包）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收、或有涡轮增压器可以使用，就加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾",
+                    "箱子（例如機器區、背包）裡的機器有狀態時，箱子上也顯示狀態圖示。同時有警告和 Zz 時，優先顯示警告；任何一台有東西可以收、或有渦輪增壓器可以使用，就加上勾號（要打開「狀態圖示」）。\n不顯示＝箱子上不顯示圖示\n只有警告＝只顯示警告\n警告和閒置＝顯示警告或 Zz\n全部＝也顯示勾號"),
                 ("opt_warning_only", "Warning only", "只有警告", "只有警告"),
                 ("opt_warning_and_idle", "Warning and idle", "警告和闲置", "警告和閒置"),
                 ("opt_all", "All", "全部", "全部"),
@@ -2505,10 +2522,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 決定 185 的定稿：反應爐
                 ("cfg_reactor", "Show reactor", "显示反应堆", "顯示反應爐"),
                 ("cfg_reactor_tip", "Show the reactor's integrity and stored charge. If it will explode tonight, it says {0} and shows the warning sign.",
-                    "显示反应堆的完好度和储存的电量。今晚会爆炸时写“{0}”，并显示警告图标。", "顯示反應爐的完好度和存的電。今晚會爆炸時寫「{0}」，並顯示警告圖示。"),
+                    "显示反应堆的完好度和储存的电量。今晚会爆炸时写“{0}”，并显示警告图标。", "顯示反應爐的完整度和存的電。今晚會爆炸時寫「{0}」，並顯示警告圖示。"),
                 ("info_reactor_explodes", "Explodes tonight", "今晚爆炸", "今晚爆炸"),
                 ("info_prefix_integrity_short", "Int", "完", "完"),
-                ("info_prefix_integrity_long", "Integrity", "完好度", "完好度"),
+                ("info_prefix_integrity_long", "Integrity", "完好度", "完整度"),
             };
             foreach (var (key, e, z, h) in finals)
             {
@@ -2527,6 +2544,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 {
                     if (!csv.TryGetValue(key, out var tip)) { Check(false, $"{name}.csv 有 {key}"); continue; }
                     var rows = tip.Split('\n');
+                    // 6 種語言的說明翻好了（1.6.0 第 ⑤ 段把改過的 cfg_container_icons_tip 也翻了）：和英文不一樣，選項行照這個語言自己的字與分隔比
+                    if (name != "en" && name != "zh" && name != "zh-Hant")
+                        Check(!en.TryGetValue(key, out var enTip) || enTip != tip, $"{name}.csv {key} 翻好了（和英文不一樣）");
                     var words = options.Select(o => csv.TryGetValue(o, out var w) ? w : o).ToArray();
                     Check(rows.Length == options.Length + 1 && words.Select((o, i) => rows[i + 1].StartsWith(o + sep)).All(x => x),
                         $"{name}.csv {key} 一行說明＋{string.Join("、", words)} 各一行");
@@ -2546,7 +2566,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 }
                 Check(csv.TryGetValue("cfg_info_box_opacity", out var ibn) && ibn.Trim().Length > 0, $"{name}.csv 有 cfg_info_box_opacity");
                 // 佔位符：警告 {0}、閒置 {0}{1}、耐久度 {0}{1}{2}；新的資訊框字都有
-                Check(csv.TryGetValue("cfg_warning_icon_tip", out var wt) && wt.Contains("{0}") && !wt.Contains("{1}"), $"{name}.csv cfg_warning_icon_tip 的佔位符是 {{0}}");
+                Check(csv.TryGetValue("cfg_warning_icon_tip", out var wt) && wt.Contains("{0}") && wt.Contains("{1}") && !wt.Contains("{2}"), $"{name}.csv cfg_warning_icon_tip 的佔位符是 {{0}}、{{1}}");
                 Check(csv.TryGetValue("cfg_idle_icon_tip", out var it) && it.Contains("{0}") && it.Contains("{1}") && !it.Contains("{2}"), $"{name}.csv cfg_idle_icon_tip 的佔位符是 {{0}}、{{1}}");
                 Check(csv.TryGetValue("cfg_durability_tip", out var dt) && dt.Contains("{0}") && dt.Contains("{1}") && dt.Contains("{2}") && !dt.Contains("{3}"),
                     $"{name}.csv cfg_durability_tip 的佔位符是 {{0}}～{{2}}");
@@ -2556,19 +2576,24 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "info_prefix_integrity_short", "info_prefix_integrity_long" })
                     Check(csv.TryGetValue(k, out var v) && v.Trim().Length > 0, $"{name}.csv 有 {k}");
             }
-            // 填好的說明：例子是資訊框的字（缺電；沒容器、缺料；濾材 400）
+            // 填好的說明：例子是資訊框的字（缺電；沒容器、缺料；濾材 400）；警告圖示的 {1} 是遊戲的「挨餓」（Tips.GameStatus，這裡給假的遊戲字）
+            var oldGameStatus = Tips.GameStatus;
+            Tips.GameStatus = (key, sex) => key != Tips.StarvingKey ? null : Loc.Code == Lang.ZhHans || Loc.Code == Lang.ZhHant ? "挨饿" : "Starving";
             Loc.Use(Lang.En);
-            Eq(Tips.WarningIcon(EnL), "Show the warning sign when a machine has work to do but is stuck (for example No power), or a Water Pitcher's filter is used up.", "en 警告圖示的說明");
+            Eq(Tips.WarningIcon(EnL), "Show the warning sign when a machine needs fixing (for example No power), a Water Pitcher's filter is used up, or fish and rats need attention (for example Starving, or a worn-out Animal Cage).", "en 警告圖示的說明");
             Eq(Tips.IdleIcon(EnL).Split('\n')[0], "Show Zz when a machine won't run tonight until you add something, for example No input or No seed.", "en 閒置圖示的說明（缺料、缺種子：放了一部分的例子）");
             Check(Tips.Durability(EnL).Contains("for example Filter 400.\nShort: D 320\nLong: Dur 320"), "en 耐久度的說明：濾材的例子與 Short、Long");
             Loc.Use(Lang.ZhHans);
-            Eq(Tips.WarningIcon(HansL), "机器有事要做却卡住时（例如缺电），或水罐的滤材用完时，显示警告。", "zh 警告圖示的說明");
+            Eq(Tips.WarningIcon(HansL), "机器需要处理时（例如缺电）、水罐的滤材用完时，或鱼和老鼠需要照顾时（例如挨饿、动物笼耐久低），显示警告。", "zh 警告圖示的說明");
             Eq(Tips.IdleIcon(HansL).Split('\n')[0], "机器要补东西今晚才会运作时（例如缺料、缺种子），显示 Zz。", "zh 閒置圖示的說明");
             Check(Tips.Durability(HansL).Contains("例如滤材 400。"), "zh 耐久度的說明：例如滤材 400");
             Loc.Use(Lang.ZhHant);
-            Eq(Tips.WarningIcon(HantL), "機器有事要做卻卡住時（例如缺電），或水罐的濾材用完時，顯示警告。", "zh-Hant 警告圖示的說明");
+            // 遊戲的字是簡中（繁中 mod 在畫的時候轉），手寫的繁中說明裡照樣是遊戲給的字
+            Eq(Tips.WarningIcon(HantL), "機器需要處理時（例如缺電）、水罐的濾材用完時，或魚和老鼠需要照顧時（例如挨饿、動物籠耐久低），顯示警告。", "zh-Hant 警告圖示的說明");
             Eq(Tips.IdleIcon(HantL).Split('\n')[0], "機器要補東西今晚才會運作時（例如缺料、缺種子），顯示 Zz。", "zh-Hant 閒置圖示的說明");
             Check(Tips.Durability(HantL).Contains("例如濾材 400。"), "zh-Hant 耐久度的說明：例如濾材 400");
+            Tips.GameStatus = oldGameStatus;
+            Loc.Use(Lang.En);
         }
 
         /// <summary>假的量字：ASCII 半個字級寬、其他（中文）一個字級寬（遊戲的 Noto Sans 大概是這樣）。</summary>
@@ -2906,7 +2931,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             int rowsAt = fillInfo.IndexOf("var rows = Rules.WithWrappedName(Rules.Rows(lines, form), nameLines);", StringComparison.Ordinal);
             Check(rowsAt > 0 && pairRecharger > rowsAt, "FillInfo：先選排法（ChooseForm）與名稱換行，最後用排好的行判斷兩顆一行");
             // 量法建一個閉包：只在這一組行真的有充能器電池時才叫（Key 走行時順便記），其他物品重排時不配置
-            Check(fillInfo.Contains("string key = Key(lines, style, itemWidth, itemHeight, nameHeight, out bool recharger);")
+            Check(fillInfo.Contains("string key = Key(lines, style, itemWidth, itemHeight, nameHeight, out bool recharger, out bool wraps);")
                 && !fillInfo.Contains("WrapLiquidRows(") && fillInfo.Split("PairRechargerFor(").Length == 2,
                 "FillInfo：兩顆一行只在有那種行時才叫");
             // 兩顆一行看上緣名稱框的高：Put 先排名稱框（Top 時記它的高），再排資訊框；Key 在有充能器的電池時記物品的高與名稱框的高
@@ -2919,6 +2944,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(keySrc.Contains("if (l.Kind != LineKind.Normal) sb.Append('\\u0003').Append((int)l.Kind);")
                 && keySrc.Contains("if (recharger) sb.Append(\"|h\").Append(WidthKey(itemHeight)).Append('|').Append(Mathf.RoundToInt(nameHeight * 100f));"),
                 "Key：行的種類進快取；有充能器的電池時物品的高、名稱框的高也進快取");
+            Check(keySrc.Contains("if (l.RichText && l.Kind != LineKind.Rich) sb.Append((char)5);"), "Key：有格式標籤但種類不是 Rich 的行（♂ ♀＋兩種顏色）另外記號");
             Check(src.Contains("center ? TextAlignmentOptions.Center : TextAlignmentOptions.Left") && src.Contains("if (t.alignment != align) t.alignment = align;"),
                 "SetRows 每次照這一輪設對齊（物件池重用的 TMP 不會留著上一輪的對齊）");
 
@@ -3809,7 +3835,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
             string machineRules = File.ReadAllText(Path.Combine(root, "mod", "src", "MachineRules.cs"));
             Check(machineRules.Contains("info.TonightNet = Rules.TonightNet(info.Energy, power.Max, power.Income, draw, drawFirst);")
-                && machineRules.Contains("if (info.TonightNet < 0) info.NightsLeft = Rules.NightsLeft(info.Energy, power.Max, power.Income, draw, drawFirst);"),
+                && machineRules.Contains("if (info.TonightNet < 0) info.NightsLeft = Rules.TurboNights(turbo, Rules.NightsLeft(info.Energy, power.Max, power.Income, draw, drawFirst));"),
                 "MachineRules：負的才算天數、和收支同一組數字");
 
             // 設定說明的例子和資訊框畫的字一樣（8 種語言都用自己的 info_days_short）
@@ -3956,26 +3982,33 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var expected = new (SettingPage page, string keys)[]
             {
                 // 2026-11-08 使用者要的：每行開頭的字排在文字大小前面
-                // 資訊框不透明度排在 General 頁最後（文字大小後面）
-                (SettingPage.General, "KeyMode,Prefix,TextSize,InfoBoxOpacity"),
-                // 總是顯示名稱排在 Names 最前面；名稱位置未顯示時在顯示時前面、長名稱換行接在名稱文字大小後面
-                (SettingPage.Names, "AlwaysShowNames,IdleNamePosition,NamePosition,NameTextSize,WrapLongNames,ShowContainerName,ShowMachineName,ShowItemName"),
+                // 資訊框不透明度排在 General 頁最後；長文字換行從名稱頁搬來，排在文字大小後面、資訊框不透明度前面
+                (SettingPage.General, "KeyMode,Prefix,TextSize,WrapLongNames,InfoBoxOpacity"),
+                // 總是顯示名稱排在 Names 最前面；名稱位置未顯示時在顯示時前面；長名稱換行決定 355 搬到一般頁，名稱頁剩 7 列
+                (SettingPage.Names, "AlwaysShowNames,IdleNamePosition,NamePosition,NameTextSize,ShowContainerName,ShowMachineName,ShowItemName"),
                 // 液體頁：顯示機器裡的液體從機器頁搬來，排在單獨的容器的設定後面；顯示「沒濾材」（1.5.0）排在顯示純度後面
                 (SettingPage.Water, "ShowWaterVolume,ShowWaterPurity,ShowNoFilter,ShowMachineWater"),
                 (SettingPage.Batteries, "ShowBatteryCharge,ShowBatteryTonightCharge"),
                 // 水培礦物質範圍警告搬到「顯示原因」下面；顯示反應爐在機器頁最後
-                (SettingPage.Machines, "ShowMachinePower,ShowMachineTonightNet,ShowMachineReason,MineralWarning,ShowMachineProgress,ShowMachineOutput,ShowReactor"),
+                // 1.6.0 第 ④ 段測完：在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示從狀態圖示頁搬來，放在最上面兩列（機器頁 9 列）
+                (SettingPage.Machines, "ContainerIcons,ShowTurboReadyIcon,ShowMachinePower,ShowMachineTonightNet,ShowMachineReason,MineralWarning,ShowMachineProgress,ShowMachineOutput,ShowReactor"),
                 // 狀態圖示：Machines 後面、Items 前面；圖示底色不透明度排在圖示底色下面
-                // 箱子上的圖示排在這一頁最後（三個開關下面）
-                (SettingPage.Icons, "StatusIcons,StatusIconPosition,StatusIconBackground,StatusIconOpacity,ShowWarningIcon,ShowIdleIcon,ShowDoneIcon,ContainerIcons"),
+                // 決定 366 起只剩共用的 7 列（箱子上的圖示、渦輪增壓器就緒圖示搬到機器頁）
+                (SettingPage.Icons, "StatusIcons,StatusIconPosition,StatusIconBackground,StatusIconOpacity,ShowWarningIcon,ShowIdleIcon,ShowDoneIcon"),
                 // 顯示藥品純度排在金屬錠純度後面；顯示模組加成（1.5.0）排在物品頁最後
-                (SettingPage.Items, "ShowStolenHeat,ShowUseCount,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus"),
+                // 1.6.0：還剩幾個在使用次數後面；DNA 資料碟的特性、螢光莓的品質、酒的價值接在模組加成後面（TODO 定的順序）
+                (SettingPage.Items, "ShowStolenHeat,ShowUseCount,ShowItemsLeft,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowDnaTrait,ShowBerryQuality,ShowWineValue"),
+                // 動物（1.6.0 第 ② 段）：物品頁後面、特殊前面，性別、年齡和體重、狀態、健康值；第 ④ 段在最後加顯示飼料，
+                // 測完在最上面加在箱子上顯示動物圖示
+                (SettingPage.Animals, "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowAnimalStatus,ShowAnimalHealth,ShowFeed"),
+                // 老鼠（1.6.0 第 ③ 段）：動物頁後面、特殊前面，生病、朊病毒病、基因、基因的值、顯示哪些基因
+                (SettingPage.Rats, "ShowRatDisease,ShowRatPrion,ShowRatGenes,RatGeneValue,RatGenesShown"),
                 // 特殊：1.5.0 加在最後一頁，忽略沒裝電池的冰箱
                 (SettingPage.Special, "IgnoreFridgesWithoutBattery"),
             };
             var all = SettingDefs.All;
-            Eq(all.Count, 40, "設定共 40 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」）");
-            Eq(SettingDefs.PageCount, 8, "8 個分頁（1.5.0 加特殊）");
+            Eq(all.Count, 56, "設定共 56 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示）");
+            Eq(SettingDefs.PageCount, 10, "10 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠）");
             Eq(Enum.GetNames(typeof(SettingPage)).Length, SettingDefs.PageCount, "PageCount 和 SettingPage 的個數一樣");
             Eq(all[all.Count - 1].Key, "IgnoreFridgesWithoutBattery", "忽略沒裝電池的冰箱排最後（特殊頁是最後一頁）");
             Eq(string.Join(",", all.Select(d => d.Page).Distinct()), string.Join(",", expected.Select(x => x.page)), "分頁的順序（照原本的段落）");
@@ -3983,7 +4016,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (page, keys) in expected)
                 Eq(string.Join(",", all.Where(d => d.Page == page).Select(d => d.Key)), keys, $"{page} 頁裡的順序");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的 Index");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 40, "key 不重複");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 56, "key 不重複");
 
             // 預設值：開關
             // WrapLongNames 1.4.0 起預設開；忽略沒裝電池的冰箱預設關（更新後畫面不變）
@@ -4003,12 +4036,23 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("StatusIconPosition", "TopRight,BottomRight", "TopRight"),
                 ("StatusIconBackground", "Dark,Light", "Dark"),
                 ("ContainerIcons", "Off,WarningOnly,WarningAndIdle,All", "All"),
+                // 決定 366：在箱子上顯示動物圖示三選一（動物沒有 Zz）
+                ("AnimalContainerIcons", "Off,WarningOnly,All", "All"),
                 // 決定 183：閒置圖示從開關改成三選一（key 照舊）
                 ("ShowIdleIcon", "Off,ExceptEmpty,All", "ExceptEmpty"),
                 // 決定 191：顯示純度從開關改成四選一（key 照舊）
                 ("ShowWaterPurity", "Off,Whole,OneDecimal,TwoDecimals", "OneDecimal"),
+                // 決定 273：螢光莓的品質三選一
+                ("ShowBerryQuality", "Off,Quality,WineScore", "Quality"),
+                // 1.6.0 第 ③ 段：老鼠頁的四個三選一
+                ("ShowRatDisease", "Off,Text,Warning", "Text"),
+                ("ShowRatPrion", "Off,Text,Warning", "Text"),
+                ("ShowRatGenes", "Off,NeuteredOnly,GenesOrNeutered", "GenesOrNeutered"),  // 決定 379：預設改成顯示基因或絕育
+                ("RatGeneValue", "Average,Best,Worst", "Average"),
+                // 1.6.0 第 ④ 段：顯示飼料三選一
+                ("ShowFeed", "Off,WarningOnly,All", "All"),
             };
-            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 12 個");
+            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 19 個");
             foreach (var (key, names, def) in choices)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4022,7 +4066,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 百分比（滑桿）：兩個，預設 90、80，沒有選項的字
             var percents = new (string key, SettingPage page, string def)[] { ("InfoBoxOpacity", SettingPage.General, "90"), ("StatusIconOpacity", SettingPage.Icons, "80") };
             Eq(string.Join(",", all.Where(d => d.IsPercent).Select(d => d.Key)), "InfoBoxOpacity,StatusIconOpacity", "百分比的設定兩個");
-            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent), 40, "每個設定都是開關、下拉、百分比其中一種");
+            Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "RatGenesShown", "勾選列一個（顯示哪些基因）");
+            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 56, "每個設定都是開關、下拉、百分比、勾選列其中一種");
             foreach (var (key, page, def) in percents)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4109,8 +4154,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(name, value.ToString(), $"{key} 的名稱就是數字");
                 }
             }
-            Eq(written.Count, 40, "寫出 40 個");
-            Eq(toggles, 26, "開關 26 個");
+            Eq(written.Count, 56, "寫出 56 個");
+            Eq(toggles, 34, "開關 34 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個）");
             Eq(percentCount, 2, "百分比 2 個");
             Eq(written["InfoBoxOpacity"], "45", "百分比寫數字");
             Eq(written["KeyMode"], "Toggle", "寫出去的是名稱（照 enum 的大小寫）");
@@ -4606,7 +4651,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(opts.Distinct().Count(), opts.Count, $"{lang} {d.Key} 的選項不重複：{string.Join("／", opts)}");
                 }
                 var pages = Enumerable.Range(0, SettingDefs.PageCount).Select(i => SettingDefs.PageLabel((SettingPage)i)).ToList();
-                Eq(pages.Distinct().Count(), 8, $"{lang} 8 個分頁的名稱不重複：{string.Join("／", pages)}");
+                Eq(pages.Distinct().Count(), 10, $"{lang} 10 個分頁的名稱不重複：{string.Join("／", pages)}");
                 Check(pages.All(x => !string.IsNullOrWhiteSpace(x) && !x.StartsWith("ui_tab_", StringComparison.Ordinal)), $"{lang} 每個分頁都有名稱");
                 Check(SettingDefs.OnOff(true) != SettingDefs.OnOff(false), $"{lang} 開、關的字不一樣");
                 var corners = SettingDefs.CornerLabels();
@@ -4842,7 +4887,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 (Hans, "簡中短", "3天,成,热,剩,耐,滤,完"),
                 (HansL, "簡中長", "剩3天,成品,热度,剩余,耐久,滤材,完好度"),
                 (Hant, "繁中短", "3天,成,熱,剩,耐,濾,完"),
-                (HantL, "繁中長", "剩3天,成品,熱度,剩餘,耐久,濾材,完好度"),
+                (HantL, "繁中長", "剩3天,成品,熱度,剩餘,耐久,濾材,完整度"),
             };
             foreach (var t in table)
                 Eq(string.Join(",", PrefixesOf(t.s).Append(t.s.Integrity)), t.expected, t.what + "的六個前綴與完好度");
@@ -5119,8 +5164,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(all.Visible(emptyIdle).ToString(), "閒置", "全部：空機器也畫");
             Eq(except.Visible(new ItemStatus(Idle, true, true)).ToString(), "完成", "空機器除外：💤＋✓ 的空機器只剩 ✓");
             Check(!all.Visible(emptyIdle).EmptyIdle, "Visible 回的不帶空機器的記號（畫的時候只看圖示）");
-            Check(except.AnySwitch && !new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false }.AnySwitch
-                && new IconSettings { Warning = false, Idle = IdleIconMode.ExceptEmpty, Done = false }.AnySwitch, "三個全關＝閒置是不顯示、另外兩個關");
+            Check(except.AnySwitch && !new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false }.AnySwitch
+                && new IconSettings { Warning = false, Idle = IdleIconMode.ExceptEmpty, Done = false, TurboReady = false }.AnySwitch, "三個全關＝閒置是不顯示、另外兩個關");
 
             // 每台機器：空（InputsEmpty）、放一部分、放齊。原因照 Decide＋WithPower，圖示照 Status
             var cases = new (MachineKind kind, MachineFacts f, string what, string expectAll, string expectExcept)[]
@@ -5191,7 +5236,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             mixed.Add(emptyIdle);
             mixed.Add(partIdle);
             Eq(except.BoxStatus(mixed).ToString(), "閒置", "箱子裡有一台放了一部分：空機器除外時照畫 💤");
-            Check(except.ShowsContainers && !new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false }.ShowsContainers,
+            Check(except.ShowsContainers && !new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false }.ShowsContainers,
                 "箱子要不要查：閒置是空機器除外也算開著");
 
             // 組合表：三選一 × 警告、完成開關 4 種 × 下拉 4 種 × 裡面有沒有（⚠、💤、空機器 💤、✓）16 種＝768 種；預期另外寫
@@ -5213,7 +5258,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                             string first = hW && sW && allowed.Contains('W') ? "警告" : !(hW && sW) && idleSeen && allowed.Contains('I') ? "閒置" : null;
                             bool done = hD && sD && allowed.Contains('D');
                             string expected = first == null ? (done ? "完成" : "無") : done ? first + "＋完成" : first;
-                            var cfg = new IconSettings { Warning = sW, Idle = idle, Done = sD, Containers = mode };
+                            var cfg = new IconSettings { Warning = sW, Idle = idle, Done = sD, Containers = mode, TurboReady = false };
                             var got = cfg.BoxStatus(b);
                             Eq(got.ToString(), expected, $"箱子：{idle}、{mode}、開關（警告 {sW}、完成 {sD}）、裡面（⚠ {hW}、💤 {hI}、空機器 {hE}、✓ {hD}）");
                             Check(cfg.Visible(got).Equals(got), $"箱子：換算後再過 Visible 不變（{idle}、{mode}、{sw}、{has}）");
@@ -5456,7 +5501,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         {
             ReactorInfo R(int integrity, bool explodes = false, int max = 100, int energy = 120, int maxEnergy = 250) =>
                 new ReactorInfo { Integrity = integrity, MaxIntegrity = max, Explodes = explodes, Energy = energy, MaxEnergy = maxEnergy };
-            Eq(Join(Rules.ReactorLines(HantL, R(60))), "完好度 60/100 / 120/250kJ", "繁中長：完好度、存電");
+            Eq(Join(Rules.ReactorLines(HantL, R(60))), "完整度 60/100 / 120/250kJ", "繁中長：完整度、存電");
             Eq(Join(Rules.ReactorLines(Hant, R(60))), "完 60/100 / 120/250kJ", "繁中短：完（存電沒有前綴）");
             Eq(Join(Rules.ReactorLines(EnL, R(60))), "Integrity 60/100 / 120/250kJ", "英文長");
             Eq(Join(Rules.ReactorLines(En, R(60))), "Int 60/100 / 120/250kJ", "英文短");
@@ -5474,7 +5519,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.ReactorLines(EnL, R(60, max: 95, energy: 0, maxEnergy: 260))), "Integrity 60/95 / 0/260kJ", "上限照讀到的");
             var oldGame = R(60);
             oldGame.HasEnergy = false;
-            Eq(Join(Rules.ReactorLines(HantL, oldGame)), "完好度 60/100", "舊版遊戲讀不到存電：不寫存電那行，完好度照常");
+            Eq(Join(Rules.ReactorLines(HantL, oldGame)), "完整度 60/100", "舊版遊戲讀不到存電：不寫存電那行，完好度照常");
             var oldBoom = R(10, true);
             oldBoom.HasEnergy = false;
             Eq(Join(Rules.ReactorLines(EnL, oldBoom)), "Explodes tonight / Integrity 10/100", "舊版遊戲讀不到存電：今晚爆炸照常");
@@ -5490,7 +5535,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Loc.Use(Lang.En);
             Eq(Tips.Reactor(EnL), "Show the reactor's integrity and stored charge. If it will explode tonight, it says Explodes tonight and shows the warning sign.", "en 反應爐的說明");
             Loc.Use(Lang.ZhHant);
-            Eq(Tips.Reactor(HantL), "顯示反應爐的完好度和存的電。今晚會爆炸時寫「今晚爆炸」，並顯示警告圖示。", "zh-Hant 反應爐的說明");
+            Eq(Tips.Reactor(HantL), "顯示反應爐的完整度和存的電。今晚會爆炸時寫「今晚爆炸」，並顯示警告圖示。", "zh-Hant 反應爐的說明");
             Loc.Use(Lang.En);
             LangStrings.For(Lang.En);
         }
@@ -5582,9 +5627,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 string raw = File.ReadAllText(f);
                 string code = Regex.Replace(Regex.Replace(Regex.Replace(raw, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", ""), @"""(?:[^""\\\n]|\\.)*""", @"""""");
                 string name = Path.GetFileName(f);
-                Check(!Regex.IsMatch(code, @"\bReadTag(Long|Float|Double|Bool|String)\b|\bTryGetTag\b"), $"{name}：不用 Rev15 才有的 ReadTagLong／Float／Double／Bool／String、TryGetTag");
+                Check(!Regex.IsMatch(code, @"\bReadTag(Long|Double|Bool)\b|\bTryGetTag\b"), $"{name}：不用 Rev15 才有的 ReadTagLong／Double／Bool、TryGetTag");
                 if (name != "ItemReader.cs")
+                {
                     Check(!Regex.IsMatch(code, @"\bReadTagInt\b"), $"{name}：不直接叫 ReadTagInt（經 ItemReader.TagInt）");
+                    Check(!Regex.IsMatch(code, @"\bReadTagString\b"), $"{name}：不直接叫 ReadTagString（經 ItemReader.TagString）");
+                    Check(!Regex.IsMatch(code, @"\bReadTagFloat\b"), $"{name}：不直接叫 ReadTagFloat（經 ItemReader.TagFloat，1.6.0 第 ② 段）");
+                }
             }
             var tagCore = Regex.Match(readerCode, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static int (\w+)\(GameItem item, string tag\)\s*=>\s*item\.ReadTagInt\(tag\);");
             Check(tagCore.Success, "ReadTagInt 放在標了 NoInlining、只做這個呼叫的小方法裡");
@@ -5634,8 +5683,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && Regex.Matches(rulesCode, @"\bGetDispenserSlot\b").Count == 1,
                 "空機器：格子照遊戲的機器視窗、單格不配置、飼料分配器直接看格子（遊戲的只當退路）");
             string renderer = Src("LabelRenderer.cs");
-            Check(renderer.Contains("bool rich = rows[i].Kind == LineKind.Rich;") && renderer.Contains("if (t.richText != rich) t.richText = rich;")
-                && renderer.Contains("t.richText = false;"), "畫字：只有 Rich 的行打開格式標籤（物件池重用時切回關著，新建的照舊關著）");
+            Check(renderer.Contains("bool rich = rows[i].RichText;") && renderer.Contains("if (t.richText != rich) t.richText = rich;")
+                && renderer.Contains("t.richText = false;"), "畫字：只有有格式標籤的行（Line.RichText）打開格式標籤（物件池重用時切回關著，新建的照舊關著）");
+            // 看打不打開格式標籤的地方都看 Line.RichText（不看 .Kind == LineKind.Rich：行首 ♂ ♀＋兩種顏色的行也有格式標籤）。掃整個 mod/src 的程式（去掉註解與字串）；
+            // 建行的地方（Line.Colored、Line.Of(..., LineKind.Rich)、Line 建構子裡的參數 kind）不是成員存取 .Kind，不會被算進來
+            foreach (var file in Directory.GetFiles(Path.Combine(root, "mod", "src"), "*.cs"))
+            {
+                string code = Regex.Replace(Regex.Replace(Regex.Replace(File.ReadAllText(file), @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", ""), @"""(?:[^""\\\n]|\\.)*""", @"""""");
+                Check(!Regex.IsMatch(code, @"\.Kind\s*==\s*LineKind\.Rich\b") && !Regex.IsMatch(code, @"LineKind\.Rich\s*==\s*\w+\.Kind\b"),
+                    $"{Path.GetFileName(file)}：判斷格式標籤不看 .Kind == LineKind.Rich（看 Line.RichText）");
+            }
             Check(renderer.Contains("static float MeasureWidth(Layer layer, string text, TMP_FontAsset font, float size, bool rich = false)")
                 && renderer.Contains("Rules.ChooseForm(lines, available, (s, rich) => MeasureWidth(layer, s, font, size, rich));"),
                 "量字：Rich 的行照打開的狀態量");
@@ -5981,7 +6038,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             // ── 全店快照作廢：會影響快照的設定只有兩個 ──
             foreach (var d in SettingDefs.All)
-                Eq(SettingDefs.AffectsSnapshot(d), d.Key == "MineralWarning" || d.Key == "IgnoreFridgesWithoutBattery", $"{d.Key} 會不會影響全店快照");
+                Eq(SettingDefs.AffectsSnapshot(d), d.Key == "MineralWarning" || d.Key == "IgnoreFridgesWithoutBattery" || d.Key == "ShowRatDisease" || d.Key == "ShowRatPrion"
+                    || d.Key == "ShowFeed",
+                    $"{d.Key} 會不會影響全店快照（1.6.0 第 ③ 段加老鼠的生病、朊病毒病：當不當 ⚠ 會改箱子表的台數；第 ④ 段加顯示飼料：循環水養殖系統的飼料 ⚠）");
             string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
             string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
             string Body(string code, string signature)
@@ -6071,10 +6130,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             old.Remove(def.Key);
             migrated = SettingValues.FromOldConfig(old, problems, notes);
             Check(!migrated.On(def) && problems.Count == 0 && notes.Count == 0, "從舊 ModConfig 搬（沒有這個 key）：預設關、不記 log");
-            // window.tab：0～7 讀得回來（1.4.0 存的 0～6 照讀），8 與負的不收
-            for (int tab = 0; tab < 8; tab++) Check(SettingDefs.IsValidTab(tab), $"window.tab {tab} 讀得回來");
-            Check(!SettingDefs.IsValidTab(8) && !SettingDefs.IsValidTab(-1) && !SettingDefs.IsValidTab(int.MaxValue), "window.tab 8、-1 不收");
-            Eq((int)SettingPage.Special, 7, "特殊頁是第 7 頁（從 0 數；存進 window.tab）");
+            // window.tab：1.6.0 第 ③ 段起 0～9 讀得回來（1.4.0 存的 0～6、1.5.0 存的 7、第 ② 段開發中存的 8 照讀），10 與負的不收
+            for (int tab = 0; tab < 10; tab++) Check(SettingDefs.IsValidTab(tab), $"window.tab {tab} 讀得回來");
+            Check(!SettingDefs.IsValidTab(10) && !SettingDefs.IsValidTab(-1) && !SettingDefs.IsValidTab(int.MaxValue), "window.tab 10、-1 不收");
+            Eq((int)SettingPage.Special, 9, "特殊頁是第 9 頁（從 0 數；存進 window.tab；1.6.0 動物、老鼠頁插在它前面，1.5.0 存的 7 開的是動物頁、第 ② 段開發中存的 8 開的是老鼠頁）");
 
             // ── 說明：9 種語言，{0}＝那個語言資訊框的「缺電」 ──
             foreach (var lang in new[] { "en", "zh", "zh-Hant", "ru", "de", "ja", "fr", "es", "pl" })
@@ -6106,7 +6165,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Eq(csv.TryGetValue("ui_tab_special", out var t) ? t : null, tab, $"{lang} 分頁的定稿");
             }
 
-            // ── 分頁列：中文 8 個分頁，7 個兩個字＋1 個四個字 ──
+            // ── 分頁列：中文 10 個分頁，9 個兩個字＋1 個四個字（1.6.0 第 ② 段加「動物」、第 ③ 段加「老鼠」）。
+            // 決定 349 拿掉內容的最窄（700）：寬度照內容算、中文的分頁也用 ◀ ▶，只留「◀、最寬的分頁、▶ 放得下」的安全下限
             string ui = Src("SettingsUI.cs");
             float Const(string name)
             {
@@ -6114,26 +6174,40 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(m.Success, $"SettingsUI 有 {name}");
                 return m.Success ? float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0f;
             }
-            float minContent = Const("MinContentWidth"), padding = Const("ButtonPadding"), spacing = Const("Spacing");
-            Eq((minContent, padding, spacing), (560f, 26f, 8f), "內容最窄 560、按鈕內距 26、間距 8");
+            float padding = Const("ButtonPadding"), spacing = Const("Spacing");
+            Eq((padding, spacing), (26f, 8f), "按鈕內距 26、間距 8");
+            Check(!Regex.IsMatch(ui, @"\bMinContentWidth = "), "SettingsUI 沒有內容的最窄了");
             Check(ui.Contains("TabStrip.Fit(_tabWidths, _contentWidth - Spacing, _arrowWidth, Spacing, page, _firstTab)"), "分頁能用的寬＝內容寬－間距");
+            Check(ui.Contains("float rowsW = SettingsLayout.RowsWidth(labelW, controlW, Spacing, _scrollbarRoom);")
+                && ui.Contains("_contentWidth = Mathf.Ceil(Mathf.Max(rowsW, TabStrip.MinContentWidth(_tabWidths, _arrowWidth, Spacing), resetW));"),
+                "內容寬照內容算（列＋捲軸的空間、恢復預設），下限是分頁列放得下 ◀、最寬的分頁、▶");
             foreach (var lang in new[] { Lang.ZhHans, Lang.ZhHant })
             {
                 Loc.Use(lang);
                 var lens = Enumerable.Range(0, SettingDefs.PageCount).Select(i => SettingDefs.PageLabel((SettingPage)i).Length).ToList();
-                Eq(string.Join(",", lens.OrderBy(x => x)), "2,2,2,2,2,2,2,4", $"{lang} 分頁的字數（估寬的前提：7 個兩個字、1 個四個字）");
+                Eq(string.Join(",", lens.OrderBy(x => x)), "2,2,2,2,2,2,2,2,2,4", $"{lang} 分頁的字數（估寬的前提：9 個兩個字、1 個四個字）");
             }
             float arrow = (float)Math.Ceiling(IconArt.ArrowLeft[0].Length * IconArt.GearUnitsPerPixel + padding);
-            foreach (var (glyph, total) in new[] { (14f, 516f), (15f, 534f), (16f, 552f) })
+            foreach (var glyph in new[] { 14f, 16f })
             {
-                // 照繁中的順序：一般、名稱、液體、電池、機器、狀態圖示、物品、特殊
-                var widths = new[] { 2, 2, 2, 2, 2, 4, 2, 2 }.Select(n => n * glyph + padding).ToArray();
-                Eq(widths.Sum() + spacing * (widths.Length - 1), total, $"每個字 {glyph} 寬：8 個分頁一排 {total}");
-                for (int selected = 0; selected < 8; selected++)
-                    Eq(TabStrip.Fit(widths, minContent - spacing, arrow, spacing, selected, 0), (0, 7, false), $"每個字 {glyph} 寬、選第 {selected} 頁：內容 560 放得下、沒有箭頭");
-                if (glyph == 14f)
-                    Check(TabStrip.Fit(widths, 520f - spacing, arrow, spacing, 7, 0).arrows, "每個字 14 寬：1.4.0 的 520（能用 512）放不下 516，會出現箭頭（所以放寬）");
+                // 照繁中的順序：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠、特殊
+                var widths = new[] { 2, 2, 2, 2, 2, 4, 2, 2, 2, 2 }.Select(n => n * glyph + padding).ToArray();
+                float min = TabStrip.MinContentWidth(widths, arrow, spacing);
+                Eq(min, 4 * glyph + padding + 2 * (arrow + spacing) + spacing, $"每個字 {glyph} 寬：下限＝最寬的分頁（四個字）＋兩個箭頭與間距＋撐開的空白的間距");
+                for (int selected = 0; selected < 10; selected++)
+                {
+                    var (first, last, arrows) = TabStrip.Fit(widths, min - spacing, arrow, spacing, selected, 0);
+                    float room = min - spacing - 2f * (arrow + spacing);
+                    float span = widths.Skip(first).Take(last - first + 1).Sum() + spacing * (last - first);
+                    Check(arrows && first <= selected && selected <= last && span <= room + 0.001f, $"每個字 {glyph} 寬、選第 {selected} 頁：在下限放得下選中的頁（{first}～{last}）、有箭頭");
+                }
+                // 內容寬 600 是假設的（中文的設定名稱＋控制項＋捲軸的估計，實際的寬要量 TMP 的字，離線測不到）：這裡只證明比 692 窄時會出現 ◀ ▶，
+                // 證明不了中文實際看得到幾個分頁（估的約 7 個），要實機看
+                var fit = TabStrip.Fit(widths, 600f - spacing, arrow, spacing, 0, 0);
+                Check(fit.arrows, $"每個字 {glyph} 寬、假設內容 600：一排放不下時出現 ◀ ▶");
+                Console.WriteLine($"（參考：每個字 {glyph} 寬、假設內容 600 時看得到 {fit.last - fit.first + 1} 個分頁；實際要實機看）");
             }
+            Eq(TabStrip.MinContentWidth(new float[0], 38f, 8f), 2 * (38f + 8f) + 8f, "沒有分頁：只算箭頭與間距");
             Loc.Use(Lang.En);
             LangStrings.For(Lang.En);
         }
@@ -6347,7 +6421,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var def = SettingDefs.ShowModuleBonus;
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Items && def.Key == "ShowModuleBonus", "顯示模組加成：開關、預設開、物品頁、key 定了不改");
             var items = SettingDefs.All.Where(d => d.Page == SettingPage.Items).ToList();
-            Eq(items[items.Count - 1].Key, "ShowModuleBonus", "物品頁最後一個（藥品純度後面）");
+            Eq(def.Index, SettingDefs.ShowDrugPurity.Index + 1, "排在藥品純度後面（1.6.0 起後面接 DNA 資料碟的特性）");
             var problems = new List<string>();
             Check(!SettingValues.Parse(new Dictionary<string, string> { ["ShowModuleBonus"] = "false" }, problems).On(def) && problems.Count == 0, "讀 false：關");
             Check(SettingValues.Parse(new Dictionary<string, string> { ["ShowModuleBonus"] = "True" }, problems).On(def) && problems.Count == 0, "讀 True：開");
@@ -6433,7 +6507,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && reader.Contains("const string ModuleEfficiencyTag = \"TEMP_PERCENTAGE_EFFICIENCY_INT\";")
                 && reader.Contains("const string ModuleQualityTag = \"TEMP_PERCENTAGE_QUALITY_INT\";") && !reader.Contains("BONUS_PERCENTAGE_"),
                 "ItemReader：讀目前值 TEMP_PERCENTAGE_*_INT，不讀基礎值");
-            string body = Body(reader, "static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status)");
+            string body = Body(reader, "static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status, out CageFacts? cage)");
             Check(body.Contains("else if (IsBonusModule(item))")
                 && body.Contains("body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag));")
                 && body.IndexOf("ReactorHelper.IsReactor(item)", StringComparison.Ordinal) < body.IndexOf("IsBonusModule(item)", StringComparison.Ordinal),
@@ -6480,7 +6554,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Water && def.Key == "ShowNoFilter", "顯示「沒濾材」：開關、預設開、液體頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowWaterPurity.Index + 1, "排在顯示純度後面");
             Eq(SettingDefs.ShowMachineWater.Index, def.Index + 1, "排在顯示機器裡的液體前面");
-            Eq(all.Count, 40, "設定共 40 個");
+            Eq(all.Count, 56, "設定共 56 個");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只少資訊框的一行，快照存的機器狀態不用重算）");
             Check(new Display().NoFilter, "Display 的 NoFilter 預設開（更新後畫面不變）");
             Check(!Display.AllOff().NoFilter, "全關的 Display 也關「沒濾材」");
@@ -6798,7 +6872,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!src.Contains("ModHelper.GetLocalized"), $"{file} 取字都經過 Loc（最長字串模式也涵蓋設定）");
             // 設定與遊戲選項那幾列的名稱都有說明（選項、分頁、視窗的字 opt_、ui_ 沒有）
             var labels = used.Where(k => (k.StartsWith("cfg_", StringComparison.Ordinal) || k.StartsWith("key_", StringComparison.Ordinal)) && !k.EndsWith("_tip")).ToList();
-            Eq(labels.Count, 43, "設定的名稱數（40 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
+            Eq(labels.Count, 59, "設定的名稱數（56 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
             foreach (var k in labels)
             {
                 Check(used.Contains(k + "_tip"), $"Settings 的 {k} 有說明");
@@ -7037,11 +7111,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (k, v) in en) Check(!v.Contains("no testing"), $"en.csv {k} 不寫不用檢測");
             foreach (var (k, v) in zh) Check(!v.Contains("不用检测"), $"zh.csv {k} 不寫不用檢測");
             IconTips(en, zh, hant, allLangs);
-            // 說明不寫「和遊戲的提示框一樣」
+            // 說明不寫「和遊戲的提示框一樣」；例外是「基因顯示哪個值」（說的是哪個數字，不是「和提示框一樣」）
+            var tooltipAllowed = new[] { "cfg_rat_gene_value_tip" };
             foreach (var (k, v) in en)
-                Check(!v.Contains("tooltip"), $"en.csv {k} 沒寫遊戲的提示框");
+                Check(tooltipAllowed.Contains(k) || !v.Contains("tooltip"), $"en.csv {k} 沒寫遊戲的提示框");
             foreach (var (k, v) in zh)
-                Check(!v.Contains("提示框"), $"zh.csv {k} 沒寫遊戲的提示框");
+                Check(tooltipAllowed.Contains(k) || !v.Contains("提示框"), $"zh.csv {k} 沒寫遊戲的提示框");
             // 說明不提預設
             foreach (var (k, v) in en)
                 Check(DefaultAllowed.Contains(k) || !v.Contains("default"), $"en.csv {k} 沒提預設");
@@ -7092,6 +7167,21 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(LocPick.Widest(new Dictionary<string, string> { ["en"] = "aaaaaaaaaa\nb", ["de"] = "aaaaaa\naaaaaa" }, len), "de",
                 "多行不看最寬的一行：de 6＋6 比 en 10＋1 寬");
             Eq(LocPick.Widest(new Dictionary<string, string> { ["en"] = "ab\ncd", ["de"] = "abcd" }, len), "en", "多行的總和同寬也照順序取 en");
+            // 遊戲的性別標記 [g:雄|雌]（1.6.0 第 ③ 段審查後）：量寬時換成較寬的那個寫法，標記本身不算寬；回傳的照舊是原字（Widest 只回語言）
+            Eq(LocPick.Widest(new Dictionary<string, string> { ["fr"] = "Animal immunodéprimé", ["es"] = "[g:Inmunocomprometido|Inmunocomprometida]" }, len), "fr",
+                "西文帶標記的字（解開 18）不因為標記長就贏過法文（20）");
+            Eq(LocPick.Widest(new Dictionary<string, string> { ["fr"] = "abcde", ["es"] = "[g:abcdefgh|x]" }, len), "es", "解開後比較寬就贏（8 比 5）");
+            Eq(LocPick.Widest(new Dictionary<string, string> { ["fr"] = "abcdefgh", ["es"] = "[g:abcdefgh|x]" }, len), "fr", "解開後同寬照順序（fr 在 es 前面）");
+            Eq(LocPick.TotalWidth("[g:ab|abcd]\n[g:a|b]", len), 5f, "多行：每一行各自換（4＋1）");
+            var widest = new (string text, string want)[]
+            {
+                ("Castrado", "Castrado"), ("[g:Inmunocomprometido|Inmunocomprometida]", "Inmunocomprometido"), ("x [g:ab|abc] y", "x abc y"),
+                ("[g:a|bb] [g:ccc|d]", "bb ccc"), ("[g:a|b|cccc]", "cccc"), ("[g:aaa||]", "aaa"), ("[g:|b]", "b"),
+                ("[g:abc]", "[g:abc]"), ("[g:a|b", "[g:a|b"), ("[g:a|b|c|d]", "[g:a|b|c|d]"), ("[g:[g:a|bb]", "[g:bb"), ("", ""), (null, null),
+            };
+            foreach (var (text, want) in widest) Eq(LocPick.GenderWidest(text, len), want, $"GenderWidest「{text}」");
+            string plain = "no token";
+            Check(ReferenceEquals(LocPick.GenderWidest(plain, len), plain), "沒有標記：原樣回傳（不配置）");
             Eq(LocPick.Widest(new Dictionary<string, string> { ["en"] = "ab", ["ja"] = "とても長い日本語の文字列", ["zh"] = "很长很长很长很长" }, len), "en",
                 "日文、中文不在西文清單，不看");
             Eq(LocPick.Widest(new Dictionary<string, string>(), len), null, "全都沒有回傳 null");
@@ -7311,7 +7401,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         foreach (var v in values)
                             Check(!string.IsNullOrWhiteSpace(v) && !v.StartsWith("info_", StringComparison.Ordinal), $"{lang} 的 {f.Name} 取得到字：{v}");
                     }
-            Eq(HantL.Integrity, "完好度", "zh-Hant：手寫繁中的完好度");
+            Eq(HantL.Integrity, "完整度", "zh-Hant：照繁中 mod 的完整度");
             Eq(HansL.Integrity, "完好度", "zh：簡中的完好度");
             Eq(HantL.ReactorExplodes, "今晚爆炸", "zh-Hant：今晚爆炸");
             Eq(Hant.NoDisk, "缺資料碟", "zh-Hant：資料碟");

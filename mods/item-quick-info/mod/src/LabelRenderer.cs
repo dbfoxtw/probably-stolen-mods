@@ -73,6 +73,14 @@ namespace ProbablyStolenItemQuickInfo
         static readonly Color32 NameColor = new Color32(140, 230, 240, 255);
         /// <summary>電池今晚會充多少電、機器今晚的電力收支是正的：照使用者選的示意圖取樣。</summary>
         static readonly Color32 Green = new Color32(170, 235, 170, 255);
+        /// <summary>
+        /// 遊戲提示框的 LightGreen、LightRed（RenderHandler.ColorPalette 的 8035658＝0x7A9D4A、12615037＝0xC07D7D，當 RGB 讀）：DNA 資料碟的特性，
+        /// 照遊戲提示框的效果行兩色（負面紅、其他綠），不用 mod 自己的綠、紅（mod 的紅是警告色）。
+        /// </summary>
+        static readonly Color32 GameGreen = new Color32(122, 157, 74, 255);
+        static readonly Color32 GameRed = new Color32(192, 125, 125, 255);
+        /// <summary>絕育的老鼠的「絕育」（1.6.0 第 ③ 段）：最不搶眼、和其他字色都不撞的灰。</summary>
+        static readonly Color32 Grey = new Color32(150, 150, 150, 255);
 
         /// <summary>一個黑底的框：一行一個 TMP。</summary>
         sealed class Box
@@ -83,6 +91,10 @@ namespace ProbablyStolenItemQuickInfo
             public Image Back;
             public int BackAlpha = -1;
             public readonly List<TextMeshProUGUI> Texts = new List<TextMeshProUGUI>();
+            /// <summary>
+            /// 這個框裡行首畫 ♂ ♀ 的那一張圖（1.6.0 第 ② 段，LineKind.Male／Female；用到時才建，沒有那種行時停用）。一個框最多一行有性別（魚的第一行）。
+            /// </summary>
+            public Image Sex;
             /// <summary>
             /// 上次排好的內容（字＋顏色＋字級＋字型＋物品寬度…），一樣就不重排（TMP 改字會重建網格）。只有名稱一行的框（FillSingleName）
             /// 是 SingleNameKey，內容另外記在 Name* 欄位。排的途中是 null（出錯時留著 null，下一輪重排）。
@@ -396,6 +408,8 @@ namespace ProbablyStolenItemQuickInfo
         static readonly Color32 IconLight = new Color32(232, 226, 212, 255);
         /// <summary>三個圖示與兩種寬度的框（白色，顏色由 Image.color 上）。第一次用到時建，所有圖層共用；萬一被卸載（Unity 的 == null）就重建。</summary>
         static Sprite _warnSprite, _idleSprite, _doneSprite, _frameOne, _frameTwo;
+        /// <summary>性別符號（IconArt.Male／Female）：第一次畫到時建，被卸載了就重建（SexSprite）。</summary>
+        static Sprite _maleSprite, _femaleSprite;
 
         /// <summary>
         /// 給一個物品畫（或更新）狀態圖示（status 已經照三個開關篩過、不是空的）。找不到宿主節點時不畫，回 false。
@@ -798,8 +812,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 排好的行再做一件只有充能器才有的事（用排好的行判斷）：整個資訊框加上上緣名稱框的高（nameHeight，Put 先排好名稱框；不在 Top 或
         /// 沒有名稱框是 0）比充能器高時改成兩顆一行（Rules.PairRechargerRows）。itemHeight＝物品外框的高（ItemSize）。
         /// 1.4.0 第⑥段的主成分那行換行決定 178 拿掉了（液體不再寫名稱）。
-        /// 有格式標籤的行（LineKind.Rich：電那行的錢「-6₡」）量字寬時打開格式標籤（ChooseFormFor；它沒有前綴，不在那裡量），
-        /// 畫的時候也只有那幾行打開（SetRows，框寬照打開的狀態量）。
+        /// 有格式標籤的行（Line.RichText：電那行的錢「-6₡」，動物好幾種顏色的行）量字寬時打開格式標籤
+        /// （ChooseFormFor；魚苗的天數接 HP 時長短不同、會在那裡量），畫的時候也只有那幾行打開（SetRows，框寬照打開的狀態量）。
         /// </summary>
         static void FillInfo(Layer layer, Box box, List<Line> lines, LabelStyle style, float itemWidth, float itemHeight, float nameHeight)
         {
@@ -810,7 +824,7 @@ namespace ProbablyStolenItemQuickInfo
                 FillSingleName(layer, box, lines[0], style, itemWidth, 0f, false, false);
                 return;
             }
-            string key = Key(lines, style, itemWidth, itemHeight, nameHeight, out bool recharger);
+            string key = Key(lines, style, itemWidth, itemHeight, nameHeight, out bool recharger, out bool wraps);
             if (key == box.Key) return;
             // 排版成功才記下內容；中途出錯時清掉，下一輪重排（第一版先記下，出錯後一直跳過、標籤壞著，審查發現）
             box.Key = null;
@@ -832,6 +846,9 @@ namespace ProbablyStolenItemQuickInfo
                         }
             }
             var rows = Rules.WithWrappedName(Rules.Rows(lines, form), nameLines);
+            // 資訊框裡比物品寬的行（Line.Wraps：DNA 資料碟的特性、螢光莓的品質）跟著「長名稱換行」換行，往上長、不往右伸。
+            // 只有真的有這種行才叫（建量字的閉包；Key 走行時順便記了有沒有）
+            if (measured && style.WrapNames && wraps) rows = WrapInfoLines(layer, rows, itemWidth - 2f * pad, style.Font, style.InfoSize);
             if (measured)
             {
                 // 只有真的有充能器電池的行才叫：這個方法建一個量字的閉包，其他物品重排時不配置（Key 走行時順便記了有沒有）
@@ -853,6 +870,12 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>長名稱換行的量法：用名稱的字級量。不寫在呼叫端本體的原因見 ChooseFormFor。</summary>
         static List<string> WrapNameLines(Layer layer, string text, float available, TMP_FontAsset font, float size) =>
             Rules.WrapName(text, available, s => MeasureWidth(layer, s, font, size));
+
+        /// <summary>
+        /// 資訊框裡要換行的行（Line.Wraps）的量法：用資訊框的字級量，有格式標籤的行打開格式標籤量。不寫在呼叫端本體的原因見 ChooseFormFor。
+        /// </summary>
+        static List<Line> WrapInfoLines(Layer layer, List<Line> rows, float available, TMP_FontAsset font, float size) =>
+            Rules.WithWrappedLines(rows, available, (s, rich) => MeasureWidth(layer, s, font, size, rich));
 
         /// <summary>充能器的電池兩顆一行的量法：用資訊框的字級量兩顆一行的寬。不寫在呼叫端本體的原因見 ChooseFormFor。</summary>
         static List<Line> PairRechargerFor(Layer layer, List<Line> rows, LabelStyle style, float pad, float nameHeight, float itemWidth, float itemHeight) =>
@@ -951,6 +974,9 @@ namespace ProbablyStolenItemQuickInfo
             while (box.Texts.Count < rows.Count) box.Texts.Add(NewText(box.Rt));
             var align = center ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
             float width = 0f;
+            // 行首的性別符號（1.6.0 第 ② 段，LineKind.Male／Female）：那一行的字往右讓出 sexAdvance，框寬也算進去（只在資訊框，名稱框不會有）
+            int sexRow = -1;
+            float sexAdvance = 0f;
             for (int i = 0; i < box.Texts.Count; i++)
             {
                 var t = box.Texts[i];
@@ -960,14 +986,23 @@ namespace ProbablyStolenItemQuickInfo
                 float size = Rules.RowSize(rows[i], style.InfoSize, style.NameSize);
                 if (t.alignment != align) t.alignment = align; // 置中、靠左都是垂直置中在這一行的高度裡（NewText）
                 if (t.font != style.Font) t.font = style.Font;
-                // 格式標籤只在 mod 自己組的錢那行打開；物件池重用時切回關著，玩家取的名稱照字面顯示
-                bool rich = rows[i].Kind == LineKind.Rich;
+                // 格式標籤只在 mod 自己組的行打開（錢那行，動物好幾種顏色的行，Line.RichText）；
+                // 物件池重用時切回關著，玩家取的名稱照字面顯示
+                bool rich = rows[i].RichText;
                 if (t.richText != rich) t.richText = rich;
                 t.fontSize = size;
                 t.color = ColorOf(rows[i].Color);
                 t.rectTransform.sizeDelta = new Vector2(10000f, size * Rules.LineHeightRatio);
                 t.text = rows[i].Text;
-                width = Mathf.Max(width, t.GetPreferredValues(10000f, 0f).x);
+                float w = t.GetPreferredValues(10000f, 0f).x;
+                var kind = rows[i].Kind;
+                if (sexRow < 0 && !center && (kind == LineKind.Male || kind == LineKind.Female))
+                {
+                    sexRow = i;
+                    sexAdvance = IconArt.SexAdvance(kind == LineKind.Female, size, !string.IsNullOrEmpty(rows[i].Text));
+                    w += sexAdvance;
+                }
+                width = Mathf.Max(width, w);
             }
             // 最後一行在最下面：從下往上疊
             float y = pad;
@@ -975,17 +1010,58 @@ namespace ProbablyStolenItemQuickInfo
             {
                 float h = Rules.RowSize(rows[i], style.InfoSize, style.NameSize) * Rules.LineHeightRatio;
                 var rt = box.Texts[i].rectTransform;
-                rt.sizeDelta = new Vector2(width + 1f, h);
-                rt.anchoredPosition = new Vector2(center ? pad - 0.5f : pad, y);
+                float shift = i == sexRow ? sexAdvance : 0f;
+                rt.sizeDelta = new Vector2(width + 1f - shift, h);
+                rt.anchoredPosition = new Vector2((center ? pad - 0.5f : pad) + shift, y);
+                if (i == sexRow) PlaceSex(box, rows[i].Kind == LineKind.Female, style.InfoSize, pad, y, h);
                 y += h;
             }
+            if (sexRow < 0 && box.Sex != null && box.Sex.enabled) box.Sex.enabled = false;
             box.Rt.sizeDelta = new Vector2(width + 2f * pad, Rules.BoxHeight(rows, style.InfoSize, style.NameSize, pad));
+        }
+
+        /// <summary>
+        /// 行首的 ♂ ♀：框裡一張 Image（用到時才建、物件池重用時換圖），左邊貼內距、在那一行的高度裡置中再往下移字級的 5%（IconArt.SexDrop），
+        /// 大小照字級（IconArt.SexWidth／SexHeight：整數倍放大，Point 取樣不掉像素）。不接滑鼠（圖層的 CanvasGroup 本來就擋，raycastTarget 也關）。
+        /// </summary>
+        static void PlaceSex(Box box, bool female, float fontSize, float pad, float rowY, float rowHeight)
+        {
+            if (box.Sex == null)
+            {
+                var go = new GameObject("Sex");
+                go.transform.SetParent(box.Rt, false);
+                var rt = go.AddComponent<RectTransform>();
+                rt.anchorMin = rt.anchorMax = Vector2.zero;
+                rt.pivot = Vector2.zero;
+                box.Sex = go.AddComponent<Image>();
+                box.Sex.raycastTarget = false;
+            }
+            var sprite = SexSprite(female);
+            if (box.Sex.sprite != sprite) box.Sex.sprite = sprite;
+            float w = IconArt.SexWidth(female, fontSize), h = IconArt.SexHeight(fontSize);
+            var srt = box.Sex.rectTransform;
+            srt.sizeDelta = new Vector2(w, h);
+            // 置中再往下移一點（IconArt.SexDrop：行框下面留了下降部的空間，字的中心比行框中心低）
+            srt.anchoredPosition = new Vector2(pad, rowY + (rowHeight - h) * 0.5f - IconArt.SexDrop(fontSize));
+            if (!box.Sex.enabled) box.Sex.enabled = true;
+        }
+
+        /// <summary>♂ ♀ 的 Sprite（IconArt 的像素、PixelSprite：Point、不壓縮、不 mipmap、不隨換場景卸載）。所有框共用；被卸載了（== null）就重建。</summary>
+        static Sprite SexSprite(bool female)
+        {
+            if (female)
+            {
+                if (_femaleSprite == null) _femaleSprite = PixelSprite(IconArt.Female, "ItemQuickInfo_Female");
+                return _femaleSprite;
+            }
+            if (_maleSprite == null) _maleSprite = PixelSprite(IconArt.Male, "ItemQuickInfo_Male");
+            return _maleSprite;
         }
 
         /// <summary>
         /// 量一行字的寬（資訊行用文字大小的字級、長名稱換行用名稱的字級）：用圖層的量字 TMP（第一次用到時建；圖層這時是啟用的，Awake 會跑），
         /// 量法同 SetRows。字是透明的，量完由 FillInfo、FillSingleName 清掉。
-        /// rich＝這行有格式標籤（LineKind.Rich，電那行的錢）：打開格式標籤量（量到的是圖示的寬，不是標籤原文的寬）；其他行關著量。
+        /// rich＝這行有格式標籤（Line.RichText：電那行的錢，動物好幾種顏色的行）：打開格式標籤量（量到的是圖示與字的寬，不是標籤原文的寬）；其他行關著量。
         /// </summary>
         static float MeasureWidth(Layer layer, string text, TMP_FontAsset font, float size, bool rich = false)
         {
@@ -1014,7 +1090,7 @@ namespace ProbablyStolenItemQuickInfo
             var t = go.AddComponent<TextMeshProUGUI>();
             t.raycastTarget = false;
             // 關掉 rich text 與控制字元的解析：箱子、機器的名稱是玩家自己打的字（遊戲的提示框不跳脫，<color> 會生效），
-            // 這裡照字面顯示，改不到我們的排版。只有 mod 自己組的錢那行（LineKind.Rich）在 SetRows 打開
+            // 這裡照字面顯示，改不到我們的排版。只有 mod 自己組的行（Line.RichText：錢那行、動物好幾種顏色的行）在 SetRows 打開
             t.richText = false;
             t.parseCtrlCharacters = false;
             t.enableWordWrapping = false;
@@ -1165,17 +1241,20 @@ namespace ProbablyStolenItemQuickInfo
             LineColor.Orange => Orange,
             LineColor.Name => NameColor,
             LineColor.Green => Green,
+            LineColor.GameGreen => GameGreen,
+            LineColor.GameRed => GameRed,
+            LineColor.Grey => Grey,
             _ => White,
         };
 
         /// <summary>
         /// 排好的內容：字級（資訊、名稱）、字型、長名稱換行開關、物品寬度（影響長短、拆不拆、名稱怎麼斷）
         /// 與每行的字（長、短、拆開的前綴與數值）、顏色。名稱位置不用另外記：它決定名稱行在不在這個框裡，已經在行裡了。
-        /// 要另外處理的行（Kind 不是 Normal）另外記種類：有格式標籤的行（Rich）打不打開格式標籤看它；
+        /// 要另外處理的行（Kind 不是 Normal）另外記種類，有格式標籤但種類不是 Rich 的（行首 ♂ ♀＋兩種顏色）另外記一個記號：打不打開格式標籤看它們；
         /// 有充能器的電池時再記物品的高與上緣名稱框的高，其他物品的 Key 和以前一樣。
         /// 順便回傳有沒有充能器電池（recharger）的行：FillInfo 只在有的時候才做兩顆一行（不建量字的閉包）。
         /// </summary>
-        static string Key(List<Line> lines, LabelStyle style, float itemWidth, float itemHeight, float nameHeight, out bool recharger)
+        static string Key(List<Line> lines, LabelStyle style, float itemWidth, float itemHeight, float nameHeight, out bool recharger, out bool wraps)
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(style.InfoSize).Append('|').Append(style.NameSize).Append('|').Append(style.Font != null ? style.Font.GetInstanceID() : 0).Append('|');
@@ -1183,11 +1262,20 @@ namespace ProbablyStolenItemQuickInfo
             if (float.IsInfinity(itemWidth)) sb.Append("inf");
             else sb.Append(Mathf.RoundToInt(itemWidth * 100f));
             recharger = false;
+            wraps = false;
             foreach (var l in lines)
             {
                 sb.Append('|').Append((int)l.Color).Append(l.Text).Append('\u0001').Append(l.Short).Append('\u0001').Append(l.Prefix).Append('\u0001').Append(l.Value);
                 if (l.Kind != LineKind.Normal) sb.Append('\u0003').Append((int)l.Kind);
+                // 有格式標籤但種類不是 Rich 的行（行首 ♂ ♀＋兩種顏色）：打不打開格式標籤也進快取（分隔用控制字元 5）
+                if (l.RichText && l.Kind != LineKind.Rich) sb.Append((char)5);
                 if (l.Kind == LineKind.RechargerBattery) recharger = true;
+                // 換行的行：排法看物品寬度與「長名稱換行」，兩個本來就在 Key 裡；這裡只記哪一行會換（分隔用控制字元 4，名稱裡不會有）
+                if (l.Wraps && !l.IsName)
+                {
+                    sb.Append((char)4);
+                    wraps = true;
+                }
             }
             if (recharger) sb.Append("|h").Append(WidthKey(itemHeight)).Append('|').Append(Mathf.RoundToInt(nameHeight * 100f));
             return sb.ToString();
