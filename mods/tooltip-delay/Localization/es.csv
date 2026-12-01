@@ -1,0 +1,14 @@
+# Text of this mod for es (ModHelper.GetLocalized). Format: key,value
+# 從 en.csv 的定稿由 AI 翻譯（沒有母語者看過）。key 和 en.csv 一樣；msg_delay_on 的 {0} 是延遲秒數，要留著。
+cfg_delay,Retraso (segundos)
+cfg_delay_tip,Cuánto tiempo debe quedarse el puntero sobre el mismo objeto o elemento antes de que aparezca su descripción emergente. Con 0, las descripciones aparecen al instante, como en el juego base. Rango: de 0 a 2.
+cfg_next_delay,Retraso de la siguiente descripción (segundos)
+cfg_next_delay_tip,Cuánto esperar cuando ya hay una descripción emergente visible y pasas el puntero directamente a otro objeto o elemento. Usa el mismo valor que el retraso de arriba para esperar lo mismo cada vez, o 0 para cambiar al instante. Rango: de 0 a 2.
+key_hide,Tecla para ocultar/mostrar descripciones
+key_hide_tip,Tecla que oculta las descripciones emergentes de objetos y elementos; vuelve a pulsar para mostrarlas. Vuelven a aparecer al reiniciar el juego.\nEj.: Ctrl+H; vacío = sin usar
+key_delay,Tecla para activar/desactivar el retraso
+key_delay_tip,Tecla que hace que las descripciones emergentes aparezcan al instante; vuelve a pulsar para restablecer el retraso. El retraso se restablece al reiniciar el juego.\nEj.: Ctrl+J; vacío = sin usar
+msg_hidden,Descripciones emergentes: ocultas
+msg_shown,Descripciones emergentes: visibles
+msg_delay_off,Retraso de descripciones emergentes: desactivado
+msg_delay_on,Retraso de descripciones emergentes: activado ({0} s)

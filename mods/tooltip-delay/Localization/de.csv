@@ -1,0 +1,14 @@
+# Text of this mod for de (ModHelper.GetLocalized). Format: key,value
+# 從 en.csv 的定稿由 AI 翻譯（沒有母語者看過）。key 和 en.csv 一樣；msg_delay_on 的 {0} 是延遲秒數，要留著。
+cfg_delay,Verzögerung (Sekunden)
+cfg_delay_tip,Wie lange die Maus auf demselben Gegenstand oder Objekt bleiben muss, bevor der Tooltip erscheint. Bei 0 erscheinen Tooltips sofort, wie im Originalspiel. Bereich: 0 bis 2.
+cfg_next_delay,Verzögerung für den nächsten Tooltip (Sekunden)
+cfg_next_delay_tip,Wie lange gewartet wird, wenn bereits ein Tooltip angezeigt wird und du die Maus direkt auf einen anderen Gegenstand oder ein anderes Objekt bewegst. Stell denselben Wert wie bei der Verzögerung oben ein, um jedes Mal gleich lange zu warten, oder 0, um sofort zu wechseln. Bereich: 0 bis 2.
+key_hide,Taste zum Aus-/Einblenden der Tooltips
+key_hide_tip,Taste, die Tooltips von Gegenständen und Objekten ausblendet; erneut drücken, um sie wieder einzublenden. Nach einem Neustart des Spiels sind sie wieder da.\nZ. B. Ctrl+H; leer = nicht belegt
+key_delay,Taste für Tooltip-Verzögerung an/aus
+key_delay_tip,Taste, mit der Tooltips sofort erscheinen; erneut drücken, um die Verzögerung wieder einzuschalten. Nach einem Neustart des Spiels ist die Verzögerung wieder aktiv.\nZ. B. Ctrl+J; leer = nicht belegt
+msg_hidden,Tooltips: ausgeblendet
+msg_shown,Tooltips: eingeblendet
+msg_delay_off,Tooltip-Verzögerung: aus
+msg_delay_on,Tooltip-Verzögerung: an ({0} s)

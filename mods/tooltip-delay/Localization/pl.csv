@@ -1,0 +1,14 @@
+# Text of this mod for pl (ModHelper.GetLocalized). Format: key,value
+# 從 en.csv 的定稿由 AI 翻譯（沒有母語者看過）。key 和 en.csv 一樣；msg_delay_on 的 {0} 是延遲秒數，要留著。
+cfg_delay,Opóźnienie (w sekundach)
+cfg_delay_tip,Jak długo kursor musi pozostać nad tym samym przedmiotem lub obiektem, zanim pojawi się jego podpowiedź. Przy 0 podpowiedzi pojawiają się od razu, jak w oryginalnej grze. Zakres: od 0 do 2.
+cfg_next_delay,Opóźnienie następnej podpowiedzi (w sekundach)
+cfg_next_delay_tip,Jak długo czekać, gdy podpowiedź jest już widoczna i przesuwasz kursor bezpośrednio na inny przedmiot lub obiekt. Ustaw tę samą wartość co opóźnienie powyżej, by za każdym razem czekać tak samo długo, albo 0, by podpowiedź zmieniała się od razu. Zakres: od 0 do 2.
+key_hide,Klawisz ukrywania/pokazywania podpowiedzi
+key_hide_tip,Klawisz, który ukrywa podpowiedzi przedmiotów i obiektów; naciśnij ponownie, by je pokazać. Wracają po ponownym uruchomieniu gry.\nNp. Ctrl+H; puste = nieużywane
+key_delay,Klawisz wł./wył. opóźnienia podpowiedzi
+key_delay_tip,Klawisz, który sprawia, że podpowiedzi pojawiają się od razu; naciśnij ponownie, by przywrócić opóźnienie. Opóźnienie wraca po ponownym uruchomieniu gry.\nNp. Ctrl+J; puste = nieużywane
+msg_hidden,Podpowiedzi: ukryte
+msg_shown,Podpowiedzi: widoczne
+msg_delay_off,Opóźnienie podpowiedzi: wył.
+msg_delay_on,Opóźnienie podpowiedzi: wł. ({0} s)

@@ -1,0 +1,15 @@
+# Text of this mod (ModHelper.GetLocalized). Format: key,value
+# Settings (the gear on the main menu's Mods screen: two delays and two hotkey fields; \n in a value is a line break, key examples stay as they are) and the message shown when a hotkey is pressed.
+# In msg_delay_on, {0} is the delay setting in seconds (the mod writes it with the decimal mark of the game language). Keep the placeholder.
+cfg_delay,Delay (seconds)
+cfg_delay_tip,How long the mouse has to stay on the same item or object before its tooltip appears. 0 shows tooltips right away, like the base game. Range 0 to 2.
+cfg_next_delay,Next tooltip delay (seconds)
+cfg_next_delay_tip,Once a tooltip is showing, how long to wait when moving straight onto another item or object. Set it to the same as the delay above to wait the same every time, or 0 to switch right away. Range 0 to 2.
+key_hide,Hide/show tooltips key
+key_hide_tip,Key that hides item and object tooltips; press again to show them. They come back when you restart the game.\nE.g. Ctrl+H; empty = not used
+key_delay,Tooltip delay on/off key
+key_delay_tip,Key that shows tooltips right away; press again to bring the delay back. The delay comes back when you restart the game.\nE.g. Ctrl+J; empty = not used
+msg_hidden,Tooltips: hidden
+msg_shown,Tooltips: shown
+msg_delay_off,Tooltip delay: off
+msg_delay_on,Tooltip delay: on ({0} s)

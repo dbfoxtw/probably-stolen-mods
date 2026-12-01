@@ -1,0 +1,15 @@
+# 手寫的繁中（台灣用語）：遊戲是中文、繁中 mod（dbfoxtw.zh-hant）有在跑時，mod 的 Loc 用這份。格式：key,值
+# key 和 en.csv、zh.csv 一樣（tools/locale_check.py 要求）。說明裡的 \n 是換行。
+# msg_delay_on 的 {0} 是設定的延遲秒數（和遊戲一樣每種語言都用點），要留著。
+cfg_delay,延遲（秒）
+cfg_delay_tip,滑鼠在同一個物品或物件上停多久才顯示提示框。0＝立刻顯示，和原版一樣。範圍 0～2。
+cfg_next_delay,連續顯示的延遲（秒）
+cfg_next_delay_tip,已經有提示框時，直接移到另一個東西要等多久。和上面的延遲一樣＝每次都等一樣久；0＝立刻換。範圍 0～2。
+key_hide,隱藏／顯示提示框的按鍵
+key_hide_tip,隱藏物品與物件提示框的按鍵，再按一下顯示。重開遊戲後恢復顯示。\n例如 Ctrl+H；留空＝不使用
+key_delay,開關提示框延遲的按鍵
+key_delay_tip,改成立刻顯示提示框的按鍵，再按一下恢復延遲。重開遊戲後恢復延遲。\n例如 Ctrl+J；留空＝不使用
+msg_hidden,提示框：隱藏
+msg_shown,提示框：顯示
+msg_delay_off,提示框延遲：關
+msg_delay_on,提示框延遲：開（{0} 秒）

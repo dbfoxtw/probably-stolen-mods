@@ -1,0 +1,15 @@
+# Text of this mod for fr (ModHelper.GetLocalized). Format: key,value
+# 從 en.csv 的定稿由 AI 翻譯（沒有母語者看過）。key 和 en.csv 一樣；msg_delay_on 的 {0} 是延遲秒數，要留著。
+# 冒號、分號前面與數字和單位之間的空白是不斷行空白（U+00A0，照遊戲法文的排版），改字時要保留。
+cfg_delay,Délai (secondes)
+cfg_delay_tip,Durée pendant laquelle la souris doit rester sur le même objet ou élément avant que son infobulle n'apparaisse. À 0, les infobulles apparaissent immédiatement, comme dans le jeu de base. Plage : de 0 à 2.
+cfg_next_delay,Délai de l'infobulle suivante (secondes)
+cfg_next_delay_tip,Temps d'attente quand une infobulle est déjà affichée et que vous passez directement sur un autre objet ou élément. Mettez la même valeur que le délai ci-dessus pour attendre la même durée à chaque fois, ou 0 pour que l'infobulle change immédiatement. Plage : de 0 à 2.
+key_hide,Touche pour masquer/afficher les infobulles
+key_hide_tip,Touche qui masque les infobulles des objets et des éléments ; appuyez à nouveau pour les afficher. Elles réapparaissent au redémarrage du jeu.\nEx. : Ctrl+H ; vide = désactivé
+key_delay,Touche pour activer/désactiver le délai
+key_delay_tip,Touche qui fait apparaître les infobulles sans délai ; appuyez à nouveau pour rétablir le délai. Le délai est rétabli au redémarrage du jeu.\nEx. : Ctrl+J ; vide = désactivé
+msg_hidden,Infobulles : masquées
+msg_shown,Infobulles : affichées
+msg_delay_off,Délai des infobulles : désactivé
+msg_delay_on,Délai des infobulles : activé ({0} s)
