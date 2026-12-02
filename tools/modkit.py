@@ -147,17 +147,38 @@ def find_game_dir(explicit: str | None = None, demo: bool = True) -> Path:
 
 
 
-def is_game_running() -> bool:
+def _query_game_running() -> tuple[bool | None, str]:
+    """(遊戲在跑嗎, 查不到時的原因)；查不到（tasklist 跑不了、結束碼不是 0）時第一個是 None。
+    正式版與 Demo 的執行檔同名，兩個都算。"""
+    # 用全路徑：不讓目前目錄或 PATH 裡同名的東西被執行
+    tasklist = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tasklist.exe"
     try:
-        out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {EXE_NAME}", "/FO", "CSV", "/NH"],
-                             capture_output=True, text=True, errors="replace").stdout
-    except OSError:
-        return False
-    return EXE_NAME.lower() in out.lower()
+        result = subprocess.run([str(tasklist), "/FI", f"IMAGENAME eq {EXE_NAME}", "/FO", "CSV", "/NH"],
+                                capture_output=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, f"tasklist 執行失敗：{e}"
+    if result.returncode != 0:
+        return None, f"tasklist 的結束碼是 {result.returncode}"
+    # 找不到時印的是在地化的訊息（中文 Windows 是中文），只看第一欄是不是執行檔名稱；檔名是 ASCII，其他字亂碼沒關係
+    for line in result.stdout.decode("utf-8", errors="replace").splitlines():
+        if line.strip().split(",")[0].strip().strip('"').lower() == EXE_NAME.lower():
+            return True, ""
+    return False, ""
+
+
+def is_game_running() -> bool | None:
+    """遊戲在跑嗎；查不到（tasklist 跑不了或失敗）時傳回 None。查不到不能當成「沒在跑」：呼叫的地方要把 None
+    當成不能繼續（require_game_closed 就是這樣），不然會在遊戲開著時照樣安裝、移除。"""
+    return _query_game_running()[0]
 
 
 def require_game_closed() -> None:
-    if is_game_running():
+    """遊戲在跑、或查不到在不在跑時就停（install、uninstall 與 install 的建置前都用）：查不到時照樣刪 Mods 裡的資料夾，
+    遊戲開著的話 DLL 被鎖住，可能只刪掉一部分。"""
+    running, why = _query_game_running()
+    if running is None:
+        raise SystemExit(f"查不到遊戲有沒有在跑（{why}）：確認遊戲關了再跑一次。")
+    if running:
         raise SystemExit("遊戲正在執行，請先關閉。")
 
 
@@ -487,9 +508,14 @@ class OfficialMod:
         require_real_game(game, "安裝")
         require_game_closed()
         dest = self.mod_dir(game)
+        # 會停下來的檢查（讀不到版本、沒有編好的 dll）都放在清空舊版之前：停在清空之後的話，玩家手上可以用的舊版已經沒了。
+        # 不先裝到 Mods\ 底下的暫存資料夾再換：遊戲把 Mods\ 的每個子資料夾都當成一個 mod
+        version = self.version()
+        if not self.dll.is_file():
+            raise SystemExit(f"找不到編譯好的 {self.dll}，請先建置。")
         if dest.exists():
             shutil.rmtree(dest)
-        self.fill(dest, self.version(), extra)
+        self.fill(dest, version, extra)
         if debug:
             (dest / self.debug_file).write_text(self.debug_note, encoding="utf-8")
         if longest:
