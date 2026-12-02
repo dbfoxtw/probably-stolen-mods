@@ -19,7 +19,7 @@ namespace ProbablyStolenExchangePreview
         const string Section = "Exchange Preview";
         /// <summary>垃圾桶紙條的 key：2.4.0 從開關換成下拉選單，key 沿用（MigrateTrashNote 的探測用同一個字串）。</summary>
         const string NoteKey = "TrashNote";
-        static ConfigEntry<bool> _tooltip, _promos, _listWarning, _nightReport, _reminder, _led;
+        static ConfigEntry<bool> _tooltip, _promos, _listWarning, _nightReport, _reminder, _bay, _led;
         static ConfigEntry<NotePlace> _note;
 
         internal static bool TrashTooltip => _tooltip == null || _tooltip.Value;
@@ -28,6 +28,8 @@ namespace ProbablyStolenExchangePreview
         internal static bool ExchangeListWarning => _listWarning == null || _listWarning.Value;
         internal static bool NightReport => _nightReport == null || _nightReport.Value;
         internal static bool EndOfDayReminder => _reminder == null || _reminder.Value;
+        /// <summary>走私者暗格（改進）防呆：和結束一天的提醒各管各的，預設開。</summary>
+        internal static bool BayWarning => _bay == null || _bay.Value;
         /// <summary>垃圾桶紙條貼在哪裡；還沒讀設定時照預設 Front。</summary>
         internal static NotePlace TrashNotePlace => _note != null ? _note.Value : NotePlace.Front;
         /// <summary>有沒有紙條（不是 Off）。</summary>
@@ -45,6 +47,8 @@ namespace ProbablyStolenExchangePreview
             _listWarning = cfg.Define("ExchangeListWarning", true, Section, () => S.CfgListWarning, () => S.CfgListWarningTip);
             _nightReport = cfg.Define("NightReport", true, Section, () => S.CfgNightReport, () => S.CfgNightReportTip);
             _reminder = cfg.Define("EndOfDayReminder", true, Section, () => S.CfgReminder, () => S.CfgReminderTip);
+            // 緊接在結束一天的提醒後面：同一個畫面的同一塊
+            _bay = cfg.Define("BayWarning", true, Section, () => S.CfgBayWarning, () => S.CfgBayWarningTip);
             // 2.3.0 以前是開關（存 true／false）：DefineEnum 讀值之前先探測舊值，之後再轉（MigrateTrashNote）
             _note = MigrateTrashNote(cfg, () => cfg.DefineEnum(NoteKey, NotePlace.Front, Section, () => S.CfgNote, () => S.CfgNoteTip));
             _led = cfg.Define("TrashLed", false, Section, () => S.CfgLed, () => S.CfgLedTip);
@@ -100,6 +104,6 @@ namespace ProbablyStolenExchangePreview
         }
 
         internal static string Describe() =>
-            $"垃圾桶提示={TrashTooltip}、本週促銷={TrashPromos}、清單紅字={ExchangeListWarning}、夜間報告={NightReport}、結束一天的提醒={EndOfDayReminder}、垃圾桶紙條={TrashNotePlace}、垃圾桶 LED={TrashLed}";
+            $"垃圾桶提示={TrashTooltip}、本週促銷={TrashPromos}、清單紅字={ExchangeListWarning}、夜間報告={NightReport}、結束一天的提醒={EndOfDayReminder}、走私者暗格（改進）防呆={BayWarning}、垃圾桶紙條={TrashNotePlace}、垃圾桶 LED={TrashLed}";
     }
 }

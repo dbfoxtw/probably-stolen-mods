@@ -32,6 +32,23 @@ namespace ProbablyStolenExchangePreview
         /// 遊戲裡一疊是同一件 GameItem：加次 mod 數件數時一疊只算一件（ExchangeSim.CountMatching 用「原本那件或自己」去重）。
         /// </summary>
         public SimItem Origin;
+        /// <summary>
+        /// 現在上鎖的箱子（遊戲的 LockHelper.IsCurrentlyLocked：自己的、有 LOCKED_CONTAINER_TAG、LOCK_STATUS 是 true）：
+        /// 物資箱、證物箱這類，打開過的不算。走私者暗格（改進）防呆看它（ExchangeSim.BayTaken）。
+        /// </summary>
+        public bool Locked;
+        /// <summary>機器（遊戲的 IsGameItemType("MACHINE")）：裝在各欄（電池、模組、原料…）的東西掛在它下面。防呆看它。</summary>
+        public bool Machine;
+    }
+
+    /// <summary>
+    /// 走私者暗格（改進）防呆的一組（ExchangeSim.BayTaken）：暗格裡一個上鎖的箱子或機器，
+    /// 與裡面今晚會被交易所收走的東西（照垃圾桶的順序）。
+    /// </summary>
+    sealed class SimBayGroup
+    {
+        public SimItem Container;
+        public readonly List<SimItem> Items = new List<SimItem>();
     }
 
     /// <summary>交換的一個條件：Match 包著遊戲的 BarterCondition.IsItemValid；Label 是差一點時顯示的名稱。</summary>
@@ -169,6 +186,8 @@ namespace ProbablyStolenExchangePreview
         public const int DreamDustBetterPurity = 120;
         public const string DreamDustBarterId = "dream_dust_barter";
         public const string ImprovedDreamDustBarterId = "improved_dream_dust_barter";
+        /// <summary>走私者暗格（改進）的 id（ExchangeReader 照抄的舊規則、防呆的 BayTaken 都看它）。</summary>
+        public const string SmugglerBayModId = "smuggler_bay_mod";
         /// <summary>
         /// 加強版夢塵：四瓶平均純度的分級門檻（ExchangeList.ImprovedDreamDustRewards，平均 &gt;= 門檻就進那一級；不到 30 也有東西）。
         /// </summary>
@@ -242,6 +261,8 @@ namespace ProbablyStolenExchangePreview
             Parent = s.Parent,
             Handle = s.Handle,
             Origin = s.Origin ?? s,
+            Locked = s.Locked,
+            Machine = s.Machine,
         };
 
         /// <summary>
@@ -445,9 +466,65 @@ namespace ProbablyStolenExchangePreview
         /// Rev16 起 Kept 的東西每一層上層也一定 Kept（上層裡面裝著那個暗格，或上層本身、更上層就是暗格），對 Kept 的來說和只看自己一樣；
         /// Rev15 以前不一定（例如暗格（改進）放在會被清掉的容器裡，暗格跟著容器不見；這只是理論上，正常玩暗格（改進）放不進
         /// 會出現在垃圾桶裡的容器，見 ExchangeReader.KeptInTrash）。照 Parent 鏈算兩版都對，不用分版本。
+        /// 走私者暗格（改進）防呆（BayTaken）也用它判斷「沒被收走的話清潔服務會不會清」，所以是 internal。
         /// </summary>
-        static bool StaysInTrash(SimItem item) =>
+        internal static bool StaysInTrash(SimItem item) =>
             (item.Hazardous || item.Kept) && (item.Parent == null || StaysInTrash(item.Parent));
+
+        /// <summary>
+        /// 走私者暗格（改進）防呆：今晚會被交易所收走、放在暗格裡上鎖的箱子或機器裡的東西，照容器分組。
+        /// 全部成立才算：
+        /// 1. 被某筆成交收走（SimAccepted.Taken；加次 mod、Stackable Keycards 的規則 Run 已經照算）。跟著被收走的容器一起不見的不另外列。
+        /// 2. 沒被收走的話清潔服務不會清它（StaysInTrash）：照遊戲自己的規則（Kept 來自 PlayerStore.IsKeptInTrash）。
+        ///    Rev16 起暗格裡任何一層都不清，會列出；Rev13 暗格裡的箱子、機器裡的東西本來就會被清掉，被換走反而是撿到，不列。
+        /// 3. 沿 Parent 往上最近的一層上鎖的箱子或機器（SimItem.Locked、Machine）當它的容器；沒有就不算
+        ///    （直接放在暗格裡的、放在暗格裡打開過的箱子或種子包裡的是玩家自己裝的，看得到）。
+        /// 4. 那個容器的上層（任何一層）有走私者暗格（改進）：箱子、機器直接放在垃圾桶裡的話，今晚本來就會連同裡面的東西被清掉。
+        /// 容器照垃圾桶清單的順序，每組裡的東西也照垃圾桶的順序。沒有就回傳空的清單。
+        /// </summary>
+        public static List<SimBayGroup> BayTaken(SimResult result, IList<SimItem> trash)
+        {
+            var groups = new List<SimBayGroup>();
+            if (result == null || trash == null) return groups;
+            var taken = new HashSet<SimItem>(result.Accepted.SelectMany(a => a.Taken));
+            if (taken.Count == 0) return groups;
+            var byContainer = new Dictionary<SimItem, SimBayGroup>();
+            foreach (var item in trash)
+            {
+                if (item == null || !taken.Contains(item) || !StaysInTrash(item)) continue;
+                var box = NearestLockedOrMachine(item);
+                if (box == null || !InsideBay(box)) continue;
+                if (!byContainer.TryGetValue(box, out var g))
+                {
+                    g = new SimBayGroup { Container = box };
+                    byContainer[box] = g;
+                    groups.Add(g);
+                }
+                g.Items.Add(item);
+            }
+            // 容器照垃圾桶的順序（遊戲的清單是廣度優先，容器通常排在裡面的東西前面；不在清單裡的排最後，照出現的順序）
+            var index = new Dictionary<SimItem, int>();
+            for (int i = 0; i < trash.Count; i++)
+                if (trash[i] != null && !index.ContainsKey(trash[i])) index[trash[i]] = i;
+            int Pos(SimBayGroup g) => index.TryGetValue(g.Container, out var i) ? i : int.MaxValue;
+            return groups.OrderBy(Pos).ToList(); // OrderBy 是穩定排序
+        }
+
+        /// <summary>沿 Parent 往上最近的一層上鎖的箱子或機器；沒有回傳 null。</summary>
+        static SimItem NearestLockedOrMachine(SimItem item)
+        {
+            for (var p = item.Parent; p != null; p = p.Parent)
+                if (p.Locked || p.Machine) return p;
+            return null;
+        }
+
+        /// <summary>item 的上層（任何一層）有走私者暗格（改進）。</summary>
+        static bool InsideBay(SimItem item)
+        {
+            for (var p = item.Parent; p != null; p = p.Parent)
+                if (p.Id == SmugglerBayModId) return true;
+            return false;
+        }
 
         /// <summary>item 是不是裝在 containers 的某一件裡面（沿 Parent 往上，任何一層都算）。</summary>
         static bool InsideAny(SimItem item, HashSet<SimItem> containers)

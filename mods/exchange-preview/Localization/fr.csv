@@ -75,6 +75,10 @@ remind.surplus_nightly,Le surplus sera jeté cette nuit (plus aucun échange pos
 remind.surplus_also_nightly,Le surplus sera aussi jeté cette nuit (plus aucun échange possible) : {0}
 remind.stacked_blocked,Les objets empilés seront jetés cette nuit (séparez-les d'abord) : {0}
 remind.stacked_blocked_also,Les objets empilés seront aussi jetés cette nuit (séparez-les d'abord) : {0}
+# Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
+remind.bay,Cette nuit, l'échange clandestin prendra des objets dans votre grand casier de contrebandier : {0}
+remind.bay_in,{0} : {1}
+remind.bay_sep," ; "
 
 cfg.tooltip,Infobulle de la poubelle
 cfg.tooltip_tip,Survolez la poubelle pour voir ce que l'échange clandestin prendra et laissera cette nuit
@@ -86,6 +90,8 @@ cfg.night_report,Bilan nocturne
 cfg.night_report_tip,Ajoute au bilan nocturne une ligne indiquant ce que l'échange clandestin a laissé dans la poubelle (jamais écrite dans votre sauvegarde)
 cfg.reminder,Rappel de fin de journée
 cfg.reminder_tip,Sur l'écran Fin de la journée, prévient quand le service d'entretien va jeter des objets de l'échange clandestin restés dans la poubelle, ou des objets en trop que l'échange clandestin ne prendra pas
+cfg.bay_warning,Alerte du grand casier de contrebandier
+cfg.bay_warning_tip,Sur l'écran Fin de la journée, prévient quand l'échange clandestin va prendre cette nuit des objets dans des caisses verrouillées ou des machines placées dans un grand casier de contrebandier\nFonctionne à partir de la VERSION 100-REV16 du jeu
 cfg.note,Note sur la poubelle
 cfg.note_tip,Une note autocollante sur la poubelle de la boutique indique l'état de l'échange ; choisissez où la coller. Peut être activée en même temps que le voyant du couvercle.\nOff = pas de note\nFront = sur le devant\nLid = sur le couvercle, inclinée comme lui\nCounter = suspendue au bord du comptoir au-dessus\nSi un autre mod colle quelque chose sur le devant de la poubelle, choisissez Lid ou Counter.
 cfg.led,Voyant de la poubelle

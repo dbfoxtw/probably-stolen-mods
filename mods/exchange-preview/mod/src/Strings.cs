@@ -102,10 +102,15 @@ namespace ProbablyStolenExchangePreview
         public string ReminderSurplusNightly, ReminderSurplusAlsoNightly;
         /// <summary>疊著換不到、今晚會被清掉的卡：{0}＝那些卡。上面已經有別的行時用 Also。</summary>
         public string ReminderStacked, ReminderStackedAlso;
+        /// <summary>
+        /// 走私者暗格（改進）防呆（結束一天的畫面的橘字）：Bay 是整行，{0}＝各組用 BaySep 接起來；
+        /// BayIn 是一組，{0}＝上鎖的箱子或機器的名稱、{1}＝裡面會被收走的東西。
+        /// </summary>
+        public string Bay, BayIn, BaySep;
 
         // ── 遊戲的 mod 設定視窗（ModConfig）：每個開關的標籤與說明（滑鼠移到 i 圖示上顯示） ──
         public string CfgTooltip, CfgTooltipTip, CfgPromos, CfgPromosTip, CfgListWarning, CfgListWarningTip, CfgNightReport, CfgNightReportTip,
-            CfgReminder, CfgReminderTip, CfgNote, CfgNoteTip, CfgLed, CfgLedTip;
+            CfgReminder, CfgReminderTip, CfgBayWarning, CfgBayWarningTip, CfgNote, CfgNoteTip, CfgLed, CfgLedTip;
 
         /// <summary>
         /// 手寫繁中（zh-Hant.csv）的這份：把遊戲名稱代進句子時，名稱碰到漢字的那一側加零寬空白（PreviewText.Fill）。
@@ -203,6 +208,9 @@ namespace ProbablyStolenExchangePreview
             ReminderSurplusAlsoNightly = Loc.Get("remind.surplus_also_nightly"),
             ReminderStacked = Loc.Get("remind.stacked_blocked"),
             ReminderStackedAlso = Loc.Get("remind.stacked_blocked_also"),
+            Bay = Loc.Get("remind.bay"),
+            BayIn = Loc.Get("remind.bay_in"),
+            BaySep = Loc.Get("remind.bay_sep"),
             CfgTooltip = Loc.Get("cfg.tooltip"),
             CfgTooltipTip = Loc.Get("cfg.tooltip_tip"),
             CfgPromos = Loc.Get("cfg.promos"),
@@ -213,6 +221,8 @@ namespace ProbablyStolenExchangePreview
             CfgNightReportTip = Loc.Get("cfg.night_report_tip"),
             CfgReminder = Loc.Get("cfg.reminder"),
             CfgReminderTip = Loc.Get("cfg.reminder_tip"),
+            CfgBayWarning = Loc.Get("cfg.bay_warning"),
+            CfgBayWarningTip = Loc.Get("cfg.bay_warning_tip"),
             CfgNote = Loc.Get("cfg.note"),
             CfgNoteTip = Loc.Get("cfg.note_tip"),
             CfgLed = Loc.Get("cfg.led"),

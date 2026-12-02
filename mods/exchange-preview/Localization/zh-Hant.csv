@@ -77,6 +77,10 @@ remind.surplus_nightly,多放的{0}今晚會被清掉（次數用完）
 remind.surplus_also_nightly,多放的{0}今晚也會被清掉（次數用完）
 remind.stacked_blocked,疊著的{0}今晚會被清掉（拆開再放）
 remind.stacked_blocked_also,疊著的{0}今晚也會被清掉（拆開再放）
+# 走私者暗格（改進）防呆（提醒下面的橘字）：{0}＝各組用 remind.bay_sep 接起來；一組的 {0}＝上鎖的箱子或機器、{1}＝裡面會被收走的東西
+remind.bay,交易所今晚會從走私者暗格（改進）收走東西：{0}
+remind.bay_in,{0}裡的{1}
+remind.bay_sep,；
 
 cfg.tooltip,垃圾桶提示
 cfg.tooltip_tip,滑鼠移到垃圾桶時，顯示今晚地下交易所會收走什麼、換成什麼
@@ -88,6 +92,8 @@ cfg.night_report,夜間報告
 cfg.night_report_tip,夜間報告加一行，寫出交易所在垃圾桶裡留下了什麼（不會寫進存檔）
 cfg.reminder,結束一天的提醒
 cfg.reminder_tip,結束一天的畫面，清潔服務會清掉還在垃圾桶裡的交易所換來的東西、或多放的東西時提醒
+cfg.bay_warning,走私者暗格（改進）防呆
+cfg.bay_warning_tip,在結束一天的畫面提醒：走私者暗格（改進）裡，上鎖的箱子、機器裡有東西今晚會被交易所收走\n遊戲 VERSION 100-REV16 起才有作用
 cfg.note,垃圾桶紙條
 cfg.note_tip,在店裡的垃圾桶上貼紙條顯示交易狀態，以及貼在哪裡；可以和蓋子上的燈同時開。\nOff＝不貼\nFront＝貼在正面\nLid＝順著蓋子的斜度貼在蓋子上\nCounter＝掛在垃圾桶上方的櫃檯邊\n別的 mod 在垃圾桶正面貼了東西時，可以改成 Lid 或 Counter。
 cfg.led,垃圾桶的燈

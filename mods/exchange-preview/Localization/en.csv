@@ -148,6 +148,14 @@ remind.surplus_also_nightly,Extra {0} will also be cleared tonight (no trades le
 # {0} = those keycards. stacked_blocked_also is used when there is a line above it (remind.items or remind.surplus).
 remind.stacked_blocked,Stacked {0} will be cleared tonight (unstack them first)
 remind.stacked_blocked_also,Stacked {0} will also be cleared tonight (unstack them first)
+# Smuggler's Bay (Modified) warning (orange line under the reminder): items the Exchange will take tonight from a locked crate or a machine
+# inside a Smuggler's Bay (Modified). {0} = the groups below, joined by remind.bay_sep.
+remind.bay,Tonight the Exchange will take items from your Smuggler's Bay (Modified): {0}
+# One group: {0} = the locked crate or machine, {1} = the items in it (a list like {0} of remind.items). If the name would have to change
+# its form in your language, write it as "{0}: {1}".
+remind.bay_in,in the {0}, {1}
+# Between two groups
+remind.bay_sep,"; "
 
 # ── Settings window of the mod (game's Mods screen): name of each switch, and its description shown when hovering over the i icon ──
 cfg.tooltip,Trash can tooltip
@@ -160,6 +168,8 @@ cfg.night_report,Night report
 cfg.night_report_tip,Add a line to the night report saying what the Exchange left in the trash can (never written into your save)
 cfg.reminder,End of day reminder
 cfg.reminder_tip,On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, or extra items the Exchange won't take
+cfg.bay_warning,Smuggler's Bay (Modified) warning
+cfg.bay_warning_tip,On the End of Day screen, warn when the Exchange will take items tonight from locked crates or machines inside a Smuggler's Bay (Modified)\nFrom game VERSION 100-REV16 on
 cfg.note,Trash can note
 # Off, Front, Lid, Counter are the values of the dropdown (shown as they are, not translated): keep them in English, one option per line.
 cfg.note_tip,A sticky note on the trash can in the store showing the exchange status, and where to put it; can be on together with the lid light.\nOff = no note\nFront = on the front\nLid = on the lid, slanted along it\nCounter = hanging from the edge of the counter above\nIf another mod sticks something on the front of the trash can, choose Lid or Counter.

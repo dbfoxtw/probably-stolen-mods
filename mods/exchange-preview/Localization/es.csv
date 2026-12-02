@@ -84,6 +84,10 @@ remind.surplus_nightly,Esta noche se retirará lo que sobra: {0} (no quedan inte
 remind.surplus_also_nightly,Esta noche también se retirará lo que sobra: {0} (no quedan intercambios)
 remind.stacked_blocked,Esta noche se retirará lo apilado: {0} (sepáralo primero)
 remind.stacked_blocked_also,Esta noche también se retirará lo apilado: {0} (sepáralo primero)
+# Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
+remind.bay,Esta noche el mercado clandestino se llevará objetos de tu depósito de contrabandista (modificado): {0}
+remind.bay_in,{0}: {1}
+remind.bay_sep,"; "
 
 # Settings window of the mod
 cfg.tooltip,Descripción del cubo de basura
@@ -96,6 +100,8 @@ cfg.night_report,Informe nocturno
 cfg.night_report_tip,Añade al informe nocturno una línea con lo que el mercado clandestino dejó en el cubo de basura (nunca se escribe en tu partida guardada)
 cfg.reminder,Recordatorio de fin del día
 cfg.reminder_tip,En la pantalla «Fin del día», avisa cuando el servicio de limpieza vaya a retirar objetos del mercado clandestino que siguen en el cubo de basura, o lo que sobra y que el mercado clandestino no se llevará
+cfg.bay_warning,Aviso del depósito de contrabandista (modificado)
+cfg.bay_warning_tip,En la pantalla «Fin del día», avisa cuando el mercado clandestino vaya a llevarse esta noche objetos de cajas cerradas o máquinas dentro de un depósito de contrabandista (modificado)\nFunciona a partir de la VERSION 100-REV16 del juego
 cfg.note,Nota en el cubo de basura
 cfg.note_tip,Una nota adhesiva en el cubo de basura de la tienda que muestra el estado del intercambio, y dónde ponerla; puede estar activada a la vez que la luz de la tapa.\nOff = sin nota\nFront = en la parte delantera\nLid = en la tapa, inclinada como ella\nCounter = colgada del borde del mostrador de arriba\nSi otro mod pega algo en la parte delantera del cubo de basura, elige Lid o Counter.
 cfg.led,Luz del cubo de basura

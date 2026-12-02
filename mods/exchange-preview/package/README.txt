@@ -40,12 +40,14 @@ ModConfigs\dbfoxtw.exchange-preview.json 與 ModData\dbfoxtw_exchange-preview �
 - 走私者暗格（改進）和直接放在裡面的東西，清潔服務不會清掉（遊戲 VERSION 100-REV5 起；
   100-REV16 起放在暗格裡的容器裡的東西也不會），所以不算在會被清掉的東西裡，
   交易所送來的暗格留在垃圾桶，紙條也不會顯示待收貨；暗格裡的東西照樣可能被交易所收走。
+- 走私者暗格（改進）防呆：暗格裡上鎖的箱子或機器裡有東西今晚會被交易所收走時，結束一天用橘字提醒，
+  寫出是哪個箱子、哪台機器裡的什麼（遊戲 VERSION 100-REV16 起才有作用）。
 - 黑市聲望太低被禁止使用交易所時，提示和交易所清單用紅字寫出目前的聲望和門檻。
 - 交易所還沒解鎖時什麼都不顯示，不會爆雷。
 
 【設定】
 在遊戲的 Mods 畫面打開這個 mod 的設定，按套用就生效，不用重開遊戲：
-垃圾桶提示、垃圾桶提示列出本週促銷、清單紅字、夜間報告、結束一天的提醒預設開；
+垃圾桶提示、垃圾桶提示列出本週促銷、清單紅字、夜間報告、結束一天的提醒、走私者暗格（改進）防呆預設開；
 垃圾桶紙條預設貼在正面（Front），也可以選 Off、Lid、Counter（遇到其他在垃圾桶正面貼東西的 mod 時，可以改成 Lid 或 Counter）；
 垃圾桶的燈（蓋子上的燈）預設關，可以和紙條同時開。
 
@@ -120,14 +122,17 @@ Features
   (since game VERSION 100-REV5; since 100-REV16, items in containers inside the bay aren't either),
   so they are not counted as cleared, and a bay from the Exchange left in the trash can doesn't make
   the note show Pick up. The Exchange can still take items from inside the bay.
+- Smuggler's Bay (Modified) warning: when the Exchange will take items tonight from locked crates or machines
+  inside the bay, an orange line at the end of the day names the crate or machine and the items
+  (from game VERSION 100-REV16 on).
 - When your Blackmarket Reputation is too low to use the Exchange, the tooltip and the Exchange Directive
   show your reputation and the threshold in red.
 - Nothing is shown until the Exchange is unlocked, so there are no spoilers.
 
 Settings
 Open this mod's settings on the game's Mods screen; changes apply as soon as you press Apply, no restart needed:
-trash can tooltip, weekly promotions in tooltip, Exchange list warning, night report and end of day reminder
-are on by default; the trash can note goes on the front by default (Front; also Off, Lid or Counter;
+trash can tooltip, weekly promotions in tooltip, Exchange list warning, night report, end of day reminder
+and Smuggler's Bay (Modified) warning are on by default; the trash can note goes on the front by default (Front; also Off, Lid or Counter;
 if another mod sticks something on the front of the trash can, choose Lid or Counter);
 the trash can light (on the lid) is off by default and can be on together with the note.
 

@@ -30,7 +30,6 @@ namespace ProbablyStolenExchangePreview
         internal const string DistrustPerk = "BM_DISTRUSTED";
         internal const string JanitorialId = "JANITORIAL_SERVICE";
         const string DreamDustId = "dream_dust";
-        const string SmugglerBayModId = "smuggler_bay_mod";
 
         internal static ExchangeState ReadState()
         {
@@ -121,7 +120,33 @@ namespace ProbablyStolenExchangePreview
             // 純度只有夢塵的兩筆交換會看（常駐的兩瓶看合計、促銷的四瓶看平均）
             Purity = item.identifier == DreamDustId ? ChemicalProductHelper.GetPurity(item) : 0,
             Handle = item,
+            // 走私者暗格（改進）防呆用（ExchangeSim.BayTaken）
+            Locked = ContainerFlag(item, true),
+            Machine = ContainerFlag(item, false),
         };
+
+        /// <summary>讀上鎖的箱子、機器出過錯了沒：警告只記一次（提示每 0.5 秒重讀）。</summary>
+        static bool _containerFlagWarned;
+
+        /// <summary>
+        /// locked 是 true 時：現在上鎖的箱子（遊戲的 LockHelper.IsCurrentlyLocked，打開過的不算；Rev13、Rev16 的內容一樣）；
+        /// false 時：機器（遊戲判斷機器用的 IsGameItemType("MACHINE")，MachineryHelper 與各個 Machine*.cs 用 SetGameItemType 設，存檔也存著）。
+        /// 只用在防呆，出錯時當成不是（不讓垃圾桶提示、紙條整個壞掉），log 記一次。
+        /// </summary>
+        static bool ContainerFlag(GameItem item, bool locked)
+        {
+            try { return locked ? LockHelper.IsCurrentlyLocked(item) : item.IsGameItemType("MACHINE"); }
+            catch (Exception e)
+            {
+                if (!_containerFlagWarned)
+                {
+                    _containerFlagWarned = true;
+                    try { ExchangePreviewMod.Log.Warning($"讀{(locked ? "箱子有沒有上鎖" : "是不是機器")}出錯，這件當成不是（只記這一次）：{e.GetType().Name}：{e.Message}"); }
+                    catch { }
+                }
+                return false;
+            }
+        }
 
         /// <summary>遊戲的 PlayerStore.IsKeptInTrash 包成的委派；找不到時是 null（一律走 KeptInTrashCopied）。</summary>
         static Func<GameItem, bool> _gameKept;
@@ -206,8 +231,8 @@ namespace ProbablyStolenExchangePreview
         /// 遊戲用 IsID（identifier.Equals），這裡用 == 比對，identifier 是 null 時不會丟例外。
         /// </summary>
         static bool KeptInTrashCopied(GameItem item) =>
-            item.identifier == SmugglerBayModId
-            || GraphUtils.FindParentType<GameItem>(item, p => p.identifier == SmugglerBayModId, null) != null;
+            item.identifier == ExchangeSim.SmugglerBayModId
+            || GraphUtils.FindParentType<GameItem>(item, p => p.identifier == ExchangeSim.SmugglerBayModId, null) != null;
 
         /// <summary>清潔服務不清的（危險廢棄物，與 KeptInTrash 為真的走私者暗格（改進）那類），和模擬的 Hazardous、Kept 同一套判斷。</summary>
         internal static bool NotCleared(GameItem item) => GeneralHelper.IsHazardousWaste(item) || KeptInTrash(item);

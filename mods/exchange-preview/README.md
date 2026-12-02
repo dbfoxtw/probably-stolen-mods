@@ -25,6 +25,7 @@
 - **夜間報告**：清潔服務換成功時，早上的報告多一行紫色，寫出交易所在垃圾桶裡留下了什麼。
 - **結束一天的提醒**：交易所換來的東西還在垃圾桶裡、或多放的東西今晚會被清掉時，在清潔服務那一列下面提醒。只提醒和交易所有關的，自己另外丟進垃圾桶的東西不會提醒。
 - **走私者暗格（改進）**：暗格和直接放在裡面的東西，清潔服務不會清掉（遊戲 VERSION 100-REV5 起；100-REV16 起放在暗格裡的容器裡的東西也不會），所以不算在會被清掉的東西裡，交易所送來的暗格留在垃圾桶，紙條也不會顯示待收貨；暗格裡的東西照樣可能被交易所收走。
+- **走私者暗格（改進）防呆**：暗格裡上鎖的箱子或機器裡有東西今晚會被交易所收走時，結束一天在清潔服務那一列下面用橘字提醒，寫出是哪個箱子、哪台機器裡的什麼（例如「熔爐裡的性能模組、效率模組」）。直接放在暗格裡的東西、其他容器（例如打開過的箱子）裡的東西不提醒。遊戲 VERSION 100-REV16 起才有作用。
 - **被禁止使用時**：黑市聲望太低、被禁止使用地下交易所時，提示和交易所清單右下角用紅字寫出目前的聲望和門檻。
 - 交易所還沒解鎖（清道夫還沒介紹）時什麼都不顯示，不會爆雷。
 
@@ -39,6 +40,7 @@
 | 清單紅字（`ExchangeListWarning`） | 開 | 被禁止使用時，交易所清單的紅字 |
 | 夜間報告（`NightReport`） | 開 | 夜間報告那一行 |
 | 結束一天的提醒（`EndOfDayReminder`） | 開 | 結束一天的提醒 |
+| 走私者暗格（改進）防呆（`BayWarning`） | 開 | 結束一天的畫面，暗格裡上鎖的箱子、機器裡有東西今晚會被交易所收走時的橘字（遊戲 VERSION 100-REV16 起才有作用） |
 | 垃圾桶紙條（`TrashNote`） | Front | 垃圾桶上的紙條貼在哪裡（下拉選單照英文顯示）：Off＝不貼；Front＝貼在正面；Lid＝順著蓋子的斜度貼在蓋子上；Counter＝掛在垃圾桶上方的櫃檯邊 |
 | 垃圾桶的燈（`TrashLed`） | 關 | 垃圾桶蓋子上的燈（待收貨時會閃；可以和紙條同時開） |
 
@@ -136,6 +138,7 @@ The Underground Exchange (leave items in the shop's trash can, pay for the Janit
 - **Night report**: when the Exchange made a trade, the morning report gets a purple line listing what it left in the trash can.
 - **End of day reminder**: under the Janitorial Service row, a reminder when items from the Exchange are still in the trash can, or extra items will be cleared tonight. It only covers the Exchange; other things you threw in the trash can aren't mentioned.
 - **Smuggler's Bay (Modified)**: the bay and items placed directly inside it are not cleared by the Janitorial Service (since game VERSION 100-REV5; since 100-REV16, items in containers inside the bay aren't either), so they are not counted as cleared, and a bay from the Exchange left in the trash can doesn't make the note show Pick up. The Exchange can still take items from inside the bay.
+- **Smuggler's Bay (Modified) warning**: when the Exchange will take items tonight from locked crates or machines inside the bay, an orange line under the Janitorial Service row at the end of the day names the crate or machine and the items (e.g. "in the Furnace, Performance Module, Efficiency Module"). Items placed directly in the bay or in other containers (such as opened crates) aren't covered. Works from game VERSION 100-REV16 on.
 - **When you're banned**: if your Blackmarket Reputation is too low to use the Exchange, the tooltip and the bottom-right of the Exchange Directive show your reputation and the threshold in red.
 - Nothing is shown until the Exchange is unlocked (introduced by the janitor), so there are no spoilers.
 
@@ -148,6 +151,7 @@ The Underground Exchange (leave items in the shop's trash can, pay for the Janit
 | Exchange list warning (`ExchangeListWarning`) | on | Red text on the Exchange Directive when you're banned |
 | Night report (`NightReport`) | on | The line in the night report |
 | End of day reminder (`EndOfDayReminder`) | on | End of day reminder |
+| Smuggler's Bay (Modified) warning (`BayWarning`) | on | The orange line at the end of the day when the Exchange will take items tonight from locked crates or machines inside a Smuggler's Bay (Modified) (from game VERSION 100-REV16 on) |
 | Trash can note (`TrashNote`) | Front | Where the sticky note on the trash can goes: Off = no note; Front = on the front; Lid = on the lid, slanted along it; Counter = hanging from the edge of the counter above |
 | Trash can light (`TrashLed`) | off | The light on the trash can lid (blinks for Pick up; can be on together with the note) |
 

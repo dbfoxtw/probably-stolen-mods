@@ -75,6 +75,10 @@ remind.surplus_nightly,余分な{0}は今夜回収される（取引回数を使
 remind.surplus_also_nightly,余分な{0}も今夜回収される（取引回数を使い切った）
 remind.stacked_blocked,重ねた{0}は今夜回収される（ばらしてから置く）
 remind.stacked_blocked_also,重ねた{0}も今夜回収される（ばらしてから置く）
+# Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
+remind.bay,今夜、アングラ取引が密輸者のケース（改良）から引き取るもの：{0}
+remind.bay_in,{0}の中の{1}
+remind.bay_sep,；
 
 cfg.tooltip,ゴミ箱のツールチップ
 cfg.tooltip_tip,ゴミ箱にカーソルを合わせると、今夜アングラ取引が何を引き取り、何を残していくかを表示する。
@@ -86,6 +90,8 @@ cfg.night_report,夜間レポート
 cfg.night_report_tip,アングラ取引がゴミ箱に残したものを、夜間レポートに1行追加して表示する（セーブデータには書き込まない）。
 cfg.reminder,1日の終わりのリマインダー
 cfg.reminder_tip,「1日の終わり」の画面で、アングラ取引で得たアイテムがまだゴミ箱にあって清掃サービスに回収されるとき、またはアングラ取引が引き取らない余分なアイテムが回収されるときに警告する。
+cfg.bay_warning,密輸者のケース（改良）の警告
+cfg.bay_warning_tip,「1日の終わり」の画面で、密輸者のケース（改良）に入れた鍵のかかった箱や機械の中のアイテムを今夜アングラ取引が引き取るときに警告する。\nゲームのVERSION 100-REV16以降で有効。
 cfg.note,ゴミ箱の付箋
 cfg.note_tip,店のゴミ箱に付箋を貼って取引の状態を表示し、貼る場所を選ぶ。ふたのライトと同時にオンにできる。\nOff＝貼らない\nFront＝正面に貼る\nLid＝ふたの傾きに沿って、ふたに斜めに貼る\nCounter＝ゴミ箱の上のカウンターの縁から下げる\nほかのMODがゴミ箱の正面に何か貼っている場合は、LidかCounterにする。
 cfg.led,ゴミ箱のライト

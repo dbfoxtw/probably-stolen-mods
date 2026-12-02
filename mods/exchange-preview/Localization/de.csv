@@ -75,6 +75,10 @@ remind.surplus_nightly,Überzähliges wird heute Nacht entfernt (keine Tauschges
 remind.surplus_also_nightly,Überzähliges wird heute Nacht ebenfalls entfernt (keine Tauschgeschäfte mehr übrig): {0}
 remind.stacked_blocked,Gestapeltes wird heute Nacht entfernt (zuerst den Stapel teilen): {0}
 remind.stacked_blocked_also,Gestapeltes wird heute Nacht ebenfalls entfernt (zuerst den Stapel teilen): {0}
+# Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
+remind.bay,Die Börse nimmt heute Nacht Gegenstände aus deiner Schmugglerbox (modifiziert): {0}
+remind.bay_in,{0}: {1}
+remind.bay_sep,"; "
 
 cfg.tooltip,Mülleimer-Tooltip
 cfg.tooltip_tip,Fahre mit der Maus über den Mülleimer, um zu sehen, was die Unterweltbörse heute Nacht nimmt und hinterlässt
@@ -86,6 +90,8 @@ cfg.night_report,Nächtlicher Bericht
 cfg.night_report_tip,Fügt dem nächtlichen Bericht eine Zeile hinzu, die zeigt, was die Börse im Mülleimer hinterlassen hat (wird nie in deinen Spielstand geschrieben)
 cfg.reminder,Erinnerung am Ende des Tages
 cfg.reminder_tip,Warnt im Bildschirm „Ende des Tages“, wenn der Hausmeisterservice Gegenstände von der Börse entfernen wird, die noch im Mülleimer liegen, oder überzählige Gegenstände, die die Börse nicht nimmt
+cfg.bay_warning,Warnung zur Schmugglerbox (modifiziert)
+cfg.bay_warning_tip,Warnt im Bildschirm „Ende des Tages“, wenn die Börse heute Nacht Gegenstände aus verschlossenen Kisten oder Geräten in einer Schmugglerbox (modifiziert) nimmt\nFunktioniert erst ab VERSION 100-REV16 des Spiels
 cfg.note,Zettel am Mülleimer
 cfg.note_tip,Ein Klebezettel am Mülleimer im Laden, der den Tauschstatus zeigt – und wo er klebt; kann zusammen mit dem Licht am Deckel an sein.\nOff = kein Zettel\nFront = vorne\nLid = auf dem Deckel, schräg entlang seiner Neigung\nCounter = hängt an der Kante des Tresens darüber\nWenn eine andere Mod etwas vorne auf den Mülleimer klebt, wähle Lid oder Counter.
 cfg.led,Licht am Mülleimer

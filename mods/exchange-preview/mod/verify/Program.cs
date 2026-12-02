@@ -77,6 +77,7 @@ namespace ProbablyStolenExchangePreview.Verify
             NotePlaces();
             Purity();
             Nightly();
+            BayWarningTest();
             Store();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
             return _fail == 0 ? 0 : 1;
@@ -339,7 +340,7 @@ namespace ProbablyStolenExchangePreview.Verify
             var hCard = new object();
             var hNews = new object();
             bag.Handle = hBag;
-            var card = new SimItem { Id = "med_keycard", Name = MedCard, Hazardous = true, Kept = true, Purity = 12.5, Parent = bag, Handle = hCard };
+            var card = new SimItem { Id = "med_keycard", Name = MedCard, Hazardous = true, Kept = true, Purity = 12.5, Parent = bag, Handle = hCard, Locked = true, Machine = true };
             var news = new SimItem { Id = "newspaper", Name = "報紙", Handle = hNews };
             var items = new List<SimItem> { bag, card, news };
 
@@ -352,6 +353,8 @@ namespace ProbablyStolenExchangePreview.Verify
             {
                 var c = r[i];
                 Check(c.Id == "med_keycard" && c.Name == MedCard && c.Hazardous && c.Kept && c.Purity == 12.5, $"拆疊：第 {i} 個複本的 Id、Name、Hazardous、Kept、Purity 照抄");
+                // 2.6.0 的走私者暗格（改進）防呆用到的兩個欄位
+                Check(c.Locked && c.Machine, $"拆疊：第 {i} 個複本的 Locked、Machine 照抄");
                 Check(ReferenceEquals(c.Parent, bag), $"拆疊：第 {i} 個複本的 Parent 照抄");
                 Check(ReferenceEquals(c.Handle, hCard), $"拆疊：第 {i} 個複本的 Handle 照抄");
             }
@@ -920,6 +923,12 @@ namespace ProbablyStolenExchangePreview.Verify
             Add(PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true,
                 Result = ExchangeSim.Run(new[] { 99.0, 99, 99, 99, 72, 72, 72, 72 }.Select(x => I("dream_dust", "一小瓶「夢塵」", purity: x)).ToList(), new List<SimBarter> { P(ImprovedDreamDust()) }, nt) }));
             all.AddRange(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }, new[] { card, card, card }, true).Split('\n'));
+            // 走私者暗格（改進）防呆：兩組、組內合併計數
+            all.Add(PreviewText.BayWarning(s, new List<(string, IEnumerable<string>)>
+            {
+                ("治安部物資箱", new[] { card, card, card, "模組" }),
+                ("熔爐", new[] { "模組", "模組" }),
+            }));
             // 清單紅字
             all.Add(PreviewText.BannedBlock(s, -97, -40, 16, 12));
             return all;
@@ -1077,12 +1086,16 @@ namespace ProbablyStolenExchangePreview.Verify
             Check(!hant.Header.Any(c => "们这时会过还说个里么为后对没换获见".Contains(c)), "繁中字串沒有簡體字（繁中 mod 才不會再轉）");
             // 2.0.0 起新加的句子（純度、設定視窗、本週促銷）：繁中沒有簡體字、簡中沒有繁體字
             var newFields = StringFields.Where(f => f.Name.StartsWith("Purity") || f.Name.StartsWith("Cfg") || f.Name.StartsWith("Promo")).ToList();
-            // 純度 5 個、設定 7 組 14 個、本週促銷的標題 1 個；2.5.0 加了地下交易所加次用的純度 5 個、本週促銷的標題 1 個
-            Check(newFields.Count == 26, $"純度、設定與促銷的字串有 26 個（實際 {newFields.Count}）");
+            // 純度 5 個、設定 7 組 14 個、本週促銷的標題 1 個；2.5.0 加了地下交易所加次用的純度 5 個、本週促銷的標題 1 個；
+            // 2.6.0 加了走私者暗格（改進）防呆的設定 1 組 2 個
+            Check(newFields.Count == 28, $"純度、設定與促銷的字串有 28 個（實際 {newFields.Count}）");
             // 2.5.0 地下交易所加次用的其他句子（多放的、疊著換不到、提醒）也查
             var nightlyNames = new[] { "SurplusLineNightly", "StackedBlocked", "ReminderSurplusNightly", "ReminderSurplusAlsoNightly", "ReminderStacked", "ReminderStackedAlso" };
             newFields.AddRange(StringFields.Where(f => nightlyNames.Contains(f.Name)));
-            Check(newFields.Count == 32, $"加上加次 mod 的句子共 32 個（實際 {newFields.Count}）");
+            Check(newFields.Count == 34, $"加上加次 mod 的句子共 34 個（實際 {newFields.Count}）");
+            // 2.6.0 走私者暗格（改進）防呆的句子
+            newFields.AddRange(StringFields.Where(f => f.Name == "Bay" || f.Name == "BayIn" || f.Name == "BaySep"));
+            Check(newFields.Count == 37, $"加上暗格防呆的句子共 37 個（實際 {newFields.Count}）");
             const string simplifiedOnly = "们这会过还说个里么为后对没换获见纯级标显红声间报写进结画洁东贴纸条灯盖状闪开单笔销丢变宽";
             const string traditionalOnly = "們這會過還說個裡麼為後對沒換獲見純級標顯紅聲間報寫進結畫潔東貼紙條燈蓋狀閃開單筆銷丟變寬";
             foreach (var f in newFields)
@@ -1626,6 +1639,250 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(lines[1].Tone, Tone.Good, "提示：常駐夢塵會成交是綠色");
             lines = PreviewText.Tooltip(en, new PreviewInput { JanitorialOn = true, Result = Improved(99, 99, 99, 99) });
             Eq(lines[1].Text, "一小瓶「夢塵」\u00A0x4 for 隨機醫療用品 (average purity 99, top tier)", "提示：英文的整行（名稱與產出是測試用的）");
+        }
+
+        // ── 走私者暗格（改進）防呆──
+
+        const string SecBox = "治安部物資箱";
+        const string MedBox = "醫療艙物資箱";
+
+        /// <summary>模組那筆（測試用）：模組 ×3。</summary>
+        /// <summary>測試用的模組交換（3 個換 1 個）：只拿來測防呆的規則，條件數不必和遊戲一樣（遊戲的 module_barter 是兩個換一個）。</summary>
+        static SimBarter ModuleBarter() => B("module_barter", 1, "測試產出", Repeat(() => ByTag("module", "模組"), 3));
+
+        /// <summary>走私者暗格（改進）（Kept：兩版的 IsKeptInTrash 都算暗格本身）。</summary>
+        static SimItem Bay(SimItem parent = null) => I(ExchangeSim.SmugglerBayModId, "走私者暗格（改進）", kept: true, parent: parent);
+
+        /// <summary>上鎖的箱子或機器（kept：照情境給；暗格裡直接放的兩版都算 Kept）。</summary>
+        static SimItem Box(string id, string name, SimItem parent, bool kept, bool locked = true, bool machine = false)
+        {
+            var x = I(id, name, kept: kept, parent: parent);
+            x.Locked = locked;
+            x.Machine = machine;
+            return x;
+        }
+
+        /// <summary>n 件東西裝在 parent 裡；kept 照情境給（Rev16：暗格裡任何一層都 Kept；Rev13：只有直接放在暗格裡的）。</summary>
+        static List<SimItem> Kept(SimItem parent, string id, string name, int n, bool kept) =>
+            Enumerable.Range(0, n).Select(_ => I(id, name, kept: kept, parent: parent)).ToList();
+
+        /// <summary>BayTaken 的分組換成「容器名稱：東西名稱,…」（比對用）。</summary>
+        static string BaySig(IEnumerable<SimBayGroup> groups) =>
+            string.Join(" | ", groups.Select(g => g.Container.Name + "：" + Names(g.Items)));
+
+        /// <summary>BayTaken 的分組換成 PreviewText.BayWarning 的輸入（和 EndOfDayReminder.Collect 一樣）。</summary>
+        static List<(string Container, IEnumerable<string> Items)> BayNames(IEnumerable<SimBayGroup> groups) =>
+            groups.Select(g => (g.Container.Name, (IEnumerable<string>)g.Items.Select(x => x.Name).ToList())).ToList();
+
+        /// <summary>
+        /// 走私者暗格（改進）防呆（ExchangeSim.BayTaken、PreviewText.BayWarning）：暗格裡上鎖的箱子、機器裡的東西今晚會被交易所收走，
+        /// 而且沒被收走的話清潔服務不會清它（照各版遊戲的 IsKeptInTrash：Rev16 暗格裡任何一層、Rev13 只有直接放在暗格裡的），才列出來。
+        /// </summary>
+        static void BayWarningTest()
+        {
+            var hant = L("zh-Hant");
+            var hans = L("zh");
+            var en = L("en");
+
+            // 1. Rev16：暗格 → 上鎖的治安部物資箱 → 治安卡 ×3（都 Kept），本週有治安部物資箱那筆 → 列出
+            var bay = Bay();
+            var box = Box("sec_box", SecBox, bay, kept: true);
+            var items = new List<SimItem> { bay, box };
+            items.AddRange(Kept(box, "sec_keycard", SecCard, 3, true));
+            var r = ExchangeSim.Run(items, new[] { SecCrate() });
+            var g = ExchangeSim.BayTaken(r, items);
+            Eq(BaySig(g), $"{SecBox}：{SecCard},{SecCard},{SecCard}", "暗格（Rev16）：上鎖的箱子裡被收走的 3 張");
+            Check(ReferenceEquals(g[0].Container, box), "暗格（Rev16）：容器是那個箱子");
+            Eq(PreviewText.BayWarning(hant, BayNames(g)), $"交易所今晚會從走私者暗格（改進）收走東西：{SecBox}{Z}裡的{Z}{SecCard}{Nb}×3", "暗格（Rev16）：繁中整行");
+
+            // 2. Rev13：同樣的擺法，箱子裡的卡不是 Kept（本來就會被清掉，被換走反而是撿到）→ 不列
+            bay = Bay();
+            box = Box("sec_box", SecBox, bay, kept: true);
+            items = new List<SimItem> { bay, box };
+            items.AddRange(Kept(box, "sec_keycard", SecCard, 3, false));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Eq(r.Accepted.Count, 1, "暗格（Rev13）：照樣成交");
+            Eq(ExchangeSim.BayTaken(r, items).Count, 0, "暗格（Rev13）：箱子裡的卡本來就會被清掉，不列");
+            Check(PreviewText.BayWarning(hant, BayNames(ExchangeSim.BayTaken(r, items))) == null, "暗格（Rev13）：沒有這行");
+
+            // 3. 暗格裡的機器裝 3 個模組（都 Kept）→ 列出；只有 2 個湊不滿 → 不列
+            bay = Bay();
+            var furnace = Box("furnace", "熔爐", bay, kept: true, locked: false, machine: true);
+            items = new List<SimItem> { bay, furnace };
+            items.AddRange(Kept(furnace, "module_a", "模組", 3, true));
+            r = ExchangeSim.Run(items, new[] { ModuleBarter() });
+            Eq(BaySig(ExchangeSim.BayTaken(r, items)), "熔爐：模組,模組,模組", "暗格裡的機器：3 個模組被收走，列出");
+            items = new List<SimItem> { bay, furnace };
+            items.AddRange(Kept(furnace, "module_a", "模組", 2, true));
+            r = ExchangeSim.Run(items, new[] { ModuleBarter() });
+            Check(r.Accepted.Count == 0 && ExchangeSim.BayTaken(r, items).Count == 0, "暗格裡的機器：只有 2 個模組（湊不滿）不列");
+
+            // 4. 箱子、機器直接放在垃圾桶裡（不在暗格裡）：今晚本來就會連同裡面的東西被清掉，不列
+            box = Box("sec_box", SecBox, null, kept: false);
+            items = new List<SimItem> { box };
+            items.AddRange(Kept(box, "sec_keycard", SecCard, 3, false));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Check(r.Accepted.Count == 1 && ExchangeSim.BayTaken(r, items).Count == 0, "上鎖的箱子直接放在垃圾桶：不列");
+            // 就算裡面的東西清潔服務不清（危險廢棄物）也一樣：容器不在暗格裡
+            box = Box("sec_box", SecBox, null, kept: false);
+            items = new List<SimItem> { box, I("module_toxic", "有毒模組", hazard: true, parent: box), I("module_b", "模組", parent: box), I("module_c", "模組", parent: box) };
+            r = ExchangeSim.Run(items, new[] { ModuleBarter() });
+            Check(r.Accepted.Count == 1 && ExchangeSim.BayTaken(r, items).Count == 0, "上鎖的箱子直接放在垃圾桶（裡面有危險廢棄物）：不列");
+            var machine = Box("furnace", "熔爐", null, kept: false, locked: false, machine: true);
+            items = new List<SimItem> { machine };
+            items.AddRange(Kept(machine, "module_a", "模組", 3, false));
+            r = ExchangeSim.Run(items, new[] { ModuleBarter() });
+            Check(r.Accepted.Count == 1 && ExchangeSim.BayTaken(r, items).Count == 0, "機器直接放在垃圾桶：不列");
+            // 只靠「容器在暗格裡」（InsideBay）擋的：箱子與裡面的東西都是清潔服務不清的（StaysInTrash 成立），但上層沒有暗格 → 不列
+            // （遊戲裡幾乎碰不到，審查時發現上面幾項都是 StaysInTrash 先擋掉，這條沒有測試釘住）
+            box = Box("sec_box", SecBox, null, kept: true);
+            items = new List<SimItem> { box };
+            items.AddRange(Kept(box, "sec_keycard", SecCard, 3, true));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Check(r.Accepted.Count == 1 && ExchangeSim.BayTaken(r, items).Count == 0, "上鎖的箱子不在暗格裡（裡面的東西清潔服務不清）：不列");
+
+            // Rev13 的機器：熔爐直接放在暗格裡（Kept），模組欄裡的模組不是 Kept（Rev13 只留直接放在暗格裡的）→ 照樣成交、不列
+            bay = Bay();
+            furnace = Box("furnace", "熔爐", bay, kept: true, locked: false, machine: true);
+            items = new List<SimItem> { bay, furnace };
+            items.AddRange(Kept(furnace, "module_a", "模組", 3, false));
+            r = ExchangeSim.Run(items, new[] { ModuleBarter() });
+            Check(r.Accepted.Count == 1 && ExchangeSim.BayTaken(r, items).Count == 0, "暗格裡的機器（Rev13）：模組本來就會被清掉，不列");
+
+            // 5. 暗格裡打開過的箱子（不是上鎖的）→ 不列；直接放在暗格裡的東西被收走 → 不列
+            bay = Bay();
+            box = Box("sec_box", SecBox, bay, kept: true, locked: false);
+            items = new List<SimItem> { bay, box };
+            items.AddRange(Kept(box, "sec_keycard", SecCard, 3, true));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Check(r.Accepted.Count == 1 && ExchangeSim.BayTaken(r, items).Count == 0, "暗格裡打開過的箱子：不列");
+            bay = Bay();
+            items = new List<SimItem> { bay };
+            items.AddRange(Kept(bay, "sec_keycard", SecCard, 3, true));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Check(r.Accepted.Count == 1 && ExchangeSim.BayTaken(r, items).Count == 0, "直接放在暗格裡的東西：不列");
+            // 暗格裡打開過的種子包（不是上鎖的箱子、也不是機器）放在上鎖的箱子裡：最近的一層上鎖的箱子當容器
+            bay = Bay();
+            box = Box("sec_box", SecBox, bay, kept: true);
+            var pouch = Box("seed_pack", "種子包", box, kept: true, locked: false);
+            items = new List<SimItem> { bay, box, pouch };
+            items.AddRange(Kept(pouch, "sec_keycard", SecCard, 3, true));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Eq(BaySig(ExchangeSim.BayTaken(r, items)), $"{SecBox}：{SecCard},{SecCard},{SecCard}", "上鎖的箱子裡的種子包裡的：算最近的上鎖的箱子");
+            // 跟著被收走的容器一起不見的不另外列：暗格裡上鎖的後勤服務部物資箱裡一包 9 顆種子，
+            // 種子那筆收走包＋前 4 顆，剩下 5 顆跟著包不見；橘字只列被收走的包與 4 顆
+            bay = Bay();
+            box = Box("service_box", "後勤服務部物資箱", bay, kept: true);
+            var packet = I("seed_packet", "種子包", kept: true, parent: box);
+            items = new List<SimItem> { bay, box, packet };
+            items.AddRange(Kept(packet, "seed_nutrifruit", "種子", 9, true));
+            r = ExchangeSim.Run(items, new[] { Seed() });
+            Eq(r.Accepted[0].Taken.Count, 5, "暗格箱子裡的種子包：收走包＋前 4 顆");
+            Eq(BaySig(ExchangeSim.BayTaken(r, items)), "後勤服務部物資箱：種子包,種子,種子,種子,種子", "暗格箱子裡的種子包：跟著包不見的 5 顆不另外列");
+
+            // 6. 同一筆收走暗格箱子裡的和外面的：只列箱子裡的
+            bay = Bay();
+            box = Box("sec_box", SecBox, bay, kept: true);
+            var outside = new List<SimItem> { I("sec_keycard", "外1"), I("sec_keycard", "外2") };
+            items = new List<SimItem>(outside) { bay, box };
+            items.AddRange(new[] { I("sec_keycard", "內1", kept: true, parent: box), I("sec_keycard", "內2", kept: true, parent: box) });
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Eq(Names(r.Accepted[0].Taken), "外1,外2,內1", "外面 2 張、箱子裡 2 張：照順序收走外面 2 張和裡面 1 張");
+            Eq(BaySig(ExchangeSim.BayTaken(r, items)), $"{SecBox}：內1", "外面與箱子裡一起收走：只列箱子裡的");
+
+            // 7. 兩個同名的箱子合併成一組、不同容器的順序（照垃圾桶的順序）、組內同名合併計數
+            bay = Bay();
+            var boxA = Box("sec_box", SecBox, bay, kept: true);
+            var boxB = Box("med_box", MedBox, bay, kept: true);
+            var boxC = Box("sec_box", SecBox, bay, kept: true);
+            items = new List<SimItem> { bay, boxA, boxB, boxC,
+                I("sec_keycard", SecCard, kept: true, parent: boxA), I("module_a", "模組", kept: true, parent: boxA),
+                I("module_a", "模組", kept: true, parent: boxB),
+                I("sec_keycard", SecCard, kept: true, parent: boxC), I("sec_keycard", SecCard, kept: true, parent: boxC), I("module_a", "模組", kept: true, parent: boxC) };
+            r = ExchangeSim.Run(items, new[] { SecCrate(), ModuleBarter() });
+            g = ExchangeSim.BayTaken(r, items);
+            Eq(BaySig(g), $"{SecBox}：{SecCard},模組 | {MedBox}：模組 | {SecBox}：{SecCard},{SecCard},模組", "三個箱子：照垃圾桶的順序、每組照垃圾桶的順序");
+            Check(ReferenceEquals(g[0].Container, boxA) && ReferenceEquals(g[1].Container, boxB) && ReferenceEquals(g[2].Container, boxC), "三個箱子：分組是各自的箱子");
+            Eq(PreviewText.BayWarning(hant, BayNames(g)),
+                $"交易所今晚會從走私者暗格（改進）收走東西：{SecBox}{Z}裡的{Z}{SecCard}{Nb}×3、模組{Nb}×2；{MedBox}{Z}裡的{Z}模組",
+                "三個箱子：同名的箱子合併成一組、組內同名合併計數");
+            // 容器排在裡面的東西後面時（清單不照廣度優先）照樣照容器在清單裡的位置排
+            var late = Box("sec_box", "後面的箱子", bay, kept: true);
+            furnace = Box("furnace", "熔爐", bay, kept: true, locked: false, machine: true);
+            items = new List<SimItem> { bay, I("module_a", "模組", kept: true, parent: late), furnace,
+                I("module_a", "模組", kept: true, parent: furnace), I("module_a", "模組", kept: true, parent: furnace), late };
+            r = ExchangeSim.Run(items, new[] { ModuleBarter() });
+            Eq(BaySig(ExchangeSim.BayTaken(r, items)), "熔爐：模組,模組 | 後面的箱子：模組", "容器的順序照容器自己在清單裡的位置");
+
+            // 8. 地下交易所加次：同一筆換好幾次（促銷 3 次），收走的全部算；剩下的不列
+            bay = Bay();
+            box = Box("sec_box", SecBox, bay, kept: true);
+            items = new List<SimItem> { bay, box };
+            items.AddRange(Kept(box, "sec_keycard", SecCard, 7, true));
+            r = ExchangeSim.Run(items, new[] { SecCrate() }, NT());
+            Eq(r.Accepted.Count, 2, "加次：7 張換 2 次");
+            g = ExchangeSim.BayTaken(r, items);
+            Eq(g.Count == 1 ? g[0].Items.Count : -1, 6, "加次：兩次收走的 6 張都列，剩的 1 張不列");
+            Eq(PreviewText.BayWarning(hant, BayNames(g)), $"交易所今晚會從走私者暗格（改進）收走東西：{SecBox}{Z}裡的{Z}{SecCard}{Nb}×6", "加次：繁中整行 ×6");
+            // Stackable Keycards：箱子裡一疊 3 張，照原版規則一疊照張數換 → 列 ×3；加次的件數算法擋住（一疊算一件）→ 換不到、不列
+            bay = Bay();
+            box = Box("sec_box", SecBox, bay, kept: true);
+            items = new List<SimItem> { bay, box };
+            items.AddRange(Stack("sec_keycard", SecCard, 3, true, parent: box).Select(x => { x.Kept = true; return x; }));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Eq(BaySig(ExchangeSim.BayTaken(r, items)), $"{SecBox}：{SecCard},{SecCard},{SecCard}", "疊著的卡（原版規則）：照張數列");
+            r = ExchangeSim.Run(items, new[] { SecCrate() }, NT());
+            Check(r.Accepted.Count == 0 && ExchangeSim.BayTaken(r, items).Count == 0, "疊著的卡（加次）：一疊算一件換不到，不列");
+
+            // 暗格放在別的容器裡（理論上，Rev16 的規則）：上層任何一層有暗格都算
+            var outer = I("box_dispenser", "輸出格", kept: true);
+            bay = Bay(outer);
+            box = Box("sec_box", SecBox, bay, kept: true);
+            items = new List<SimItem> { outer, bay, box };
+            items.AddRange(Kept(box, "sec_keycard", SecCard, 3, true));
+            r = ExchangeSim.Run(items, new[] { SecCrate() });
+            Eq(ExchangeSim.BayTaken(r, items).Count, 1, "暗格在別的容器裡：照樣算");
+
+            // 沒有成交、null
+            Eq(ExchangeSim.BayTaken(ExchangeSim.Run(items, new List<SimBarter>()), items).Count, 0, "沒有成交：空的");
+            Eq(ExchangeSim.BayTaken(null, items).Count, 0, "結果是 null：空的");
+            Eq(ExchangeSim.BayTaken(r, null).Count, 0, "清單是 null：空的");
+
+            // 9. 三語照 csv 組出來的整行；只有一組時沒有分隔符
+            var exHant = new List<(string, IEnumerable<string>)>
+            {
+                (SecBox, new[] { SecCard, SecCard, SecCard, "模組" }),
+                ("熔爐", new[] { "模組", "模組" }),
+            };
+            Eq(PreviewText.BayWarning(hant, exHant),
+                $"交易所今晚會從走私者暗格（改進）收走東西：{SecBox}{Z}裡的{Z}{SecCard}{Nb}×3、模組；熔爐{Z}裡的{Z}模組{Nb}×2", "整行（繁中）");
+            var exHans = new List<(string, IEnumerable<string>)>
+            {
+                ("治安部物资箱", new[] { "一次性钥匙卡（治安）", "一次性钥匙卡（治安）", "一次性钥匙卡（治安）", "模组" }),
+                ("熔炉", new[] { "模组", "模组" }),
+            };
+            Eq(PreviewText.BayWarning(hans, exHans), $"交易所今晚会从走私者暗格（改进）收走东西：治安部物资箱里的一次性钥匙卡（治安）{Nb}×3、模组；熔炉里的模组{Nb}×2", "整行（簡中）");
+            var exEn = new List<(string, IEnumerable<string>)>
+            {
+                ("Security Department Supply Crate", new[] { "Disposable Keycard (Security)", "Disposable Keycard (Security)", "Disposable Keycard (Security)", "Module" }),
+                ("Furnace", new[] { "Module", "Module" }),
+            };
+            Eq(PreviewText.BayWarning(en, exEn),
+                $"Tonight the Exchange will take items from your Smuggler's Bay (Modified): in the Security Department Supply Crate, Disposable Keycard (Security){Nb}x3, Module; in the Furnace, Module{Nb}x2",
+                "整行（英文）");
+            Eq(PreviewText.BayWarning(en, exEn.Take(1)),
+                $"Tonight the Exchange will take items from your Smuggler's Bay (Modified): in the Security Department Supply Crate, Disposable Keycard (Security){Nb}x3, Module",
+                "整行（英文）：只有一組時沒有分隔符");
+            Eq(PreviewText.BayWarning(hant, exHant.Skip(1)), $"交易所今晚會從走私者暗格（改進）收走東西：熔爐{Z}裡的{Z}模組{Nb}×2", "整行（繁中）：只有一組");
+            Check(PreviewText.BayWarning(hant, new List<(string, IEnumerable<string>)>()) == null, "整行：沒有組就是 null");
+            Check(PreviewText.BayWarning(hant, null) == null, "整行：null 就是 null");
+            Check(PreviewText.BayWarning(hant, new List<(string, IEnumerable<string>)> { (SecBox, new string[0]) }) == null, "整行：組裡沒有東西就是 null");
+            // 每種語言都組得出來（佔位符對得上、不丟例外），名稱都在裡面
+            foreach (var lang in Tables.Keys.OrderBy(k => k, StringComparer.Ordinal))
+            {
+                var t = PreviewText.BayWarning(L(lang), exEn);
+                Check(t != null && t.Contains("Security Department Supply Crate") && t.Contains("Furnace") && t.Contains("Module"), $"{lang}：暗格防呆的整行組得出來：{t}");
+            }
         }
 
         // ── 地下交易所加次（Nightly Exchange Trades）──

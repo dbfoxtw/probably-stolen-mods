@@ -89,6 +89,10 @@ remind.surplus_nightly,Nadmiar zostanie dziś w nocy usunięty (brak pozostałyc
 remind.surplus_also_nightly,Nadmiar też zostanie dziś w nocy usunięty (brak pozostałych wymian): {0}
 remind.stacked_blocked,Przedmioty w stosie zostaną dziś w nocy usunięte (najpierw rozdziel stos): {0}
 remind.stacked_blocked_also,Przedmioty w stosie też zostaną dziś w nocy usunięte (najpierw rozdziel stos): {0}
+# Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
+remind.bay,Dziś w nocy Giełda zabierze przedmioty z twojej skrytki na kontrabandę (zmodyfikowanej): {0}
+remind.bay_in,{0}: {1}
+remind.bay_sep,"; "
 
 # ── Settings window ──
 cfg.tooltip,Podpowiedź kosza na śmieci
@@ -101,6 +105,8 @@ cfg.night_report,Raport nocny
 cfg.night_report_tip,Dodaje do raportu nocnego wiersz z tym, co Giełda zostawiła w koszu na śmieci (nigdy nie trafia do zapisu gry)
 cfg.reminder,Przypomnienie na koniec dnia
 cfg.reminder_tip,Na ekranie „Koniec dnia” ostrzega, gdy usługi dozorców usuną przedmioty z Giełdy, które wciąż leżą w koszu na śmieci, albo nadmiar, którego Giełda nie weźmie
+cfg.bay_warning,Ostrzeżenie o skrytce na kontrabandę (zmodyfikowanej)
+cfg.bay_warning_tip,Na ekranie „Koniec dnia” ostrzega, gdy Giełda zabierze dziś w nocy przedmioty z maszyn lub zamkniętych skrzyń w skrytce na kontrabandę (zmodyfikowanej)\nDziała od wersji gry VERSION 100-REV16
 cfg.note,Karteczka na koszu na śmieci
 cfg.note_tip,Karteczka samoprzylepna na koszu na śmieci w sklepie, pokazująca stan wymiany, oraz to, gdzie ją przykleić; może działać razem z lampką na pokrywie.\nOff = bez karteczki\nFront = z przodu\nLid = na pokrywie, ukośnie wzdłuż jej nachylenia\nCounter = zwisa z krawędzi lady powyżej\nJeśli inny mod przykleja coś z przodu kosza na śmieci, wybierz Lid lub Counter.
 cfg.led,Lampka kosza na śmieci

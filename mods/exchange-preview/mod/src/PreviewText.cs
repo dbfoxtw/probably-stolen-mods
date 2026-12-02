@@ -419,6 +419,35 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
+        /// 走私者暗格（改進）防呆那一行：groups 是 ExchangeSim.BayTaken 的分組換成名稱（容器的名稱、裡面會被收走的東西），照它的順序。
+        /// 同名的容器合併成一組（例如兩個治安部物資箱），排在第一次出現的位置；組內的東西同名合併計數（Group，和其他行一樣）。
+        /// 一組照 remind.bay_in、組與組之間 remind.bay_sep、整行 remind.bay；代入照 Fill（中文名稱旁的空白、零寬空白）。
+        /// 沒有東西回傳 null（不顯示）。
+        /// </summary>
+        public static string BayWarning(Strings s, IEnumerable<(string Container, IEnumerable<string> Items)> groups)
+        {
+            if (groups == null) return null;
+            var order = new List<string>();
+            var items = new Dictionary<string, List<string>>();
+            foreach (var (container, names) in groups)
+            {
+                var list = names?.ToList();
+                if (list == null || list.Count == 0) continue;
+                var key = container ?? "";
+                if (!items.TryGetValue(key, out var all))
+                {
+                    all = new List<string>();
+                    items[key] = all;
+                    order.Add(key);
+                }
+                all.AddRange(list);
+            }
+            if (order.Count == 0) return null;
+            var parts = order.Select(c => Fill(s, s.BayIn, c, Group(s, items[c])));
+            return Fill(s, s.Bay, string.Join(s.BaySep, parts));
+        }
+
+        /// <summary>
         /// 夜間報告插進遊戲 nightLogs 的那一行：紫色的內容＋句尾小一號灰字的 mod 標示。
         /// 標示在顯示時才接上、不存進資料檔，所以舊版留下的紀錄重看時也有標示，語言跟著目前的設定。
         /// </summary>
