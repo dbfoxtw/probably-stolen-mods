@@ -62,6 +62,9 @@ ModConfigs\dbfoxtw.tooltip-delay.json。
 - 相容性：在提示框裡加字的 mod 照常能用，加的字跟著提示框一起出現。
   會改變提示框顯示方式（出現的時機、位置）的 mod 沒有測試過。
 
+【感謝】
+感謝 Nexus 的 Ivarov 提供點子。
+
 【授權】
 - 本 mod：MIT 授權（LICENSE.txt）。原始碼：https://github.com/dbfoxtw/probably-stolen-mods/tree/main/mods/tooltip-delay
 - Harmony（MIT）由遊戲提供，不隨本 mod 散布。
@@ -146,6 +149,9 @@ Notes
   or using an item, the thing under the mouse waits for the delay again.
 - Compatibility: mods that add text to tooltips work as usual; their text shows up when the tooltip does.
   Mods that change how tooltips are shown (when or where they appear) haven't been tested.
+
+Thanks
+Thanks to Ivarov on Nexus for the idea.
 
 License
 - This mod: MIT (LICENSE.txt). Source: https://github.com/dbfoxtw/probably-stolen-mods/tree/main/mods/tooltip-delay

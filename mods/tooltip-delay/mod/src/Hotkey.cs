@@ -210,6 +210,25 @@ namespace ProbablyStolenTooltipDelay
         }
     }
 
+    /// <summary>
+    /// 「這一幀或上一幀」在忙（儲物協調器錄鍵，GameState.CanAct；不碰 Unity，mod/verify 離線測）。
+    /// 協調器收下按鍵的同一幀就清掉錄鍵狀態，mod 的 Update 和它誰先跑沒有指定：排在它後面時這一幀讀到的已經不忙，
+    /// 同一個鍵會又被當成我們的熱鍵。遊戲的選項錄鍵用 KeyBindHelper.SuppressHotkeys 多擋結束的那一幀，協調器沒有，所以自己記上一幀。
+    /// 要每幀都更新（沒有按鍵的幀也要），不然「上一幀」會是很久以前的值。
+    /// </summary>
+    sealed class BusyLatch
+    {
+        bool _last;
+
+        /// <summary>傳進這一幀忙不忙，回傳這一幀或上一幀在忙。每幀叫一次。</summary>
+        public bool Update(bool now)
+        {
+            bool busy = now || _last;
+            _last = now;
+            return busy;
+        }
+    }
+
     /// <summary>熱鍵的規則裡不碰 Unity 的部分（照視窗群組的 Rules），mod/verify 離線測。</summary>
     static class KeyRules
     {

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- 離線測試：計時規則（TooltipGate）、提示訊息的秒數格式、熱鍵的寫法、撞鍵與什麼時候重新解析（Hotkey.cs）、介面字串挑語言（LocPick）、語系檔的 key
+  <!-- 離線測試：計時規則（TooltipGate）、提示訊息的秒數格式、熱鍵的寫法、撞鍵、什麼時候重新解析與儲物協調器上一幀在忙（Hotkey.cs）、介面字串挑語言（LocPick）、語系檔的 key
        （不用開遊戲、不需要遊戲的組件）。
        執行方式見 Program.cs 開頭 -->
   <PropertyGroup>

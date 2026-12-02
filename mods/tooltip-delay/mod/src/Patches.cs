@@ -51,7 +51,9 @@ namespace ProbablyStolenTooltipDelay
     /// 時間到之後放行，原方法自己再找一次目標；不自己顯示，免得照抄原方法的寬度規則、遊戲改了跟不上。
     /// 所以延遲開著時，除了跳過原方法的那幾幀，每幀都是兩次 raycast（我們一次、原方法一次）：顯示中、滑鼠在空處或沒有提示的東西上都是。
     /// 延遲用不到時（熱鍵關掉延遲、或「延遲」是 0，而且沒有隱藏）不找目標、直接放行，每幀只有原方法那一次。
-    /// 這段時間規則沒被問到、不知道停了多久：切回延遲時滑鼠下的東西算新目標，舊的提示框藏一次、重新等（最後一次放行早就過了，所以多半是等第一段「延遲」）。
+    /// 這段時間規則沒被問到、不知道停了多久，所以每幀都忘掉記著的目標（TooltipGate.BypassItems）：切成隱藏、或切回延遲時，
+    /// 滑鼠下的東西一定算新目標，舊的提示框藏一次、重新等（最後一次放行早就過了，所以多半是等第一段「延遲」）。
+    /// 不忘的話 0.1 秒內切換會接著捷徑之前的舊回答算，不藏、提示框凍在畫面上。
     /// </summary>
     [HarmonyPatch(typeof(ItemTooltipHandler), "OnEventUpdate")]
     static class ItemTooltipPatch
@@ -64,7 +66,7 @@ namespace ProbablyStolenTooltipDelay
             try
             {
                 var gate = TooltipDelayMod.Gate;
-                if (!gate.Hidden && (gate.DelayOff || Settings.Delay <= 0f)) return true;
+                if (gate.BypassItems(Settings.Delay)) return true;
                 if (PlayerStore.HasInstance && PlayerStore.Instance.cinematicMode) return true;
                 var listener = RenderHandler.RaycastElement<TooltipListener>(Input.mousePosition);
                 if (listener == null || !listener.HasTooltip() || UIDragHandler.isDraggingAnyUI) return true;

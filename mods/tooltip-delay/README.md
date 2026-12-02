@@ -96,6 +96,10 @@
 2. 只建置、不安裝：`python tools/install.py build`；打包玩家用的壓縮檔：`python tools/install.py package`（壓縮檔最上層是 `dbfoxtw.tooltip-delay` 資料夾，Nexus 與 Steam 工作坊用同一包）。
 3. 離線測試（等多久的規則、按鍵的寫法與比對、提示訊息的秒數、語系檔，不需要遊戲）：`dotnet run --project mod\verify`。
 
+## 感謝
+
+感謝 Nexus 的 Ivarov 提供點子。
+
 ## 授權
 
 這個 mod（`mods/tooltip-delay` 資料夾）的程式碼以 [MIT 授權](LICENSE)釋出。
@@ -170,5 +174,7 @@ To update: close the game, delete the old `Mods\dbfoxtw.tooltip-delay` folder, a
 - Mods that change how tooltips are shown (when or where they appear) haven't been tested.
 
 **Building from source (developers)**: you need Windows, Python 3.10+ (standard library only), the .NET SDK 8+ and the full release of the game (the build references `Probably Stolen_Data\Managed`, read-only). Clone [dbfoxtw/probably-stolen-mods](https://github.com/dbfoxtw/probably-stolen-mods) and run these in `mods\tooltip-delay`: close the game and run `install.bat` (builds and installs to `Mods\dbfoxtw.tooltip-delay\`; add `--game "game folder"` if the game isn't in Steam's default location, and `--debug` to log every wait and key press to `Player.log`); `uninstall.bat` removes it (settings are kept). Build only: `python tools/install.py build`; player zip: `python tools/install.py package`; offline tests (the wait rules, key parsing and matching, the seconds in the message, the language files; no game needed): `dotnet run --project mod\verify`.
+
+**Thanks** to Ivarov on Nexus for the idea.
 
 **License**: the code of this mod (the `mods/tooltip-delay` folder) is released under the [MIT License](LICENSE). The game's text, names and assets belong to Questing Goose Studio and aren't covered by it. Harmony (MIT) comes with the game and isn't distributed with this mod.

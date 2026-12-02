@@ -1,5 +1,21 @@
 # 版本紀錄（Changelog）
 
+## v1.0.1（2026-12-02）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 拖著物品時按「隱藏／顯示提示框的按鍵」，拖曳中的提示不會再跟著消失（之前要動一下滑鼠才會回來）。
+- 儲物協調器在錄按鍵時，按下的那個鍵不會再同時觸發這個 mod 的按鍵。
+- 原始碼：照 README 在公開的原始碼裡跑離線測試，現在找得到語系檔。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- Pressing the hide/show tooltips key while dragging an item no longer hides the hint shown while dragging (it used to come back only after you moved the mouse).
+- A key you press while the Storage Coordinator is recording a key no longer also triggers this mod's keys.
+- Source code: the offline tests now find the translation files when run from the public source, as the README describes.
+
 ## v1.0.0（2026-12-02）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

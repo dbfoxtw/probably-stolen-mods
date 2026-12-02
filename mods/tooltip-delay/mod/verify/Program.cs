@@ -9,7 +9,7 @@ namespace ProbablyStolenTooltipDelay.Verify
 {
     /// <summary>
     /// 離線測試（不用開遊戲）：計時規則（TooltipGate）、提示訊息的秒數格式、
-    /// 熱鍵的寫法、撞到遊戲的鍵、兩個鍵重複、什麼時候重新解析（Hotkey、Keymap、KeyRules、KeymapCache）、介面字串挑語言（LocPick）、9 個語系檔的 key 一致（tools/locale_check.py 在根目錄的 check 也會查，這裡先擋）。
+    /// 熱鍵的寫法、撞到遊戲的鍵、兩個鍵重複、什麼時候重新解析（Hotkey、Keymap、KeyRules、KeymapCache）、儲物協調器上一幀在忙也擋（BusyLatch）、介面字串挑語言（LocPick）、9 個語系檔的 key 一致（tools/locale_check.py 在根目錄的 check 也會查，這裡先擋）。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify -c Release
     /// 時間用 1/64 秒一幀（二進位剛好表示得出來，比較「剛好等滿」時不會被 float 的誤差干擾）。
     /// </summary>
@@ -40,6 +40,7 @@ namespace ProbablyStolenTooltipDelay.Verify
             NextDelayZero();
             Hidden();
             DelayOffAndZero();
+            BypassItemsTest();
             SharedChannels();
             PerOwner();
             EnterWait();
@@ -51,6 +52,7 @@ namespace ProbablyStolenTooltipDelay.Verify
             GameKeyTest();
             KeymapTest();
             KeymapCacheTest();
+            BusyLatchTest();
             LocPickTest();
             CsvTest();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
@@ -264,6 +266,91 @@ namespace ProbablyStolenTooltipDelay.Verify
             n.DelayOff = true;
             var off = n.Ask(n.Items, "A", 11 * Dt, 11, D, N);
             Check(off.Show && !off.NewTarget, "等待中關掉延遲：立刻顯示");
+        }
+
+        /// <summary>
+        /// 照 ItemTooltipPatch 真正的呼叫方式走一幀：BypassItems 回傳 true（延遲用不到）就放行、不問規則（遊戲照原版顯示，算成 Show），
+        /// 不然才 Ask。回傳的 Answer 在捷徑那幾幀是 null。
+        /// </summary>
+        static Answer? ItemFrame(TooltipGate g, object target, int f, float delay = D, float next = N) =>
+            g.BypassItems(delay) ? (Answer?)null : g.Ask(g.Items, target, f * Dt, f, delay, next);
+
+        /// <summary>
+        /// 物品那條延遲用不到時的捷徑（BypassItems）：捷徑那幾幀不問規則，同時忘掉記著的目標。0.1 秒內切成隱藏、或把延遲切回來，
+        /// 下一次問到時要算新目標、進入等待（藏一次），不能接著捷徑之前的舊回答算（舊回答是「不顯示」時不藏、提示框凍在畫面上）。
+        /// </summary>
+        static void BypassItemsTest()
+        {
+            // 什麼時候走捷徑
+            Check(!new TooltipGate().BypassItems(D), "延遲開著、不是 0：不走捷徑");
+            Check(new TooltipGate().BypassItems(0f), "延遲 0：走捷徑");
+            Check(new TooltipGate { DelayOff = true }.BypassItems(D), "延遲關掉：走捷徑");
+            Check(!new TooltipGate { DelayOff = true, Hidden = true }.BypassItems(0f), "隱藏中：一律不走捷徑（要問規則才擋得住）");
+
+            // 延遲 0、隱藏中快速連按兩下隱藏鍵（顯示 → 隱藏），兩次間隔 1～3 幀（60fps 下的連按、鍵盤彈跳）
+            for (int gap = 1; gap <= 3; gap++)
+            {
+                var g = new TooltipGate { Hidden = true };
+                for (int f = 1; f <= 40; f++) ItemFrame(g, "A", f, 0f);
+                g.Hidden = false;
+                bool bypassed = true;
+                for (int f = 41; f < 41 + gap; f++) bypassed &= ItemFrame(g, "A", f, 0f) == null;
+                Check(bypassed, $"延遲 0、切回顯示的 {gap} 幀：走捷徑（遊戲照原版顯示）");
+                g.Hidden = true;
+                var a = ItemFrame(g, "A", 41 + gap, 0f);
+                Check(a.HasValue && !a.Value.Show && a.Value.EnterWait, $"延遲 0、隔 {gap} 幀又切成隱藏：這一幀藏一次（不凍在畫面上）");
+            }
+
+            // 延遲 0、顯示中（一直走捷徑）切成隱藏：下一幀藏
+            var z = new TooltipGate();
+            for (int f = 1; f <= 40; f++) ItemFrame(z, "A", f, 0f);
+            z.Hidden = true;
+            var zh = ItemFrame(z, "A", 41, 0f);
+            Check(zh.HasValue && !zh.Value.Show && zh.Value.EnterWait, "延遲 0、顯示中切成隱藏：下一幀藏一次");
+
+            // 等待中按延遲關（走捷徑、遊戲顯示），1～3 幀內再按隱藏：下一次問到要藏
+            for (int gap = 1; gap <= 3; gap++)
+            {
+                var g = new TooltipGate();
+                for (int f = 1; f <= 10; f++) ItemFrame(g, "A", f); // 停 10 幀，還在等
+                g.DelayOff = true;
+                for (int f = 11; f < 11 + gap; f++) ItemFrame(g, "A", f);
+                g.Hidden = true;
+                var a = ItemFrame(g, "A", 11 + gap);
+                Check(a.HasValue && !a.Value.Show && a.Value.EnterWait, $"等待中按延遲關、隔 {gap} 幀按隱藏：藏一次");
+            }
+
+            // 等待中按延遲關，1～3 幀內又切回延遲開：滑鼠下的算新目標，藏一次、重新等滿第一段延遲
+            for (int gap = 1; gap <= 3; gap++)
+            {
+                var g = new TooltipGate();
+                for (int f = 1; f <= 10; f++) ItemFrame(g, "A", f);
+                g.DelayOff = true;
+                for (int f = 11; f < 11 + gap; f++) ItemFrame(g, "A", f);
+                g.DelayOff = false;
+                int start = 11 + gap;
+                var w = new List<Answer>();
+                for (int f = start; f < start + 40; f++) w.Add(ItemFrame(g, "A", f).Value);
+                Check(w[0].NewTarget && !w[0].Show && w[0].EnterWait, $"等待中延遲關、隔 {gap} 幀切回開：算新目標、藏一次");
+                Check(w.Skip(1).All(x => !x.EnterWait), $"隔 {gap} 幀切回開：之後不再藏");
+                Eq(w.FindIndex(x => x.Show), 32, $"隔 {gap} 幀切回開：從切回的那一幀起等滿 0.5 秒");
+            }
+
+            // 顯示中（延遲開著、停滿了）按延遲關、1 幀後切回開：一樣算新目標、藏一次重新等
+            var r = new TooltipGate();
+            for (int f = 1; f <= 40; f++) ItemFrame(r, "A", f);
+            r.DelayOff = true;
+            ItemFrame(r, "A", 41);
+            r.DelayOff = false;
+            var rb = ItemFrame(r, "A", 42);
+            Check(rb.HasValue && rb.Value.NewTarget && !rb.Value.Show && rb.Value.EnterWait, "顯示中延遲關、1 幀後切回開：藏一次、重新等");
+
+            // 店裡的物件那條不受捷徑影響：停著的目標照樣接著算
+            var o = new TooltipGate { DelayOff = true };
+            for (int f = 1; f <= 10; f++) o.Ask(o.Objects, "Bed", f * Dt, f, D, N);
+            o.BypassItems(D);
+            var ob = o.Ask(o.Objects, "Bed", 11 * Dt, 11, D, N);
+            Check(!ob.NewTarget && ob.Show, "捷徑只忘物品那條：店裡的物件照樣是同一個目標");
         }
 
         /// <summary>兩個通道共用「最近有提示框在顯示」：從物品移到店裡的物件也算接著看；各自的目標分開記。</summary>
@@ -708,6 +795,25 @@ namespace ProbablyStolenTooltipDelay.Verify
             Eq(reads, 1, "清成空白之後不再讀遊戲的綁定");
         }
 
+        /// <summary>
+        /// 儲物協調器「這一幀或上一幀」在忙（BusyLatch）：協調器收下按鍵的同一幀就不忙了，
+        /// 我們的 Update 排在它後面時讀到的是不忙，靠上一幀擋掉；再下一幀才放行。沒按鍵的幀也要更新。
+        /// </summary>
+        static void BusyLatchTest()
+        {
+            var l = new BusyLatch();
+            Check(!l.Update(false), "一直不忙：可以按");
+            Check(l.Update(true), "錄鍵中：擋");
+            Check(l.Update(true), "錄鍵中（下一幀）：擋");
+            Check(l.Update(false), "協調器收下按鍵的那一幀（已經不忙）：上一幀在忙，還是擋");
+            Check(!l.Update(false), "再下一幀：可以按");
+            Check(!l.Update(false), "之後一直不忙：可以按");
+            // 只忙一幀（例如挑選剛開始就取消）：那一幀與下一幀擋
+            Check(l.Update(true), "只忙一幀：那一幀擋");
+            Check(l.Update(false), "只忙一幀：下一幀擋");
+            Check(!l.Update(false), "只忙一幀：再下一幀可以按");
+        }
+
         /// <summary>Loc 的挑法（LocPick，照一鍵關窗的測試取幾項）：最寬的西文、中文三個條件都成立才用 zh-Hant、Format 照遊戲。</summary>
         static void LocPickTest()
         {
@@ -733,7 +839,7 @@ namespace ProbablyStolenTooltipDelay.Verify
             var dir = FindLocalization();
             if (dir == null)
             {
-                Check(false, "找不到 public/Localization（從 verify 的輸出資料夾往上找）");
+                Check(false, "找不到語系檔（public/Localization 或 Localization，要有 en.csv；從 verify 的輸出資料夾與目前資料夾往上找）");
                 return;
             }
             string[] langs = { "en", "zh", "ru", "de", "ja", "fr", "es", "pl", "zh-Hant" };
@@ -804,13 +910,19 @@ namespace ProbablyStolenTooltipDelay.Verify
             return d;
         }
 
+        /// <summary>
+        /// 語系檔的資料夾（照一鍵收水的 FindLocalizationDir）：從 verify 的輸出資料夾與目前資料夾往上找 mod 的根目錄（有 mod/verify 的那層），
+        /// 私人 repo 在 public/Localization，公開 repo 把 public/ 攤平、在 mod 根目錄的 Localization/，兩個都找，以有 en.csv 的為準。
+        /// </summary>
         static string FindLocalization()
         {
-            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            {
-                var p = Path.Combine(dir.FullName, "public", "Localization");
-                if (Directory.Exists(p)) return p;
-            }
+            foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+                for (var d = new DirectoryInfo(start); d != null; d = d.Parent)
+                {
+                    if (!Directory.Exists(Path.Combine(d.FullName, "mod", "verify"))) continue;
+                    foreach (var p in new[] { Path.Combine(d.FullName, "public", "Localization"), Path.Combine(d.FullName, "Localization") })
+                        if (File.Exists(Path.Combine(p, "en.csv"))) return p;
+                }
             return null;
         }
     }

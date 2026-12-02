@@ -92,6 +92,23 @@ namespace ProbablyStolenTooltipDelay
         }
 
         /// <summary>
+        /// 物品那條（ItemTooltipPatch）延遲用不到時的捷徑：沒有隱藏、而且延遲關掉（熱鍵）或「延遲」是 0 時回傳 true，
+        /// 呼叫的人不找目標、不問 Ask，直接放行原方法（省一次 raycast）。
+        /// 回傳 true 時同時忘掉物品那條記著的目標（Channel.Forget）：這段時間規則沒被問到，記著的「上一次的回答」是捷徑之前的舊值，
+        /// 原方法其實一直在顯示。0.1 秒內（GapTolerance）切成隱藏或把延遲切回來時，留著舊值會被當成同一個目標接著算，
+        /// 上一次的回答若是「不顯示」就不會進入等待、不藏，之後每幀又跳過原方法，提示框凍在畫面上到滑鼠換目標
+        /// （例如「延遲」設 0 的玩家在隱藏中快速連按兩下隱藏鍵、鍵盤彈跳，或等待中按延遲關、馬上又按隱藏）。
+        /// 忘掉之後下一次 Ask 一定是新目標、進入等待，藏一次舊的提示框。
+        /// 只忘物品那條：店裡的物件（Objects）不走這個捷徑，延遲用不到時照樣每次都問。
+        /// </summary>
+        internal bool BypassItems(float delay)
+        {
+            if (Hidden || !(DelayOff || delay <= 0f)) return false;
+            Items.Forget();
+            return true;
+        }
+
+        /// <summary>
         /// 設定的秒數讀的時候夾在 0～MaxSeconds（設定視窗不給上下限，玩家自己打數字）：
         /// NaN 用預設；負數（含負無限大）當 0；超過上限（含正無限大）當上限。
         /// </summary>
@@ -138,6 +155,15 @@ namespace ProbablyStolenTooltipDelay
 
         /// <summary>目前記著幾個目標（離線測試看清理有沒有作用）。</summary>
         internal int Count => _slots.Count;
+
+        /// <summary>
+        /// 忘掉記著的目標（TooltipGate.BypassItems）：下一次 Ask 不論目標是誰都算換了新目標。只清旗標、不刪也不配置，
+        /// 延遲用不到時每幀叫一次也只是寫一個欄位（物品那條只有一格）。
+        /// </summary>
+        internal void Forget()
+        {
+            for (int i = 0; i < _slots.Count; i++) _slots[i].HasTarget = false;
+        }
 
         /// <summary>
         /// 這個目標的狀態：只記一個時永遠是同一份（Ask 看目標換了沒）；分開記時找這個目標的，沒有就新增，

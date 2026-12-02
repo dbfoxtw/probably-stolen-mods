@@ -10,7 +10,7 @@ namespace ProbablyStolenTooltipDelay
     /// 提示框延遲：滑鼠在同一個東西上停滿「延遲」秒數，才讓遊戲顯示提示框（攔截在 Patches.cs，計時規則在 Rules.cs）；
     /// 兩個熱鍵切換「隱藏提示框」與「延遲開關」，按下時畫面上方中央短暫顯示一行字（Hotkeys、Toast）。
     /// 官方格式的 mod（manifest.xml 與 IMod，骨架照一鍵關窗）：遊戲的 mod 載入器先用自己的 Harmony PatchAll，
-    /// 再呼叫 Init、OnEnable；結束遊戲時呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
+    /// 再呼叫 Init、OnEnable；結束遊戲、信任清單封鎖或總開關暫停時呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
     /// 設定透過 ModConfig，不宣告任何權限；遊戲存檔完全不碰。
     /// </summary>
     public sealed class TooltipDelayMod : IMod
@@ -49,7 +49,12 @@ namespace ProbablyStolenTooltipDelay
         /// <summary>沒有要做的：設定（含兩個熱鍵）與每幀的物件都在 Init 建好。</summary>
         public void OnEnable() { }
 
-        /// <summary>遊戲結束時（ModLoader.OnApplicationQuit）呼叫，之後遊戲解除這個 mod 的攔截。</summary>
+        /// <summary>
+        /// 遊戲結束時（ModLoader.OnApplicationQuit）呼叫；遊戲執行中也會：官方的信任清單封鎖這個 mod、或開發者的總開關暫停全部 mod 時
+        /// （ModLoader.ReapplyListVerdicts → StopRunningMod(callOnDisable: true)），之後遊戲解除這個 mod 的攔截、銷毀 mod 組件型別的物件。
+        /// 那時提示訊息（Toast，DontDestroyOnLoad）剛好在顯示的話會留在畫面上到重開遊戲；要同時遇上封鎖與按熱鍵後 1.5 秒內，
+        /// 幾乎不會發生，不另外收。
+        /// </summary>
         public void OnDisable()
         {
             Ready = false;
