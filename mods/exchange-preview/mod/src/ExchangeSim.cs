@@ -70,7 +70,8 @@ namespace ProbablyStolenExchangePreview
         /// <summary>
         /// 同一筆換 n 次（n ≥ 2）、合併成一行時產出的寫法（PreviewText.OutputTimes）。是 null 的照 Output 後面接 ×n；
         /// 一次就給好幾件或給數值的寫總數，不寫成「×2 ×3」「+25 ×3」：指揮鑰匙卡那筆一次給 2 張（PreviewText.CountOutput，
-        /// 換 3 次寫「隨機鑰匙卡 ×6」），拾荒者信物那筆一次黑市聲望 +25（PreviewText.RepOutput，換 3 次寫「+75」，和夜間報告的加總一樣）。
+        /// 換 3 次寫「隨機鑰匙卡 ×6」），拾荒者信物那筆一次的黑市聲望照遊戲的倍率（PreviewText.RepOutput，普通難度一次 +25、換 3 次寫「+75」，
+        /// 困難難度一次 +18.75、換 3 次寫「+56.25」，和夜間報告的加總一樣）。
         /// </summary>
         public Func<int, string> OutputFor;
         public List<SimCondition> Conditions = new List<SimCondition>();

@@ -16,7 +16,7 @@ namespace ProbablyStolenExchangePreview
     /// - ModHook.OnHandlingNightlyServicesLate：清潔服務跑完了，組成報告那一行；放完後新出現的編號就是交易所換來的，記進 mod 自己的資料檔。
     /// 早上（StartOfDayUIManager.InitPanel 之前）：把那一行插進遊戲的 nightLogs，接在「店面已被打掃乾淨」後面。
     /// 遊戲在存檔「之後」才顯示報告，顯示完自己清空 nightLogs，所以那一行不會進存檔；讀檔重看報告時從資料檔補回。
-    /// 攔截在 Patches.cs；ModHook 的事件在 Init 時訂閱（Subscribe）、結束遊戲時取消。
+    /// 攔截在 Patches.cs；ModHook 的事件在 Init 時訂閱（Subscribe）、OnDisable 時取消（結束遊戲、或遊戲在執行中停用這個 mod）。
     /// </summary>
     static class NightReport
     {
@@ -48,7 +48,7 @@ namespace ProbablyStolenExchangePreview
             _subscribed = true;
         }
 
-        /// <summary>取消訂閱（結束遊戲時的 OnDisable）。</summary>
+        /// <summary>取消訂閱（OnDisable：結束遊戲、或遊戲在執行中停用這個 mod）。</summary>
         internal static void Unsubscribe()
         {
             if (!_subscribed) return;
@@ -131,7 +131,8 @@ namespace ProbablyStolenExchangePreview
                         added++;
                     }
                 deal.RepDelta = (StoreReputation.GetBMFaction()?.GetReputationExact() ?? 0) - _repBefore;
-                deal.NoOutput = added == 0 && Math.Abs(deal.RepDelta) < 0.01;
+                // 和報告寫的聲望同一種捨入：快到上限時換到的零頭（例如 0.25）照寫聲望，不會從報告消失
+                deal.NoOutput = PreviewText.IsNoOutput(added, deal.RepDelta);
                 _deals.Add(deal);
                 if (ExchangePreviewMod.Debug)
                     ExchangePreviewMod.Log.Msg($"[實際] {deal.BarterId}：收走 {string.Join("、", deal.Taken)}；產出 {added} 件；黑市聲望 {deal.RepDelta:+0.##;-0.##;0}");

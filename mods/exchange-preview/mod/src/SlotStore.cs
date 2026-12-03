@@ -89,7 +89,7 @@ namespace ProbablyStolenExchangePreview
             try { text = _read(name); }
             catch (Exception e)
             {
-                _warn($"{name} 讀不了（{e.Message}），改用新的一份");
+                try { _warn($"{name} 讀不了（{e.Message}），改用新的一份"); } catch { /* 記 log 出錯照樣用新的一份 */ }
                 return fresh;
             }
             if (text == null) return fresh;
@@ -99,6 +99,13 @@ namespace ProbablyStolenExchangePreview
                 if (r == null) throw new JsonException("內容是 null");
                 if (r.Tracked == null) r.Tracked = new List<TrackedItem>();
                 if (r.RunId != (runId ?? "")) return fresh; // 同一槽開了新遊戲
+                // tracked 裡有 null 項目（手改過、或寫壞的檔）：DropFuture、KeepOnly 讀 t.Day、t.Id 會丟例外，
+                // 這個存檔槽的報告、紙條、提醒就一直不動。拿掉那幾項、其他照用
+                int nulls = r.Tracked.RemoveAll(t => t == null);
+                // 記 log 出錯不能被下面的 catch 當成壞檔（那會把好好的資料整份重來）
+                if (nulls > 0)
+                    try { _warn($"{name} 的 tracked 有 {nulls} 項是 null，拿掉了、其他照用"); }
+                    catch { }
                 r.Slot = slot;
                 return r;
             }
@@ -106,7 +113,7 @@ namespace ProbablyStolenExchangePreview
             {
                 var bad = name + ".bad";
                 try { _write(bad, text); } catch { /* 備份失敗也照樣重來 */ }
-                _warn($"{name} 讀不了（{e.Message}），改用新的一份；原內容備份成 {bad}");
+                try { _warn($"{name} 讀不了（{e.Message}），改用新的一份；原內容備份成 {bad}"); } catch { /* 記 log 出錯照樣用新的一份 */ }
                 return fresh;
             }
         }

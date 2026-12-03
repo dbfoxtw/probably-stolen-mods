@@ -5,12 +5,14 @@
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
 
 - 新設定「走私者暗格（改進）防呆」（預設開）：走私者暗格（改進）裡，上鎖的箱子或機器裡有東西今晚會被交易所收走時，結束一天的畫面在清潔服務那一列下面用橘字提醒，寫出是哪個箱子、哪台機器裡的什麼（例如「熔爐裡的性能模組、效率模組」）。直接放在暗格裡的東西、其他容器（例如打開過的箱子）裡的東西不提醒。遊戲 VERSION 100-REV16 起才有作用。
+- 修正：拾荒者信物那筆交換的黑市聲望照遊戲實際加的寫，算進難度與開局特性「大嘴巴」，最多兩位小數（例如困難模式「黑市聲望 +18.75」）；原本一律寫 +25。夜間報告也一樣，快到上限時加不到 1 點的那筆不會再從報告消失。
 
 **English**
 
 Supported game version: full release 1.0 (VERSION 100-REV13; the 100-REV16 beta branch is also supported)
 
 - New "Smuggler's Bay (Modified) warning" setting (on by default): when the Exchange will take items tonight from locked crates or machines inside a Smuggler's Bay (Modified), the End of Day screen shows an orange line under the Janitorial Service row naming the crate or machine and the items (e.g. "in the Furnace, Performance Module, Efficiency Module"). Items placed directly in the bay or in other containers (such as opened crates) aren't covered. Works from game VERSION 100-REV16 on.
+- Fixed: the Scavenger's Token trade now shows the Blackmarket Reputation the game actually gives, with the difficulty and the Blabbermouth perk applied, to up to two decimal places (e.g. "Blackmarket Reputation +18.75" on Hard Mode); it always said +25 before. The night report does the same, and a gain of less than 1 near the cap no longer drops out of the report.
 
 ## v2.5.0（2026-11-29）
 

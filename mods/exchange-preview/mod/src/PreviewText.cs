@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 
@@ -42,8 +43,9 @@ namespace ProbablyStolenExchangePreview
         public List<string> Outputs = new List<string>();
         /// <summary>產出、但垃圾桶放不下被銷毀的東西（疊進垃圾桶裡同種東西的不算，那是放進去了）。</summary>
         public List<string> Destroyed = new List<string>();
+        /// <summary>收走了卻什麼都沒留下（PreviewText.IsNoOutput：沒有產出、聲望的變化捨入後是 0）。</summary>
         public bool NoOutput;
-        /// <summary>黑市聲望的變化（拾荒者信物那筆）。</summary>
+        /// <summary>黑市聲望的變化（拾荒者信物那筆）：Accept 前後量的黑市聲望差，不含 ExchangeManager 在 Accept 之後另外加的 ModProgressReputation。</summary>
         public double RepDelta;
     }
 
@@ -175,10 +177,33 @@ namespace ProbablyStolenExchangePreview
         public static Func<int, string> CountOutput(Strings s, string unit, int each) => n => unit + string.Format(s.Times, each * n);
 
         /// <summary>
-        /// 一次給 each 點黑市聲望的產出（拾荒者信物那筆：黑市聲望 +25）：換 n 次寫「黑市聲望 +(each×n)」，和夜間報告的加總一樣。
+        /// 一次給 each 點黑市聲望的產出（拾荒者信物那筆：普通難度是黑市聲望 +25，其他照遊戲的倍率，見 ExchangeReader.BmRepEach）：
+        /// 換 n 次寫「黑市聲望 +(each×n)」，和夜間報告的加總一樣。數字照 FormatRep（例如困難難度「+18.75」）。
         /// 中日文和數字之間是不斷行空白（Strings.Space）。
         /// </summary>
-        public static Func<int, string> RepOutput(Strings s, string repLabel, int each) => n => repLabel + s.Space + "+" + (each * n);
+        public static Func<int, string> RepOutput(Strings s, string repLabel, double each) => n => repLabel + s.Space + "+" + FormatRep(each * n);
+
+        /// <summary>
+        /// 黑市聲望的捨入：留兩位小數、0.5 進位（Math.Round 預設是銀行家捨入，0.125 會變 0.12）。
+        /// 遊戲的聲望畫面寫兩位小數（ReputationElement：GetReputationExact().ToString("F2")），我們照它到兩位。
+        /// 提示、夜間報告的數字與「這筆有沒有換到聲望」（IsNoOutput）都走這裡：要改成整數之類的寫法時只改這個與 FormatRep。
+        /// 先捨到 6 位再捨到 2 位：夜間報告的差額是兩個大的聲望值相減（聲望累積了各種零頭），9.375 可能變成 9.374999999999993，
+        /// 直接捨到 2 位會寫 9.37、和提示的 9.38 對不上；6 位以下的雜訊先去掉，真正的值（倍率都是 1/8 的倍數）不受影響。
+        /// </summary>
+        public static double RoundRep(double x) => Math.Round(Math.Round(x, 6), 2, MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// 黑市聲望的數字：RoundRep 之後最多兩位小數、結尾的 0 不寫（25、18.75、12.5）。不加正負號以外的東西。
+        /// 一律用小數點（InvariantCulture）：遊戲開機時就把文化固定成 InvariantCulture（CultureBootstrap），聲望畫面的 ToString("F2") 也是小數點；
+        /// 照遊戲寫，不靠它的設定，也不會和清單的「, 」混在一起。
+        /// </summary>
+        public static string FormatRep(double x) => RoundRep(x).ToString("0.##", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// 夜間報告裡這筆算不算「收走了卻什麼都沒留下」：沒有產出、而且黑市聲望的變化捨入後是 0（RoundRep）。
+        /// 和報告寫的聲望用同一種捨入：變化小到報告寫不出來的（例如 0.004）才算沒留下，寫得出來的（0.25）照寫聲望，不會兩邊都不寫。
+        /// </summary>
+        public static bool IsNoOutput(int added, double repDelta) => added == 0 && RoundRep(repDelta) == 0;
 
         /// <summary>
         /// 垃圾桶提示要加的全部行：今晚那段 → 空一行 → 本週促銷 → mod 標示。
@@ -377,14 +402,15 @@ namespace ProbablyStolenExchangePreview
         /// 夜間報告那一行：只寫留下了什麼；只換到黑市聲望時寫聲望；
         /// 收走了卻什麼都沒留下（夢塵純度不夠）才寫收走了什麼。都沒有就回傳 null（不加行）。
         /// repLabel 是遊戲的「黑市聲望」；和數字之間是 Strings.Space（中日文不斷行）。
+        /// 聲望是這晚各筆變化的總和，捨入與寫法照 RoundRep、FormatRep，和 NightDeal.NoOutput（IsNoOutput）同一種捨入。
         /// </summary>
         public static string Report(Strings s, IList<NightDeal> deals, string repLabel)
         {
             if (deals == null || deals.Count == 0) return null;
             var outputs = deals.SelectMany(d => d.Outputs).ToList();
             var destroyed = deals.SelectMany(d => d.Destroyed).ToList();
-            int rep = (int)Math.Round(deals.Sum(d => d.RepDelta));
-            string repText = rep == 0 ? null : $"{repLabel}{s.Space}{(rep > 0 ? "+" : "")}{rep}";
+            double rep = RoundRep(deals.Sum(d => d.RepDelta));
+            string repText = rep == 0 ? null : $"{repLabel}{s.Space}{(rep > 0 ? "+" : "")}{FormatRep(rep)}";
 
             var parts = new List<string>();
             if (outputs.Count > 0)

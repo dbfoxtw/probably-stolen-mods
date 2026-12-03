@@ -10,7 +10,7 @@ namespace ProbablyStolenExchangePreview
     /// <summary>
     /// 地下交易所（垃圾桶交易）的預覽與通知：垃圾桶提示、清單紅字、夜間報告、結束一天的提醒、垃圾桶標示（各自的檔案）。
     /// 官方格式的 mod（manifest.xml 與 IMod）：遊戲的 mod 載入器先用自己的 Harmony PatchAll（攔截都在 Patches.cs），
-    /// 再呼叫 Init、OnEnable；結束遊戲時呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
+    /// 再呼叫 Init、OnEnable；結束遊戲時（遊戲執行中停用這個 mod 時也會）呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
     /// mod 自己的資料存在存檔資料夾的 ModData\dbfoxtw_exchange-preview\slot_&lt;N&gt;.json（透過 ModHelper，不宣告任何權限），
     /// 用「存檔槽位＋這場遊戲的 runID」對應存檔；遊戲存檔完全不碰。
     /// </summary>
@@ -67,7 +67,11 @@ namespace ProbablyStolenExchangePreview
 
         public void OnEnable() { }
 
-        /// <summary>遊戲結束時（ModLoader.OnApplicationQuit）呼叫，之後遊戲解除這個 mod 的攔截。</summary>
+        /// <summary>
+        /// 遊戲結束時（ModLoader.OnApplicationQuit）呼叫；遊戲在執行中停用這個 mod 時也會呼叫：信任清單封鎖、或官方用總開關暫停 mod 載入時
+        /// （ModLoader.StopRunningMod）。呼叫完遊戲解除這個 mod 的攔截。
+        /// 執行中停用時，已經畫在畫面上的垃圾桶紙條、LED、清單紅字不收：官方沒有理由停掉這個 mod，這個情況不處理。
+        /// </summary>
         public void OnDisable()
         {
             Ready = false;

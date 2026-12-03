@@ -291,9 +291,9 @@ namespace ProbablyStolenExchangePreview
             if (b == null) return;
             var sb = new SimBarter { Id = b.identifier ?? "", Priority = b.priority, PerNight = b.barterCounterPerNight, Promo = promo };
             sb.Output = text ? OutputOf(sb.Id, s) : "";
-            // 換好幾次合併成一行時寫總數（SimBarter.OutputFor）：指揮鑰匙卡那筆一次 2 張、拾荒者信物那筆一次黑市聲望 +25
+            // 換好幾次合併成一行時寫總數（SimBarter.OutputFor）：指揮鑰匙卡那筆一次 2 張、拾荒者信物那筆一次的黑市聲望照遊戲的倍率（BmRepEach）
             if (text && sb.Id == "commandKeycardBarter") sb.OutputFor = PreviewText.CountOutput(s, s.RandomKeycard, 2);
-            else if (text && sb.Id == "bm_rep_barter") sb.OutputFor = PreviewText.RepOutput(s, RepLabel(), 25);
+            else if (text && sb.Id == "bm_rep_barter") sb.OutputFor = PreviewText.RepOutput(s, RepLabel(), BmRepEach());
             var conds = b.conditions;
             if (conds != null)
                 for (int i = 0; i < conds.Count; i++)
@@ -344,13 +344,59 @@ namespace ProbablyStolenExchangePreview
             "sec_crate_barter" => Item("sec_box"),
             "med_crate_barter" => Item("med_box"),
             "eng_crate_barter" => Item("eng_box"),
-            // 中日文用不斷行空白（Strings.Space）：提示框不會把「+25」單獨換到下一行
-            "bm_rep_barter" => PreviewText.RepOutput(s, RepLabel(), 25)(1),
+            // 中日文用不斷行空白（Strings.Space）：提示框不會把「+25」單獨換到下一行。數字照遊戲的倍率（BmRepEach）
+            "bm_rep_barter" => PreviewText.RepOutput(s, RepLabel(), BmRepEach())(1),
             "immunivax_barter" => Item("large_purple_injector"),
             _ => s.Unknown,
         };
 
         internal static string RepLabel() => UI("ui_exchange_bm_rep", "Blackmarket Reputation");
+
+        /// <summary>拾荒者信物那筆每換一次，遊戲傳給 ModBMReputation 的黑市聲望（ExchangeList 寫死的 25）。</summary>
+        const double BmRepBase = 25;
+        /// <summary>讀難度與開局特性出過錯了沒：警告只記一次（提示每 0.5 秒重讀）。</summary>
+        static bool _bmRepWarned;
+
+        /// <summary>
+        /// 拾荒者信物那筆每換一次實際加多少黑市聲望。遊戲的 StoreReputation.ModReputation 對正的黑市聲望
+        /// 先在開局特性 Blabbermouth（StartingPerk.IsBlabbermouth）時 ×0.5，再 ×這場遊戲難度的 reputationGainMultiplier
+        /// （舒適 1.5、普通 1、困難 0.75、挑戰 0.5），這裡照同樣的順序乘（float 轉 double，和遊戲一樣）。
+        /// 不模擬上限 ±200：到頂時照樣寫（換了照樣收走信物，只是聲望加不上去）。
+        /// 兩個都是遊戲公開的靜態成員（Rev13、Rev16 都有），直接呼叫、不用反射。
+        /// 兩個都會碰 PlayerStore.Instance：還沒有 PlayerStore（主選單）時不呼叫、回傳 25，不讓它順手建一個新的
+        /// （呼叫端只在交易所讀得到時才用到這裡，正常不會走到）。讀不到（難度是 null、丟例外）時回傳 25，log 記一次。
+        /// Difficulty、DifficultyRules 是一般的 C# 類別（不是 Unity 物件），照一般的 null 判斷。
+        /// </summary>
+        internal static double BmRepEach()
+        {
+            if (!PlayerStore.HasInstance) return BmRepBase;
+            try
+            {
+                var difficulty = Difficulty.Current;
+                var rules = difficulty != null ? difficulty.rules : null;
+                if (rules == null)
+                {
+                    WarnBmRep("讀不到這場遊戲的難度");
+                    return BmRepBase;
+                }
+                double each = BmRepBase;
+                if (StartingPerk.IsBlabbermouth()) each *= 0.5;
+                return each * (double)rules.reputationGainMultiplier;
+            }
+            catch (Exception e)
+            {
+                WarnBmRep($"{e.GetType().Name}：{e.Message}");
+                return BmRepBase;
+            }
+        }
+
+        static void WarnBmRep(string why)
+        {
+            if (_bmRepWarned) return;
+            _bmRepWarned = true;
+            try { ExchangePreviewMod.Log.Warning($"讀難度或開局特性出錯，拾荒者信物的黑市聲望照普通難度的 +25 寫（只記這一次）：{why}"); }
+            catch { }
+        }
 
         /// <summary>遊戲字串表的物品名稱（目前語言；中文是簡中，畫面上由繁中 mod 轉成繁體）。讀不到就用 id。</summary>
         internal static string Item(string id)

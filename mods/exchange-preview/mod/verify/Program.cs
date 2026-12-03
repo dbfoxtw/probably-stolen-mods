@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.IO;
 using System.Reflection;
@@ -66,8 +67,12 @@ namespace ProbablyStolenExchangePreview.Verify
         static int Main()
         {
             Console.OutputEncoding = Encoding.UTF8;
+            // 整個測試固定在 InvariantCulture（遊戲開機時也固定成這個），系統是哪種文化結果都一樣。
+            // 黑市聲望的數字（PreviewText.FormatRep）本來就一律用小數點；系統是逗號的文化時也一樣，那項在 RepNumbers 裡另外換文化測
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             Sim();
             Text();
+            RepNumbers();
             NoBreakSpaces();
             Promos();
             StringsComplete();
@@ -771,7 +776,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(PreviewText.Report(s, deals, "黑市聲望"), "地下交易所在垃圾桶裡留下了：「泥炭」合成肉、治安部物資箱。", "報告：只寫留下了什麼");
             deals.Add(new NightDeal { BarterId = "bm_rep_barter", Taken = { "拾荒者信物" }, RepDelta = 25 });
             Eq(PreviewText.Report(s, deals, "黑市聲望"), "地下交易所在垃圾桶裡留下了：「泥炭」合成肉、治安部物資箱（黑市聲望\u00A0+25）。", "報告：東西加聲望");
-            Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = "bm_rep_barter", RepDelta = 24.6 } }, "黑市聲望"), "地下交易所：黑市聲望\u00A0+25。", "報告：只換到聲望");
+            Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = "bm_rep_barter", RepDelta = 24.6 } }, "黑市聲望"), "地下交易所：黑市聲望\u00A0+24.6。", "報告：只換到聲望（照兩位小數寫，不捨成整數）");
             Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = ExchangeSim.DreamDustBarterId, Taken = { "夢塵", "夢塵" }, NoOutput = true } }, "黑市聲望"),
                 $"地下交易所收走了{Z}夢塵\u00A0×2，但純度不夠，什麼也沒留下。", "報告：純度不夠");
             Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = "bm_rep_barter", Taken = { "拾荒者信物" }, NoOutput = true } }, "黑市聲望"),
@@ -2496,6 +2501,73 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(Tones(r), "Header,Good,Partial,Warn", "夢塵 5 瓶、常駐 3 次：提示的顏色");
         }
 
+        /// <summary>
+        /// 拾荒者信物的黑市聲望：每次的量照遊戲的倍率（遊戲裡由 ExchangeReader.BmRepEach 算，這裡直接給），
+        /// 寫法是最多兩位小數、0.5 進位、結尾的 0 不寫；夜間報告的聲望與「什麼也沒留下」用同一種捨入。
+        /// </summary>
+        static void RepNumbers()
+        {
+            var s = L("zh-Hant");
+            var en = L("en");
+            Eq(PreviewText.FormatRep(25), "25", "聲望：普通難度 25");
+            Eq(PreviewText.FormatRep(37.5), "37.5", "聲望：舒適難度 37.5");
+            Eq(PreviewText.FormatRep(18.75), "18.75", "聲望：困難難度 18.75");
+            Eq(PreviewText.FormatRep(12.5), "12.5", "聲望：挑戰難度 12.5（結尾的 0 不寫）");
+            Eq(PreviewText.FormatRep(9.375), "9.38", "聲望：困難＋Blabbermouth 9.375 → 9.38（0.5 進位，不是銀行家捨入）");
+            Eq(PreviewText.FormatRep(56.25), "56.25", "聲望：困難換 3 次 56.25");
+            Eq(PreviewText.FormatRep(-12.5), "-12.5", "聲望：負數");
+            // 夜間報告的差額是兩個大的聲望值相減，會帶浮點雜訊：(57.2875 + 9.375) - 57.2875 是 9.374999999999993，
+            // 照樣要寫 9.38（和提示一樣）。用變數組，免得編譯器先算成常數
+            double repBefore = 57.2875, repEach = 9.375;
+            double noisy = (repBefore + repEach) - repBefore;
+            Check(noisy != 9.375, "聲望：測試前提（相減真的帶雜訊）");
+            Eq(PreviewText.FormatRep(noisy), "9.38", "聲望：相減帶雜訊的 9.375 也寫 9.38");
+            Check(!PreviewText.IsNoOutput(0, noisy), "聲望：相減帶雜訊的差額不算沒留下");
+
+            Eq(PreviewText.RepOutput(s, "黑市聲望", 25)(1), $"黑市聲望{Nb}+25", "聲望的產出：普通難度照舊 +25");
+            Eq(PreviewText.RepOutput(s, "黑市聲望", 25)(3), $"黑市聲望{Nb}+75", "聲望的產出：普通難度換 3 次 +75");
+            Eq(PreviewText.RepOutput(s, "黑市聲望", 18.75)(1), $"黑市聲望{Nb}+18.75", "聲望的產出：困難難度 +18.75");
+            Eq(PreviewText.RepOutput(s, "黑市聲望", 18.75)(3), $"黑市聲望{Nb}+56.25", "聲望的產出：困難難度換 3 次 +56.25");
+            Eq(PreviewText.RepOutput(s, "黑市聲望", 12.5)(1), $"黑市聲望{Nb}+12.5", "聲望的產出：挑戰難度 +12.5");
+            Eq(PreviewText.RepOutput(s, "黑市聲望", 9.375)(1), $"黑市聲望{Nb}+9.38", "聲望的產出：困難＋Blabbermouth +9.38");
+            Eq(PreviewText.RepOutput(s, "黑市聲望", 9.375)(3), $"黑市聲望{Nb}+28.13", "聲望的產出：困難＋Blabbermouth 換 3 次，先加總再捨入（28.125 → 28.13）");
+            Eq(PreviewText.RepOutput(en, "Blackmarket Reputation", 12.5)(1), "Blackmarket Reputation +12.5", "聲望的產出（英文）：半形空白");
+
+            // 一律用小數點：CurrentCulture 是小數點為逗號的文化（例如德文系統）時也一樣（遊戲開機時固定成 InvariantCulture，
+            // 遊戲裡本來就是點；這項確定不靠那個設定）
+            var old = CultureInfo.CurrentCulture;
+            try
+            {
+                var comma = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+                comma.NumberFormat.NumberDecimalSeparator = ",";
+                CultureInfo.CurrentCulture = comma;
+                Eq(PreviewText.FormatRep(18.75), "18.75", "聲望：系統是逗號的文化時也寫小數點");
+            }
+            finally { CultureInfo.CurrentCulture = old; }
+
+            // 夜間報告：「什麼也沒留下」和報告寫的聲望同一種捨入：原本 0.01～0.5 的差額兩邊都不寫，那筆從報告消失
+            Check(!PreviewText.IsNoOutput(0, 0.25), "沒留下：差額 0.25 不算（報告寫得出來）");
+            Check(PreviewText.IsNoOutput(0, 0.004), "沒留下：差額 0.004 算（捨入後是 0）");
+            Check(PreviewText.IsNoOutput(0, 0), "沒留下：沒產出也沒聲望");
+            Check(!PreviewText.IsNoOutput(1, 0), "沒留下：有產出就不算");
+            NightDeal Token(double delta) => new NightDeal
+            {
+                BarterId = "bm_rep_barter",
+                Taken = { "拾荒者信物" },
+                RepDelta = delta,
+                NoOutput = PreviewText.IsNoOutput(0, delta),
+            };
+            Eq(PreviewText.Report(s, new[] { Token(0.25) }, "黑市聲望"), $"地下交易所：黑市聲望{Nb}+0.25。", "報告：快到上限時的零頭 0.25 照寫");
+            Eq(PreviewText.Report(s, new[] { Token(0.004) }, "黑市聲望"), $"地下交易所收走了{Z}拾荒者信物，什麼也沒留下。", "報告：差額 0.004 算什麼也沒留下");
+            Eq(PreviewText.Report(s, new[] { Token(18.75) }, "黑市聲望"), $"地下交易所：黑市聲望{Nb}+18.75。", "報告：困難難度 +18.75");
+            Eq(PreviewText.Report(s, new[] { Token(9.375), Token(9.375), Token(9.375) }, "黑市聲望"), $"地下交易所：黑市聲望{Nb}+28.13。", "報告：幾次的總和再捨入");
+            Eq(PreviewText.Report(s, new[] { Token(noisy), Token(noisy), Token(noisy) }, "黑市聲望"), $"地下交易所：黑市聲望{Nb}+28.13。",
+                "報告：相減帶雜訊的三次，總和和提示一樣是 +28.13");
+            Eq(PreviewText.Report(s, new[] { Token(0.3), Token(0), Token(0) }, "黑市聲望"),
+                $"地下交易所：黑市聲望{Nb}+0.3。地下交易所收走了{Z}拾荒者信物{Nb}×2，什麼也沒留下。", "報告：加次 mod 一晚 3 次、只有第一次加到聲望（到頂）");
+            Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = "x", RepDelta = -12.5 } }, "黑市聲望"), $"地下交易所：黑市聲望{Nb}-12.5。", "報告：聲望變少寫負號");
+        }
+
         /// <summary>資料檔：用記憶體裡的「檔案」測（遊戲裡是 ModHelper 的 ModData）。</summary>
         static void Store()
         {
@@ -2556,6 +2628,26 @@ namespace ProbablyStolenExchangePreview.Verify
             // 讀檔本身失敗：重來、警告，不丟例外
             var broken = new SlotStore(_ => throw new InvalidOperationException("讀不到"), (_, _) => { }, warns.Add);
             Check(broken.Load(1, "r").Tracked.Count == 0 && warns.Count == 2, "讀檔失敗：重來、警告");
+
+            // tracked 裡有 null 項目：拿掉那幾項、記一行警告，其他照用；DropFuture、KeepOnly 不再丟例外
+            var nullWarns = new List<string>();
+            var nullStore = new SlotStore(n => files.TryGetValue(n, out var t) ? t : null, (n, t) => files[n] = t, nullWarns.Add);
+            files["slot_8.json"] = "{\"version\":1,\"slot\":8,\"runId\":\"r\",\"reportDay\":40,\"reportText\":\"x\",\"tracked\":[null,{\"id\":5,\"day\":40,\"name\":\"甲\"},null]}";
+            var withNull = nullStore.Load(8, "r");
+            Check(withNull.Tracked.Count == 1 && withNull.Tracked[0].Id == 5 && withNull.ReportDay == 40, "tracked 有 null：只剩 1 筆，報告照留");
+            Check(nullWarns.Count == 1 && nullWarns[0].Contains("有 2 項"), "tracked 有 null：記一行警告（拿掉 2 項）");
+            bool threw = false;
+            try
+            {
+                Check(!withNull.DropFuture(40), "tracked 有 null：DropFuture 照常（沒有未來的）");
+                Check(!withNull.KeepOnly(new HashSet<int> { 5 }) && withNull.Tracked.Count == 1, "tracked 有 null：KeepOnly 照常（還在）");
+            }
+            catch (Exception) { threw = true; }
+            Check(!threw, "tracked 有 null：DropFuture、KeepOnly 不丟例外");
+            // 記 log 出錯不能讓整份資料被當成壞檔重來
+            var throwingWarn = new SlotStore(n => files.TryGetValue(n, out var t) ? t : null, (n, t) => files[n] = t, _ => throw new InvalidOperationException("log 壞了"));
+            var kept = throwingWarn.Load(8, "r");
+            Check(kept.Tracked.Count == 1 && kept.ReportDay == 40 && !files.ContainsKey("slot_8.json.bad"), "tracked 有 null、記 log 出錯：照樣只拿掉 null，不當成壞檔");
         }
 
         /// <summary>讀 Localization\*.csv（照檔名，不分大小寫，和遊戲的 LoadedMod.Localization 一樣）；找不到資料夾時記一項失敗、回傳空的。</summary>
