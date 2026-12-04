@@ -21,12 +21,13 @@ namespace ProbablyStolenItemQuickInfo
     ///   含擷取結束的那一幀）、在打字（GameState.Typing：遊戲的 StoreUIManager.IsAnyTyping，含 F8 的指令視窗；它用 Tab 補完指令）、過場。
     ///   沒綁鍵時完整資訊一律不顯示。總是顯示名稱開著時，被擋（過場以外）、沒綁鍵照樣畫常駐的名稱。
     /// 簡易待辦 mod（舊名待辦清單）打字時讓遊戲的 IsTextFieldFocused 成立，上面的「在打字」（IsAnyTyping）跟著擋住，不會觸發。
-    /// 除錯模式（debug 或 perf 標記）另外量效能（Perf）：整個 Tick、重算的四段、擺位置，顯示狀態的轉換點通知 Perf；
-    /// perf 標記的對照組模式在這裡跳過週期重算、每幀擺位置。沒有標記時每個量測點只多一個 bool 判斷。
+    /// 除錯模式（debug 或 perf 標記）另外量效能（Perf）：整個 Tick、重算的四段、擺位置，顯示狀態的轉換點通知 Perf。
+    /// 沒有標記時每個量測點只多一個 bool 判斷。
     /// Perf 的「按下／按住」是完整資訊的期間；常駐名稱與 Always 的狀態圖示的重算（四段，和完整資訊一樣）與擺位置也量，記在「沒按」的期間裡。
     /// 兩條路要用到全店資料時都向全店快照拿（ReadContext），這一輪重建了快照就把那份交給 Perf，量重建花多久。
-    /// 對照組模式（跳過重算、跳過擺位置）只套用在完整資訊；「位置沒變不重設」常駐也有（perf 標記時常駐每放開一次在正常與它之間換，
-    /// 判斷在 Perf.SkipSamePosition、LabelRenderer 擺位置時看它）。
+    /// 要重建快照（或更新箱子上的圖示）時，那一幀只重建、下一幀才算、才畫（Prepare）：看上一輪有沒有用到全店與箱子猜這一輪也會用到
+    /// （常駐看常駐的上一輪；按下看上一次按住的那幾輪；按住時的週期重算看上一輪），猜錯時照舊在同一幀重建。
+    /// perf 標記的對照組在這裡套：藏法（Perf.Hide，每幀交給 LabelRenderer.SetHideMode）、常駐的「不畫」（Perf.SkipsDraw）與「不算」（Perf.SkipsCompute）。
     /// </summary>
     static class Runner
     {
@@ -40,6 +41,18 @@ namespace ProbablyStolenItemQuickInfo
 
         static ShowState _state;
         static float _nextRecompute;
+
+        /// <summary>
+        /// 上一幀只先重建了快照（或只更新了箱子）：這一幀要重算（不等 0.25 秒）。_pendingState 是那時的顯示狀態（變了就不算數），
+        /// _pendingStarted、_pendingTransition 是那一幀本來要傳給重算的「開始顯示」「轉換那次」。
+        /// </summary>
+        static bool _pending, _pendingStarted, _pendingTransition;
+        static ShowState _pendingState;
+        /// <summary>
+        /// 上一輪有沒有用到全店（ReadContext.UsedStore）與箱子（UsedBoxes），Prepare 照它猜這一輪：
+        /// 完整資訊的上一輪（_full…Last，按住時的週期重算看）、上一次按住的那幾輪有沒有任何一輪用到（_full…Hold，按下那一幀看）、常駐的上一輪（_idle…）。
+        /// </summary>
+        static bool _fullStoreLast, _fullBoxesLast, _fullStoreHold, _fullBoxesHold, _idleStore, _idleBoxes;
 
         /// <summary>這一幀畫的是完整資訊（Hold 按著、Toggle 開著，沒被擋）：店內設定視窗的設定鈕跟著它出現、消失。</summary>
         internal static bool ShowingFull => _state == ShowState.Full;
@@ -70,44 +83,76 @@ namespace ProbablyStolenItemQuickInfo
                 var tr = Rules.TransitionOf(prev, state);
                 // 狀態先設好再重算：重算出錯時照樣是 0.25 秒後再試，不會每幀重算（第一版出錯時每幀重來，審查發現）
                 _state = state;
+                if (perf)
+                {
+                    // 量測出錯不能影響遊戲：這段排在藏框（HideAll）前面，出錯時跑到外面的 catch 就會跳過藏框，
+                    // 放開鍵後完整資訊一直留在畫面上（下一幀不算狀態轉換、沒人再藏；審查發現），所以自己接住
+                    try
+                    {
+                        // 完整資訊結束（放開鍵、Toggle 關掉、被擋；變成不畫或只畫名稱）：寫「按下」「按住」，開始一段「沒按」，換下一組對照組。
+                        // 要在藏框（HideAll、常駐的當幀重算）之前：放開時藏框要用下一次按下那種的藏法
+                        if (tr.FullEnded) Perf.StopShowing();
+                        // 藏法：平常是正常（透明度＋我們的遮罩跳過），量測版還有「照樣檢查」「停用」；變了的時候現在藏著的一起改成新的藏法
+                        LabelRenderer.SetHideMode(Perf.Hide);
+                    }
+                    catch (Exception e) { ItemQuickInfoMod.LogOnce("效能量測", e); }
+                }
                 if (tr.Hide)
                 {
                     LabelRenderer.HideAll();
                     _pinnedCount = -1;
                 }
-                if (perf)
-                {
-                    // 完整資訊結束（放開鍵、Toggle 關掉、被擋；變成不畫或只畫名稱）：寫「按下」「按住」，開始一段「沒按」
-                    if (tr.FullEnded) Perf.StopShowing();
-                    // 完整資訊開始（按下、Toggle 打開、被擋的東西結束；從不畫或只畫名稱進來都算）：先寫剛結束的「沒按」，再換這次的對照組模式
-                    if (tr.FullStarted) Perf.StartShowing();
-                }
+                // 完整資訊開始（按下、Toggle 打開、被擋的東西結束；從不畫或只畫名稱進來都算）：先寫剛結束的「沒按」，再換這次的藏法（放開時決定好的）
+                if (perf && tr.FullStarted) Perf.StartShowing();
+                // 先重建的那一幀之後狀態變了（放開、被擋…）：那次的「下一幀重算」不算數，照這一幀的轉換走
+                if (_pending && _pendingState != state) _pending = false;
                 if (state == ShowState.None) return;
                 bool full = state == ShowState.Full;
-                // 週期重算：對照組「不重算」只套用在完整資訊（常駐名稱照樣每 0.25 秒重算）
-                bool periodic = !full || !perf || PerfModes.RecomputesPeriodically(Perf.Mode);
-                if (tr.RecomputeNow || (periodic && Time.unscaledTime >= _nextRecompute))
+                if (_pending || tr.RecomputeNow || Time.unscaledTime >= _nextRecompute)
                 {
-                    _nextRecompute = Time.unscaledTime + RecomputeInterval;
-                    if (full)
+                    bool started = tr.FullStarted || (_pending && _pendingStarted);
+                    bool transition = tr.RecomputeNow || (_pending && _pendingTransition);
+                    if (!full && perf && Perf.SkipsCompute)
                     {
-                        try { Recompute(tr.FullStarted, perf); }
-                        catch (Exception e) { ItemQuickInfoMod.LogOnce("重算標籤", e); }
+                        // 量測版常駐的「不算」：不重算、不畫，圖層用這時的藏法藏起來（等於常駐全關）
+                        _pending = false;
+                        _nextRecompute = Time.unscaledTime + RecomputeInterval;
+                        LabelRenderer.HideAll();
+                        _pinnedCount = -1;
+                    }
+                    else if (!_pending && !tr.FullEnded && Prepare(full, started, perf))
+                    {
+                        // 這一幀只重建了快照（或只更新了箱子）：下一幀才重算、才畫。
+                        // 放開鍵回到常駐那一幀（tr.FullEnded）不先做：資訊框要當幀消失，那一幀照舊重建＋重算
+                        _pending = true;
+                        _pendingState = state;
+                        _pendingStarted = started;
+                        _pendingTransition = transition;
                     }
                     else
                     {
-                        try { RecomputeNames(perf, tr.RecomputeNow); }
-                        catch (Exception e)
+                        _pending = false;
+                        _nextRecompute = Time.unscaledTime + RecomputeInterval;
+                        if (full)
                         {
-                            // 重算不出來就整個藏起來：剛放開鍵時圖層裡還是完整資訊，不藏的話會一直留在畫面上（審查發現）
-                            LabelRenderer.HideAll();
-                            ItemQuickInfoMod.LogOnce("重算常駐名稱", e);
+                            try { Recompute(started, perf); }
+                            catch (Exception e) { ItemQuickInfoMod.LogOnce("重算標籤", e); }
+                        }
+                        else
+                        {
+                            try { RecomputeNames(perf, transition); }
+                            catch (Exception e)
+                            {
+                                // 重算不出來就整個藏起來：剛放開鍵時圖層裡還是完整資訊，不藏的話會一直留在畫面上（審查發現）
+                                LabelRenderer.HideAll();
+                                ItemQuickInfoMod.LogOnce("重算常駐名稱", e);
+                            }
                         }
                     }
                 }
-                // 量的時候常駐也計時（記在「沒按」）。常駐一律每幀擺位置；只有「位置沒變不重設」套用在常駐（perf 標記時每放開一次在正常與它之間換，Perf.SkipSamePosition 自己分完整資訊與常駐），不擺位置、不重算這些對照組不套用
+                // 每幀擺位置；量的時候完整資訊與常駐都計時（常駐記在「沒按」）
                 if (!perf) LabelRenderer.UpdatePositions();
-                else if (!full || PerfModes.PlacesEachFrame(Perf.Mode))
+                else
                 {
                     long t = Perf.Now();
                     LabelRenderer.UpdatePositions();
@@ -126,15 +171,70 @@ namespace ProbablyStolenItemQuickInfo
             }
         }
 
-        /// <summary>場景卸載：標籤物件跟著遊戲的節點一起銷毀，參照清掉；Toggle 開著的也關掉（讀檔、回主選單後要再按一次）。</summary>
+        /// <summary>
+        /// 場景卸載：標籤物件跟著遊戲的節點一起銷毀，參照清掉；Toggle 開著的也關掉（讀檔、回主選單後要再按一次）。
+        /// 資料端的找法出過錯的話，新的場景再試一次（ItemReader.Reset）。
+        /// </summary>
         internal static void Reset()
         {
             StoreSnapshot.Reset(); // 全店快照是上一個場景的物品：丟掉、不留參照，下次用到時重建
             LabelRenderer.Reset();
+            ItemReader.Reset();
             _state = ShowState.None;
             _pinnedCount = -1;
             _switch.Reset();
-            Perf.Reset(); // 丟掉沒寫完的效能期間、對照組回到正常（沒在量時什麼都不做）
+            // 換場景後第一次照舊在同一幀建快照：先重建的記號與上一輪用沒用到全店都清掉
+            _pending = false;
+            _fullStoreLast = _fullBoxesLast = _fullStoreHold = _fullBoxesHold = _idleStore = _idleBoxes = false;
+            Perf.Reset(); // 丟掉沒寫完的效能期間、對照組回到第 0 組（沒在量時什麼都不做）
+        }
+
+        /// <summary>
+        /// 決定 411：這一輪要重算之前，看上一輪有沒有用到全店（常駐看常駐的上一輪；按下（started）看上一次按住的那幾輪；按住時的週期重算看上一輪），
+        /// 有的話而且快照照規則要重建（或上一輪用到箱子、箱子太舊要更新），這一幀只做那件事（StoreSnapshot.Prepare），回 true，重算留到下一幀。
+        /// 猜錯（上一輪沒用到、這一輪用到，例如畫面上剛出現第一台機器）時回 false，照舊在重算的同一幀重建，少見；
+        /// 另一邊（上一輪用到、這一輪用不到）只是白建一次快照。還沒有快照（讀檔、換場景後第一次）時照舊同一幀（Prepare 回 None）。
+        /// 先做的時間交給 Perf（PrebuildDone：按下那一幀記在「按下」那一行）。出錯只記一次、當作沒先做（照舊在重算裡重建）。
+        /// </summary>
+        static bool Prepare(bool full, bool started, bool perf)
+        {
+            bool store = full ? (started ? _fullStoreHold : _fullStoreLast) : _idleStore;
+            if (!store) return false;
+            bool boxes = full ? (started ? _fullBoxesHold : _fullBoxesLast) : _idleBoxes;
+            PrepareKind kind;
+            StoreScan scan;
+            try { kind = StoreSnapshot.Prepare(boxes, out scan); }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.LogOnce("先重建全店快照", e);
+                return false;
+            }
+            if (kind == PrepareKind.None) return false;
+            if (perf)
+            {
+                // 量測出錯不能影響遊戲：自己接住
+                try { Perf.PrebuildDone(full && started, kind, scan); }
+                catch (Exception e) { ItemQuickInfoMod.LogOnce("效能量測", e); }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 一輪重算跑完：記下這一輪有沒有用到全店與箱子。完整資訊的按下那一輪重新開始記「這次按住的那幾輪」，之後每輪累加。
+        /// </summary>
+        static void NoteStoreUse(bool full, bool started, ReadContext ctx)
+        {
+            bool store = ctx != null && ctx.UsedStore, boxes = ctx != null && ctx.UsedBoxes;
+            if (!full)
+            {
+                _idleStore = store;
+                _idleBoxes = boxes;
+                return;
+            }
+            _fullStoreLast = store;
+            _fullBoxesLast = boxes;
+            _fullStoreHold = started ? store : _fullStoreHold || store;
+            _fullBoxesHold = started ? boxes : _fullBoxesHold || boxes;
         }
 
         /// <summary>
@@ -173,12 +273,14 @@ namespace ProbablyStolenItemQuickInfo
         /// 圖示和資訊框各自獨立：行全被關掉的物品照樣畫圖示，圖示的時間算在「讀物品」（判斷）與「畫標籤」（擺圖示）裡。
         /// 每個物品各自包 try/catch：讀到出錯的就不畫那個，log 只記一次（同一種 identifier＋例外型別）。字型還沒準備好就這一輪略過。
         /// perf：量效能（Perf.On）：整次與四段（找節點、讀物品、畫標籤、收尾＝Begin＋End）各取時間戳，跑完連同這一輪重建的全店快照（ctx.Rebuilt，
-        /// 沒重建是 null）交給 Perf。
-        /// perf 標記開著時不記除錯的物品內容：它的字串配置和寫 log 會算進量測。
+        /// 沒重建是 null）交給 Perf。perf 標記、開始顯示那一次另外記畫標籤的細項（LabelRenderer 照 Begin 給的 PutDetail 記，一起交給 Perf）。
+        /// perf 標記開著時不記除錯的物品內容：它的字串配置和寫 log 會算進量測。量測版另外記這一輪配置了多少（Perf.Alloc 的差）、
+        /// 當場更新了箱子的那份快照（ctx.BoxesUpdated）。跑完記下這一輪有沒有用到全店與箱子（NoteStoreUse）。
         /// </summary>
         static void Recompute(bool started, bool perf)
         {
             long t0 = perf ? Perf.Now() : 0;
+            long a0 = perf ? Perf.Alloc() : 0;
             var font = GameState.FindFont();
             if (font == null) return;
             var icons = Settings.ReadIcons();
@@ -196,6 +298,8 @@ namespace ProbablyStolenItemQuickInfo
                 Feed = Settings.Feed,
             };
             var style = Style(font, ShowState.Full);
+            // 按下那一幀的畫標籤細項：perf 標記、開始顯示那一次才記（Perf 決定，其他時候是 null）；週期重算不記，免得每 0.25 秒多一堆時間戳
+            var detail = perf && started ? Perf.StartPutDetail() : null;
             long t = perf ? Perf.Now() : 0;
             var items = ItemReader.VisibleItems(out int nodes);
             long find = 0, read = 0, put = 0, finish = 0;
@@ -208,7 +312,7 @@ namespace ProbablyStolenItemQuickInfo
             List<string> debug = started && ItemQuickInfoMod.Debug && !Perf.Cycling ? new List<string>() : null;
             int boxIcons = 0; // 畫了圖示的箱子（除錯 log 的「其中箱子 B 組」）
 
-            LabelRenderer.Begin();
+            LabelRenderer.Begin(detail);
             if (perf) finish += Perf.Now() - t;
             foreach (var el in items)
             {
@@ -253,12 +357,17 @@ namespace ProbablyStolenItemQuickInfo
             }
             if (perf) t = Perf.Now();
             LabelRenderer.End();
+            NoteStoreUse(true, started, ctx);
             if (perf)
             {
                 long now = Perf.Now();
                 finish += now - t;
                 // 量測出錯不能影響遊戲：自己接住，不讓外面的 catch 把這一輪當成重算出錯
-                try { Perf.RecomputeDone(started, now - t0, find, read, put, finish, nodes, items.Count, LabelRenderer.CountUsed(), ctx.Rebuilt); }
+                try
+                {
+                    Perf.RecomputeDone(started, now - t0, find, read, put, finish, nodes, items.Count, LabelRenderer.CountUsed(), ctx.Rebuilt,
+                        ctx.BoxesUpdated ? ctx.Scan : null, Perf.Alloc() - a0, detail);
+                }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce("效能量測", e); }
             }
 
@@ -287,7 +396,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 照樣找畫面上的物品（ItemReader.VisibleItems）。名稱只讀名稱（ItemReader.ReadName：不讀水、電、機器、熱度這些，也不碰全店清單與今晚的充電表），
         /// 料斗自動編的號碼不畫。名稱開關、字級、名稱位置、長名稱換行每輪重讀；名稱位置看「資訊框未顯示時」（Top、Center、BottomLeft）。
         /// 圖示只讀圖示要的事實（ItemReader.ReadStatus：機器的判斷、電、輸出區、濾材，水罐的濾材；用全關的 Display，不讀水、進度、收支，不組任何一行）；
-        /// 畫面上有機器時和按鍵時一樣要全店資料（今晚會不會跑、缺電的 ⚠ 看紅字的今晚充電表），向全店快照拿（物品進出、遊戲事件、超過 2 秒才重建）。
+        /// 畫面上有機器時和按鍵時一樣要全店資料（今晚會不會跑、缺電的 ⚠ 看紅字的今晚充電表），向全店快照拿（攔得到的變化與超過 10 秒才重建，
+        /// 箱子每 2 秒另外更新）。
         /// 標籤物件池和完整資訊共用：從完整資訊回到這裡時，同一輪就把資訊框藏起來（Top、Center）或換成只有名稱一行（BottomLeft），
         /// 名稱框的位置與 pivot 也在同一輪換過去（按鍵時是 Top、這裡是 Center 的情形）。
         /// 讀與畫各自包 try/catch，出錯不畫那個、LogOnce。除錯模式（perf 標記開著時不記）在常駐名稱開始出現的那一輪記一行。
@@ -298,10 +408,14 @@ namespace ProbablyStolenItemQuickInfo
         /// 畫標籤＝Put＋PutIcons、收尾＝Begin＋End），跑完連同數量與這一輪重建的全店快照（iconCtx 的 Rebuilt）交給 Perf（記在「沒按」）。
         /// 字型還沒準備好、提早回去的那一輪不報。transition：這一輪是轉換那一幀的當幀重算（Tick 的 tr.RecomputeNow：從完整資訊放開鍵回到常駐，
         /// 或從不畫進到常駐），比平常的重算重（換框的內容、位置與 pivot，藏掉沒用到的框），Perf 不把它加進「沒按」的累計。
+        /// 量測版的常駐對照組：「不畫」照常找、讀圖示與名稱，但不叫 Put／PutIcons（不 Begin、End），
+        /// 改成把圖層藏起來（LabelRenderer.HideAll，用這時的藏法），名稱、圖示數記 0；「不算」連這裡都不叫（Tick）。
+        /// 量測版另外記這一輪配置了多少、當場更新了箱子的那份快照（同 Recompute）。跑完記下這一輪有沒有用到全店與箱子（NoteStoreUse）。
         /// </summary>
         static void RecomputeNames(bool perf, bool transition)
         {
             long t0 = perf ? Perf.Now() : 0;
+            long a0 = perf ? Perf.Alloc() : 0;
             var font = GameState.FindFont();
             if (font == null)
             {
@@ -325,6 +439,8 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 : null;
             var style = Style(font, ShowState.Names);
+            // 量測版常駐的「不畫」：照常重算、讀物品，名稱與圖示都不畫；玩家的版本一律畫
+            bool draw = !perf || !Perf.SkipsDraw;
             long t = perf ? Perf.Now() : 0;
             var items = ItemReader.VisibleItems(out int nodes);
             long find = 0, read = 0, put = 0, finish = 0;
@@ -335,7 +451,7 @@ namespace ProbablyStolenItemQuickInfo
                 t = now;
             }
             int boxIcons = 0; // 畫了圖示的箱子（除錯 log 的「其中箱子 B 組」）
-            LabelRenderer.Begin();
+            if (draw) LabelRenderer.Begin();
             if (perf) finish += Perf.Now() - t;
             foreach (var el in items)
             {
@@ -364,6 +480,7 @@ namespace ProbablyStolenItemQuickInfo
                 // 讀完圖示與名稱才畫：量的時候「讀物品」「畫標籤」兩段各自連續，順序和以前一樣（先圖示的判斷，名稱框在圖示框前面畫）
                 long r1 = perf ? Perf.Now() : 0;
                 read += r1 - r0;
+                if (!draw) continue;
                 // 沒取名、那種的名稱開關關掉、料斗自動編的號碼：不畫名稱（圖示照樣往下）
                 if (lines != null && lines.Count > 0)
                 {
@@ -380,15 +497,21 @@ namespace ProbablyStolenItemQuickInfo
                 if (perf) put += Perf.Now() - r1;
             }
             if (perf) t = Perf.Now();
-            LabelRenderer.End();
+            if (draw) LabelRenderer.End();
+            else LabelRenderer.HideAll();
             long end = perf ? Perf.Now() : 0;
+            NoteStoreUse(false, false, iconCtx);
 
-            int nameCount = LabelRenderer.CountUsed(), iconCount = LabelRenderer.CountIcons();
+            int nameCount = draw ? LabelRenderer.CountUsed() : 0, iconCount = draw ? LabelRenderer.CountIcons() : 0;
             if (perf)
             {
                 finish += end - t;
                 // 量測出錯不能影響遊戲：Tick 的「重算常駐名稱」catch 會整個藏起來，量測的例外不能跑到那裡（每 0.25 秒藏一次）
-                try { Perf.IdleRecomputeDone(transition, end - t0, find, read, put, finish, nodes, items.Count, nameCount, iconCount, iconCtx?.Rebuilt); }
+                try
+                {
+                    Perf.IdleRecomputeDone(transition, end - t0, find, read, put, finish, nodes, items.Count, nameCount, iconCount, iconCtx?.Rebuilt,
+                        iconCtx != null && iconCtx.BoxesUpdated ? iconCtx.Scan : null, Perf.Alloc() - a0);
+                }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce("效能量測", e); }
             }
             int count = nameCount + iconCount;

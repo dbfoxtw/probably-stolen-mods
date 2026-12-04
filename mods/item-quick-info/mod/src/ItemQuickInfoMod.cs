@@ -24,7 +24,7 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly ModLogger Log = new ModLogger();
         /// <summary>
         /// mod 資料夾裡的 debug 存在時（install.bat 裝的開發版）：每次開始顯示時記標籤數與前 20 個物品的內容，也記效能 log（Perf）。
-        /// 另一個標記 perf（install-perf.bat）：每次開始顯示換一種對照組模式（Perf.Cycling），也記效能 log，不記物品內容。
+        /// 另一個標記 perf（install-perf.bat）：輪對照組模式（Perf.Cycling；每放開一次換一組，常駐三種 × 藏法三種），也記效能 log，不記物品內容。
         /// </summary>
         internal static bool Debug;
         /// <summary>Init 跑完了。</summary>
@@ -89,6 +89,14 @@ namespace ProbablyStolenItemQuickInfo
             try { StoreSnapshot.Unsubscribe(); }
             catch (Exception e) { Log.Warning($"取消訂閱遊戲事件失敗：{e.Message}"); }
             StoreSnapshot.Reset(); // 不留著遊戲物件的參照
+            // 標籤的圖層銷毀：資訊框、名稱框藏起來時只把透明度設成 0、物件照樣開著，停掉以後 Tick 不再跑、沒有人收，
+            // 開著常駐的名稱時還會一直留在畫面上（在信任清單停掉 mod 時）。結束遊戲時銷毀也沒有壞處
+            try
+            {
+                LabelRenderer.Reset();
+                ItemReader.Reset();
+            }
+            catch (Exception e) { Log.Warning($"停用時收掉標籤失敗：{e.Message}"); }
             try { ModHelper.RemoveGameOptions(ModId); }
             catch (Exception e) { Log.Warning($"拿掉按鍵綁定失敗：{e.Message}"); }
             try { Perf.Dispose(); }
@@ -109,7 +117,7 @@ namespace ProbablyStolenItemQuickInfo
             catch (Exception e) { Log.Warning($"讀取效能標記失敗：{e.Message}"); }
             Perf.On = Debug || Perf.Cycling;
             if (Perf.Cycling)
-                Log.Msg("效能量測（perf 標記）：每次開始顯示換一種對照組模式，「效能｜」開頭的量測寫進 log；物品內容不記（會算進量測）");
+                Log.Msg("效能量測（perf 標記）：輪對照組模式（每放開一次換一組：常駐三種 × 藏法三種，九組一循環），「效能｜」開頭的量測寫進 log；物品內容不記（會算進量測）");
             else if (Debug)
                 Log.Msg("除錯模式：每次開始顯示時畫了幾個標籤、前 20 個物品的內容會寫進 log，「效能｜」開頭的是效能量測");
         }
@@ -139,9 +147,11 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// PatchAll 是遊戲做的，這裡只把結果寫進 log（照視窗群組）：預期 Patches.Expected 個方法（InputActionHandler.UpdatePress、UpdateMouseScroll、
         /// StoreUIManager.TryTrashHoveredItem、ResolveEscape、CloseTopmostEscapeTarget、CustomUIManager.HandleEscape，和四個儲存區類別的
-        /// UncheckedAccept、Expel）。設定視窗的 6 個寫在屬性上，目標不見了 PatchAll 會丟例外、整個 mod 不能啟用，所以那 6 個數到的不同只會是遊戲改了
-        /// Harmony 的行為，寫警告。物品進出的 8 個找不到目標時略過（Patches.cs 的 MoveTarget），沒掛上的另外寫一行、列出是哪幾個：
-        /// 全店快照照樣能用，只是搬東西之後要等超過上限才更新。
+        /// UncheckedAccept、Expel，和 GeneralHelper.SetItemOwned、ReactorUpgradeGraph.Spend、ReactorHelper.Upgrade）。
+        /// 設定視窗的 6 個寫在屬性上，目標不見了 PatchAll 會丟例外、整個 mod 不能啟用，所以那 6 個數到的不同只會是遊戲改了
+        /// Harmony 的行為，寫警告。物品進出的 8 個、全店快照的其他變化 3 個找不到目標時略過（Patches.cs 的 MoveTarget、SnapshotTarget），
+        /// 沒掛上的各自另外寫一行、列出是哪幾個：全店快照照樣能用，只是那些變化之後要等超過上限才更新。
+        /// Rev13 沒有反應爐升級樹（ReactorUpgradeGraph），那一個一定沒掛上：照樣寫，那一行看得出是預期中的。
         /// </summary>
         static void LogPatches()
         {
@@ -149,30 +159,40 @@ namespace ProbablyStolenItemQuickInfo
             {
                 var names = new List<string>();
                 var moveTargets = new HashSet<string>(MoveTarget.Names());
+                var snapTargets = new HashSet<string>(SnapshotTarget.Names());
                 var movesPatched = new HashSet<string>();
+                var snapPatched = new HashSet<string>();
                 foreach (var m in new Harmony(HarmonyId).GetPatchedMethods())
                 {
                     var ps = m.GetParameters();
                     names.Add($"{m.DeclaringType.Name}.{m.Name}({string.Join(", ", Array.ConvertAll(ps, p => p.ParameterType.Name))})");
                     string target = $"{m.DeclaringType.Name}.{m.Name}";
                     if (moveTargets.Contains(target)) movesPatched.Add(target);
+                    if (snapTargets.Contains(target)) snapPatched.Add(target);
                 }
                 names.Sort(StringComparer.Ordinal);
-                // 設定視窗的 6 個照舊和預期比；物品進出的少了另外寫（略過是預期中的退路，不算「和預期的不同」）
-                int others = names.Count - movesPatched.Count;
-                if (others != Patches.Expected - Patches.ExpectedMoves)
+                // 設定視窗的 6 個照舊和預期比；物品進出、全店快照的其他變化少了另外寫（略過是預期中的退路，不算「和預期的不同」）
+                int others = names.Count - movesPatched.Count - snapPatched.Count;
+                if (others != Patches.Expected - Patches.ExpectedMoves - Patches.ExpectedSnapshot)
                     Log.Warning($"攔截的方法和預期的不同（預期 {Patches.Expected} 個）：{string.Join("、", names)}");
                 else Log.Msg($"已攔截 {names.Count} 個方法：{string.Join("、", names)}");
                 if (movesPatched.Count != Patches.ExpectedMoves)
-                {
-                    var missing = new List<string>();
-                    foreach (var t in MoveTarget.Names())
-                        if (!movesPatched.Contains(t)) missing.Add(t);
-                    Log.Warning($"物品進出儲存區的攔截有 {missing.Count} 個沒掛上（遊戲裡找不到，略過了）：{string.Join("、", missing)}。" +
+                    Log.Warning($"物品進出儲存區的攔截有 {Missing(MoveTarget.Names(), movesPatched)}。" +
                         $"全店快照照樣能用，只是從這些地方搬東西之後最多晚 {SnapshotRule.MaxAge:0} 秒才更新");
-                }
+                if (snapPatched.Count != Patches.ExpectedSnapshot)
+                    Log.Msg($"全店快照的其他變化（擁有權、反應爐升級）的攔截有 {Missing(SnapshotTarget.Names(), snapPatched)}。" +
+                        $"全店快照照樣能用，只是這些變化之後最多晚 {SnapshotRule.MaxAge:0} 秒才更新（Rev13 沒有反應爐升級樹，ReactorUpgradeGraph.Spend 沒掛上是預期中的）");
             }
             catch (Exception e) { Log.Warning($"列出攔截的方法失敗：{e.Message}"); }
+        }
+
+        /// <summary>「N 個沒掛上（遊戲裡找不到，略過了）：A、B」：expected 裡沒在 patched 的。</summary>
+        static string Missing(string[] expected, HashSet<string> patched)
+        {
+            var missing = new List<string>();
+            foreach (var t in expected)
+                if (!patched.Contains(t)) missing.Add(t);
+            return $"{missing.Count} 個沒掛上（遊戲裡找不到，略過了）：{string.Join("、", missing)}";
         }
 
         internal static void DebugLog(string msg)

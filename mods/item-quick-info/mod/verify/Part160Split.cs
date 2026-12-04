@@ -604,9 +604,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Body(reader, "static List<Line> ReadBody(").Contains("status = MachineStatus(m, ctx);") && Body(reader, "internal static ItemStatus ReadStatus(").Contains("return m != null ? MachineStatus(m, ctx) : default;"),
                 "完整資訊、常駐兩條路的機器都經 MachineStatus");
             Check(!Regex.IsMatch(reader, @"status = m\.Status;|\? m\.Status :"), "畫的時候不再直接拿機器自己的部分");
-            Check(scan.Contains("s._status[item] = m != null ? m.Status : default;") && scan.Contains("if (m != null && !m.AnimalStatus.IsEmpty) s._rasAnimals[item] = m.AnimalStatus;"),
+            Check(scan.Contains("_status[item] = m != null ? m.Status : default;") && scan.Contains("if (m != null && !m.AnimalStatus.IsEmpty) _rasAnimals[item] = m.AnimalStatus;"),
                 "全店快照：機器狀態存機器的部分，養殖系統動物的部分另外存");
-            Check(scan.Contains("sum.Add(kv.Value);") && scan.Contains("if (s._rasAnimals.TryGetValue(item, out var animal)) sum.AddRasAnimal(animal);"),
+            Check(scan.Contains("sum.Add(kv.Value);") && scan.Contains("if (_rasAnimals.TryGetValue(item, out var animal)) sum.AddRasAnimal(animal);"),
                 "全店快照：機器區裡的養殖系統，機器的部分 Add、動物的部分 AddRasAnimal（不再算成一個動物）");
             Check(scan.Contains("if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);") && scan.Contains("else sum.AddOther(st);"),
                 "全店快照：魚、老鼠、動物籠、捕鼠夾算動物那一邊，一次性增壓器算機器那一邊");

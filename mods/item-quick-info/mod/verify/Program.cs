@@ -19,7 +19,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
     /// 機器今晚的電力收支（先充再扣、警報系統先扣再充、每晚耗電、+4kJ／-8kJ 的行）、缺電（別的原因優先、判紅看今晚會扣的電）、
     /// 原因移到資訊框最上面與循環水養殖系統 ⚠ 的濾材跟著上移、負的收支後面的還撐幾天（NightsLeft 的網格、-8kJ (10d)、電池槽不寫）、
     /// 按鍵的 Hold／Toggle（KeySwitch）、這一幀畫什麼（ShowStateOf：不畫、常駐（名稱、Always 的圖示）、完整資訊）、常駐名稱（分類、料斗自動編的號碼）、
-    /// 名稱位置舊值 Label 的轉換與 1.3.0 拆成兩個設定時的轉換（InfoBox → 未顯示時 BottomLeft）、效能量測（PerfStats：對照組模式的輪替與行為、每幀耗時的統計、配置的近似值、log 行的格式、找節點核對的比對與 log）、
+    /// 名稱位置舊值 Label 的轉換與 1.3.0 拆成兩個設定時的轉換（InfoBox → 未顯示時 BottomLeft）、效能量測（PerfStats：對照組模式的輪替與行為、每幀耗時的統計、配置的近似值、log 行的格式、兩種找法核對的比對；決定 149 的全店分組、常駐重算與全店核對 StoreCheck）、
     /// 全店快照（要不要重建、為什麼 SnapshotRule；8 個物品進出的攔截、訂閱的遊戲事件、快照只從 ReadContext 拿的原始碼）、
     /// 資訊框的字（1.2.0 起在 public/Localization 的 csv，經過假的 Loc（FakeLoc.cs，照遊戲的解析規則讀）建 Strings：en、zh、zh-Hant 每個都有）、
     /// 換語言時才重建（語言沒變不配置記憶體）、剩幾天的單複數（超過查表時用代表數字查建好的格式，和直接取的一樣、切語言也不變）、
@@ -40,6 +40,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
     /// 會影響全店快照的設定與原始碼、新 key 的讀寫與搬法、window.tab 0～7、9 種語言的說明、中文 8 個分頁照估的字寬一排）。
     /// 1.5.0 模組顯示最高的加成：白名單、取哪一項（正負號、0 不算、平手、全負、全 0）、9 種語言的前綴、放不下時拆兩行、
     /// 形狀裡選哪一塊（6 種形狀 × 四個方向 × 翻轉、平手的規則）、換成圖層座標、設定的讀寫與搬法、說明，和碰 Unity 那一半的原始碼。
+    /// 效能改進第一輪的量測版（Perf396 與它叫的幾個，在這個檔的最後）：按下那一幀畫標籤的細項、資料端找法核對，和它們碰 Unity 那一半的原始碼。
+    /// 效能改進第二輪（Perf399，在這個檔的最後）：資料端的找法與退路、少配置、透明度藏、TMP 的靜態縮放、新的對照組，碰 Unity 那一半的原始碼。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify -c Release
     /// </summary>
     static partial class Program
@@ -76,6 +78,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             PinnedNames();
             NamePositionMigration();
             PerfMeasure();
+            Perf396();
+            Perf399();
             SnapshotRules();
             SnapshotSource();
             Purifier();
@@ -889,67 +893,71 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         /// <summary>
-        /// 效能量測（PerfStats.cs）：對照組模式的輪替（第一次正常、五種的順序、第六次回到正常、重設、沒有 perf 標記永遠正常）、
-        /// 每種模式做哪些事、每幀耗時的統計（平均、95% nearest-rank、最慢、FPS、超過容量時 95% 註明只算前幾幀、每段前 2 幀不算）、配置量照來源選、Mono 取樣只加正的差、
-        /// log 三種行的格式（非英文語系下小數點照樣是句點）。
+        /// 效能量測（PerfStats.cs）：對照組的輪替（常駐三種 × 藏法三種、九次放開一循環、九種組合都出現、
+        /// 下一次按下的藏法在放開時決定、換場景回到第 0 組、沒有 perf 標記永遠正常）、每種模式做哪些事、每幀耗時的統計（平均、95% nearest-rank、最慢、FPS、超過容量時 95% 註明只算前幾幀、每段前 2 幀不算）、
+        /// 配置量照來源選、Mono 取樣只加正的差、log 三種行的格式（非英文語系下小數點照樣是句點）。
         /// </summary>
         static void PerfMeasure()
         {
-            // 輪替
+            // 輪替：一組＝常駐的模式 × 藏法；讀檔後第一段是第 0 組（正常＋正常），每放開一次換下一組（StartIdle），九次一循環；
+            // 下一次按下的藏法在放開時就決定（Next），按下時拿它（Start）
             var c = new PerfCycle();
-            Eq(c.Current, PerfMode.Normal, "效能：一開始是正常");
-            var order = new[] { PerfMode.Normal, PerfMode.NoPlace, PerfMode.NoRecompute, PerfMode.Neither, PerfMode.SkipSamePosition };
-            for (int i = 0; i < order.Length; i++)
-                Eq(c.Start(true), order[i], $"效能：第 {i + 1} 次開始顯示的模式");
-            Eq(c.Start(true), PerfMode.Normal, "效能：第 6 次回到正常");
-            Eq(c.Start(true), PerfMode.NoPlace, "效能：第 7 次是不擺位置");
+            Eq((c.Current, c.Next, c.IdleMode, c.Combo), (HideMode.Normal, HideMode.Normal, IdleMode.Normal, 0), "效能：一開始是第 0 組（都是正常）");
+            var expectedCombos = new[]
+            {
+                (IdleMode.NoDraw, HideMode.Normal), (IdleMode.NoCompute, HideMode.Normal),
+                (IdleMode.Normal, HideMode.Check), (IdleMode.NoDraw, HideMode.Check), (IdleMode.NoCompute, HideMode.Check),
+                (IdleMode.Normal, HideMode.Disable), (IdleMode.NoDraw, HideMode.Disable), (IdleMode.NoCompute, HideMode.Disable),
+                (IdleMode.Normal, HideMode.Normal),
+            };
+            var seenCombos = new HashSet<(IdleMode, HideMode)> { (c.IdleMode, c.Next) };
+            var nextHide = c.Next;
+            for (int i = 0; i < expectedCombos.Length; i++)
+            {
+                Eq(c.Start(true), nextHide, $"效能：第 {i + 1} 次按下用上一段沒顯示時決定好的藏法");
+                Eq(c.Current, nextHide, $"效能：第 {i + 1} 次顯示中 Current");
+                Eq(c.StartIdle(true), expectedCombos[i].Item1, $"常駐：放開第 {i + 1} 次之後的模式");
+                Eq((c.IdleMode, c.Next), expectedCombos[i], $"效能：放開第 {i + 1} 次之後是這一組（常駐模式、下一次按下的藏法）");
+                Eq(c.Combo, (i + 1) % PerfModes.Combos, $"效能：放開第 {i + 1} 次之後是第 {(i + 1) % 9} 組");
+                Eq(c.Current, nextHide, "效能：放開後 Current 還是這次的（「按住」那一行寫它）");
+                seenCombos.Add((c.IdleMode, c.Next));
+                nextHide = c.Next;
+            }
+            Eq(seenCombos.Count, 9, "效能：九次放開一循環，常駐三種 × 藏法三種九種組合都出現");
+            Eq(PerfModes.Combos, Enum.GetValues(typeof(HideMode)).Length * Enum.GetValues(typeof(IdleMode)).Length, "效能：一循環的組數＝藏法 × 常駐模式");
+            Eq((Enum.GetValues(typeof(HideMode)).Length, Enum.GetValues(typeof(IdleMode)).Length), (3, 3), "效能：藏法三種、常駐模式三種");
+            // 同一種藏法連續三組（先量完一種狀態再換）；超出範圍照 9 取餘數
+            for (int k = 0; k < PerfModes.Combos; k++)
+            {
+                Eq(PerfModes.HideOf(k), (HideMode)(k / 3), $"效能：第 {k} 組的藏法");
+                Eq(PerfModes.IdleOf(k), (IdleMode)(k % 3), $"效能：第 {k} 組的常駐模式");
+            }
+            Eq((PerfModes.HideOf(9), PerfModes.IdleOf(10)), (HideMode.Normal, IdleMode.NoDraw), "效能：超過 9 組照餘數");
+            Eq((PerfModes.HideOf(-1), PerfModes.IdleOf(-1)), (HideMode.Disable, IdleMode.NoCompute), "效能：負的也照餘數（不會超出列舉）");
             c.Reset();
-            Eq(c.Current, PerfMode.Normal, "效能：換場景後是正常");
-            Eq(c.Start(true), PerfMode.Normal, "效能：換場景後第一次開始顯示是正常");
-            Eq(c.Start(true), PerfMode.NoPlace, "效能：換場景後從頭輪");
+            Eq((c.Current, c.Next, c.IdleMode, c.Combo), (HideMode.Normal, HideMode.Normal, IdleMode.Normal, 0), "效能：換場景後回到第 0 組");
+            Eq(c.Start(true), HideMode.Normal, "效能：換場景後第一次按下是正常");
+            Eq(c.StartIdle(true), IdleMode.NoDraw, "常駐：換場景後放開第 1 次是第 1 組（不畫）");
+            Eq(c.Start(true), HideMode.Normal, "效能：第 1 組的藏法是正常");
             var d = new PerfCycle();
-            for (int i = 0; i < 7; i++)
-                Eq(d.Start(false), PerfMode.Normal, $"效能：沒有 perf 標記，第 {i + 1} 次也是正常");
-            d.Start(true);
-            Eq(d.Start(false), PerfMode.Normal, "效能：perf 標記拿掉（沒在輪）就回到正常");
-
-            // 常駐的對照組：每放開一次在正常與位置沒變不重設之間換；讀檔後第一段是正常；換場景回到正常；沒有 perf 標記永遠正常
-            var ic = new PerfCycle();
-            Eq(ic.IdleMode, PerfMode.Normal, "常駐：一開始（讀檔後第一段沒顯示）是正常");
-            var idleOrder = new[] { PerfMode.SkipSamePosition, PerfMode.Normal, PerfMode.SkipSamePosition, PerfMode.Normal, PerfMode.SkipSamePosition };
-            for (int i = 0; i < idleOrder.Length; i++)
+            for (int i = 0; i < 10; i++)
             {
-                ic.Start(true); // 按下（完整資訊的模式照五種輪，不影響常駐的）
-                Eq(ic.StartIdle(true), idleOrder[i], $"常駐：放開第 {i + 1} 次之後的模式");
-                Eq(ic.IdleMode, idleOrder[i], $"常駐：放開第 {i + 1} 次之後 IdleMode");
+                Eq(d.Start(false), HideMode.Normal, $"效能：沒有 perf 標記，第 {i + 1} 次也是正常");
+                Eq(d.StartIdle(false), IdleMode.Normal, $"常駐：沒有 perf 標記，放開第 {i + 1} 次也是正常");
+                Eq((d.Next, d.Combo), (HideMode.Normal, 0), $"效能：沒有 perf 標記，第 {i + 1} 次放開後一直是第 0 組");
             }
-            Eq(ic.Current, PerfMode.SkipSamePosition, "常駐：完整資訊照樣輪到第 5 種（兩個各自輪）");
-            ic.Reset();
-            Eq(ic.IdleMode, PerfMode.Normal, "常駐：換場景回到正常");
-            Eq(ic.StartIdle(true), PerfMode.SkipSamePosition, "常駐：換場景後放開第 1 次是位置沒變不重設");
-            var noPerf = new PerfCycle();
-            for (int i = 0; i < 5; i++) Eq(noPerf.StartIdle(false), PerfMode.Normal, $"常駐：沒有 perf 標記，放開第 {i + 1} 次也是正常");
-            ic.StartIdle(true);
-            ic.StartIdle(true);
-            Eq(ic.IdleMode, PerfMode.SkipSamePosition, "常駐：輪到位置沒變不重設");
-            Eq(ic.StartIdle(false), PerfMode.Normal, "常駐：perf 標記拿掉就回到正常");
+            d.StartIdle(true);
+            d.StartIdle(true);
+            d.StartIdle(true);
+            Eq(d.Next, HideMode.Check, "效能：輪到第 3 組是照樣檢查");
+            Eq(d.StartIdle(false), IdleMode.Normal, "常駐：perf 標記拿掉（沒在輪）就回到第 0 組");
+            Eq((d.Next, d.Start(false)), (HideMode.Normal, HideMode.Normal), "效能：perf 標記拿掉（沒在輪）就回到正常");
 
-            // 每種模式做哪些事：每幀擺位置、週期重算、比對位置
-            foreach (var (m, place, recompute, skip, name) in new[]
-            {
-                (PerfMode.Normal, true, true, false, "正常"),
-                (PerfMode.NoPlace, false, true, false, "不擺位置"),
-                (PerfMode.NoRecompute, true, false, false, "不重算"),
-                (PerfMode.Neither, false, false, false, "都不做"),
-                (PerfMode.SkipSamePosition, true, true, true, "位置沒變不重設"),
-            })
-            {
-                Eq(PerfModes.PlacesEachFrame(m), place, $"效能：{name} 每幀擺位置");
-                Eq(PerfModes.RecomputesPeriodically(m), recompute, $"效能：{name} 週期重算");
-                Eq(PerfModes.SkipsSamePosition(m), skip, $"效能：{name} 比對位置");
-                Eq(PerfModes.Name(m), name, $"效能：{m} 的名稱");
-            }
-            Eq(PerfModes.Next(PerfMode.SkipSamePosition), PerfMode.Normal, "效能：最後一種的下一種是正常");
+            // 每種模式做哪些事與名稱
+            Eq((PerfModes.Name(HideMode.Normal), PerfModes.Name(HideMode.Check), PerfModes.Name(HideMode.Disable)), ("正常", "照樣檢查", "停用"), "藏法的名稱");
+            Eq((PerfModes.Name(IdleMode.Normal), PerfModes.Name(IdleMode.NoDraw), PerfModes.Name(IdleMode.NoCompute)), ("正常", "不畫", "不算"), "常駐模式的名稱");
+            Eq((PerfModes.Computes(IdleMode.Normal), PerfModes.Computes(IdleMode.NoDraw), PerfModes.Computes(IdleMode.NoCompute)), (true, true, false), "常駐：只有「不算」不重算");
+            Eq((PerfModes.Draws(IdleMode.Normal), PerfModes.Draws(IdleMode.NoDraw), PerfModes.Draws(IdleMode.NoCompute)), (true, false, false), "常駐：只有「正常」畫名稱與圖示");
 
             // 95%（nearest-rank：排序後第 ceil(0.95n) 個）
             Eq(FrameTimes.NearestRank95(1), 0, "效能：n=1 的 95% 是唯一那個");
@@ -1020,6 +1028,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             p.AddFrame(999f, 0, double.NaN, 0, 0, null);
             Eq(p.Frames.Count, 0, "效能：新的期間也不算前 2 幀");
 
+            PeriodNewParts();
+
             // 計數的種類數是 const（玩家的版本不跑靜態初始化），要和列舉一致
             Eq(Period.CounterCount, Enum.GetValues(typeof(PerfCounter)).Length, "效能：CounterCount 和 PerfCounter 的種類數一致");
             // 全店快照重建的原因也一樣
@@ -1063,14 +1073,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "效能｜沒按 5.0 秒：300 幀，平均 8.33 ms（120.0 FPS），95% 在 9.00 ms 內，最慢 12.10 ms｜mod 每幀 0.002 ms，最慢 0.010 ms" +
                     "｜GC 0 次、配置 0 KB（ProfilerRecorder）｜主執行緒 每幀 12.30 ms、draw call 每幀 210.5、SetPass 每幀 40.0",
                     "效能：「沒按」那一行（沒有 perf 標記時模式是 null：沒有括號，和以前逐字相同）");
-                Eq(PerfLog.Idle(idle, PerfMode.SkipSamePosition),
-                    "效能｜沒按 5.0 秒（位置沒變不重設）：300 幀，平均 8.33 ms（120.0 FPS），95% 在 9.00 ms 內，最慢 12.10 ms｜mod 每幀 0.002 ms，最慢 0.010 ms" +
+                Eq(PerfLog.Idle(idle, IdleMode.NoDraw, HideMode.Disable, 7),
+                    "效能｜沒按 5.0 秒（不畫，藏法：停用，第 8/9 組）：300 幀，平均 8.33 ms（120.0 FPS），95% 在 9.00 ms 內，最慢 12.10 ms｜mod 每幀 0.002 ms，最慢 0.010 ms" +
                     "｜GC 0 次、配置 0 KB（ProfilerRecorder）｜主執行緒 每幀 12.30 ms、draw call 每幀 210.5、SetPass 每幀 40.0",
-                    "常駐：perf 標記時「沒按」寫這一段是位置沒變不重設");
-                Check(PerfLog.Idle(idle, PerfMode.Normal).StartsWith("效能｜沒按 5.0 秒（正常）：300 幀"), "常駐：perf 標記時「沒按」寫這一段是正常");
+                    "常駐：perf 標記時「沒按」寫這一段的模式、藏法與第幾組");
+                Check(PerfLog.Idle(idle, IdleMode.Normal).StartsWith("效能｜沒按 5.0 秒（正常，藏法：正常，第 1/9 組）：300 幀"), "常駐：perf 標記時「沒按」寫這一段是第 1 組（正常＋正常）");
+                Check(PerfLog.Idle(idle, IdleMode.NoCompute, HideMode.Check, 5).StartsWith("效能｜沒按 5.0 秒（不算，藏法：照樣檢查，第 6/9 組）："), "常駐：不算、照樣檢查");
+                Check(PerfLog.Idle(idle, null, HideMode.Disable, 4) == PerfLog.Idle(idle), "常駐：沒有 perf 標記時（模式 null）藏法、組也不寫，和以前逐字相同");
 
                 var press = new PressSummary();
-                press.Clear(PerfMode.Normal);
+                press.Clear(HideMode.Normal);
                 press.HasRecompute = true;
                 press.RecMs = 84.2; press.FindMs = 1.2; press.ReadMs = 30; press.PutMs = 50; press.FinishMs = 3;
                 press.PosMs = 1.0; press.FrameMs = 120.5; press.Nodes = 8120; press.Items = 640; press.Labels = 312;
@@ -1078,10 +1090,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "效能｜按下（正常）：重算 84.20 ms（找節點 1.20、讀物品 30.00、畫標籤 50.00、收尾 3.00），擺位置 1.00 ms，那一幀共 120.50 ms" +
                     "｜節點 8120、物品 640、標籤 312",
                     "效能：「按下」那一行");
-                press.Clear(PerfMode.NoPlace);
+                press.Clear(HideMode.Disable);
                 press.FrameMs = 16.7;
-                Eq(PerfLog.Press(press), "效能｜按下（不擺位置）：重算 沒做，擺位置 不做，那一幀共 16.70 ms｜節點 0、物品 0、標籤 0",
-                    "效能：「按下」那一行（沒重算、不擺位置）");
+                Eq(PerfLog.Press(press), "效能｜按下（停用）：重算 沒做，擺位置 不做，那一幀共 16.70 ms｜節點 0、物品 0、標籤 0",
+                    "效能：「按下」那一行（沒重算、沒擺位置）");
 
                 var held = new PeriodSummary
                 {
@@ -1090,7 +1102,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     PosFrames = 600, PosAvg = 0.9, PosMax = 1.6, ModAvg = 4, ModMax = 8, Gc = 2, AllocKb = 1840.4, AllocByRecorder = false,
                     Nodes = 8120, Items = 640, Labels = 312,
                 };
-                Eq(PerfLog.Held(held, PerfMode.Normal),
+                Eq(PerfLog.Held(held, HideMode.Normal),
                     "效能｜按住 10.1 秒（正常）：602 幀，平均 16.80 ms（59.5 FPS），95% 在 18.20 ms 內，最慢 31.00 ms" +
                     "｜重算 40 次，平均 3.10 ms（找節點 1.20、讀物品 0.90、畫標籤 0.80、收尾 0.20），最慢 5.50 ms" +
                     "｜擺位置 每幀 0.900 ms，最慢 1.600 ms｜mod 每幀 4.000 ms，最慢 8.000 ms｜GC 2 次、配置 1840 KB（Mono 堆積取樣，可能少算）" +
@@ -1099,10 +1111,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 held.Recomputes = 0;
                 held.PosFrames = 0;
                 held.Frames = 0;
-                Eq(PerfLog.Held(held, PerfMode.Neither),
-                    "效能｜按住 10.1 秒（都不做）：0 幀｜重算 0 次｜擺位置 不做｜mod 每幀 4.000 ms，最慢 8.000 ms" +
+                Eq(PerfLog.Held(held, HideMode.Check),
+                    "效能｜按住 10.1 秒（照樣檢查）：0 幀｜重算 0 次｜擺位置 不做｜mod 每幀 4.000 ms，最慢 8.000 ms" +
                     "｜GC 2 次、配置 1840 KB（Mono 堆積取樣，可能少算）｜節點 8120、物品 640、標籤 312",
-                    "效能：「按住」那一行（都不做、沒有幀）");
+                    "效能：「按住」那一行（沒有幀、沒重算、沒擺位置）");
 
                 var full2 = new PeriodSummary
                 {
@@ -1115,6 +1127,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "效能：超過容量時「95%」註明只算前幾幀");
 
                 PerfLogScans();
+                PerfLogNewParts();
                 StoreChecks();
             }
             finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
@@ -1157,7 +1170,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(q.ScanBoxes.Count, 2, "全店：箱子 2 次");
             Near(q.ScanBoxes.Average, 0.05, "全店：箱子的平均");
             Eq(q.ScanReasons[(int)ScanReason.First], 1, "全店：原因「第一次」1 次");
-            Eq(q.ScanReasons[(int)ScanReason.TooOld], 1, "全店：原因「超過 2 秒」1 次");
+            Eq(q.ScanReasons[(int)ScanReason.TooOld], 1, "全店：原因「超過 10 秒」1 次");
             Eq(q.ScanReasons[(int)ScanReason.ItemsMoved] + q.ScanReasons[(int)ScanReason.GameEvent], 0, "全店：沒發生的原因是 0 次");
 
             var s = new PeriodSummary();
@@ -1189,14 +1202,19 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// </summary>
         static void PerfLogScans()
         {
-            // 原因的名稱：四種都有自己的字，「超過 2 秒」跟著 SnapshotRule.MaxAge
+            // 原因的名稱：七種都有自己的字，「超過 10 秒」跟著 SnapshotRule.MaxAge
             Eq(PerfLog.ScanReasonName(ScanReason.First), "第一次", "全店：原因「第一次」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.ItemsMoved), "物品變動", "全店：原因「物品變動」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.GameEvent), "遊戲事件", "全店：原因「遊戲事件」的名稱");
+            Eq(PerfLog.ScanReasonName(ScanReason.Ownership), "擁有權", "全店：原因「擁有權」的名稱");
+            Eq(PerfLog.ScanReasonName(ScanReason.PowerService), "電力服務", "全店：原因「電力服務」的名稱");
+            Eq(PerfLog.ScanReasonName(ScanReason.Reactor), "反應爐升級", "全店：原因「反應爐升級」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.TooOld), "超過 " + SnapshotRule.MaxAge.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " 秒",
-                "全店：原因「超過 2 秒」的數字和 SnapshotRule.MaxAge 一致");
+                "全店：原因「超過 10 秒」的數字和 SnapshotRule.MaxAge 一致");
+            foreach (ScanReason r in Enum.GetValues(typeof(ScanReason)))
+                Check(PerfLog.ScanReasonName(r) != r.ToString(), $"全店：原因 {r} 有自己的名稱");
 
-            // 按住 40 輪，其中 5 輪重建（物品變動 2、超過 2 秒 3）。數字前後一致：重建平均 1.10＝清單 0.58＋會跑的 0.02＋充電表 0.30＋機器狀態 0.17＋箱子 0.03；
+            // 按住 40 輪，其中 5 輪重建（物品變動 2、超過 10 秒 3）。數字前後一致：重建平均 1.10＝清單 0.58＋會跑的 0.02＋充電表 0.30＋機器狀態 0.17＋箱子 0.03；
             // 其中全店＝1.10 × 5 ÷ 40＝0.1375；重算平均＝(5 × 2.40＋35 × 1.10) ÷ 40＝1.2625
             var held = new PeriodSummary
             {
@@ -1204,16 +1222,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Recomputes = 40, RecAvg = 1.2625, FindAvg = 0.5, ReadAvg = 0.6, PutAvg = 0.1, FinishAvg = 0.05, RecMax = 3.0,
                 PosFrames = 600, PosAvg = 0.9, PosMax = 1.6, ModAvg = 4, ModMax = 8, Gc = 2, AllocKb = 1840.4, AllocByRecorder = false,
                 Nodes = 8120, Items = 640, Labels = 312,
-                Scans = 5, ScanAvg = 1.1, ScanMax = 1.5, ScanPerRec = 0.1375,
+                Scans = 5, ScanInline = 5, ScanAvg = 1.1, ScanMax = 1.5, ScanPerRec = 0.1375,
                 ScanListAvg = 0.58, ScanRunsAvg = 0.02, ScanChargesAvg = 0.3, ScanStatusAvg = 0.17, ScanBoxesAvg = 0.03,
                 RecScanN = 5, RecScanAvg = 2.4, RecScanMax = 3.0, RecNoScanN = 35, RecNoScanAvg = 1.1, RecNoScanMax = 1.4,
             };
             held.ScanReasons[(int)ScanReason.ItemsMoved] = 2;
             held.ScanReasons[(int)ScanReason.TooOld] = 3;
-            Eq(PerfLog.Held(held, PerfMode.Normal),
+            Eq(PerfLog.Held(held, HideMode.Normal),
                 "效能｜按住 10.1 秒（正常）：602 幀，平均 16.80 ms（59.5 FPS），95% 在 18.20 ms 內，最慢 31.00 ms" +
                 "｜重算 40 次，平均 1.26 ms（找節點 0.50、讀物品 0.60（其中全店 0.14）、畫標籤 0.10、收尾 0.05），最慢 3.00 ms" +
-                "｜全店 5 次（物品變動 2、超過 2 秒 3），平均 1.10 ms（清單 0.58、會跑的 0.02、充電表 0.30、機器狀態 0.17、箱子 0.03），最慢 1.50 ms" +
+                "｜全店 5 次（物品變動 2、超過 10 秒 3），平均 1.10 ms（清單 0.58、會跑的 0.02、充電表 0.30、機器狀態 0.17、箱子 0.03），最慢 1.50 ms" +
                 "；有走全店的重算 5 次，平均 2.40 ms、最慢 3.00 ms，沒走的 35 次，平均 1.10 ms、最慢 1.40 ms" +
                 "｜擺位置 每幀 0.900 ms，最慢 1.600 ms｜mod 每幀 4.000 ms，最慢 8.000 ms｜GC 2 次、配置 1840 KB（Mono 堆積取樣，可能少算）" +
                 "｜節點 8120、物品 640、標籤 312",
@@ -1223,7 +1241,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             held.Recomputes = 5; held.RecAvg = 2.4; held.ScanPerRec = 1.1; held.RecNoScanN = 0;
             held.ScanReasons[(int)ScanReason.ItemsMoved] = 5;
             held.ScanReasons[(int)ScanReason.TooOld] = 0;
-            Eq(PerfLog.Held(held, PerfMode.Normal),
+            Eq(PerfLog.Held(held, HideMode.Normal),
                 "效能｜按住 10.1 秒（正常）：602 幀，平均 16.80 ms（59.5 FPS），95% 在 18.20 ms 內，最慢 31.00 ms" +
                 "｜重算 5 次，平均 2.40 ms（找節點 0.50、讀物品 0.60（其中全店 1.10）、畫標籤 0.10、收尾 0.05），最慢 3.00 ms" +
                 "｜全店 5 次（物品變動 5），平均 1.10 ms（清單 0.58、會跑的 0.02、充電表 0.30、機器狀態 0.17、箱子 0.03），最慢 1.50 ms" +
@@ -1233,7 +1251,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "全店：「按住」那一行（每輪都重建）");
 
             var press = new PressSummary();
-            press.Clear(PerfMode.Normal);
+            press.Clear(HideMode.Normal);
             press.HasRecompute = true;
             press.RecMs = 84.2; press.FindMs = 1.2; press.ReadMs = 30; press.PutMs = 50; press.FinishMs = 3;
             press.HasScan = true; press.ScanMs = 1.3;
@@ -1242,7 +1260,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "效能｜按下（正常）：重算 84.20 ms（找節點 1.20、讀物品 30.00（其中全店 1.30）、畫標籤 50.00、收尾 3.00），擺位置 1.00 ms，那一幀共 120.50 ms" +
                 "｜節點 8120、物品 640、標籤 312",
                 "全店：「按下」那一行（開始那一次重建了快照）");
-            press.Clear(PerfMode.Normal);
+            press.Clear(HideMode.Normal);
             Check(!press.HasScan && press.ScanMs == 0, "全店：「按下」Clear 後沒有全店");
 
             // 常駐（總是顯示名稱、狀態圖示 Always）：20 輪，其中 5 輪重建，四種原因都有。
@@ -1252,7 +1270,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Seconds = 5.04, Frames = 300, AvgMs = 8.333, Fps = 120.0, P95Ms = 9.0, MaxMs = 12.1,
                 ModAvg = 0.3, ModMax = 2.5, Gc = 1, AllocKb = 12, AllocByRecorder = true,
                 Recomputes = 20, RecAvg = 0.85, FindAvg = 0.4, ReadAvg = 0.38, PutAvg = 0.05, FinishAvg = 0.02, RecMax = 2.0,
-                Scans = 5, ScanAvg = 0.8, ScanMax = 1.5, ScanPerRec = 0.2,
+                Scans = 5, ScanInline = 5, ScanAvg = 0.8, ScanMax = 1.5, ScanPerRec = 0.2,
                 ScanListAvg = 0.4, ScanRunsAvg = 0.02, ScanChargesAvg = 0.18, ScanStatusAvg = 0.17, ScanBoxesAvg = 0.03,
                 RecScanN = 5, RecScanAvg = 1.6, RecScanMax = 2.0, RecNoScanN = 15, RecNoScanAvg = 0.6, RecNoScanMax = 0.9,
                 PosFrames = 298, PosAvg = 0.04, PosMax = 0.12,
@@ -1266,13 +1284,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(PerfLog.Idle(idle),
                 "效能｜沒按 5.0 秒：300 幀，平均 8.33 ms（120.0 FPS），95% 在 9.00 ms 內，最慢 12.10 ms｜mod 每幀 0.300 ms，最慢 2.500 ms" +
                 "｜常駐重算 20 次，平均 0.85 ms（找節點 0.40、讀物品 0.38（其中全店 0.20）、畫標籤 0.05、收尾 0.02），最慢 2.00 ms" +
-                "｜全店 5 次（第一次 1、物品變動 1、遊戲事件 1、超過 2 秒 2），平均 0.80 ms（清單 0.40、會跑的 0.02、充電表 0.18、機器狀態 0.17、箱子 0.03），最慢 1.50 ms" +
+                "｜全店 5 次（第一次 1、物品變動 1、遊戲事件 1、超過 10 秒 2），平均 0.80 ms（清單 0.40、會跑的 0.02、充電表 0.18、機器狀態 0.17、箱子 0.03），最慢 1.50 ms" +
                 "；有走全店的重算 5 次，平均 1.60 ms、最慢 2.00 ms，沒走的 15 次，平均 0.60 ms、最慢 0.90 ms" +
                 "｜擺位置 每幀 0.040 ms，最慢 0.120 ms｜GC 1 次、配置 12 KB（ProfilerRecorder）｜節點 510、物品 64、名稱 12、圖示 9｜draw call 每幀 210.5",
                 "全店：「沒按」那一行（常駐重算、全店的四種原因、擺位置）");
 
             // 常駐只畫名稱（沒有機器、電池），或這段一直用同一份快照：沒有全店那段
-            idle.Scans = 0;
+            idle.Scans = 0; idle.ScanInline = 0;
             Eq(PerfLog.Idle(idle),
                 "效能｜沒按 5.0 秒：300 幀，平均 8.33 ms（120.0 FPS），95% 在 9.00 ms 內，最慢 12.10 ms｜mod 每幀 0.300 ms，最慢 2.500 ms" +
                 "｜常駐重算 20 次，平均 0.85 ms（找節點 0.40、讀物品 0.38、畫標籤 0.05、收尾 0.02），最慢 2.00 ms" +
@@ -1360,18 +1378,31 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(StoreCheck.Line(d), "效能｜全店核對：不一致（快照 1.5 秒前）：清單 舊 812、新 813，舊的有、新的沒有的 0 個，新的有、舊的沒有的 1 個：water_bottle" + fresh,
                 "全店核對：清單不一致");
 
-            // 快照放了 2 秒以上（畫面上一直沒有機器、電池，沒有一輪用到全店）：註明，看得出來不是漏了
-            Base(); Snap(2.0);
-            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40、機器 55、箱子 4；快照 2.0 秒前，已超過 2 秒）" + fresh, "全店核對：剛好 2 秒算已超過");
-            Base(); Snap(1.99);
-            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40、機器 55、箱子 4；快照 2.0 秒前）" + fresh, "全店核對：不到 2 秒不註明（照實際秒數，不照四捨五入的字）");
-            Base(); Snap(6.4); d.MovedSince = true;
+            // 快照放了 10 秒以上（畫面上一直沒有機器、電池，沒有一輪用到全店）：註明，看得出來不是漏了
+            Base(); Snap(10.0);
+            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40、機器 55、箱子 4；快照 10.0 秒前，已超過 10 秒）" + fresh, "全店核對：剛好 10 秒算已超過");
+            Base(); Snap(9.99);
+            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40、機器 55、箱子 4；快照 10.0 秒前）" + fresh, "全店核對：不到 10 秒不註明（照實際秒數，不照四捨五入的字）");
+            Base(); Snap(16.4); d.MovedSince = true;
             d.ListCount = 813; d.ListOnlyNewCount = 1; StoreCheckData.AddDesc(d.ListOnlyNew, "water_bottle");
-            Eq(StoreCheck.Line(d), "效能｜全店核對：不一致（快照 6.4 秒前，已超過 2 秒，之後物品變動過）：清單 舊 812、新 813，舊的有、新的沒有的 0 個，新的有、舊的沒有的 1 個：water_bottle" + fresh,
-                "全店核對：已超過 2 秒、之後物品變動過");
-            Base(); Snap(3.0); d.MovedSince = true; d.EventSince = true;
-            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40、機器 55、箱子 4；快照 3.0 秒前，已超過 2 秒，之後物品變動過、有遊戲事件）" + fresh,
-                "全店核對：已超過 2 秒、之後兩種都有");
+            Eq(StoreCheck.Line(d), "效能｜全店核對：不一致（快照 16.4 秒前，已超過 10 秒，之後物品變動過）：清單 舊 812、新 813，舊的有、新的沒有的 0 個，新的有、舊的沒有的 1 個：water_bottle" + fresh,
+                "全店核對：已超過 10 秒、之後物品變動過");
+            Base(); Snap(13.0); d.MovedSince = true; d.EventSince = true;
+            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40、機器 55、箱子 4；快照 13.0 秒前，已超過 10 秒，之後物品變動過、有遊戲事件）" + fresh,
+                "全店核對：已超過 10 秒、之後兩種都有");
+            // 決定 410 的三種變化：照 物品、事件、擁有權、電力服務、反應爐 的順序用「、」接；箱子另外更新過寫幾秒前
+            Base(); Snap(3.0); d.OwnedSince = true; d.PowerSince = true; d.ReactorSince = true; d.BoxAge = 1.26;
+            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40、機器 55、箱子 4；快照 3.0 秒前，箱子 1.3 秒前更新，之後擁有權變過、電力服務變過、反應爐升級過）" + fresh,
+                "全店核對：擁有權、電力服務、反應爐；箱子另外更新過");
+            Base(); Snap(0.4); d.EventSince = true; d.ReactorSince = true;
+            Check(StoreCheck.Line(d).Contains("；快照 0.4 秒前，之後有遊戲事件、反應爐升級過）"), "全店核對：遊戲事件與反應爐一起");
+            // 照設定沒建機器狀態與箱子：那兩類不比、括號裡註明
+            Base(); Snap(1.0); d.SnapshotNoBoxes = true; d.MachineChangedCount = 3; d.BoxCount = 5;
+            Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40；快照沒建機器狀態與箱子（照設定畫不出箱子的圖示）；快照 1.0 秒前）" + fresh.Replace("箱子 4 個", "箱子 5 個"),
+                "全店核對：快照沒建箱子兩段時只比清單與充電表");
+            d.ListCount = 813; d.ListOnlyNewCount = 1; StoreCheckData.AddDesc(d.ListOnlyNew, "water_bottle");
+            Check(StoreCheck.Line(d).StartsWith("效能｜全店核對：不一致（快照 1.0 秒前，快照沒建機器狀態與箱子）：清單 舊 812、新 813") && !StoreCheck.Line(d).Contains("機器狀態 不同的"),
+                "全店核對：快照沒建箱子兩段時不一致那行也不列機器狀態");
 
             // 還沒輪到重建：分得出不一致是因為快照之後物品變動過（不是漏了）
             Base(); Snap(0.1); d.MovedSince = true;
@@ -1423,11 +1454,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "全店核對：三類都不一致");
 
             // 超過 ListMax：只列前 5 個，多的寫…
-            Base(); Snap(2.0);
+            Base(); Snap(10.0);
             d.ListCount = 805; d.ListOnlyOldCount = 7;
             for (int i = 1; i <= 7; i++) StoreCheckData.AddDesc(d.ListOnlyOld, $"item_{i}");
             Eq(d.ListOnlyOld.Count, FindCheck.ListMax, "全店核對：描述只留前 ListMax 個");
-            Eq(StoreCheck.Line(d), "效能｜全店核對：不一致（快照 2.0 秒前，已超過 2 秒）：清單 舊 812、新 805，舊的有、新的沒有的 7 個：item_1、item_2、item_3、item_4、item_5…" +
+            Eq(StoreCheck.Line(d), "效能｜全店核對：不一致（快照 10.0 秒前，已超過 10 秒）：清單 舊 812、新 805，舊的有、新的沒有的 7 個：item_1、item_2、item_3、item_4、item_5…" +
                 "，新的有、舊的沒有的 0 個" + fresh, "全店核對：超過 ListMax");
 
             // 箱子：照充電表，只在一邊的、不同的，有才寫
@@ -1481,33 +1512,263 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         /// <summary>
-        /// 全店快照要不要重建（SnapshotRule.RebuildReason）：每個原因、先後（第一次 → 物品變動 → 遊戲事件 → 超過上限）、
-        /// 剛好 2 秒的邊界、上限照參數。
+        /// 全店快照要不要重建（SnapshotRule.RebuildReason）：每個原因、先後（第一次 → 物品變動 → 遊戲事件 → 擁有權 → 電力服務 → 反應爐升級 → 超過上限）、
+        /// 剛好 10 秒的邊界、上限照參數；箱子每 2 秒的更新（BoxesStale）、電力服務變了沒（PowerChanged）、擁有權的攔截算不算（CountsOwnership）。
         /// </summary>
         static void SnapshotRules()
         {
-            Eq(SnapshotRule.MaxAge, 2f, "快照：上限是 2 秒");
+            Eq(SnapshotRule.MaxAge, 10f, "快照：上限是 10 秒");
+            Eq(SnapshotRule.BoxMaxAge, 2f, "快照：箱子上的圖示最多晚 2 秒");
             // 遊戲事件的除錯 log（下面那條）
             Eq(SnapshotRule.EventLine("OnShutterOpenedLate", null, false), "遊戲事件 OnShutterOpenedLate：下次用到全店時重建快照", "快照：遊戲事件那一行");
             Eq(SnapshotRule.EventLine("OnGoingSleepLate", null, true), "遊戲事件 OnGoingSleepLate：下次用到全店時重建快照（之後也有物品進出）",
                 "快照：遊戲事件那一行（快照之後已經有物品進出）");
             Eq(SnapshotRule.EventLine("OnNetworkUpgradeUnlocked", "power_hijack", false), "遊戲事件 OnNetworkUpgradeUnlocked（升級 power_hijack）：下次用到全店時重建快照",
                 "快照：買網路升級寫出升級的 id");
-            Eq(Period.ScanReasonCount, 4, "快照：原因有四種");
-            ScanReason? R(bool has, bool moved, bool ev, float age) => SnapshotRule.RebuildReason(has, moved, ev, age, SnapshotRule.MaxAge);
+            Eq(Period.ScanReasonCount, 7, "快照：原因有七種");
+            ScanReason? R(bool has, bool moved, bool ev, bool owned, bool power, bool reactor, float age) =>
+                SnapshotRule.RebuildReason(has, moved, ev, owned, power, reactor, age, SnapshotRule.MaxAge);
 
-            Eq(R(false, false, false, 0f), ScanReason.First, "快照：還沒有快照 → 第一次");
-            Eq(R(false, true, true, 99f), ScanReason.First, "快照：還沒有快照時不看其他的（第一次最優先）");
-            Eq(R(true, true, false, 0f), ScanReason.ItemsMoved, "快照：計數變了 → 物品變動");
-            Eq(R(true, true, true, 99f), ScanReason.ItemsMoved, "快照：物品變動優先於遊戲事件、超過上限");
-            Eq(R(true, false, true, 0f), ScanReason.GameEvent, "快照：事件來過 → 遊戲事件");
-            Eq(R(true, false, true, 99f), ScanReason.GameEvent, "快照：遊戲事件優先於超過上限");
-            Eq(R(true, false, false, 2f), ScanReason.TooOld, "快照：剛好 2 秒算超過");
-            Eq(R(true, false, false, 2.5f), ScanReason.TooOld, "快照：超過 2 秒");
-            Eq(R(true, false, false, 1.999f), (ScanReason?)null, "快照：不到 2 秒不重建");
-            Eq(R(true, false, false, 0f), (ScanReason?)null, "快照：剛建好、什麼都沒變不重建");
-            Eq(SnapshotRule.RebuildReason(true, false, false, 0.5f, 0.5f), ScanReason.TooOld, "快照：上限照參數（剛好等於）");
-            Eq(SnapshotRule.RebuildReason(true, false, false, 0.49f, 0.5f), (ScanReason?)null, "快照：上限照參數（不到）");
+            Eq(R(false, false, false, false, false, false, 0f), ScanReason.First, "快照：還沒有快照 → 第一次");
+            Eq(R(false, true, true, true, true, true, 99f), ScanReason.First, "快照：還沒有快照時不看其他的（第一次最優先）");
+            Eq(R(true, true, false, false, false, false, 0f), ScanReason.ItemsMoved, "快照：計數變了 → 物品變動");
+            Eq(R(true, true, true, true, true, true, 99f), ScanReason.ItemsMoved, "快照：物品變動優先於其他");
+            Eq(R(true, false, true, false, false, false, 0f), ScanReason.GameEvent, "快照：事件來過 → 遊戲事件");
+            Eq(R(true, false, true, true, true, true, 99f), ScanReason.GameEvent, "快照：遊戲事件優先於擁有權、電力服務、反應爐、超過上限");
+            Eq(R(true, false, false, true, false, false, 0f), ScanReason.Ownership, "快照：擁有權變過 → 擁有權");
+            Eq(R(true, false, false, true, true, true, 99f), ScanReason.Ownership, "快照：擁有權優先於電力服務、反應爐、超過上限");
+            Eq(R(true, false, false, false, true, false, 0f), ScanReason.PowerService, "快照：電力服務變了 → 電力服務");
+            Eq(R(true, false, false, false, true, true, 99f), ScanReason.PowerService, "快照：電力服務優先於反應爐、超過上限");
+            Eq(R(true, false, false, false, false, true, 0f), ScanReason.Reactor, "快照：反應爐升級過 → 反應爐升級");
+            Eq(R(true, false, false, false, false, true, 99f), ScanReason.Reactor, "快照：反應爐升級優先於超過上限");
+            Eq(R(true, false, false, false, false, false, 10f), ScanReason.TooOld, "快照：剛好 10 秒算超過");
+            Eq(R(true, false, false, false, false, false, 10.5f), ScanReason.TooOld, "快照：超過 10 秒");
+            Eq(R(true, false, false, false, false, false, 9.999f), (ScanReason?)null, "快照：不到 10 秒不重建");
+            Eq(R(true, false, false, false, false, false, 2.5f), (ScanReason?)null, "快照：決定 410 起 2 秒多不再重建（以前的上限）");
+            Eq(R(true, false, false, false, false, false, 0f), (ScanReason?)null, "快照：剛建好、什麼都沒變不重建");
+            Eq(SnapshotRule.RebuildReason(true, false, false, false, false, false, 0.5f, 0.5f), ScanReason.TooOld, "快照：上限照參數（剛好等於）");
+            Eq(SnapshotRule.RebuildReason(true, false, false, false, false, false, 0.49f, 0.5f), (ScanReason?)null, "快照：上限照參數（不到）");
+
+            // 箱子每 2 秒另外更新：沒建一定要；建好剛好 2 秒算
+            Check(SnapshotRule.BoxesStale(false, 0f, SnapshotRule.BoxMaxAge), "箱子更新：快照照設定沒建箱子那兩段時，問到箱子就補建");
+            Check(SnapshotRule.BoxesStale(true, 2f, SnapshotRule.BoxMaxAge), "箱子更新：剛好 2 秒算");
+            Check(!SnapshotRule.BoxesStale(true, 1.999f, SnapshotRule.BoxMaxAge), "箱子更新：不到 2 秒不更新");
+            Check(SnapshotRule.BoxesStale(true, 0.5f, 0.5f) && !SnapshotRule.BoxesStale(true, 0.49f, 0.5f), "箱子更新：上限照參數");
+
+            // 電力服務：建的時候與現在都讀得到、解鎖或勾選不一樣才算變了；任何一邊讀不到當作沒變（靠上限）
+            Check(!SnapshotRule.PowerChanged(true, true, true, true, true, true), "電力服務：一樣不算變");
+            Check(SnapshotRule.PowerChanged(true, true, false, true, true, true), "電力服務：勾起來了");
+            Check(SnapshotRule.PowerChanged(true, true, true, true, true, false), "電力服務：取消勾選");
+            Check(SnapshotRule.PowerChanged(true, false, false, true, true, false), "電力服務：解鎖了");
+            Check(!SnapshotRule.PowerChanged(false, false, false, true, true, true), "電力服務：建的時候讀不到當作沒變");
+            Check(!SnapshotRule.PowerChanged(true, false, false, false, false, false), "電力服務：現在讀不到當作沒變");
+
+            // 擁有權的攔截：在儲存區裡、狀態真的會變才算
+            Check(SnapshotRule.CountsOwnership(true, false, true), "擁有權：在儲存區裡、沒有 → 有（買下、偷來）算");
+            Check(SnapshotRule.CountsOwnership(true, true, false), "擁有權：在儲存區裡、有 → 沒有（賣掉）算");
+            Check(!SnapshotRule.CountsOwnership(true, true, true), "擁有權：狀態沒變不算");
+            Check(!SnapshotRule.CountsOwnership(false, false, true), "擁有權：不在儲存區裡（新建的物品、選單選項）不算");
+        }
+
+        /// <summary>
+        /// 一段期間的新部分：按下那一幀先重建時多跳一幀、我們的遮罩每幀的時間與目標數（NaN 不加）、儲存區視窗的取樣（最少、最多、中途變過）、
+        /// 先重建與當場重建分開算（「其中全店」只算當場的）、箱子更新（當場與先更新）、配置分段（重算、重建、箱子更新）。
+        /// </summary>
+        static void PeriodNewParts()
+        {
+            var p = new Period(64);
+            Eq(p.Skip, Period.SkipFrames, "效能：每段一開始跳過 2 幀");
+            p.SkipOneMore();
+            Eq(p.Skip, 3, "效能：按下那一幀先重建時多跳一幀（重算那一幀的尖峰不進「按住」）");
+            p.AddFrame(1f, 0, double.NaN, 0, 0, null, 0.5, 100);
+            p.AddFrame(2f, 0, double.NaN, 0, 0, null, 0.5, 100);
+            p.AddFrame(3f, 0, double.NaN, 0, 0, null, 0.5, 100);
+            Eq(p.Frames.Count, 0, "效能：前 3 幀都不算");
+            p.AddFrame(10f, 0, double.NaN, 0, 0, null, 0.02, 230);
+            p.AddFrame(20f, 0, double.NaN, 0, 0, null, 0.04, 210);
+            p.AddFrame(30f, 0, double.NaN, 0, 0, null, double.NaN, 999);
+            Eq(p.Frames.Count, 3, "效能：第 4 幀起算");
+            Eq(p.MaskMs.Count, 2, "我們的遮罩：沒量（NaN）的幀不加");
+            Near(p.MaskMs.Average, 0.03, "我們的遮罩：每幀的平均");
+            Near(p.MaskTargets.Average, 220, "我們的遮罩：目標數的平均");
+            p.Clear();
+            Eq((p.Skip, p.MaskMs.Count, p.MaskTargets.Count), (Period.SkipFrames, 0, 0), "效能：Clear 回到跳 2 幀、清掉遮罩的累計");
+            // 舊的 AddFrame（只有 debug 標記時）不加遮罩
+            for (int i = 0; i < 4; i++) p.AddFrame(5f, 0, double.NaN, 0, 0, null);
+            Eq(p.MaskMs.Count, 0, "我們的遮罩：沒給遮罩的數字時不加");
+
+            // 儲存區視窗
+            var w = new WindowSamples();
+            Check(!w.Changed && w.Count == 0, "視窗：還沒取樣");
+            w.Add(2, 3);
+            w.Add(2, 3);
+            Check(!w.Changed && (w.FloatMin, w.FloatMax, w.MovableMin, w.MovableMax) == (2, 2, 3, 3), "視窗：兩次一樣、沒變過");
+            w.Add(0, 3);
+            Check(w.Changed && (w.FloatMin, w.FloatMax) == (0, 2) && w.Count == 3, "視窗：浮動的數變了（搬回原本的畫布）");
+            w.Clear();
+            Check(w.Count == 0 && !w.Changed, "視窗：Clear");
+
+            // 全店：先重建算進全店的次數與平均、「其中先重建」，不算進重算、也不算進「其中全店」
+            var q = new Period(16);
+            q.AddPrebuild(new ScanTimes { Built = true, ListMs = 2.0, RunsMs = 0.1, ChargesMs = 1.0, StatusMs = 1.8, BoxMs = 0.2, Reason = ScanReason.ItemsMoved, HasAlloc = true, AllocKb = 600 });
+            q.AddPrebuild(default);
+            q.AddRecompute(4.0, 1.0, 2.0, 0.5, 0.5, new ScanTimes { Built = true, ListMs = 1.0, Reason = ScanReason.TooOld, HasAlloc = true, AllocKb = 700 }, default, 50);
+            q.AddRecompute(1.0, 0.5, 0.2, 0.2, 0.1, default, new BoxUpdateTimes { Done = true, StatusMs = 0.8, BoxMs = 0.2, HasAlloc = true, AllocKb = 20 }, 30);
+            q.AddPreBoxUpdate(new BoxUpdateTimes { Done = true, StatusMs = 1.0, BoxMs = 0.4, HasAlloc = true, AllocKb = 24 });
+            q.AddPreBoxUpdate(default);
+            q.AddRecompute(1.0, 0.5, 0.2, 0.2, 0.1, default, default, double.NaN);
+            Eq(q.Recompute.Count, 3, "全店：先重建、先更新箱子不算重算");
+            Eq(q.Scan.Count, 2, "全店：先重建與當場重建都算進全店的次數（空的不算）");
+            Eq(q.ScanPre, 1, "全店：其中先重建 1 次");
+            Eq(q.ScanReasons[(int)ScanReason.ItemsMoved] + q.ScanReasons[(int)ScanReason.TooOld], 2, "全店：兩種的原因都記");
+            Eq((q.RecWithScan.Count, q.RecWithoutScan.Count), (1, 2), "全店：有走全店的重算只算當場重建的");
+            Eq(q.BoxUpd.Count, 2, "箱子更新：當場與先更新都算（空的不算）");
+            Eq(q.BoxUpdPre, 1, "箱子更新：其中先更新 1 次");
+            Near(q.BoxUpd.Average, 1.2, "箱子更新：平均（兩段加起來）");
+            Eq(q.RecAlloc.Count, 2, "配置分段：重算讀不到（NaN）的不記");
+            Near(q.RecAlloc.Average, 40, "配置分段：重算的平均");
+            Near(q.ScanAlloc.Average, 650, "配置分段：重建的平均（先重建與當場的）");
+            Near(q.BoxUpdAlloc.Average, 22, "配置分段：箱子更新的平均");
+            var s = new PeriodSummary();
+            q.Summarize(s, 1.0, 0, true);
+            Near(s.ScanPerRec, 1.0 / 3, "全店：「其中全店」只算當場重建的（1.0 ÷ 3 次重算）");
+            Eq((s.Scans, s.ScanPre, s.ScanInline), (2, 1, 1), "全店：整理後的次數");
+            Near(s.BoxUpdPerRec, 1.0 / 3, "箱子更新：「其中箱子更新」只算當場的");
+            Eq((s.BoxUpdates, s.BoxUpdPre, s.BoxUpdInline), (2, 1, 1), "箱子更新：整理後的次數");
+            Eq((s.RecAllocN, s.ScanAllocN, s.BoxAllocN), (2, 2, 2), "配置分段：整理後的次數");
+            Near(s.RecAllocMaxKb, 50, "配置分段：重算最多");
+            q.Clear();
+            Check(q.ScanPre == 0 && q.BoxUpd.Count == 0 && q.BoxUpdPre == 0 && q.BoxUpdInline.Count == 0 && q.ScanInline.Count == 0
+                && q.RecAlloc.Count == 0 && q.ScanAlloc.Count == 0 && q.BoxUpdAlloc.Count == 0 && q.Windows.Count == 0,
+                "效能：Clear 清掉先重建、箱子更新、配置分段、視窗");
+        }
+
+        /// <summary>
+        /// 決定 407～411 加的 log 段：「沒按」「按住」的箱子更新、其中先重建、我們的遮罩、配置分段、儲存區視窗；
+        /// 「按下」先重建／先更新箱子時的兩幀、其中箱子更新、mod 配置。沒有這些數字時前面測過的行逐字不變。在小數點是逗號的語系下跑。
+        /// </summary>
+        static void PerfLogNewParts()
+        {
+            var idle = new PeriodSummary
+            {
+                Seconds = 5.0, Frames = 300, AvgMs = 8.0, Fps = 125.0, P95Ms = 9.0, MaxMs = 12.0,
+                ModAvg = 0.3, ModMax = 2.5, Gc = 1, AllocKb = 12, AllocByRecorder = false,
+                Recomputes = 20, RecAvg = 0.85, FindAvg = 0.4, ReadAvg = 0.38, PutAvg = 0.05, FinishAvg = 0.02, RecMax = 2.0,
+                Scans = 2, ScanPre = 2, ScanInline = 0, ScanAvg = 5.0, ScanMax = 5.5, ScanPerRec = 0,
+                ScanListAvg = 2.0, ScanRunsAvg = 0.1, ScanChargesAvg = 1.0, ScanStatusAvg = 1.7, ScanBoxesAvg = 0.2,
+                RecScanN = 0, RecNoScanN = 20, RecNoScanAvg = 0.85, RecNoScanMax = 2.0,
+                BoxUpdates = 3, BoxUpdPre = 2, BoxUpdInline = 1, BoxUpdAvg = 1.2, BoxUpdMax = 1.5, BoxUpdStatusAvg = 1.0, BoxUpdBoxesAvg = 0.2, BoxUpdPerRec = 0.06,
+                PosFrames = 298, PosAvg = 0.04, PosMax = 0.12,
+                MaskFrames = 298, MaskAvg = 0.012, MaskMax = 0.05, MaskTargetsAvg = 229.6,
+                AllocSplit = true, RecAllocN = 20, RecAllocKb = 35.24, RecAllocMaxKb = 80, ScanAllocN = 2, ScanAllocKb = 650, BoxAllocN = 3, BoxAllocKb = 25.06,
+                WinSamples = 20, FloatMin = 2, FloatMax = 2, MovableMin = 3, MovableMax = 3,
+                Nodes = 510, Items = 64, Names = 12, IconGroups = 9,
+            };
+            idle.ScanReasons[(int)ScanReason.Ownership] = 1;
+            idle.ScanReasons[(int)ScanReason.TooOld] = 1;
+            Eq(PerfLog.Idle(idle, IdleMode.Normal, HideMode.Normal, 0),
+                "效能｜沒按 5.0 秒（正常，藏法：正常，第 1/9 組）：300 幀，平均 8.00 ms（125.0 FPS），95% 在 9.00 ms 內，最慢 12.00 ms｜mod 每幀 0.300 ms，最慢 2.500 ms" +
+                "｜常駐重算 20 次，平均 0.85 ms（找節點 0.40、讀物品 0.38（其中箱子更新 0.06）、畫標籤 0.05、收尾 0.02），最慢 2.00 ms" +
+                "｜全店 2 次（擁有權 1、超過 10 秒 1），其中先重建 2 次，平均 5.00 ms（清單 2.00、會跑的 0.10、充電表 1.00、機器狀態 1.70、箱子 0.20），最慢 5.50 ms" +
+                "；有走全店的重算 0 次，沒走的 20 次，平均 0.85 ms、最慢 2.00 ms" +
+                "｜箱子更新 3 次，其中先更新 2 次，平均 1.20 ms（機器狀態 1.00、箱子 0.20），最慢 1.50 ms" +
+                "｜擺位置 每幀 0.040 ms，最慢 0.120 ms｜我們的遮罩 每幀 0.012 ms，最慢 0.050 ms，檢查約 230 個" +
+                "｜GC 1 次、配置 12 KB（Mono 堆積取樣，可能少算）｜分段配置：常駐重算 每次 35.2 KB（最多 80.0 KB）、全店重建 每次 650.0 KB、箱子更新 每次 25.1 KB" +
+                "｜可移動視窗 3 個、浮動 2 個｜節點 510、物品 64、名稱 12、圖示 9",
+                "新的段：「沒按」那一行（先重建、箱子更新、我們的遮罩、配置分段、視窗）");
+
+            // 視窗中途變過、配置分段只有重建
+            idle.FloatMin = 0; idle.MovableMax = 4;
+            idle.RecAllocN = 0; idle.BoxAllocN = 0;
+            string line = PerfLog.Idle(idle, IdleMode.NoCompute, HideMode.Check, 5);
+            Check(line.Contains("｜分段配置：全店重建 每次 650.0 KB｜可移動視窗 3～4 個、浮動 0～2 個（中途變過）｜"), "新的段：只有重建的配置、視窗中途變過");
+            idle.AllocSplit = false;
+            Check(!PerfLog.Idle(idle).Contains("分段配置"), "新的段：配置分段不能用時不寫");
+            idle.AllocSplit = true; idle.ScanAllocN = 0;
+            Check(!PerfLog.Idle(idle).Contains("分段配置"), "新的段：三種都沒有時整段不寫");
+            idle.WinSamples = 0; idle.MaskFrames = 0;
+            Check(!PerfLog.Idle(idle).Contains("可移動視窗") && !PerfLog.Idle(idle).Contains("我們的遮罩"), "新的段：沒取樣視窗、沒量遮罩時不寫（只有 debug 標記）");
+
+            // 按住：遮罩接在擺位置後面；當場重建與當場更新箱子一起時「其中全店 …、箱子更新 …」
+            var held = new PeriodSummary
+            {
+                Seconds = 10.0, Frames = 600, AvgMs = 16.0, Fps = 62.5, P95Ms = 18.0, MaxMs = 30,
+                Recomputes = 40, RecAvg = 1.3, FindAvg = 0.5, ReadAvg = 0.6, PutAvg = 0.1, FinishAvg = 0.05, RecMax = 3.0,
+                Scans = 1, ScanInline = 1, ScanAvg = 4.0, ScanMax = 4.0, ScanPerRec = 0.1,
+                ScanListAvg = 2.0, ScanRunsAvg = 0.1, ScanChargesAvg = 1.0, ScanStatusAvg = 0.7, ScanBoxesAvg = 0.2,
+                RecScanN = 1, RecScanAvg = 5.0, RecScanMax = 5.0, RecNoScanN = 39, RecNoScanAvg = 1.2, RecNoScanMax = 1.5,
+                BoxUpdates = 1, BoxUpdInline = 1, BoxUpdAvg = 1.0, BoxUpdMax = 1.0, BoxUpdStatusAvg = 0.8, BoxUpdBoxesAvg = 0.2, BoxUpdPerRec = 0.025,
+                PosFrames = 600, PosAvg = 0.9, PosMax = 1.6, MaskFrames = 600, MaskAvg = 0.25, MaskMax = 0.4, MaskTargetsAvg = 240,
+                ModAvg = 4, ModMax = 8, Gc = 2, AllocKb = 1840.4, AllocByRecorder = false,
+                WinSamples = 40, FloatMin = 3, FloatMax = 3, MovableMin = 3, MovableMax = 3,
+                Nodes = 8120, Items = 640, Labels = 312,
+            };
+            held.ScanReasons[(int)ScanReason.PowerService] = 1;
+            Eq(PerfLog.Held(held, HideMode.Check),
+                "效能｜按住 10.0 秒（照樣檢查）：600 幀，平均 16.00 ms（62.5 FPS），95% 在 18.00 ms 內，最慢 30.00 ms" +
+                "｜重算 40 次，平均 1.30 ms（找節點 0.50、讀物品 0.60（其中全店 0.10、箱子更新 0.03）、畫標籤 0.10、收尾 0.05），最慢 3.00 ms" +
+                "｜全店 1 次（電力服務 1），平均 4.00 ms（清單 2.00、會跑的 0.10、充電表 1.00、機器狀態 0.70、箱子 0.20），最慢 4.00 ms" +
+                "；有走全店的重算 1 次，平均 5.00 ms、最慢 5.00 ms，沒走的 39 次，平均 1.20 ms、最慢 1.50 ms" +
+                "｜箱子更新 1 次，平均 1.00 ms（機器狀態 0.80、箱子 0.20），最慢 1.00 ms" +
+                "｜擺位置 每幀 0.900 ms，最慢 1.600 ms｜我們的遮罩 每幀 0.250 ms，最慢 0.400 ms，檢查約 240 個" +
+                "｜mod 每幀 4.000 ms，最慢 8.000 ms｜GC 2 次、配置 1840 KB（Mono 堆積取樣，可能少算）｜可移動視窗 3 個、浮動 3 個｜節點 8120、物品 640、標籤 312",
+                "新的段：「按住」那一行");
+
+            // 按下：先重建時兩幀
+            var press = new PressSummary();
+            press.Clear(HideMode.Normal);
+            press.Deferred = true;
+            press.PreScan = new ScanTimes { Built = true, ListMs = 2.0, RunsMs = 0.1, ChargesMs = 1.0, StatusMs = 1.8, BoxMs = 0.22, Reason = ScanReason.ItemsMoved };
+            press.PreFrameMs = 10.5;
+            press.HasRecompute = true;
+            press.RecMs = 9.0; press.FindMs = 0.8; press.ReadMs = 3.0; press.PutMs = 4.0; press.FinishMs = 0.5;
+            press.PosMs = 1.0; press.FrameMs = 12.8; press.Nodes = 900; press.Items = 640; press.Labels = 312;
+            Eq(PerfLog.Press(press),
+                "效能｜按下（正常）：先重建全店 5.12 ms（物品變動；清單 2.00、會跑的 0.10、充電表 1.00、機器狀態 1.80、箱子 0.22），那一幀共 10.50 ms" +
+                "｜按下的下一幀：重算 9.00 ms（找節點 0.80、讀物品 3.00、畫標籤 4.00、收尾 0.50），擺位置 1.00 ms，那一幀共 12.80 ms｜節點 900、物品 640、標籤 312",
+                "新的段：「按下」先重建時寫兩幀");
+            Near(PerfLog.RestOfFrameMs(press), 2.8, "新的段：先重建時「那一幀其餘」是重算那一幀的");
+            press.PreScan = default;
+            press.PreBox = new BoxUpdateTimes { Done = true, StatusMs = 1.0, BoxMs = 0.2 };
+            press.PreFrameMs = 8.0;
+            press.HasAlloc = true; press.PreAllocKb = 24.04; press.AllocKb = 61.26;
+            Eq(PerfLog.Press(press),
+                "效能｜按下（正常）：先更新箱子 1.20 ms（機器狀態 1.00、箱子 0.20），那一幀共 8.00 ms（mod 配置 24.0 KB）" +
+                "｜按下的下一幀：重算 9.00 ms（找節點 0.80、讀物品 3.00、畫標籤 4.00、收尾 0.50），擺位置 1.00 ms，那一幀共 12.80 ms（mod 配置 61.3 KB）｜節點 900、物品 640、標籤 312",
+                "新的段：「按下」先更新箱子、配置分段");
+            press.Clear(HideMode.Check);
+            Check(!press.Deferred && !press.PreScan.Built && !press.PreBox.Done && !press.HasAlloc && !press.HasBoxUpdate, "新的段：PressSummary.Clear 清掉先重建、配置");
+            press.HasRecompute = true;
+            press.RecMs = 9.0; press.ReadMs = 3.0; press.HasBoxUpdate = true; press.BoxUpdMs = 1.2; press.FrameMs = 12.0;
+            Check(PerfLog.Press(press).StartsWith("效能｜按下（照樣檢查）：重算 9.00 ms（找節點 0.00、讀物品 3.00（其中箱子更新 1.20）、"), "新的段：「按下」當場更新箱子");
+        }
+
+        /// <summary>
+        /// 決定 410 的 3 個攔截（Patches.cs；碰 Harmony 與遊戲，離線只看寫法）：Prepare＋TargetMethod、找不到就略過、型別是字面的 typeof、
+        /// 參數照位置綁（__0、__1）、擁有權只在 SnapshotRule.CountsOwnership 成立時算、反應爐升級樹只在 __result 時算；名稱清單和 patch 類別一致；
+        /// 計數只在這裡寫、沒有初始值。patches 是拿掉註解、留著字串的 Patches.cs。
+        /// </summary>
+        static void SnapshotPatchesSource(string patches)
+        {
+            const string prepare = @"static bool Prepare\(\)\s*\{\s*try\s*\{\s*return Find\(\) != null;\s*\}\s*catch \(Exception\)\s*\{\s*return false;\s*\}\s*\}\s*static MethodBase TargetMethod\(\) => Find\(\);\s*";
+            Check(Regex.IsMatch(patches, @"\[HarmonyPatch\]\s*static class OwnedPatch\s*\{\s*static MethodBase Find\(\) =>\s*SnapshotTarget\.Usable\(AccessTools\.DeclaredMethod\(typeof\(GeneralHelper\), ""SetItemOwned"", new\[\] \{ typeof\(GameItem\), typeof\(bool\) \}\), typeof\(void\)\);\s*" + prepare +
+                @"static void Prefix\(GameItem __0, bool __1\)\s*\{\s*try\s*\{\s*if \(__0 != null && SnapshotRule\.CountsOwnership\(__0\.parentInventory != null, __0\.IsTag\(GeneralHelper\.IS_OWNED_TAG\), __1\)\) StoreChanges\.Owned\+\+;\s*\}\s*catch \(Exception\)"),
+                "擁有權：攔 GeneralHelper.SetItemOwned（參數照位置綁、只在儲存區裡狀態真的變了才算、不丟例外）");
+            Check(Regex.IsMatch(patches, @"\[HarmonyPatch\]\s*static class ReactorSpendPatch\s*\{\s*static MethodBase Find\(\) =>\s*SnapshotTarget\.Usable\(AccessTools\.DeclaredMethod\(typeof\(ReactorUpgradeGraph\), ""Spend"", new\[\] \{ typeof\(GameItem\), typeof\(ReactorUpgradeGraph\.Node\) \}\), typeof\(bool\)\);\s*" + prepare +
+                @"static void Postfix\(bool __result\) \{ if \(__result\) StoreChanges\.Reactor\+\+; \}"),
+                "反應爐升級樹：攔 ReactorUpgradeGraph.Spend（型別在 Find 裡，Rev13 沒有時由 Prepare 的 try 接住），只在 __result 時算");
+            Check(Regex.IsMatch(patches, @"\[HarmonyPatch\]\s*static class ReactorUpgradePatch\s*\{\s*static MethodBase Find\(\) =>\s*SnapshotTarget\.Usable\(AccessTools\.DeclaredMethod\(typeof\(ReactorHelper\), ""Upgrade"", new\[\] \{ typeof\(GameItem\), typeof\(GameItem\) \}\), typeof\(void\)\);\s*" + prepare +
+                @"static void Postfix\(\) => StoreChanges\.Reactor\+\+;"),
+                "反應爐升級：攔 ReactorHelper.Upgrade（改造者天賦不消耗材料的那 20%）");
+            var names = Regex.Match(patches, @"static class SnapshotTarget\s*\{\s*internal static string\[\] Names\(\) => new\[\] \{([^}]*)\}");
+            var listed = new HashSet<string>(names.Groups[1].Value.Split(',').Select(x => x.Trim().Trim('"')).Where(x => x.Length > 0));
+            Check(names.Success && listed.SetEquals(new[] { "GeneralHelper.SetItemOwned", "ReactorUpgradeGraph.Spend", "ReactorHelper.Upgrade" }),
+                "快照：SnapshotTarget.Names 的 3 個和 patch 類別攔的一樣");
+            Check(patches.Contains("internal static MethodBase Usable(MethodInfo m, Type returns) => m != null && m.IsStatic && m.ReturnType == returns ? m : null;"),
+                "快照：SnapshotTarget.Usable 只收 static、回傳型別對的");
+            Check(Regex.IsMatch(patches, @"static class StoreChanges\s*\{\s*internal static int Owned;\s*internal static int Reactor;\s*\}"), "快照：其他變化的計數是沒有初始值的靜態 int");
+            Eq(Regex.Matches(patches, @"StoreChanges\.Owned\+\+").Count, 1, "快照：擁有權的計數只在 OwnedPatch 加");
+            Eq(Regex.Matches(patches, @"StoreChanges\.Reactor\+\+").Count, 2, "快照：反應爐的計數只在那兩個 postfix 加");
         }
 
         /// <summary>
@@ -1550,8 +1811,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "快照：MoveTarget.Usable 只收不是 abstract、回傳 bool 的");
             Check(!Regex.IsMatch(patches, @"AccessTools\.\w+\((?!typeof\()"), "快照：AccessTools 的型別都是字面的 typeof（不然官方掃描算 reflection-external）");
             Eq(Regex.Matches(patches, @"\[HarmonyPatch\(typeof").Count, 6, "快照：寫在屬性上的只有設定視窗的 6 個");
-            Eq(Regex.Matches(patches, @"\[HarmonyPatch\]").Count, 8, "快照：物品進出的 8 個用 Prepare＋TargetMethod");
-            Check(Regex.IsMatch(patches, @"internal const int Expected = 14;"), "快照：Patches.Expected 是 14");
+            Eq(Regex.Matches(patches, @"\[HarmonyPatch\]").Count, 11, "快照：物品進出的 8 個與全店快照的其他變化 3 個用 Prepare＋TargetMethod");
+            Check(Regex.IsMatch(patches, @"internal const int Expected = 17;"), "快照：Patches.Expected 是 17");
+            Check(Regex.IsMatch(patches, @"internal const int ExpectedSnapshot = 3;"), "快照：Patches.ExpectedSnapshot 是 3");
+            SnapshotPatchesSource(patchesWithStrings);
             Check(Regex.IsMatch(patches, @"internal const int ExpectedMoves = 8;"), "快照：Patches.ExpectedMoves 是 8");
             Check(Regex.IsMatch(patches, @"static class ItemMoves\s*\{\s*internal static int Count;\s*\}"), "快照：計數是沒有初始值的靜態 int（沒有靜態建構式）");
             Eq(Regex.Matches(patches, @"ItemMoves\.Count\+\+").Count, 8, "快照：Patches.cs 裡加計數的只有那 8 個 postfix");
@@ -1587,12 +1850,18 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(check.Contains("StoreSnapshot.Current") && check.Contains("Build("), "快照：全店核對重新算一份、和現在的快照比");
             Check(!check.Contains("StoreSnapshot.Get(") && !check.Contains("_current"), "快照：全店核對不碰快照（不重建、不換掉）");
             Check(scan.Contains("StoreSnapshot.Get(") == false, "快照：StoreScan 自己不拿快照（Build 讀機器狀態時給的是自己那一份）");
-            string build = Body(scan, "internal static StoreScan Build(ScanReason reason)");
+            string build = Body(scan, "internal static StoreScan Build(ScanReason reason, bool boxes)");
+            string boxParts = Body(scan, "void BuildBoxParts(bool perf, long t, ref long statusTicks, ref long boxTicks)");
             // 擋無限遞迴的唯一一道：MachineRules.Read → RunsTonight → 沒有 Scan 就去 StoreSnapshot.Get → Build → …（少了會 StackOverflow、遊戲閃退）
-            var buildVar = Regex.Match(build, @"var (\w+) = new StoreScan\b");
-            Check(buildVar.Success && Regex.IsMatch(build, $@"new ReadContext\s*\{{[^}}]*\bScan = {buildVar.Groups[1].Value}\b[^}}]*\}}"),
-                "快照：Build 讀全店機器的狀態時 ReadContext 帶自己那一份（Scan = 這一份，不會再去拿快照、無限遞迴）");
-            Eq(Regex.Matches(build, @"new ReadContext").Count, 1, "快照：Build 只建一個 ReadContext（上面檢查的那一個）");
+            Check(Regex.IsMatch(boxParts, @"new ReadContext\s*\{[^}]*\bScan = this\b[^}]*\}"),
+                "快照：讀全店機器的狀態時 ReadContext 帶自己那一份（Scan = 這一份，不會再去拿快照、無限遞迴）");
+            Eq(Regex.Matches(boxParts, @"new ReadContext").Count, 1, "快照：箱子那兩段只建一個 ReadContext（上面檢查的那一個）");
+            Eq(Regex.Matches(build, @"new ReadContext").Count, 0, "快照：Build 自己不建 ReadContext（都在 BuildBoxParts）");
+            Check(build.Contains("if (boxes) s.BuildBoxParts(perf, t, ref s.StatusTicks, ref s.BoxTicks);"), "快照：照設定畫不出箱子的圖示時不建箱子那兩段");
+            Check(Body(scan, "internal void RefreshBoxes()").Contains("BuildBoxParts(perf, t, ref UpStatusTicks, ref UpBoxTicks);"), "箱子更新：只重算箱子那兩段，時間另外記");
+            int ownedAt = build.IndexOf("Owned = StoreChanges.Owned", StringComparison.Ordinal), powerAt = build.IndexOf("StoreSnapshot.ReadPower(", StringComparison.Ordinal);
+            Check(ownedAt >= 0 && build.Contains("Reactor = StoreChanges.Reactor") && powerAt > 0 && powerAt < build.IndexOf("FindAllItem", StringComparison.Ordinal),
+                "快照：Build 一開始記擁有權、反應爐的計數與電力服務");
             int movesAt = build.IndexOf("Moves = ItemMoves.Count", StringComparison.Ordinal), findAt = build.IndexOf("FindAllItem", StringComparison.Ordinal);
             Check(movesAt >= 0 && findAt > movesAt, "快照：Build 在 FindAllItem 之前記計數（建的期間的進出，下一次照樣重建）");
             string get = Body(scan, "internal static StoreScan Get(out bool rebuilt)");
@@ -1627,11 +1896,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     $"快照：{m.Groups[1].Value} 的處理 {m.Groups[2].Value} 經過 Seen、寫的是這個事件的名稱");
             Check(Regex.IsMatch(scanWithStrings, @"static void OnUpgradeUnlocked\(string id\) => Seen\(""OnNetworkUpgradeUnlocked"", id\);"), "快照：買網路升級寫出升級的 id");
 
-            // 箱子：Build 的第五部分用 GetParentItem 找直接那一層，本身是機器的不記
-            Check(build.Contains("item.parentInventory?.GetParentItem()") && build.Contains("ItemReader.IsMachine(box)") && build.Contains("foreach (var kv in s._status)"),
-                "箱子：Build 對每台讀到狀態的機器找直接裝著它的物品，本身是機器的不記");
-            int statusAt = build.IndexOf("s.StatusTicks", StringComparison.Ordinal), boxesAt = build.IndexOf("s._boxes = new", StringComparison.Ordinal);
-            Check(statusAt >= 0 && boxesAt > statusAt && build.Contains("Lap(t, ref s.BoxTicks)"), "箱子：排在機器狀態後面、自己計時");
+            // 箱子：第五部分找直接那一層（照格子快取 ctx.ParentOf，結果和 GetParentItem 一樣），本身是機器的不記
+            Check(boxParts.Contains("var box = ctx.ParentOf(item.parentInventory);") && boxParts.Contains("ItemReader.IsMachine(box)") && boxParts.Contains("foreach (var kv in _status)"),
+                "箱子：對每台讀到狀態的機器找直接裝著它的物品（照格子快取），本身是機器的不記");
+            Check(!scan.Contains("GetParentItem("), "箱子：全店快照不再每台叫 GetParentItem（每次配置；改走 ctx.ParentOf）");
+            int statusAt = boxParts.IndexOf("Lap(t, ref statusTicks)", StringComparison.Ordinal), boxesAt = boxParts.IndexOf("_boxes = new", StringComparison.Ordinal);
+            Check(statusAt >= 0 && boxesAt > statusAt && boxParts.Contains("Lap(t, ref boxTicks)"), "箱子：排在機器狀態後面、自己計時");
             Check(scan.Contains("public long TotalTicks => ListTicks + RunsTicks + ChargesTicks + StatusTicks + BoxTicks;"), "箱子：全店的總時間含箱子");
             Check(Src("Perf.cs").Contains("BoxMs = Ms(s.BoxTicks),"), "箱子：Perf 把箱子的時間交給 Period");
             // 畫的時候：箱子只在不是機器、不是水容器、有自己視窗時查；水罐（也有自己的視窗：濾材格）照舊看濾材
@@ -1653,18 +1923,23 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Regex.IsMatch(boxStatus, @"if \(!ctx\.Icons \|\| cfg == null \|\| \(!cfg\.ShowsContainers && !cfg\.ShowsAnimals\) \|\| !GeneralHelper\.IsItemOwned\(item\) \|\| !ctx\.BoxOf\(item, out var box\)\) return default;")
                 && boxStatus.Contains("return cfg.ContainerStatus(box);"),
                 "箱子：狀態圖示關著、沒給設定、照設定兩邊都畫不出圖示、不是自己的箱子時不碰快照；兩邊換算好合併");
-            Check(reader.Contains("internal bool BoxOf(GameItem box, out BoxSummary summary) => Snapshot().BoxOf(box, out summary);"), "箱子：和 RunsTonight、ChargeOf 同一份快照");
+            string boxOf = Body(reader, "internal bool BoxOf(GameItem box, out BoxSummary summary)");
+            Check(boxOf.Contains("var s = Snapshot();") && boxOf.Contains("BoxesUpdated = StoreSnapshot.RefreshBoxesIfStale(s);") && boxOf.Contains("return s.BoxOf(box, out summary);"),
+                "箱子：和 RunsTonight、ChargeOf 同一份快照；這一輪第一次問到時箱子太舊就更新");
             string runner = Src("Runner.cs");
             Check(Regex.Matches(runner, @"IconSet = icons").Count == 2, "箱子：兩條路都把這一輪的圖示設定交給 ReadContext");
             Check(Regex.IsMatch(Src("Settings.cs"), @"Containers = \(ContainerIconMode\)Get\(SettingDefs\.ContainerIcons\),"), "箱子：ReadIcons 讀箱子上的圖示");
 
-            // 常駐的對照組：SkipSamePosition 常駐時看 IdleMode；放開時換
+            // 對照組：藏法沒顯示時看下一次按下的；不畫、不算只在常駐；放開時換
             string perfSrc = Src("Perf.cs");
-            Check(perfSrc.Contains("PerfModes.SkipsSamePosition(_showing ? _cycle.Current : _cycle.IdleMode)"), "常駐：SkipSamePosition 完整資訊看五種模式、常駐看 IdleMode");
+            Check(!perfSrc.Contains("OldFind") && !runner.Contains("OldFind") && !reader.Contains("oldFind"), "對照組：舊的找法拿掉了");
+            Check(perfSrc.Contains("On && _cycle != null ? (_showing ? _cycle.Current : _cycle.Next) : HideMode.Normal;"), "對照組：藏法沒顯示時看下一次按下的");
+            Check(perfSrc.Contains("internal static bool SkipsDraw => On && _cycle != null && !_showing && _cycle.IdleMode == IdleMode.NoDraw;"), "對照組：不畫只在常駐");
+            Check(perfSrc.Contains("internal static bool SkipsCompute => On && _cycle != null && !_showing && !PerfModes.Computes(_cycle.IdleMode);"), "對照組：不算只在常駐");
             string stop = Body(perfSrc, "internal static void StopShowing()");
-            Check(stop.Contains("_cycle.StartIdle(Cycling);"), "常駐：放開（StopShowing）時換常駐的模式");
-            Check(Body(perfSrc, "internal static void StartShowing()").Contains("PerfLog.Idle(_summary, Cycling ? _cycle.IdleMode : (PerfMode?)null)"),
-                "常駐：「沒按」那一行在 perf 標記時寫剛結束那一段的模式");
+            Check(stop.Contains("_cycle.StartIdle(Cycling);"), "常駐：放開（StopShowing）時換下一組");
+            Check(Body(perfSrc, "internal static void StartShowing()").Contains("Cycling ? PerfLog.Idle(_summary, _cycle.IdleMode, _cycle.Next, _cycle.Combo) : PerfLog.Idle(_summary)"),
+                "常駐：「沒按」那一行在 perf 標記時寫剛結束那一段的模式、藏法與第幾組");
             Check(Body(perfSrc, "internal static void Reset()").Contains("_cycle.Reset();"), "常駐：換場景回到正常（PerfCycle.Reset）");
             foreach (Match m in sub)
                 Check(m.Groups[1].Value.EndsWith("Late") || m.Groups[1].Value == "OnNetworkUpgradeUnlocked",
@@ -1678,7 +1953,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(disable.Contains("StoreSnapshot.Unsubscribe();") && disable.Contains("StoreSnapshot.Reset();"), "快照：停用時取消訂閱、丟掉快照");
         }
 
-        /// <summary>找節點核對：兩邊的差集、算不算一致、log 的三種行。</summary>
+        /// <summary>兩種找法核對的共用部分（FindCheck）：兩邊的差集、算不算一致、描述。決定 75 的找節點核對與它的 log 拿掉了。</summary>
         static void FindChecks()
         {
             var only = new List<int> { 99 };
@@ -1690,24 +1965,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(FindCheck.SameItems(64, 64, 0, 0), "找節點核對：數量一樣、沒有差的算一樣");
             Check(!FindCheck.SameItems(65, 64, 0, 0), "找節點核對：新找法重複找到（數量多）不算一樣");
             Check(!FindCheck.SameItems(64, 64, 1, 1), "找節點核對：兩邊各多一個不算一樣");
-
-            Eq(FindCheck.Line(510, 510, 64, 64, null, 0, null, 0, 0), "效能｜找節點核對：一致（節點 510、物品 64）", "找節點核對：一致");
-            Eq(FindCheck.Line(510, 512, 64, 64, null, 0, null, 0, 0), "效能｜找節點核對：物品一致（64 個），節點數不同：新 510、舊 512",
-                "找節點核對：物品一致、節點數不同");
-
-            var oldOnly = new List<string>();
-            for (int i = 1; i <= 5; i++) oldOnly.Add(FindCheck.Describe($"item_{i}", i == 5 ? null : "WindowCanvas"));
-            Eq(oldOnly[4], "item_5（沒有 Canvas）", "找節點核對：沒有 Canvas 的描述");
-            Eq(FindCheck.Line(400, 510, 58, 64, oldOnly, 7, new List<string> { FindCheck.Describe("box", "Dock") }, 1, 0),
-                "效能｜找節點核對：不一致：新 400、舊 510 個節點；物品 新 58、舊 64" +
-                "；舊的有、新的沒有的 7 個：item_1（WindowCanvas）、item_2（WindowCanvas）、item_3（WindowCanvas）、item_4（WindowCanvas）、item_5（沒有 Canvas）…" +
-                "；新的有、舊的沒有的 1 個：box（Dock）",
-                "找節點核對：不一致（只列前 5 個，多的寫…）");
-            Eq(FindCheck.Line(510, 510, 66, 64, new List<string>(), 0, new List<string>(), 0, 2),
-                "效能｜找節點核對：不一致：新 510、舊 510 個節點；物品 新 66、舊 64；舊的有、新的沒有的 0 個；新的有、舊的沒有的 0 個；新找法重複找到 2 個",
-                "找節點核對：新找法重複找到");
-            Eq(FindCheck.Line(510, 510, 64, 64, new List<string>(), 0, new List<string>(), 0, 1).Contains("不一致"), true,
-                "找節點核對：重複找到時就算數量一樣也不算一致");
+            Eq(FindCheck.Describe("item_5", null), "item_5（沒有 Canvas）", "找節點核對：沒有 Canvas 的描述");
+            Eq(FindCheck.Describe("box", "Dock"), "box（Dock）", "找節點核對：有 Canvas 的描述");
+            var sb = new StringBuilder();
+            FindCheck.AppendList(sb, new List<string> { "a", "b", "c", "d", "e", "f" }, 7);
+            Eq(sb.ToString(), "：a、b、c、d、e…", "找節點核對：描述只列前 5 個，多的寫…");
         }
 
         /// <summary>淨水器「已淨化完」（照 MachinePurifier.RemoveLargestFirst 會去掉 0 的情況）。cap 9901＝沒有品質加成的上限。</summary>
@@ -2972,7 +3234,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Regex.IsMatch(src, @"static List<string> NameLines\([^)]*\)\s*=>\s*Rules\.NameLinesAroundIcons\("), "NameLinesAroundIcons 的量法包在 NameLines");
             var single = Body("static void FillSingleName(");
             Check(single != null && single.Contains("bool rewrap = Rules.RewrapsAroundIcons(style.FullInfo, hasInfo, style.Place, wrap, iconWidth);")
-                && single.Contains("int icons = rewrap ? WidthKey(iconWidth) : 0;") && single.Contains("if (same && box.NameIcons == icons) return;"),
+                && single.Contains("int icons = rewrap ? WidthKey(iconWidth) : 0;")
+                && Regex.IsMatch(single, @"if \(same && box\.NameIcons == icons\)\s*\{\s*if \(_detail != null\) _detail\.Kept\(center \? PutPart\.Name : PutPart\.Info\);\s*return;\s*\}"),
                 "FillSingleName：能重新換行時圖示框寬進比對（寬度沒變跳過），不能時記 0（常駐時圖示變了不重排）");
             // 只有圖示框寬不一樣（總是顯示名稱開著時按下、放開 Tab）：排好的行能用就只改記下的寬，不重排
             Check(single != null && single.Contains("if (same && Rules.KeepsNameLines(box.Narrowed, rewrap, itemWidth, box.Rt.sizeDelta.x, iconWidth))\n            {\n                box.NameIcons = icons;")
@@ -5664,8 +5927,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && rules.Contains("bool powered = CurrentConverterHelper.IsOn(converter) && !CurrentConverterHelper.IsBlackedOut();")
                 && !rules.Contains("IsServiceActive"), "電流轉換器：費率與按次的價錢叫遊戲的方法、服務照預測（不看現在的 IsServiceActive）");
             Check(rules.Contains("MachineBottlePrinter.SMALL_PRINT_COST, MachineBottlePrinter.NORMAL_PRINT_COST, MachineBottlePrinter.LARGE_PRINT_COST")
-                && rules.Contains("MachineBottlePrinter.IsNormalUnlocked(m), MachineBottlePrinter.IsLargeUnlocked(m)") && rules.Contains("AugScanner.ACTIVATION_COST"),
+                && rules.Contains("printer && MachineBottlePrinter.IsNormalUnlocked(m), printer && MachineBottlePrinter.IsLargeUnlocked(m)") && rules.Contains("AugScanner.ACTIVATION_COST"),
                 "白天按次：量與解鎖照遊戲的常數與方法");
+            // GPT 審查 2026-12-03 #2：解鎖走 GetTagReadonly，在別的機器上叫會建出空的 tag，所以先看是不是瓶子印表機才叫
+            string perUse = Body(rules, "static List<int> PerUseEnergies(GameItem m)");
+            int printerAt = perUse.IndexOf("bool printer = m.identifier == MachineLogic.BottlePrinterId;", StringComparison.Ordinal);
+            int unlockAt = perUse.IndexOf("MachineBottlePrinter.IsNormalUnlocked", StringComparison.Ordinal);
+            Check(printerAt >= 0 && unlockAt > printerAt && Regex.Matches(perUse, @"printer && MachineBottlePrinter\.Is(Normal|Large)Unlocked\(m\)").Count == 2
+                && Regex.Matches(perUse, @"MachineBottlePrinter\.Is(Normal|Large)Unlocked\(").Count == 2,
+                "白天按次：叫解鎖之前先看是不是瓶子印表機（其他機器不叫 IsNormalUnlocked、IsLargeUnlocked）");
             string rulesCode = Regex.Replace(rules, @"//.*", "");
             Check(rules.Contains("ok = HypertechBatteryHelper.CanSupply(b, draw);") && !rulesCode.Contains("CanHostDraw")
                 && !rulesCode.Contains("PowerHidden") && !rulesCode.Contains("HypertechSuppliesPerUse") && !rulesCode.Contains("SuppliesEveryUse"),
@@ -5866,8 +6136,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Regex.Matches(runner, @"MineralWarning = Settings\.MineralWarning").Count, 2, "Runner：完整資訊與常駐的圖示兩條路都照設定給");
             Check(runner.Contains("Rules.MineralNote(ctx.Mineral)"), "Runner：除錯 log 的水耕機接礦物質");
             string scan = Src("StoreScan.cs");
-            Check(Regex.IsMatch(scan, @"var ctx = new ReadContext\s*\{\s*D = Display\.AllOff\(\), Icons = true, Scan = s, MineralWarning = Settings\.MineralWarning,"),
-                "StoreScan.Build：全店機器的狀態（箱子上的圖示、全店核對）照設定讀礦物質");
+            Check(Regex.IsMatch(scan, @"var ctx = new ReadContext\s*\{\s*D = Display\.AllOff\(\), Icons = true, Scan = this, MineralWarning = Settings\.MineralWarning,"),
+                "StoreScan.BuildBoxParts：全店機器的狀態（箱子上的圖示、全店核對）照設定讀礦物質");
             string settings = Src("Settings.cs");
             Check(settings.Contains("if (SettingDefs.AffectsSnapshot(d)) DropSnapshot(d.Key);")
                 && settings.Contains("if (Get(d) != value) { DropSnapshot(d.Key); break; }")
@@ -6075,9 +6345,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "Runner：完整資訊與常駐的圖示兩條路都給忽略沒裝電池的冰箱");
             Eq(Regex.Matches(runner, @"new ReadContext\b").Count, 2, "Runner 只有兩個 ReadContext");
             string scan = Src("StoreScan.cs");
-            Check(Regex.IsMatch(Body(scan, "internal static StoreScan Build(ScanReason reason)"),
-                @"new ReadContext\s*\{[^}]*\bScan = s\b[^}]*\bIgnoreFridgesWithoutBattery = Settings\.IgnoreFridgesWithoutBattery,[^}]*\}"),
-                "StoreScan.Build：全店機器的狀態（箱子上的圖示、全店核對）照設定忽略冰箱");
+            Check(Regex.IsMatch(Body(scan, "void BuildBoxParts(bool perf, long t, ref long statusTicks, ref long boxTicks)"),
+                @"new ReadContext\s*\{[^}]*\bScan = this\b[^}]*\bIgnoreFridgesWithoutBattery = Settings\.IgnoreFridgesWithoutBattery,[^}]*\}"),
+                "StoreScan.BuildBoxParts：全店機器的狀態（箱子上的圖示、全店核對）照設定忽略冰箱");
             Eq(Regex.Matches(scan, @"new ReadContext\b").Count, 1, "StoreScan 只有一個 ReadContext");
             // MachineRules.Read：facts 的 BatteryEmpty 從電池槽的 childItem 填、在 Fill 與 Judge 之前；把 ctx 的值交給 Judge
             string rules = Src("MachineRules.cs");
@@ -6536,7 +6806,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && !corner.Contains("=>") && !Regex.IsMatch(corner, @"\bnew\b"),
                 "InfoCorner：每幀比方向與翻轉、變了才重選，其他只算座標（不配置）");
             string place = Body(renderer, "static void Place(");
-            Check(place.Contains("InfoCorner(label, minX, minY, maxX, maxY, out ix, out iy);") && place.Contains("SetPosition(label.Info, new Vector3(ix, iy, 0f), skipSame);"),
+            Check(place.Contains("InfoCorner(label, minX, minY, maxX, maxY, out ix, out iy);") && place.Contains("label.Info.Rt.localPosition = new Vector3(ix, iy, 0f);"),
                 "Place：資訊框貼 InfoCorner 算的左下角");
             Check(!place.Contains("UpdateBlock(") && !Body(renderer, "internal static void UpdatePositions()").Contains("UpdateBlock("), "每幀那條路只經過 InfoCorner 重選");
         }
@@ -7411,5 +7681,568 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         const int EstimateLast = 6;
+
+        /// <summary>
+        /// 效能改進第一輪的量測版：按下那一幀畫標籤的細項（PutDetail：四段的切法、開關記到啟用還是收尾、重排扣掉途中新建的、
+        /// 「按下」那一行最後接的一段，數字前後一致、「其他」可以是負的）、資料端找法核對的比對與 log（DataFindCheck），
+        /// 和碰 Unity 那一半的原始碼（只在 perf 標記、按下那一次記；平常只多 null 判斷；核對放在放開那一幀）。
+        /// 另外是 GPT 審查 2026-12-03 #5（rotator 用 Unity 的 null 判斷）的原始碼檢查。預期值自己寫，不從被測的程式算。
+        /// </summary>
+        static void Perf396()
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            // 別的語系小數點是逗號：log 一律 InvariantCulture
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            try
+            {
+                PutDetailCounts();
+                PutDetailLine();
+                DataFindLines();
+            }
+            finally { System.Globalization.CultureInfo.CurrentCulture = culture; }
+            Source396();
+        }
+
+        /// <summary>PutDetail 的計數：開關記到啟用或收尾、重排扣掉途中新建的、沿用與同一個物品、Clear 全部清掉。</summary>
+        static void PutDetailCounts()
+        {
+            var d = new PutDetail();
+            d.Clear(1_000_000);
+            Eq(d.Ms(2500), 2.5, "PutDetail：tick 換毫秒（每秒 100 萬 tick）");
+            Eq(new PutDetail().Ms(100), 0.0, "PutDetail：Frequency 是 0 時回 0（沒有 Clear 過）");
+
+            // Put 裡的開關算啟用
+            d.Layer(true, 100);
+            d.Box(true, 200);
+            d.Box(true, 200);
+            d.Box(false, 50);
+            d.Icons(true, 30);
+            d.Icons(false, 20);
+            Eq((d.EnableTicks, d.LayersOn, d.BoxesOn, d.BoxesOff, d.IconsOn, d.IconsOff), (600L, 1, 2, 1, 1, 1), "PutDetail：Put 裡的開關記到啟用");
+            Eq((d.EndTicks, d.EndBoxesOff, d.EndIconsOff, d.EndLayersOff), (0L, 0, 0, 0), "PutDetail：Put 裡的開關不記到收尾");
+
+            // End 裡的停用算收尾（Ending）
+            d.Ending = true;
+            d.Box(false, 10);
+            d.Box(false, 10);
+            d.Icons(false, 5);
+            d.Layer(false, 7);
+            d.Ending = false;
+            Eq((d.EndTicks, d.EndBoxesOff, d.EndIconsOff, d.EndLayersOff), (32L, 2, 1, 1), "PutDetail：End 裡的停用記到收尾");
+            Eq((d.EnableTicks, d.BoxesOff, d.IconsOff), (600L, 1, 1), "PutDetail：End 裡的停用不記到啟用");
+
+            // 重排：整段 1000 tick，途中新建了 300 tick（SetRows 補的 TMP）→ 重排只算 700，新建 300，兩段不重疊
+            long mark = d.NewTicks;
+            d.Created(300);
+            d.Relayout(PutPart.Info, 1000, mark);
+            Eq((d.RelayoutTicks, d.NewTicks, d.NewCount, d.InfoRelayout), (700L, 300L, 1, 1), "PutDetail：重排扣掉途中新建的");
+            mark = d.NewTicks;
+            d.Relayout(PutPart.Name, 400, mark);
+            d.Relayout(PutPart.Icons, 100, d.NewTicks);
+            Eq((d.RelayoutTicks, d.NameRelayout, d.IconRelayout), (1200L, 1, 1), "PutDetail：途中沒有新建時整段都算重排");
+            d.Created(50); // 重排以外的新建（NewBox、NewIconGroup）
+            Eq((d.NewTicks, d.NewCount, d.RelayoutTicks), (350L, 2, 1200L), "PutDetail：重排以外的新建不影響重排");
+
+            d.Kept(PutPart.Info);
+            d.Kept(PutPart.Info);
+            d.Kept(PutPart.Name);
+            d.Kept(PutPart.Icons);
+            Eq((d.InfoKept, d.NameKept, d.IconKept), (2, 1, 1), "PutDetail：沿用分三種數");
+            d.Placed(40);
+            d.Placed(60);
+            Eq(d.PlaceTicks, 100L, "PutDetail：擺位置加總");
+            d.Reused(false, true);
+            d.Reused(false, true);
+            d.Reused(false, false);
+            d.Reused(true, true);
+            d.Reused(true, false);
+            d.Reused(true, false);
+            Eq((d.SameLabels, d.OtherLabels, d.SameIcons, d.OtherIcons), (2, 1, 1, 2), "PutDetail：同一個物品、換了物品分標籤與圖示組");
+
+            d.Ending = true;
+            d.Clear(2_000_000);
+            Eq((d.Frequency, d.Ending, d.EnableTicks, d.RelayoutTicks, d.NewTicks, d.PlaceTicks, d.EndTicks), (2_000_000L, false, 0L, 0L, 0L, 0L, 0L), "PutDetail：Clear 清掉時間");
+            Eq((d.LayersOn, d.BoxesOn, d.BoxesOff, d.IconsOn, d.IconsOff, d.InfoRelayout, d.NameRelayout, d.IconRelayout), (0, 0, 0, 0, 0, 0, 0, 0), "PutDetail：Clear 清掉開關與重排的次數");
+            Eq((d.InfoKept, d.NameKept, d.IconKept, d.NewCount, d.SameLabels, d.OtherLabels, d.SameIcons, d.OtherIcons), (0, 0, 0, 0, 0, 0, 0, 0), "PutDetail：Clear 清掉沿用、新建、同一個物品");
+            Eq((d.EndBoxesOff, d.EndIconsOff, d.EndLayersOff), (0, 0, 0), "PutDetail：Clear 清掉收尾");
+        }
+
+        /// <summary>「按下」那一行最後接的細項：前面逐字不變、數字前後一致（啟用＋重排＋新建＋擺位置＋其他＝畫標籤）、「其他」可以是負的。</summary>
+        static void PutDetailLine()
+        {
+            const string head = "效能｜按下（正常）：重算 70.10 ms（找節點 6.00、讀物品 20.00、畫標籤 34.00、收尾 1.00），擺位置 2.00 ms，那一幀共 95.00 ms" +
+                "｜節點 14700、物品 1022、標籤 600";
+            var press = new PressSummary();
+            press.Clear(HideMode.Normal);
+            press.HasRecompute = true;
+            press.RecMs = 70.1; press.FindMs = 6; press.ReadMs = 20; press.PutMs = 34; press.FinishMs = 1;
+            press.PosMs = 2; press.FrameMs = 95; press.Nodes = 14700; press.Items = 1022; press.Labels = 600;
+            Eq(PerfLog.Press(press), head, "畫標籤細項：沒有細項（只有 debug 標記）時「按下」那一行和以前逐字相同");
+
+            // 每秒 100 萬 tick：1 tick＝1 µs。啟用 8.00＋重排 15.00＋新建 0＋擺位置 6.00＋其他 5.00＝畫標籤 34.00；
+            // 那一幀其餘＝那一幀共 95.00 − 重算 70.10 − 擺位置 2.00＝22.90
+            var d = new PutDetail();
+            d.Clear(1_000_000);
+            d.EnableTicks = 8_000; d.LayersOn = 12; d.BoxesOn = 700; d.BoxesOff = 0; d.IconsOn = 150; d.IconsOff = 0;
+            d.RelayoutTicks = 15_000; d.InfoRelayout = 300; d.NameRelayout = 40; d.IconRelayout = 20;
+            d.InfoKept = 250; d.NameKept = 10; d.IconKept = 130;
+            d.PlaceTicks = 6_000;
+            d.SameLabels = 550; d.SameIcons = 130; d.OtherLabels = 15; d.OtherIcons = 5;
+            d.EndTicks = 100; d.EndBoxesOff = 2;
+            press.Detail = d;
+            Eq(PerfLog.Press(press), head +
+                "｜畫標籤細項：顯示 8.00 ms（圖層開 12、框開 700、關 0、圖示組開 150、關 0）、重排 15.00 ms（資訊框 300、名稱框 40、圖示 20）" +
+                "、沿用（資訊框 250、名稱框 10、圖示 130）、新建 0 個 0.00 ms、擺位置（重算裡）6.00 ms、其他 5.00 ms" +
+                "；同一個物品 680（標籤 550、圖示組 130）、換了物品 20（標籤 15、圖示組 5）｜收尾細項：藏起來 0.10 ms（框 2、圖示組 0、圖層 0）｜那一幀其餘 22.90 ms",
+                "畫標籤細項：「按下」那一行最後接一段（數字前後一致）");
+            Eq(PerfLog.Press(press).Split("擺位置").Length, 3, "畫標籤細項：細項裡的擺位置寫成「擺位置（重算裡）」，和前面的擺位置分得開");
+
+            // 那一幀其餘：不擺位置的模式（擺位置 NaN）當 0；可以是負的
+            Near(PerfLog.RestOfFrameMs(press), 22.9, "那一幀其餘＝那一幀共 − 重算 − 擺位置");
+            press.PosMs = double.NaN;
+            Near(PerfLog.RestOfFrameMs(press), 24.9, "那一幀其餘：擺位置「不做」時當 0");
+            Check(PerfLog.Press(press).EndsWith("｜那一幀其餘 24.90 ms") && PerfLog.Press(press).Contains("，擺位置 不做，"), "那一幀其餘：不擺位置的模式");
+            press.FrameMs = 60;
+            Check(PerfLog.Press(press).EndsWith("｜那一幀其餘 -10.10 ms"), "那一幀其餘：負的照寫");
+            press.FrameMs = 95; press.PosMs = 2;
+
+            // 新建在重排的途中也只算一次（PutDetail.Relayout 已經扣掉）；時間戳的誤差讓「其他」小於 0 時照寫
+            d.NewTicks = 3_500; d.NewCount = 42; d.PlaceTicks = 8_000;
+            Check(PerfLog.Press(press).Contains("、新建 42 個 3.50 ms、擺位置（重算裡）8.00 ms、其他 -0.50 ms；"), "畫標籤細項：「其他」小於 0 時照寫");
+
+            // 重算沒跑完（字型還沒準備好、出錯）時不寫細項
+            press.HasRecompute = false;
+            Check(!PerfLog.Press(press).Contains("畫標籤細項") && !PerfLog.Press(press).Contains("那一幀其餘"), "畫標籤細項：重算沒做時不寫（那一幀其餘也不寫）");
+            press.Clear(HideMode.Normal);
+            Check(press.Detail == null, "畫標籤細項：PressSummary.Clear 清掉細項");
+        }
+
+        /// <summary>資料端找法核對：一致、不一致（兩邊各自多的、多的寫…）、重複找到、跳過已銷毀的視窗；開頭都一樣。</summary>
+        static void DataFindLines()
+        {
+            const string prefix = "效能｜資料端找法核對：";
+            var s = new DataFindStats
+            {
+                DataMs = 1.2, CurMs = 5.8, CurNodes = 14700, Roots = 30, Visible = 6,
+                Windows = 31, Storages = 40, Pruned = 120, Items = 900, ChildrenCalls = 971,
+                DataItems = 640, CurItems = 640,
+            };
+            Check(DataFindCheck.Same(s), "資料端找法核對：數量一樣、沒有差的算一致");
+            const string tail = "｜資料端 1.20 ms（起點 視窗根 30、開著的視窗 6，走了視窗 31、儲存區 40、剪掉 120、物品 900，children 971 次）｜舊的找法 5.80 ms（節點 14700）";
+            Eq(DataFindCheck.Line(s, null, null), prefix + "一致（物品 640）" + tail, "資料端找法核對：一致");
+
+            s.DeadWindows = 2;
+            Eq(DataFindCheck.Line(s, null, null),
+                prefix + "一致（物品 640）｜資料端 1.20 ms（起點 視窗根 30、開著的視窗 6，走了視窗 31、儲存區 40、剪掉 120、物品 900，children 971 次，跳過已銷毀的視窗 2）" +
+                "｜舊的找法 5.80 ms（節點 14700）",
+                "資料端找法核對：有已銷毀的視窗時註明");
+            s.DeadWindows = 0;
+
+            // 有一段期間發生了 GC：那一段的時間後面註明（另一段沒有就不寫）
+            s.DataGc = 1;
+            Eq(DataFindCheck.Line(s, null, null),
+                prefix + "一致（物品 640）｜資料端 1.20 ms（含 GC 1 次）（起點 視窗根 30、開著的視窗 6，走了視窗 31、儲存區 40、剪掉 120、物品 900，children 971 次）" +
+                "｜舊的找法 5.80 ms（節點 14700）",
+                "資料端找法核對：資料端那段有 GC 時註明");
+            s.DataGc = 0; s.CurGc = 2;
+            Check(DataFindCheck.Line(s, null, null).EndsWith("｜舊的找法 5.80 ms（含 GC 2 次）（節點 14700）") && !DataFindCheck.Line(s, null, null).Contains("資料端 1.20 ms（含"),
+                "資料端找法核對：舊的找法那段有 GC 時註明");
+            s.CurGc = 0;
+
+            // 資料端漏了 7 個（只列前 5 個，多的寫…）、多了 1 個
+            s.DataItems = 634; s.OnlyCurCount = 7; s.OnlyDataCount = 1;
+            Check(!DataFindCheck.Same(s), "資料端找法核對：有一邊多的不算一致");
+            var onlyCur = new List<string>();
+            for (int i = 1; i <= 5; i++) onlyCur.Add(FindCheck.Describe($"item_{i}", i == 5 ? null : "WindowCanvas"));
+            Eq(DataFindCheck.Line(s, onlyCur, new List<string> { FindCheck.Describe("water_bottle", "Dock") }),
+                prefix + "不一致：物品 資料端 634、舊的找法 640" +
+                "；舊的找法有、資料端沒有的 7 個：item_1（WindowCanvas）、item_2（WindowCanvas）、item_3（WindowCanvas）、item_4（WindowCanvas）、item_5（沒有 Canvas）…" +
+                "；資料端有、舊的找法沒有的 1 個：water_bottle（Dock）" + tail,
+                "資料端找法核對：不一致（只列前 5 個，多的寫…）");
+
+            // 資料端重複找到同一個（照理不會）：數量多 2、兩邊都沒有對方沒有的，也不算一致
+            s.DataItems = 642; s.OnlyCurCount = 0; s.OnlyDataCount = 0; s.Duplicates = 2;
+            Check(!DataFindCheck.Same(s), "資料端找法核對：重複找到不算一致");
+            Eq(DataFindCheck.Line(s, new List<string>(), new List<string>()),
+                prefix + "不一致：物品 資料端 642、舊的找法 640；舊的找法有、資料端沒有的 0 個；資料端有、舊的找法沒有的 0 個；資料端重複找到 2 個" + tail,
+                "資料端找法核對：重複找到時註明");
+            s.DataItems = 640;
+            Check(!DataFindCheck.Same(s) && DataFindCheck.Line(s, null, null).StartsWith(prefix + "不一致："), "資料端找法核對：數量一樣但有重複也不算一致");
+
+            var cleared = new DataFindStats { DataMs = 1, CurMs = 1, CurNodes = 1, Roots = 1, Visible = 1, Windows = 1, Storages = 1, Pruned = 1, Items = 1,
+                ChildrenCalls = 1, DeadWindows = 1, DataItems = 1, CurItems = 1, OnlyCurCount = 1, OnlyDataCount = 1, Duplicates = 1, DataGc = 1, CurGc = 1 };
+            cleared.Clear();
+            Eq(DataFindCheck.Line(cleared, null, null),
+                prefix + "一致（物品 0）｜資料端 0.00 ms（起點 視窗根 0、開著的視窗 0，走了視窗 0、儲存區 0、剪掉 0、物品 0，children 0 次）｜舊的找法 0.00 ms（節點 0）",
+                "資料端找法核對：Clear 全部清掉");
+        }
+
+        /// <summary>碰 Unity 那一半的原始碼（離線測試不編，只讀原始碼）。</summary>
+        static void Source396()
+        {
+            string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
+            string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
+            string perf = Src("Perf.cs"), runner = Src("Runner.cs"), renderer = Src("LabelRenderer.cs"), reader = Src("ItemReader.cs");
+
+            // 只在 perf 標記：按下那一次重算給細項、放開時做資料端找法核對；只有 debug 時都不做
+            string startDetail = Body(perf, "internal static PutDetail StartPutDetail()");
+            Check(startDetail.Contains("if (!_ready || !Cycling || !_startFrame || _putDetail == null) return null;") && startDetail.Contains("_putDetail.Clear(Stopwatch.Frequency);"),
+                "畫標籤細項：只在 perf 標記、開始顯示那一幀給");
+            Check(Regex.IsMatch(perf, @"\n        static PutDetail _putDetail;") && perf.Contains("_putDetail = new PutDetail();"),
+                "畫標籤細項：Perf 的欄位沒有初始值，Init 才建");
+            string done = Body(perf, "internal static void RecomputeDone(");
+            int pressAt = done.IndexOf("if (started && _startFrame)", StringComparison.Ordinal);
+            int detailAt = done.IndexOf("_press.Detail = detail;", StringComparison.Ordinal);
+            int elseAt = done.IndexOf("else if (_showing)", StringComparison.Ordinal);
+            Check(pressAt > 0 && detailAt > pressAt && elseAt > detailAt, "畫標籤細項：只記在「按下」那一行（不進期間的累計）");
+            string stop = Body(perf, "internal static void StopShowing()");
+            int data = stop.IndexOf("CheckDataFind();", StringComparison.Ordinal);
+            int store = stop.IndexOf("CheckStore();", StringComparison.Ordinal);
+            int idle = stop.IndexOf("_cycle.StartIdle(Cycling);", StringComparison.Ordinal);
+            Check(data > 0 && store > data && idle > store && !stop.Contains("if (Cycling) CheckDataFind();") && !stop.Contains(" CheckFind();"),
+                "資料端找法核對：debug、perf 標記都做（取代找節點核對），在全店核對之前（開始下一段之前）");
+            Check(!perf.Contains("ItemReader.CheckFind()") && !reader.Contains("internal static string CheckFind()"), "找節點核對拿掉了");
+            string check = Body(perf, "static void CheckDataFind()");
+            Check(check.Contains("ItemReader.CheckDataFind()") && check.Contains("ItemQuickInfoMod.LogOnce(\"資料端找法核對\", e);"), "資料端找法核對：出錯只記一次");
+
+            // Runner：完整資訊開始那一次才要細項，常駐那條不給
+            Check(runner.Contains("var detail = perf && started ? Perf.StartPutDetail() : null;") && runner.Contains("LabelRenderer.Begin(detail);")
+                && runner.Contains("ctx.BoxesUpdated ? ctx.Scan : null, Perf.Alloc() - a0, detail);"), "畫標籤細項：完整資訊開始那一次交給 LabelRenderer 與 Perf");
+            string names = Body(runner, "static void RecomputeNames(");
+            Check(names.Contains("LabelRenderer.Begin();") && !names.Contains("StartPutDetail"), "畫標籤細項：常駐的重算不記");
+
+            // LabelRenderer：欄位沒有初始值、End 一律清掉、真的開關才計時、新建與擺位置的量測點
+            Check(Regex.IsMatch(renderer, @"\n        static PutDetail _detail;") && renderer.Contains("internal static void Begin(PutDetail detail = null)\n        {\n            _detail = detail;"),
+                "畫標籤細項：LabelRenderer 的 _detail 沒有初始值，Begin 設");
+            string end = Body(renderer, "internal static void End()");
+            Check(end.Contains("if (_detail != null) _detail.Ending = true;") && Regex.IsMatch(end, @"finally\s*\{\s*if \(_detail != null\) _detail\.Ending = false;\s*_detail = null;\s*\}"),
+                "畫標籤細項：End 的停用記到收尾，結束時一律清掉（中途出錯也是）");
+            foreach (var (sig, call) in new[] { ("static void SetUsed(", "_detail.Box(used, Perf.Now() - t);"), ("static void SetIconUsed(", "_detail.Icons(used, Perf.Now() - t);"),
+                                                ("static void SetLayerShown(", "_detail.Layer(on, Perf.Now() - t);") })
+            {
+                string body = Body(renderer, sig);
+                Check(body.Contains(call) && body.Contains("if (_detail == null)"), $"畫標籤細項：{sig}…) 平常不取時間戳、量的時候計時");
+            }
+            Check(!renderer.Contains("layer.Go.SetActive(true)") && Regex.Matches(renderer, @"SetLayerShown\(layer, true\);").Count == 2,
+                "畫標籤細項：Put、PutIcons 顯示圖層都經過 SetLayerShown");
+            foreach (var sig in new[] { "static Box NewBox(", "static IconGroup NewIconGroup(", "static RectTransform NewIconRoot(", "static TextMeshProUGUI NewText(", "static Layer GetLayer(" })
+                Check(Body(renderer, sig).Contains("_detail.Created(Perf.Now() - t0);"), $"畫標籤細項：{sig}…) 算新建");
+            Check(Regex.Matches(renderer, @"_detail\.Placed\(Perf\.Now\(\) - p0\);").Count == 2
+                && Body(renderer, "internal static bool Put(").Contains("Place(layer, label);") && Body(renderer, "internal static bool PutIcons(").Contains("PlaceIcons(layer, g);"),
+                "畫標籤細項：Put、PutIcons 裡的擺位置各計時一次（每幀的 UpdatePositions 不計）");
+            Check(!Body(renderer, "internal static void UpdatePositions()").Contains("_detail"), "畫標籤細項：每幀擺位置不碰細項");
+            foreach (var (sig, part) in new[] { ("static void FillInfo(", "PutPart.Info"), ("static void FillIcons(", "PutPart.Icons") })
+            {
+                string body = Body(renderer, sig);
+                Check(body.Contains($"_detail.Kept({part})") && body.Contains($"_detail.Relayout({part}, Perf.Now() - t0, mark);") && body.Contains("mark = _detail.NewTicks;"),
+                    $"畫標籤細項：{sig}…) 數沿用、重排（扣掉途中新建的）");
+            }
+            string single = Body(renderer, "static void FillSingleName(");
+            Eq(Regex.Matches(single, @"_detail\.Kept\(center \? PutPart\.Name : PutPart\.Info\);").Count, 2, "畫標籤細項：FillSingleName 兩條沿用的路都數（照名稱框、資訊框分）");
+            Check(single.Contains("_detail.Relayout(center ? PutPart.Name : PutPart.Info, Perf.Now() - t0, mark);"), "畫標籤細項：FillSingleName 的重排照名稱框、資訊框分");
+            string put = Body(renderer, "internal static bool Put(");
+            Check(put.IndexOf("if (_detail != null && reused) _detail.Reused(false, ReferenceEquals(label.Item, item));", StringComparison.Ordinal) > 0
+                && put.IndexOf("_detail.Reused(false", StringComparison.Ordinal) < put.IndexOf("label.Item = item;", StringComparison.Ordinal),
+                "畫標籤細項：重用的標籤在指派前比上一輪的物品");
+            string putIcons = Body(renderer, "internal static bool PutIcons(");
+            Check(putIcons.IndexOf("if (_detail != null && reused) _detail.Reused(true, ReferenceEquals(g.Item, item));", StringComparison.Ordinal) > 0
+                && putIcons.IndexOf("_detail.Reused(true", StringComparison.Ordinal) < putIcons.IndexOf("g.Item = item;", StringComparison.Ordinal),
+                "畫標籤細項：重用的圖示組在指派前比上一輪的物品");
+
+            // 資料端的找法：起點兩個、視窗不剪、儲存區剪、物品照 IsShown；不碰物品的子節點、Unity 物件用 == null
+            string byData = Body(reader, "static void FindItemsByData(");
+            Check(byData.Contains("GraphHandler.windowGraphNodeRoots") && byData.Contains("var handler = WindowsHandler.current;")
+                && byData.Contains("if (handler != null && handler.visibleWindows != null)"), "資料端找法：起點是視窗根加開著的視窗（WindowsHandler 用 Unity 的 null 判斷）");
+            Check(byData.Contains("if (n is PixelElement window && window.handler == null)") && byData.Contains("if (h == null || !h.gameObject.activeInHierarchy)")
+                && byData.Contains("if (item is GameItemElement el && IsShown(el)) into.Add(el);"), "資料端找法：已銷毀的視窗跳過、沒開的儲存區剪掉、物品照 IsShown");
+            Check(!byData.Contains("GetComponent") && !byData.Contains("?.") && !byData.Contains("??"), "資料端找法：不找子節點、不用 ?. ??");
+            Check(Body(reader, "static void EnqueueData(").Contains("_dataVisited.Add(node)"), "資料端找法：走過的不再走");
+            string dataCheck = Body(reader, "internal static string CheckDataFind()");
+            int t0 = dataCheck.IndexOf("FindItemsByData(_dataItems, s);", StringComparison.Ordinal);
+            int t1 = dataCheck.IndexOf("s.CurNodes = FindItems(_dataCur);", StringComparison.Ordinal);
+            Check(t0 > 0 && t1 > t0 && dataCheck.Contains("_dataVisited.Clear();") && dataCheck.Contains("_dataItems.Clear();") && dataCheck.Contains("_dataCur.Clear();"),
+                "資料端找法核對：同一幀兩種找法各找一次，用完清掉（不留遊戲物件的參照）");
+            Check(reader.Contains("static List<GameItemElement> _dataItems, _dataCur, _dataOnlyCur, _dataOnlyData;") && reader.Contains("static DataFindStats _dataStats;"),
+                "資料端找法核對：清單沒有初始值，第一次核對才建");
+
+            // 審查後補：分支的順序。GameItemElement 也實作 PixelElement，物品的判斷要在儲存區之前，不然物品會被當成儲存區剪掉
+            int windowAt = byData.IndexOf("if (n is GraphNodeWindow)", StringComparison.Ordinal);
+            int itemAt = byData.IndexOf("else if (n is GameItem item)", StringComparison.Ordinal);
+            int storageAt = byData.IndexOf("else if (n is PixelElement storage)", StringComparison.Ordinal);
+            Check(windowAt > 0 && itemAt > windowAt && storageAt > itemAt, "資料端找法：分支順序是視窗 → 物品 → 有畫面的儲存區");
+            // 資料端的 GC 次數取在計時的外面
+            Check(Regex.IsMatch(dataCheck, @"int gc0 = System\.GC\.CollectionCount\(0\);\s*long t0 = Perf\.Now\(\);\s*FindItemsByData\(_dataItems, s\);\s*long t1 = Perf\.Now\(\);\s*int gc1 = System\.GC\.CollectionCount\(0\);\s*long t2 = Perf\.Now\(\);\s*s\.CurNodes = FindItems\(_dataCur\);\s*long t3 = Perf\.Now\(\);\s*int gc2 = System\.GC\.CollectionCount\(0\);")
+                && dataCheck.Contains("s.DataGc = gc1 - gc0;") && dataCheck.Contains("s.CurGc = gc2 - gc1;"), "資料端找法核對：兩段各自記 GC 次數，取在計時的外面");
+
+            // 審查後補：四段不重疊。重排、擺位置的方法本體裡不開關框、不另外記擺位置
+            foreach (var sig in new[] { "static void FillInfo(", "static void FillSingleName(", "static void FillIcons(", "static void SetRows(", "static float MeasureWidth(",
+                                        "static void Place(", "static void PlaceIcons(" })
+            {
+                string body = Body(renderer, sig);
+                Check(body.Length > 50 && !body.Contains("SetUsed(") && !body.Contains("SetIconUsed(") && !body.Contains("SetLayerShown(") && !body.Contains("_detail.Placed("),
+                    $"畫標籤細項：{sig}…) 的本體不含啟用、擺位置的量測點（四段不重疊）");
+            }
+            // 審查後補：重排只在成功的路記（排好、記下快取之後）
+            foreach (var (sig, saved, call) in new[]
+            {
+                ("static void FillInfo(", "box.Key = key;", "_detail.Relayout(PutPart.Info"),
+                ("static void FillSingleName(", "box.Key = SingleNameKey;", "_detail.Relayout(center ? PutPart.Name : PutPart.Info"),
+                ("static void FillIcons(", "g.HasKey = true;", "_detail.Relayout(PutPart.Icons"),
+            })
+            {
+                string body = Body(renderer, sig);
+                int doneAt = body.LastIndexOf(saved, StringComparison.Ordinal);
+                int callAt = body.IndexOf(call, StringComparison.Ordinal);
+                Check(doneAt > 0 && callAt > doneAt && body.IndexOf(call, callAt + 1, StringComparison.Ordinal) < 0, $"畫標籤細項：{sig}…) 排好、記下快取之後才記重排（只有一處）");
+            }
+            // 審查後補：行首 ♂ ♀ 的 Image 是新建（在重排的途中，重排照 mark 扣掉）
+            string sex = Body(renderer, "static void PlaceSex(");
+            Check(sex.Contains("new GameObject(\"Sex\")") && sex.Contains("_detail.Created(Perf.Now() - t0);")
+                && sex.IndexOf("_detail.Created(", StringComparison.Ordinal) > sex.IndexOf("box.Sex.raycastTarget = false;", StringComparison.Ordinal),
+                "畫標籤細項：PlaceSex 新建 ♂ ♀ 的物件算新建");
+
+            // GPT 審查 2026-12-03 #5：rotator 用 Unity 的 null 判斷
+            Check(renderer.Contains("var node = item.rotator != null ? item.rotator : item.middle;") && !renderer.Contains("rotator ??"),
+                "ItemRect：rotator 用 Unity 的 null 判斷（不用 ??）");
+        }
+
+        /// <summary>
+        /// 效能改進第二輪碰 Unity 那一半的原始碼（離線測試不編，只讀原始碼）：
+        /// 找物品改用資料端的找法、出錯才退回、少配置（物品與遊戲的視窗不叫 children、找到的清單重用）、
+        /// 藏框用透明度（CanvasGroup、自己記的顯示狀態、藏法跟著 Perf、TMP 的靜態縮放與縮放改變、cullTransparentMesh）、
+        /// 量測版的對照組（Tick 裡先決定下一次按下的模式再藏、常駐的「不畫」）、第一輪的模式拿掉了。
+        /// 模式的輪替與 log 的組字（不碰 Unity）在 PerfMeasure。和 Perf396 一樣放在這個檔、不另外開檔：公開 repo 的同步清單照檔名列。
+        /// </summary>
+        static void Perf399()
+        {
+            string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
+            string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
+            // 註解拿掉再比：註解裡會提到 SetActive、HasPos 這些字
+            string Code(string name) => Regex.Replace(Src(name), @"//.*", "");
+            string reader = Code("ItemReader.cs"), renderer = Code("LabelRenderer.cs"), runner = Code("Runner.cs"), perf = Code("Perf.cs"), mod = Code("ItemQuickInfoMod.cs");
+
+            // ── 找物品──
+            string visible = Body(reader, "internal static List<GameItemElement> VisibleItems(out int nodes)");
+            Check(visible.Length > 0, "找物品：VisibleItems 沒有 oldFind 了（量測版的舊的找法量完拿掉）");
+            int clearAt = visible.IndexOf("_visible.Clear();", StringComparison.Ordinal);
+            int dataAt = visible.IndexOf("if (!_dataFailed)", StringComparison.Ordinal);
+            int byDataAt = visible.IndexOf("FindItemsByData(_visible, _walk);", StringComparison.Ordinal);
+            int failAt = visible.IndexOf("_dataFailed = true;", StringComparison.Ordinal);
+            int oldAt = visible.IndexOf("nodes = FindItems(_visible);", StringComparison.Ordinal);
+            Check(clearAt >= 0 && dataAt > clearAt && byDataAt > dataAt && failAt > byDataAt && oldAt > failAt,
+                "找物品：先清掉重用的清單、資料端的找法（沒出過錯時），出錯記號＋退回舊的找法");
+            Check(visible.Contains("catch (System.Exception e)") && visible.Contains("ItemQuickInfoMod.LogOnce(") && !visible.Contains("new List"),
+                "找物品：出錯 LogOnce 記一次；清單重用、不每次 new");
+            Check(visible.Contains("nodes = _walk.Walked;"), "找物品：資料端的「節點」是走過的節點數");
+            Check(Body(reader, "internal static void Reset()").Contains("_dataFailed = false;") && Body(reader, "internal static void Reset()").Contains("_visible.Clear();"),
+                "找物品：換場景再試資料端、清掉找到的清單");
+            Check(Body(runner, "internal static void Reset()").Contains("ItemReader.Reset();"), "找物品：Runner.Reset 叫 ItemReader.Reset");
+            Eq(Regex.Matches(runner, @"ItemReader\.VisibleItems\(out int nodes\)").Count, 2, "找物品：完整資訊與常駐兩條路都用正式的找法（量測版不再換找法）");
+            Check(Regex.IsMatch(Src("ItemReader.cs"), @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static void FindItemsByData\("),
+                "找物品：資料端的找法不內聯（遊戲拿掉成員時 JIT 的例外丟在 VisibleItems 的 try 裡）");
+            string byData = Body(reader, "static void FindItemsByData(");
+            int contentAt = byData.IndexOf("EnqueueData(item.contentWindow);", StringComparison.Ordinal);
+            int examineAt = byData.IndexOf("EnqueueData(item.examineWindow);", StringComparison.Ordinal);
+            Check(contentAt > 0 && examineAt > contentAt, "少配置：物品直接走 contentWindow、examineWindow（GameItem.children 的順序），不叫 children");
+            Check(byData.Contains("if (n is PixelWindow pw)") && byData.Contains("MachineryContainerUtils.Collect(pw.childElement, _windowStorage);"),
+                "少配置：遊戲的視窗照 PixelWindow.children 的寫法收進重用的清單");
+            Check(Regex.IsMatch(byData, @"finally\s*\{\s*_dataVisited\.Clear\(\);\s*_dataQueue\.Clear\(\);\s*_windowStorage\.Clear\(\);\s*\}"),
+                "找物品：走過的集合、佇列用完清掉（中途出錯也是），不留遊戲物件的參照");
+            Check(reader.Contains("static readonly HashSet<GraphNodeStorage> _dataVisited = new HashSet<GraphNodeStorage>();")
+                && reader.Contains("static readonly Queue<GraphNodeStorage> _dataQueue = new Queue<GraphNodeStorage>();"),
+                "少配置：走過的集合與佇列一開始就建、重複用（正式的找法每輪都用）");
+            Check(!reader.Contains("internal static string CheckFind()") && !reader.Contains("_checkNew"), "找節點核對拿掉了");
+
+            // ── 藏框用透明度──
+            Eq(Regex.Matches(renderer, @"\.Go\.SetActive\(").Count, 0, "藏框：框、圖示組、圖層都不直接 SetActive（經過 Reveal、Conceal、Rehide）");
+            string reveal = Body(renderer, "static void Reveal(");
+            Check(reveal.Contains("if (!go.activeSelf) go.SetActive(true);") && reveal.Contains("group.alpha = 1f;"), "藏框：顯示時停用的先啟用、透明度設回 1");
+            string conceal = Body(renderer, "static void Conceal(");
+            Check(conceal.Contains("if (ByDisable)") && conceal.Contains("go.SetActive(false);") && conceal.Contains("group.alpha = 0f;"),
+                "藏框：平常透明度設 0，量測版的「停用」SetActive(false)");
+            string hideGroup = Body(renderer, "static CanvasGroup HideGroup(");
+            Check(hideGroup.Contains("group.blocksRaycasts = false;") && hideGroup.Contains("group.interactable = false;"), "藏框：藏用的 CanvasGroup 不擋滑鼠");
+            Check(Body(renderer, "static Box NewBox(").Contains("Group = HideGroup(go)") && Body(renderer, "static IconGroup NewIconGroup(").Contains("Group = HideGroup(go)")
+                && Body(renderer, "static Layer GetLayer(").Contains("var group = HideGroup(go);"), "藏框：框、圖示組、圖層各有一個 CanvasGroup");
+            // 和設定的不透明度各管各的：SetBack、TintIcons 只改 Image 的顏色，不碰藏用的透明度
+            Check(!Body(renderer, "static void SetBack(").Contains(".Group") && !Body(renderer, "static void TintIcons(").Contains(".Group"),
+                "藏框：設定的不透明度（Image 的 alpha）和藏用的透明度分開");
+            // 「顯示中」看自己記的狀態，不看 activeSelf
+            Check(renderer.Contains("if (layer.Shown != on) SetLayerShown(layer, on);"), "藏框：End 看自己記的圖層狀態");
+            Check(Body(renderer, "internal static bool Put(").Contains("if (!layer.Shown || !layer.Go.activeSelf) SetLayerShown(layer, true);")
+                && Body(renderer, "internal static bool PutIcons(").Contains("if (!layer.Shown || !layer.Go.activeSelf) SetLayerShown(layer, true);"), "藏框：Put、PutIcons 先顯示圖層再建字");
+            string update = Body(renderer, "internal static void UpdatePositions()");
+            Check(update.Contains("if (layer.Go == null || !layer.Shown) continue;") && !update.Contains("activeSelf") && update.Contains("if (g.Shown != shown) SetIconShown(g, shown);"),
+                "藏框：每幀擺位置跳過藏著的圖層、照物品顯示或藏圖示組（看自己記的狀態）");
+            string hideAll = Body(renderer, "internal static void HideAll()");
+            Check(hideAll.Contains("if (layer.Go != null && layer.Shown) SetLayerShownCore(layer, false);"), "藏框：HideAll 用這時的藏法藏圖層");
+            string show = Body(renderer, "static void Show(Box box, bool shown)");
+            Check(show.Contains("box.Shown == shown") && show.Contains("SetBoxShown(box, shown);"), "藏框：每幀的 Show 看自己記的狀態");
+            string setMode = Body(renderer, "internal static void SetHideMode(HideMode mode)");
+            Check(setMode.Contains("if (_hideMode == mode) return;") && setMode.Contains("if (!layer.Shown) Rehide(layer.Go, layer.Group);")
+                && setMode.Contains("!l.Info.Shown") && setMode.Contains("!l.Name.Shown") && setMode.Contains("!g.Shown")
+                && setMode.Contains("LabelClipMask.CheckWhileHidden = mode == HideMode.Check;"),
+                "藏法：換藏法時現在藏著的圖層、框、圖示組一起改成新的藏法，「照樣檢查」交給我們的遮罩");
+            Check(Regex.IsMatch(Src("LabelRenderer.cs"), @"\n        static HideMode _hideMode;"), "藏法：欄位沒有初始值（玩家的版本一直是正常）");
+            Check(Body(mod, "public void OnDisable()").Contains("LabelRenderer.Reset();"), "藏框：mod 停用時銷毀圖層（透明度藏的框沒人收）");
+
+            // TMP 的靜態縮放：每幀不讓 TMP 自己看縮放，縮放變了由 CheckScale 叫它們重新算
+            string newText = Body(renderer, "static TextMeshProUGUI NewTextCore(");
+            Check(newText.Contains("t.isTextObjectScaleStatic = true;"), "TMP：建的時候設 isTextObjectScaleStatic");
+            Check(update.IndexOf("CheckScale(layer);", StringComparison.Ordinal) > update.IndexOf("!layer.Shown) continue;", StringComparison.Ordinal),
+                "TMP：每幀每個顯示中的圖層比一次縮放");
+            string checkScale = Body(renderer, "static void CheckScale(Layer layer)");
+            Check(checkScale.Contains("float y = layer.Rt.lossyScale.y;") && checkScale.Contains("if (Mathf.Abs(y - layer.ScaleY) <= 0.0001f) return;")
+                && checkScale.Contains("layer.ScaleY = y;") && checkScale.Contains("MarkTexts(l.Info);") && checkScale.Contains("MarkTexts(l.Name);"),
+                "TMP：縮放變了（門檻照 TMP 的 0.0001）才把那個圖層的字標成要重新排");
+            Check(Body(renderer, "static void MarkTexts(").Contains("t.havePropertiesChanged = true;"), "TMP：重新排（畫布重建時照當下的縮放產生網格）");
+            Check(Body(renderer, "static Layer GetLayer(").Contains("ScaleY = rt.lossyScale.y"), "TMP：圖層新建時記下當時的縮放");
+            // cullTransparentMesh：框的黑底、圖示、圖示框、♂ ♀、每行的 TMP
+            Eq(Regex.Matches(renderer, @"canvasRenderer\.cullTransparentMesh = true;").Count, 5, "cullTransparentMesh：五種 Graphic 都設");
+
+            // ── 第一輪的對照組拿掉了──
+            foreach (var name in new[] { "LabelRenderer.cs", "Runner.cs", "Perf.cs", "PerfStats.cs" })
+            {
+                string code = Code(name);
+                Check(!code.Contains("HasPos") && !code.Contains("SkipSamePosition") && !code.Contains("PlacesEachFrame") && !code.Contains("RecomputesPeriodically")
+                    && !code.Contains("SkipsSamePosition") && !code.Contains("NoPlace") && !code.Contains("NoRecompute"),
+                    $"對照組：{name} 沒有第一輪的模式（位置沒變不重設、不擺位置、不重算）");
+            }
+
+            // ── 量測版的對照組──
+            string tick = Body(runner, "internal static void Tick()");
+            int stopAt = tick.IndexOf("if (tr.FullEnded) Perf.StopShowing();", StringComparison.Ordinal);
+            int modeAt = tick.IndexOf("LabelRenderer.SetHideMode(Perf.Hide);", StringComparison.Ordinal);
+            int hideAt = tick.IndexOf("LabelRenderer.HideAll();", StringComparison.Ordinal);
+            int startAt = tick.IndexOf("if (perf && tr.FullStarted) Perf.StartShowing();", StringComparison.Ordinal);
+            int recomputeAt = tick.IndexOf("Recompute(started, perf);", StringComparison.Ordinal);
+            Check(stopAt > 0 && modeAt > stopAt && hideAt > modeAt && startAt > hideAt && recomputeAt > startAt,
+                "藏法跟著下一次按下：放開時先決定下一次的模式（StopShowing）、交給 LabelRenderer，再藏框；按下時先換模式再重算");
+            Check(tick.Contains("if (_pending || tr.RecomputeNow || Time.unscaledTime >= _nextRecompute)"), "對照組：週期重算照做；先重建的下一幀也重算");
+            string names = Body(runner, "static void RecomputeNames(");
+            int drawAt = names.IndexOf("bool draw = !perf || !Perf.SkipsDraw;", StringComparison.Ordinal);
+            int skipAt = names.IndexOf("if (!draw) continue;", StringComparison.Ordinal);
+            int putAt = names.IndexOf("LabelRenderer.Put(", StringComparison.Ordinal);
+            Check(drawAt > 0 && names.Contains("if (draw) LabelRenderer.Begin();") && skipAt > drawAt && putAt > skipAt
+                && Regex.IsMatch(names, @"if \(draw\) LabelRenderer\.End\(\);\s*else LabelRenderer\.HideAll\(\);")
+                && names.Contains("int nameCount = draw ? LabelRenderer.CountUsed() : 0, iconCount = draw ? LabelRenderer.CountIcons() : 0;"),
+                "常駐的「不畫」：照常找、讀，不叫 Put／PutIcons，圖層用這時的藏法藏起來，名稱、圖示數記 0");
+            Check(perf.Contains("ItemReader.CheckDataFind()") && Body(perf, "internal static void StopShowing()").Contains("CheckDataFind();"),
+                "資料端找法核對：debug、perf 都在放開時做");
+            Check(Src("Perf.cs").Contains("每放開一次換一組對照組：常駐 正常 → 不畫 → 不算，每三組換一種藏法 正常 → 照樣檢查 → 停用，九組一循環"),
+                "「開始量測」那一行寫新的對照組");
+            Perf409Source(root);
+        }
+
+        /// <summary>
+        /// 決定 409～411 的原始碼（碰 Unity，離線只看寫法）：我們的遮罩（圖層一建好就掛、padding 外擴、藏著時跳過、加回來補 Cull、量測版才計時）、
+        /// 框與圖示組藏起來時拿出名單（只在正常的藏法、只在藏起來的那一次）、Unity 自己加回去（遮罩換代）之後 End 重新拿、量字的 TMP 不算在遮罩底下；
+        /// Runner 先重建（看上一輪、放開那一幀不先做、還沒有快照照舊同一幀）；Perf 的配置分段與遮罩、視窗（玩家的版本不碰）。
+        /// </summary>
+        static void Perf409Source(string root)
+        {
+            string Code(string name) => Regex.Replace(File.ReadAllText(Path.Combine(root, "mod", "src", name)), @"//.*", "");
+            string mask = Code("LabelClipMask.cs"), renderer = Code("LabelRenderer.cs"), runner = Code("Runner.cs"), perf = Code("Perf.cs"), scan = Code("StoreScan.cs");
+
+            // ── 我們的遮罩──
+            Check(mask.Contains("public sealed class LabelClipMask : RectMask2D"), "遮罩：RectMask2D 的子類別");
+            string perform = Body(mask, "public override void PerformClipping()");
+            int skipAt = perform.IndexOf("if (!Active && !CheckWhileHidden) return;", StringComparison.Ordinal);
+            int baseAt = perform.IndexOf("base.PerformClipping();", StringComparison.Ordinal);
+            Check(skipAt >= 0 && baseAt > skipAt, "遮罩：圖層藏著時一開始就回去（量測版的照樣檢查除外）");
+            Check(Regex.IsMatch(perform, @"if \(!Perf\.On\)\s*\{\s*base\.PerformClipping\(\);\s*if \(_pending\.Count > 0\) CullPending\(\);\s*return;\s*\}"),
+                "遮罩：玩家的版本只多一個 Perf.On 的判斷（不取時間戳）");
+            Check(perform.Contains("PerfTicks += Perf.Now() - t;") && perform.IndexOf("if (_countDirty) Recount();", StringComparison.Ordinal) > perform.IndexOf("PerfTicks +=", StringComparison.Ordinal),
+                "遮罩：量測版計時，重數目標不算進時間");
+            string setup = Body(mask, "internal void Setup()");
+            Check(setup.Contains("padding = new Vector4(-HugePadding, -HugePadding, -HugePadding, -HugePadding);") && setup.Contains("m.isActiveAndEnabled")
+                && setup.Contains("softness = m.softness;"), "遮罩：padding 每邊外擴、softness 照最近一個開著的上層遮罩抄");
+            Check(mask.Contains("internal void Refresh() => base.OnCanvasHierarchyChanged();"),
+                "遮罩：顯示時重抓上層遮罩清單（RectMask2D 的 OnCanvasHierarchyChanged；叫 base 的，自己重抓不換代）");
+            // 換代（審查後加的）：Unity 會把底下的 Graphic 全部加回名單的回呼都換一代，拿出的數歸 0
+            foreach (var cb in new[] { "protected override void OnEnable()", "protected override void OnDisable()",
+                "protected override void OnTransformParentChanged()", "protected override void OnCanvasHierarchyChanged()" })
+            {
+                string body = Body(mask, cb);
+                Check(body.Contains("Renew();") && body.IndexOf("base.", StringComparison.Ordinal) is int b && b >= 0 && b < body.IndexOf("Renew();", StringComparison.Ordinal),
+                    $"遮罩換代：{cb.Substring(cb.LastIndexOf(' ') + 1)} 先叫 base 再換一代");
+            }
+            string renew = Body(mask, "void Renew()");
+            Check(renew.Contains("Epoch++;") && renew.Contains("_removed = 0;") && !renew.Contains("new "), "遮罩換代：世代號加 1、拿出的數歸 0、不配置");
+            string reclip = Body(mask, "internal void Reclip(");
+            Check(reclip.Contains("AddClippable(g);") && reclip.Contains("_pending.Add(g);") && reclip.Contains("!g.IsActive()") && reclip.Contains("!g.maskable"),
+                "遮罩：加回名單的（開著、會被遮罩的）記著，這一幀補叫 Cull");
+            string cull = Body(mask, "void CullPending()");
+            Check(cull.Contains("MaskUtilities.GetRectMasksForClip(this, _clippers);") && cull.Contains("Clipping.FindCullAndClipWorldRect(_clippers, out bool valid);")
+                && cull.Contains("g.Cull(rect, valid);") && cull.Contains("finally { _pending.Clear(); }") && cull.Contains("ItemQuickInfoMod.LogOnce("),
+                "遮罩：補叫 Cull 的裁切範圍照 RectMask2D 的算法、出錯只記一次、用完清掉");
+            Check(Body(mask, "internal int Unclip(").Contains("RemoveClippable(g);"), "遮罩：拿出名單用 RemoveClippable");
+            Check(Regex.IsMatch(mask, @"\n        internal static bool CheckWhileHidden;") && Regex.IsMatch(mask, @"\n        internal static long PerfTicks;")
+                && Regex.IsMatch(mask, @"\n        internal static int PerfTargets;"), "遮罩：靜態欄位沒有初始值");
+
+            // ── LabelRenderer：掛遮罩、拿出名單──
+            string getLayer = Body(renderer, "static Layer GetLayer(");
+            int maskAt = getLayer.IndexOf("mask = go.AddComponent<LabelClipMask>();", StringComparison.Ordinal);
+            Check(maskAt > 0 && getLayer.Contains("mask.Setup();") && getLayer.Contains("Mask = mask"), "遮罩：圖層新建時掛上（還沒建任何框之前）");
+            // 上層沒有開著的遮罩時不掛（主線驗收時定的）：HasMaskAbove 成立才 AddComponent
+            Check(getLayer.Contains("LabelClipMask mask = null;") && getLayer.IndexOf("if (LabelClipMask.HasMaskAbove(go.transform))", StringComparison.Ordinal) is int hasAt
+                && hasAt > 0 && hasAt < maskAt, "遮罩：上層有開著的遮罩才掛");
+            string hasAbove = Body(mask, "internal static bool HasMaskAbove(");
+            Check(hasAbove.Contains("for (var p = t.parent; p != null; p = p.parent)") && hasAbove.Contains("if (m != null && m.isActiveAndEnabled) return true;"),
+                "遮罩：HasMaskAbove 往上找開著的 RectMask2D（遊戲每個節點都有一個平常關著的）");
+            Check(Body(renderer, "static Box NewBox(").Contains("Mask = layer.Mask") && Body(renderer, "static IconGroup NewIconGroup(").Contains("Mask = layer.Mask"),
+                "遮罩：框、圖示組記著圖層的遮罩");
+            string core = Body(renderer, "static void SetLayerShownCore(");
+            Check(core.Contains("if (on && !mask.Active) mask.Refresh();") && core.Contains("mask.Active = on;"), "遮罩：圖層藏著時跳過、從藏著變顯示時重抓上層遮罩");
+            string concealUi = Body(renderer, "static void ConcealUi(");
+            Check(concealUi.Contains("Conceal(x.Go, x.Group);") && concealUi.Contains("if (_hideMode == HideMode.Normal) Unclip(x);"), "遮罩：只有正常的藏法藏起來時拿出名單");
+            Check(Body(renderer, "static void RevealUi(").Contains("if (x.Unclipped) Reclip(x);"), "遮罩：顯示時加回名單");
+            string unclip = Body(renderer, "static void Unclip(Hideable x)");
+            Check(unclip.Contains("if (x.Unclipped && x.UnclipEpoch == mask.Epoch) return;") && unclip.Contains("x.UnclipEpoch = mask.Epoch;")
+                && unclip.Contains("x.Go.GetComponentsInChildren(false, _graphics);") && unclip.Contains("_graphics.Clear();"),
+                "遮罩：這一代已經拿出來的不重複拿、換代過的重拿；收 Graphic 用重用的清單（不配置）");
+            Check(renderer.Contains("static int Owed(Hideable x) => x.Mask != null && x.UnclipEpoch == x.Mask.Epoch ? x.UnclipCount : 0;")
+                && Body(renderer, "static void Reclip(Hideable x)").Contains("mask.Reclip(_graphics, owed);") && Body(renderer, "static void ForgetUnclip(").Contains("x.Mask.Forget(Owed(x));"),
+                "遮罩換代：舊一代拿出的數不再從遮罩那邊扣");
+            Check(Body(renderer, "internal static void End()").Contains("if (on && _hideMode == HideMode.Normal && layer.Mask != null && layer.SweptEpoch != layer.Mask.Epoch) Resweep(layer);"),
+                "遮罩換代：End 只對顯示中、正常藏法、世代號變過的圖層掃");
+            string resweep = Body(renderer, "static void Resweep(Layer layer)");
+            Check(resweep.Contains("if (!mask.isActiveAndEnabled) return;") && resweep.Contains("!l.Info.Shown) Unclip(l.Info);") && resweep.Contains("!l.Name.Shown) Unclip(l.Name);")
+                && resweep.Contains("!g.Shown) Unclip(g);") && resweep.Contains("layer.SweptEpoch = mask.Epoch;") && !resweep.Contains("new "),
+                "遮罩換代：藏著的框與圖示組重新拿出名單、記下掃過的世代號（遮罩沒開不記）、不配置");
+            Check(Body(renderer, "static Layer GetLayer(").Contains("SweptEpoch = mask != null ? mask.Epoch : 0"), "遮罩換代：圖層新建時記下當時的世代號（還沒有框，不用掃）");
+            Check(Body(renderer, "static void SetBoxShown(").Contains("if (on) RevealUi(box);") && Body(renderer, "static void SetIconShown(").Contains("if (on) RevealUi(g);"),
+                "遮罩：框、圖示組的顯示與藏起來都經過 RevealUi／ConcealUi");
+            string measure = Body(renderer, "static float MeasureWidth(");
+            Check(measure.Contains("layer.Measure.maskable = false;") && measure.Contains("layer.Measure.RecalculateClipping();"), "遮罩：量字的 TMP 不算在遮罩底下");
+
+            // ── Runner：先重建──
+            string tick = Body(runner, "internal static void Tick()");
+            Check(tick.Contains("else if (!_pending && !tr.FullEnded && Prepare(full, started, perf))"), "先重建：放開回到常駐那一幀不先做（資訊框要當幀消失）");
+            Check(tick.Contains("if (_pending && _pendingState != state) _pending = false;"), "先重建：之後狀態變了就不算數");
+            Check(tick.Contains("if (!full && perf && Perf.SkipsCompute)"), "對照組：常駐的「不算」只在量測版");
+            string prepare = Body(runner, "static bool Prepare(bool full, bool started, bool perf)");
+            Check(prepare.Contains("bool store = full ? (started ? _fullStoreHold : _fullStoreLast) : _idleStore;") && prepare.Contains("if (!store) return false;")
+                && prepare.Contains("StoreSnapshot.Prepare(boxes, out scan)") && prepare.Contains("Perf.PrebuildDone(full && started, kind, scan);"),
+                "先重建：常駐看常駐的上一輪、按下看上一次按住的那幾輪、按住看上一輪；先做的交給 Perf");
+            string note = Body(runner, "static void NoteStoreUse(");
+            Check(note.Contains("_fullStoreHold = started ? store : _fullStoreHold || store;"), "先重建：按下那一輪重新開始記這次按住的那幾輪");
+            Check(Body(runner, "internal static void Reset()").Contains("_pending = false;"), "先重建：換場景清掉");
+            string snapPrepare = Body(scan, "internal static PrepareKind Prepare(bool boxes, out StoreScan scan)");
+            Check(snapPrepare.Contains("if (cur == null) return PrepareKind.None;"), "先重建：還沒有快照（讀檔、換場景後第一次）照舊同一幀");
+
+            // ── Perf：配置分段、遮罩、視窗──
+            Check(Regex.IsMatch(perf, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static long ReadAllocated\(\) => GC\.GetAllocatedBytesForCurrentThread\(\);"),
+                "配置分段：讀配置量隔一層不內聯（沒有這個方法時例外丟在自測的 try 裡）");
+            Check(perf.Contains("internal static long Alloc() => _allocWorks ? ReadAllocated() : 0;") && Body(perf, "static bool TestAlloc()").Contains("GC.KeepAlive(probe);"),
+                "配置分段：自測過能用才讀");
+            Check(Regex.IsMatch(perf, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static void SampleWindows\(\)") && Body(perf, "static void TrySampleWindows()").Contains("catch (Exception e)"),
+                "視窗：取樣隔一層、出錯只記一次");
+            string begin = Body(perf, "internal static long BeginTick()");
+            Check(begin.Contains("_maskMs = Cycling ? Ms(LabelClipMask.PerfTicks) : double.NaN;") && begin.Contains("LabelClipMask.PerfTicks = 0;"),
+                "遮罩：每幀取走上一幀的檢查時間（只有 debug 標記時不記）");
+            foreach (var f in new[] { "_allocWorks", "_tickAlloc", "_nextWindowSample", "_deferWait", "_maskMs", "_maskTargets" })
+                Check(Regex.IsMatch(perf, $@"\n        static [\w.]+ {f};") || Regex.IsMatch(perf, $@"\n        static [\w.]+ [^;=]*\b{f}\b[^;=]*;"), $"Perf：{f} 沒有初始值");
+        }
     }
 }

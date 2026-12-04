@@ -7,7 +7,7 @@ Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383 的留言、
  https://www.nexusmods.com/probablystolen/mods/1570 的 Bugs 分頁，
  或 https://github.com/dbfoxtw/probably-stolen-mods/issues）。
@@ -74,6 +74,7 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   原因與收支只看機器裡現在的東西（接了進料斗的機器，材料格空著時會寫缺料）。
   預設分支（VERSION 100-REV13）上，反應爐不顯示存的電。
   名稱或資訊框比物品寬時會伸出物品外，蓋住旁邊的物品；名稱放在資訊框裡時，狀態圖示可能蓋住名稱第一行的最後一個字。
+  別的 mod 用自己的介面開的視窗（不是遊戲的視窗）裡的物品，不畫名稱與資訊框。
   遊戲之後如果改了物品或機器的做法，要等 mod 更新。
 - 相容性：和一鍵關窗、視窗分頁一起測過，鎖頭和分頁條不會被蓋住。
   工作坊的「容器与标签切换 / Container & Tab Switch」也用 Tab，一起裝時把其中一個改成別的鍵。
@@ -94,7 +95,7 @@ you gave things. Release to hide.
 Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
 Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author.
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
 (a comment on https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383,
  the Bugs tab on https://www.nexusmods.com/probablystolen/mods/1570,
@@ -191,7 +192,8 @@ Notes
   Hopper says No input while its input slot is empty). On the default branch (VERSION 100-REV13), the
   reactor's stored charge isn't shown. Names or info boxes wider than the item stick out and cover the
   items next to it; with names in the info box, the status icon can cover the last letter of the name's
-  first line. If a game update changes how items or machines work, wait for a mod update.
+  first line. Items in windows that other mods build with their own UI (not the game's windows) get no
+  names or info boxes. If a game update changes how items or machines work, wait for a mod update.
 - Compatibility: tested with Close All Windows and Window Tabs; nothing covers the padlocks or
   the tab bars. "Container & Tab Switch" on the Workshop also uses Tab: if you use both, change one of them
   to another key. Other mods that also draw markers on items may put theirs on the same item as this mod's.

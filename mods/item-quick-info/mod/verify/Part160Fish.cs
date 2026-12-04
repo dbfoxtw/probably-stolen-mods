@@ -780,7 +780,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string scan = Code(Src("StoreScan.cs"));
             int inTankAt = scan.IndexOf("if (fish && FishReader.InTank(item)) continue;", StringComparison.Ordinal),
                 boxStAt = scan.IndexOf("var st = fish ? FishReader.BoxStatus(item, ctx) : MachineLogic.OtherStatus(kind, ItemReader.Facts(item, kind, ctx));", StringComparison.Ordinal),
-                boxAt = scan.IndexOf("var box = ctx.ParentOf(item.parentInventory);", StringComparison.Ordinal);
+                boxAt = scan.LastIndexOf("var box = ctx.ParentOf(item.parentInventory);", StringComparison.Ordinal);
             Check(scan.Contains("bool fish = kind == OtherKind.Fish;") && inTankAt > 0 && boxStAt > inTankAt && boxAt > boxStAt,
                 "全店快照：缸裡的魚先跳過（不讀事實）、缸外的魚只算今晚會死的、魚的箱子照格子快取找");
             Check(!scan.Contains("InDispenser") && !Code(Src("MachineLogic.cs")).Contains("InDispenser"), "OtherFacts 沒有 InDispenser 了（分配器在 FishFacts，FishRules.BoxStatus 看）");

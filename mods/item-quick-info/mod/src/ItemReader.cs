@@ -7,7 +7,7 @@ namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
     /// 找畫面上看得到的物品、讀它要顯示的行。只讀物品的 tag 與遊戲的唯讀判斷，不改任何東西。
-    /// 找物品從每個場景的根物件往下、只看開著的部分（見 FindItems），不用 FindObjectsOfType 找全場景的物品節點。
+    /// 找畫面上的物品從遊戲的視窗清單往下走視窗、儲存區、物品（見 VisibleItems、FindItemsByData），出錯時才退回從每個場景的根物件往下找（FindItems）。
     /// 條件照遊戲提示框的各個 Helper，不白給遊戲藏起來的資訊。
     /// GameItem、ItemFeature、各種 GameInventory 是一般的 C# 類別，可以用 ?. 與 ??=；TreeNodeRender、RectMask2D 這些 Unity 物件用 == null。
     /// </summary>
@@ -42,33 +42,82 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>藥品的純度（double，ChemicalProductHelper.CHEMICAL_PRODUCT_PURITY_TAG；遊戲 GetPurity 沒有這個 tag 時回 0）。</summary>
         const string DrugPurityTag = "CHEMICAL_PRODUCT_PURITY_TAG";
 
-        /// <summary>找節點的緩衝（每個場景的根物件輪流用，不每次配置）。</summary>
+        /// <summary>找節點的緩衝（舊的找法：每個場景的根物件輪流用，不每次配置）。</summary>
         static readonly List<TreeNodeRender> _nodes = new List<TreeNodeRender>();
         /// <summary>場景的根物件的緩衝。</summary>
         static readonly List<GameObject> _roots = new List<GameObject>();
 
-        // 找節點核對（除錯模式，CheckFind）用的，第一次核對時才建：玩家的版本不配置
-        static List<GameItemElement> _checkNew, _checkOld, _onlyNew, _onlyOld;
-        static HashSet<GameItemElement> _setNew, _setOld;
+        /// <summary>
+        /// VisibleItems 回傳的清單（每 0.25 秒找一次，不每次 new）。呼叫端（Runner 的兩條重算）在同一幀用完、不留著它；
+        /// 下一次找的時候先清掉，換場景（Reset）也清掉，不留著上一個場景的物品。
+        /// </summary>
+        static readonly List<GameItemElement> _visible = new List<GameItemElement>();
+        /// <summary>
+        /// 資料端的找法走過的節點與待走的佇列（正式的找法每輪都用，所以一開始就建、重複用）。遊戲的 GraphNodeStorage 實作（GameItem、
+        /// 各種儲存區、PixelWindow）都沒有覆寫 Equals／GetHashCode（Rev16 查過），預設的比較就是參照比較，不另外寫比較器。用完清掉（不留遊戲物件的參照）。
+        /// </summary>
+        static readonly HashSet<GraphNodeStorage> _dataVisited = new HashSet<GraphNodeStorage>();
+        static readonly Queue<GraphNodeStorage> _dataQueue = new Queue<GraphNodeStorage>();
+        /// <summary>遊戲的視窗裡的儲存區（MachineryContainerUtils.Collect 收進來；不叫 PixelWindow.children，免得每個視窗 new 一個清單）。</summary>
+        static readonly List<GraphNodeStorage> _windowStorage = new List<GraphNodeStorage>();
+        /// <summary>正式的找法每輪的計數（只用「走了幾個節點」當效能 log 的「節點」；記數只是加整數）。</summary>
+        static readonly DataFindStats _walk = new DataFindStats();
+        /// <summary>
+        /// 這個場景之內資料端的找法出過錯：之後這個場景都用舊的找法，免得每 0.25 秒丟一次例外；換場景（Reset）再試資料端。
+        /// </summary>
+        static bool _dataFailed;
+
         static bool _ddolLogged;
+        // 資料端找法核對（除錯模式，CheckDataFind）用的，第一次核對時才建：玩家的版本不配置
+        static List<GameItemElement> _dataItems, _dataCur, _dataOnlyCur, _dataOnlyData;
+        static HashSet<GameItemElement> _dataSetItems, _dataSetCur;
+        static DataFindStats _dataStats;
 
         /// <summary>
-        /// 畫面上看得到的物品：啟用中的 TreeNodeRender 裡，是物品本身那個節點（GameItemElement.handler；物品的 middle、
-        /// background 等子節點的 element 是空的），再用 IsShown 篩。關著的視窗整個停用（PixelWindow 關閉時 SetActive(false)），
-        /// 裡面的物品自然不在。任何場景都算（店裡、開著的視窗、櫃檯）。顯示中（按著鍵，或 Toggle 開著）每 0.25 秒叫一次（Runner）；總是顯示名稱開著時，不按鍵也每 0.25 秒叫一次（常駐的名稱）。
-        /// 順序是階層的順序（一個場景的根物件接一個），1.0.0 是 FindObjectsOfType 的順序。Runner、LabelRenderer 不靠順序；
-        /// 只影響物件池裡哪個框給哪個物品，所以兩個物品的標籤疊到時哪個在上面可能和 1.0.0 不同（現在和物品自己的上下一致：後面的在上面）。
-        /// nodes：找到幾個節點（效能 log 的「節點」；每個物品約 10 個，比物品數更能看出這一步多重）。
+        /// 畫面上看得到的物品：要畫標籤的物品（GameItemElement，過 IsShown）。顯示中（按著鍵，或 Toggle 開著）每 0.25 秒叫一次（Runner）；
+        /// 總是顯示名稱、狀態圖示 Always 開著時，不按鍵也每 0.25 秒叫一次（常駐）。
+        /// 決定 399 起用資料端的找法（FindItemsByData：從遊戲的視窗清單往下走視窗 → 儲存區 → 物品，不碰物品的子節點），每輪整個找、不做快取。
+        /// 出錯時才退回舊的找法（FindItems：從場景的根物件往下 GetComponentsInChildren）：LogOnce 記一次，這個場景之內都用舊的找法，換場景再試資料端；
+        /// 不另外定期核對、不加設定（除錯模式放開鍵時核對兩種找法一不一致，CheckDataFind）。
+        /// 會漏的（別的 mod 用自己的介面放遊戲物品：CustomUIManager 的視窗不是遊戲的 PixelWindow，不在視窗清單裡）接受、不補。
+        /// 決定 405 的量測版對照組「舊的找法」量完、決定 409 時拿掉（以前的 oldFind 參數）。
+        /// 回傳的清單是重用的（_visible）：呼叫端同一幀用完，下一次找會清掉。順序：資料端是視窗清單廣度優先的順序，舊的找法是階層的順序；
+        /// Runner、LabelRenderer 不靠順序，只影響物件池裡哪個框給哪個物品（兩個物品的標籤疊到時哪個在上面）。
+        /// nodes：走了幾個節點（效能 log 的「節點」）：資料端是走過的遊戲資料節點（視窗、儲存區、物品），舊的找法是 TreeNodeRender（每個物品約 13 個）。
         /// </summary>
         internal static List<GameItemElement> VisibleItems(out int nodes)
         {
-            var list = new List<GameItemElement>();
-            nodes = FindItems(list);
-            return list;
+            _visible.Clear();
+            if (!_dataFailed)
+            {
+                _walk.Clear();
+                try
+                {
+                    FindItemsByData(_visible, _walk);
+                    nodes = _walk.Walked;
+                    return _visible;
+                }
+                catch (System.Exception e)
+                {
+                    // 遊戲改版拿掉了用到的成員（叫 FindItemsByData 時 JIT 就丟）、或走的途中出錯：這個場景之內改用舊的找法
+                    _dataFailed = true;
+                    ItemQuickInfoMod.LogOnce("用資料端的找法找畫面上的物品（這個場景之內改用從場景根物件往下找）", e);
+                    _visible.Clear();
+                }
+            }
+            nodes = FindItems(_visible);
+            return _visible;
+        }
+
+        /// <summary>換場景（Runner.Reset）：資料端出過錯的記號清掉（再試一次），找到的清單清掉（不留上一個場景的物品）。</summary>
+        internal static void Reset()
+        {
+            _dataFailed = false;
+            _visible.Clear();
         }
 
         /// <summary>
-        /// 從畫面上開著的部分往下找，找到的加進 into，回傳節點數。
+        /// 舊的找法（以前是正式的找法，現在是資料端出錯時的退路與核對的對照）：從畫面上開著的部分往下找，找到的加進 into，回傳節點數。
         /// 不用 FindObjectsOfType&lt;TreeNodeRender&gt;：對腳本型別它要看過場景裡所有的 MonoBehaviour，連停用的（關著的箱子裡的物品節點）
         /// 也看過才篩掉，成本跟著店裡全部的物品走（改前量測：店主擁有約 800 個物品的存檔每次 7 ms，佔重算的 85～98%）。
         /// 改成：每個已載入的場景、加上 DontDestroyOnLoad 的場景，各自的根物件（Scene.GetRootGameObjects）往下
@@ -76,10 +125,11 @@ namespace ProbablyStolenItemQuickInfo
         /// 範圍和 FindObjectsOfType 一樣（所有場景裡啟用中的；它另外排除 HideFlags.DontSave 的物件，遊戲的物品節點沒有用），
         /// 所以找到的節點也一樣；根物件互不重疊，不會重複。
         /// DontDestroyOnLoad 的場景一定要找到：畫面不是剛好 16:9（有黑邊）時，遊戲把打開的視窗停靠到那裡（LetterboxManager 的停靠層），
-        /// 漏掉就是整批沒有標籤。拿不到它的根物件（萬一這個 Unity 版本不准）就退回舊找法，不要靜靜地漏掉。
+        /// 漏掉就是整批沒有標籤。拿不到它的根物件（萬一這個 Unity 版本不准）就退回 1.0.0 的找法（FindItemsOld），不要靜靜地漏掉。
         /// 不從根 Canvas 找（討論時原本的做法）：遊戲會切換 Canvas 元件的 enabled（LetterboxManager 的停靠層），停用的 Canvas
         /// 找不找得到、它底下的 Canvas 算不算根都不確定，可能漏找或重複；場景的根物件沒有這個問題。
-        /// 每次都重新拿根物件、不快取：視窗停靠、浮動視窗的物件可能後來才建。除錯模式放開鍵時用舊找法核對一次（CheckFind）。
+        /// 每次都重新拿根物件、不快取：視窗停靠、浮動視窗的物件可能後來才建。
+        /// 最重的店（節點 14508）每次 4～6 ms，大多花在物品自己的 13 個子節點，所以決定 399 換成資料端的找法。
         /// </summary>
         static int FindItems(List<GameItemElement> into)
         {
@@ -121,7 +171,7 @@ namespace ProbablyStolenItemQuickInfo
             }
         }
 
-        /// <summary>拿 DontDestroyOnLoad 場景的根物件失敗過：之後一律用舊找法（見 FindItems）。</summary>
+        /// <summary>拿 DontDestroyOnLoad 場景的根物件失敗過：之後舊的找法一律用 1.0.0 的找法（見 FindItems）。</summary>
         static bool _fallback;
 
         /// <summary>_roots 裡啟用中的根物件，各自往下找節點、篩選後加進 into；回傳節點數。</summary>
@@ -141,8 +191,8 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 舊找法（1.0.0）：場景裡所有啟用中的 TreeNodeRender。回傳節點數。給 CheckFind 核對用，和拿不到 DontDestroyOnLoad 場景時的退路
-        /// （退回以後 CheckFind 比的是舊找法對舊找法，一定一致；那時 log 另有一行 LogOnce 的錯誤）。
+        /// 1.0.0 的找法：場景裡所有啟用中的 TreeNodeRender。回傳節點數。只剩拿不到 DontDestroyOnLoad 場景時的退路
+        /// （拿掉了）。
         /// </summary>
         static int FindItemsOld(List<GameItemElement> into)
         {
@@ -160,18 +210,22 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 找節點核對（只在除錯模式，Perf.StopShowing 在放開鍵的那一幀叫）：新找法與舊找法各找一次要畫的物品（都過 IsShown），
-        /// 比兩邊（FindCheck），回傳一行 log。放在放開的那一幀：那一幀和下一幀都不算進效能的統計（每段前 2 幀不算）。
-        /// 清單與集合重複用，用完清掉（不留著遊戲物件的參照）；只有不一致時才另外配置描述的字串。
+        /// 資料端找法核對（除錯模式：debug 或 perf 標記，Perf.StopShowing 在放開鍵的那一幀叫）：資料端的找法（FindItemsByData，正式的）與
+        /// 舊的找法（FindItems，出錯時的退路）在同一幀各找一次要畫的物品（都過 IsShown），各自計時、比對（DataFindCheck），回傳一行 log。資料端先找。
+        /// 決定 399 起取代決定 75 的找節點核對（從場景根物件往下對 FindObjectsOfType，早就核對完）。
+        /// 兩段各自記期間發生的 GC 次數（GC.CollectionCount(0) 的前後差，取在計時的外面）：GC 剛好落在其中一段時那段的時間會被拉長，log 註明。
+        /// 清單、集合重複用，用完清掉（不留著遊戲物件的參照）；只有不一致時才另外配置描述的字串。
+        /// 第一次核對時另外記一行 DontDestroyOnLoad 場景的狀態（舊的找法要找它：有黑邊時停靠的視窗都在那裡；原本在找節點核對裡）。
         /// </summary>
-        internal static string CheckFind()
+        internal static string CheckDataFind()
         {
-            _checkNew ??= new List<GameItemElement>();
-            _checkOld ??= new List<GameItemElement>();
-            _onlyNew ??= new List<GameItemElement>();
-            _onlyOld ??= new List<GameItemElement>();
-            _setNew ??= new HashSet<GameItemElement>();
-            _setOld ??= new HashSet<GameItemElement>();
+            _dataItems ??= new List<GameItemElement>();
+            _dataCur ??= new List<GameItemElement>();
+            _dataOnlyCur ??= new List<GameItemElement>();
+            _dataOnlyData ??= new List<GameItemElement>();
+            _dataSetItems ??= new HashSet<GameItemElement>();
+            _dataSetCur ??= new HashSet<GameItemElement>();
+            _dataStats ??= new DataFindStats();
             if (!_ddolLogged)
             {
                 // 第一次核對時記一次 DontDestroyOnLoad 場景的狀態：有黑邊時停靠的視窗都在那裡，isLoaded 是什麼 Unity 文件沒寫
@@ -179,33 +233,149 @@ namespace ProbablyStolenItemQuickInfo
                 var runner = ItemQuickInfoMod.RunnerObject;
                 if (runner != null)
                 {
-                    var s = runner.scene;
-                    ItemQuickInfoMod.Log.Msg($"效能｜找節點：DontDestroyOnLoad 場景「{s.name}」IsValid={s.IsValid()}、isLoaded={s.isLoaded}、" +
-                        $"根物件 {(s.IsValid() ? s.rootCount : 0)} 個{(_fallback ? "；拿不到根物件，已改用舊的找法" : "")}");
+                    var ddol = runner.scene;
+                    ItemQuickInfoMod.Log.Msg($"效能｜找節點：DontDestroyOnLoad 場景「{ddol.name}」IsValid={ddol.IsValid()}、isLoaded={ddol.isLoaded}、" +
+                        $"根物件 {(ddol.IsValid() ? ddol.rootCount : 0)} 個{(_fallback ? "；拿不到根物件，舊的找法已改用 FindObjectsOfType" : "")}");
                 }
             }
+            var s = _dataStats;
+            s.Clear();
             try
             {
-                int newNodes = FindItems(_checkNew);
-                int oldNodes = FindItemsOld(_checkOld);
-                _setNew.UnionWith(_checkNew);
-                _setOld.UnionWith(_checkOld);
-                FindCheck.Missing(_checkOld, _setNew, _onlyOld);
-                FindCheck.Missing(_checkNew, _setOld, _onlyNew);
-                int duplicates = _checkNew.Count - _setNew.Count;
-                bool same = FindCheck.SameItems(_checkNew.Count, _checkOld.Count, _onlyNew.Count, _onlyOld.Count) && duplicates == 0;
-                return FindCheck.Line(newNodes, oldNodes, _checkNew.Count, _checkOld.Count,
-                    same ? null : Describe(_onlyOld), _onlyOld.Count, same ? null : Describe(_onlyNew), _onlyNew.Count, duplicates);
+                int gc0 = System.GC.CollectionCount(0);
+                long t0 = Perf.Now();
+                FindItemsByData(_dataItems, s);
+                long t1 = Perf.Now();
+                int gc1 = System.GC.CollectionCount(0);
+                long t2 = Perf.Now();
+                s.CurNodes = FindItems(_dataCur);
+                long t3 = Perf.Now();
+                int gc2 = System.GC.CollectionCount(0);
+                s.DataMs = Perf.Ms(t1 - t0);
+                s.CurMs = Perf.Ms(t3 - t2);
+                s.DataGc = gc1 - gc0;
+                s.CurGc = gc2 - gc1;
+                _dataSetItems.UnionWith(_dataItems);
+                _dataSetCur.UnionWith(_dataCur);
+                FindCheck.Missing(_dataCur, _dataSetItems, _dataOnlyCur);
+                FindCheck.Missing(_dataItems, _dataSetCur, _dataOnlyData);
+                s.DataItems = _dataItems.Count;
+                s.CurItems = _dataCur.Count;
+                s.OnlyCurCount = _dataOnlyCur.Count;
+                s.OnlyDataCount = _dataOnlyData.Count;
+                s.Duplicates = _dataItems.Count - _dataSetItems.Count;
+                bool same = DataFindCheck.Same(s);
+                return DataFindCheck.Line(s, same ? null : Describe(_dataOnlyCur), same ? null : Describe(_dataOnlyData));
             }
             finally
             {
-                _checkNew.Clear();
-                _checkOld.Clear();
-                _onlyNew.Clear();
-                _onlyOld.Clear();
-                _setNew.Clear();
-                _setOld.Clear();
+                _dataItems.Clear();
+                _dataCur.Clear();
+                _dataOnlyCur.Clear();
+                _dataOnlyData.Clear();
+                _dataSetItems.Clear();
+                _dataSetCur.Clear();
+                _dataVisited.Clear();
+                _dataQueue.Clear();
             }
+        }
+
+        /// <summary>
+        /// 資料端的找法（量、是正式的找法；遊戲的寫法照 Rev16 查的，用到的成員 Rev13 也都有）：不碰物品的 13 個子節點、
+        /// 不 GetComponentsInChildren，沿著遊戲資料的父子關係（GraphNodeStorage 的 children）廣度優先往下走，要畫的物品（IsShown，條件和 AddIfItem 一樣）加進 into。
+        /// - 起點：GraphHandler.windowGraphNodeRoots（沒有父物品的視窗，開關都在），加上 WindowsHandler 的 visibleWindows：PixelWindow.Hide 不會關子視窗，
+        ///   箱子 A 放在關著的箱子 B 裡、A 的視窗還開著時，從根往下會在 B 的儲存區被剪掉、走不到 A 的視窗；開著的內容視窗都經過 Show → TryAddWindow，從這裡補得到。
+        ///   走過的記在 _dataVisited，不重複、不繞圈。
+        /// - 視窗：handler 已經銷毀的（場景卸載、停靠層清掉後留在清單裡的）跳過；其他不剪（stealUI 的內容視窗被 Lock 了，裡面的元件卻搬到格子裡照樣顯示）。
+        /// - 物品：GameItemElement 照 IsShown 決定要不要加；不管加不加都往它的 contentWindow、examineWindow 走。
+        /// - 其他有畫面的儲存區（PixelElement）：handler 沒了或 activeInHierarchy 是 false 就整支跳過（剪掉）：物品的 handler 一定掛在儲存區的 inner 底下，
+        ///   儲存區沒開，裡面的物品一定不在畫面上（超科技儲藏區沒選到的分頁就是這樣剪掉的）。沒有畫面的 GraphNodeStorage 照樣往下走。
+        /// - **少配置**（每 0.25 秒都跑）：遊戲的 children 每次呼叫都 new 一個清單（最重的店一輪 1121 次）。最多的兩種直接走底層、走到的和 children 一樣：
+        ///   物品（GameItem.children＝child（就是 contentWindow）＋examineWindow，兩個都是公開的屬性；遊戲裡沒有子類別覆寫它）、
+        ///   遊戲的視窗（PixelWindow.children＝MachineryContainerUtils.Collect(childElement, 新清單)，改收進重用的 _windowStorage）。
+        ///   儲存區（GameGridInventory 的 items、GameSlotInventory 的 stolenUI 都是 private，沒有不配置的公開屬性）與其他照舊叫 children，次數記在 s.ChildrenCalls。
+        ///   這幾個成員 Rev13 與 Rev16 的寫法一樣（2026-12-04 對兩份反編譯核對）。
+        /// - 遊戲改版拿掉了這裡用到的成員時，JIT 這個方法就會丟例外：不內聯，讓例外丟在呼叫端（VisibleItems 的 try）裡、退回舊的找法。
+        /// 照理會漏的（沒掛在任何視窗底下的儲存區、別的 mod 自己的元件）不補。
+        /// 用完清掉走過的集合與佇列（finally；中途出錯也是），不留遊戲物件的參照。
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void FindItemsByData(List<GameItemElement> into, DataFindStats s)
+        {
+            try
+            {
+                var roots = GraphHandler.windowGraphNodeRoots;
+                if (roots != null)
+                    foreach (var w in roots)
+                    {
+                        s.Roots++;
+                        EnqueueData(w);
+                    }
+                var handler = WindowsHandler.current;
+                if (handler != null && handler.visibleWindows != null)
+                    foreach (var w in handler.visibleWindows)
+                    {
+                        s.Visible++;
+                        EnqueueData(w);
+                    }
+                while (_dataQueue.Count > 0)
+                {
+                    var n = _dataQueue.Dequeue();
+                    if (n is GraphNodeWindow)
+                    {
+                        if (n is PixelElement window && window.handler == null)
+                        {
+                            s.DeadWindows++;
+                            continue;
+                        }
+                        s.Windows++;
+                        if (n is PixelWindow pw)
+                        {
+                            // PixelWindow.children 是 MachineryContainerUtils.Collect(childElement, 新清單)：收進重用的清單
+                            _windowStorage.Clear();
+                            MachineryContainerUtils.Collect(pw.childElement, _windowStorage);
+                            foreach (var c in _windowStorage) EnqueueData(c);
+                            _windowStorage.Clear();
+                            continue;
+                        }
+                    }
+                    else if (n is GameItem item)
+                    {
+                        s.Items++;
+                        if (item is GameItemElement el && IsShown(el)) into.Add(el);
+                        // GameItem.children 是 child（＝contentWindow）＋examineWindow：直接走這兩個屬性，順序一樣
+                        EnqueueData(item.contentWindow);
+                        EnqueueData(item.examineWindow);
+                        continue;
+                    }
+                    else if (n is PixelElement storage)
+                    {
+                        var h = storage.handler;
+                        if (h == null || !h.gameObject.activeInHierarchy)
+                        {
+                            s.Pruned++;
+                            continue;
+                        }
+                        s.Storages++;
+                    }
+                    else s.Storages++;
+                    var children = n.children;
+                    s.ChildrenCalls++;
+                    if (children == null) continue;
+                    foreach (var c in children) EnqueueData(c);
+                }
+            }
+            finally
+            {
+                _dataVisited.Clear();
+                _dataQueue.Clear();
+                _windowStorage.Clear();
+            }
+        }
+
+        static void EnqueueData(GraphNodeStorage node)
+        {
+            if (node != null && _dataVisited.Add(node)) _dataQueue.Enqueue(node);
         }
 
         /// <summary>前 FindCheck.ListMax 個物品的描述：identifier 與往上第一個 Canvas 的名稱。</summary>
@@ -1261,8 +1431,29 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>這顆電池今晚會充進多少（StoreScan.ChargeOf）。</summary>
         internal TonightCharge ChargeOf(GameItem battery) => Snapshot().ChargeOf(battery);
 
-        /// <summary>這個箱子裡的機器的狀態（StoreScan.BoxOf）：和 RunsTonight、ChargeOf 同一份快照，一輪最多重建一次。</summary>
-        internal bool BoxOf(GameItem box, out BoxSummary summary) => Snapshot().BoxOf(box, out summary);
+        /// <summary>
+        /// 這個箱子裡的機器的狀態（StoreScan.BoxOf）：和 RunsTonight、ChargeOf 同一份快照，一輪最多重建一次。
+        /// 這一輪第一次問到時記下用到了箱子（UsedBoxes：Runner 照它猜下一輪要不要先更新箱子），
+        /// 箱子那兩段太舊（2 秒）或沒建就當場重算（StoreSnapshot.RefreshBoxesIfStale，BoxesUpdated）。
+        /// </summary>
+        internal bool BoxOf(GameItem box, out BoxSummary summary)
+        {
+            var s = Snapshot();
+            if (!UsedBoxes)
+            {
+                UsedBoxes = true;
+                BoxesUpdated = StoreSnapshot.RefreshBoxesIfStale(s);
+            }
+            return s.BoxOf(box, out summary);
+        }
+
+        /// <summary>這一輪問過箱子（BoxOf）：Runner 記下來，下一輪照它猜要不要在前一幀先更新箱子。</summary>
+        internal bool UsedBoxes;
+        /// <summary>這一輪問箱子時當場更新了箱子那兩段（Runner 把那份的時間交給 Perf）。</summary>
+        internal bool BoxesUpdated;
+
+        /// <summary>這一輪用到了全店（問過 RunsTonight、ChargeOf、BoxOf、SeedOf 或電流轉換器）：Runner 照它猜下一輪要不要在前一幀先重建。</summary>
+        internal bool UsedStore => Scan != null;
 
         /// <summary>
         /// 水耕機裡這顆種子的最佳範圍與每輪用水量（StoreScan.SeedOf，存在快照裡、不每輪配置）：和 RunsTonight、ChargeOf 同一份快照，一輪最多重建一次。

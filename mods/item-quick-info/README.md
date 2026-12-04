@@ -6,7 +6,7 @@
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)（訂閱就好，見下面「安裝」）、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Item Quick Info 的最新版，標記 `item-quick-info-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)、[工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)的留言，或 Nexus 頁面的 Bugs 分頁）。
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)、[工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)的留言，或 Nexus 頁面的 Bugs 分頁）。
 
 > A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
 
@@ -132,12 +132,13 @@
 - 名稱或資訊框比物品寬時（長名稱、大字）會伸出物品外，蓋住旁邊的物品；物品在格子邊緣時，伸出去太多的部分會被裁掉。名稱在物品上方時，一格高的物品的名稱和資訊框會疊在一起。「長文字換行」開著時，窄的物品上長名稱會變成好幾行，蓋住上下的物品。
 - 名稱位置選「資訊框」、資訊框高到物品的上緣時，右上角的狀態圖示可能蓋住第一行名稱的最後一個字。
 - 取過名的模組，加成寫在最上面那一排時（例如橫放的 L、T 形），名稱可能蓋住加成。
+- 別的 mod 用自己的介面開的視窗（不是遊戲的視窗，例如某些 mod 自己做的倉庫畫面）裡的物品，不畫名稱與資訊框。遊戲的儲存區、容器，以及別的 mod 照遊戲的方式加的容器照常顯示。
 - 遊戲之後如果改了物品或機器的做法，要等 mod 更新。
 
 ## 相容性
 
 - [一鍵關窗（Close All Windows）](https://steamcommunity.com/sharedfiles/filedetails/?id=3829075091)、[視窗分頁（Window Tabs）](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155)：一起測過，鎖頭和分頁條不會被蓋住。
-- Steam 工作坊的「容器与标签切换 / Container & Tab Switch」也用 Tab：一起裝時，在「選項 → 按鍵綁定」把其中一個改成別的鍵。
+- Steam 工作坊的「容器与标签切换 / Container & Tab Switch」也用 Tab：一起裝時，把其中一個改成別的鍵。
 - 其他也在物品身上畫標示的 mod（例如一直顯示水量、電量的）一起裝時，兩邊的標示可能疊在同一個物品上。
 
 ## 從原始碼建置（開發者）
@@ -164,7 +165,7 @@
 
 A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen; release to hide. Machines also get status icons. Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Item Quick Info, tagged `item-quick-info-v…`).
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues), a comment on the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or the Bugs tab on Nexus.
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues), a comment on the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or the Bugs tab on Nexus.
 
 **Features**
 
@@ -272,12 +273,13 @@ If the mod is both in your `Mods` folder and subscribed on the Workshop, the gam
 - Names or info boxes wider than the item (long names, large text) stick out and cover the items next to it; on an item at the edge of a grid, what sticks out too far is cut off. With names at the top, the name and the info box of an item one cell high overlap. With Wrap long text on, a long name on a narrow item becomes several lines and covers the items above or below.
 - With Name position (info box shown) set to Info box, when the info box reaches the top of the item, the status icon can cover the last letter of the name's first line.
 - On a module you've named, the name can cover the bonus when the bonus sits on the top row (e.g. an L or T shape lying flat).
+- Items in windows that other mods build with their own UI (not the game's windows, e.g. some mods' own storage screens) get no names or info boxes. The game's storage and containers, and containers other mods add the game's way, work as usual.
 - If a game update changes how items or machines work, wait for a mod update.
 
 **Compatibility**
 
 - [Close All Windows](https://steamcommunity.com/sharedfiles/filedetails/?id=3829075091), [Window Tabs](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155): tested together; nothing covers the padlocks or the tab bars.
-- "Container & Tab Switch" on the Steam Workshop also uses Tab: if you use both, change one of them to another key (in Options → Key Binds).
+- "Container & Tab Switch" on the Steam Workshop also uses Tab: if you use both, change one of them to another key.
 - Other mods that also draw markers on items (e.g. ones that always show water levels or battery charge) may put theirs on the same item as this mod's.
 
 **Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\item-quick-info` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the game on the 100-REV15 beta or later, whose `Probably Stolen_Data\Managed` is referenced at build time; a few methods added in REV15 are used, and the built mod still runs on REV13). It installs into `Mods\dbfoxtw.item-quick-info\`; activate it on the Mods screen and restart the first time. Add `--game "game folder"` if the game is not in a default Steam library, and `--debug` to log, in `Player.log` in the save folder, how many info boxes were drawn and what the first 20 items show each time the info boxes appear. `uninstall.bat` removes it (settings and keys are kept). `python tools/install.py package` builds the player zip (its top level is the `dbfoxtw.item-quick-info` folder, the same content as on the Steam Workshop); `dotnet run --project mod\verify` runs the offline tests.

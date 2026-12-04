@@ -7,8 +7,10 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 一份全店資料：PlayerStore.FindAllItem 的清單、今晚會跑的機器（清單的 HashSet）、今晚的充電表（PowerReader.Build）、
     /// 全店每台機器的狀態圖示（給看不到的機器用：箱子、全店核對），和每個箱子裡的機器的狀態（BoxOf：箱子上的圖示）。
-    /// 由 Build 一次全部建好（不再各自用到才建）；平常只有 StoreSnapshot 存的那一份（快照），ReadContext 第一次要用到時向它拿。
-    /// 除錯模式（Perf.On）時五個部分各自計時（依序建、不重疊），Perf 從這裡拿全店的時間；Perf.On 是 false 時不取時間戳。
+    /// 由 Build 一次建好（不再各自用到才建）；平常只有 StoreSnapshot 存的那一份（快照），ReadContext 第一次要用到時向它拿。
+    /// 決定 410 起：照設定畫不出箱子的圖示時（IconSettings.DrawsBoxes 不成立）不建後兩個部分（HasBoxes 是 false）；
+    /// 後兩個部分（全店機器的狀態、箱子）可以另外重算（RefreshBoxes：箱子上的圖示每 2 秒更新，沿用這一份的清單、會跑的、充電表）。
+    /// 除錯模式（Perf.On）時每個部分各自計時（依序建、不重疊），配置量讀得到時也記；Perf.On 是 false 時不取時間戳。
     /// 放開鍵時的全店核對（Check）也在這裡：重新算一份、和快照比。
     /// GameItem、HashSet、Dictionary 是一般的 C# 物件，可以用 ?. 與 ??=。
     /// </summary>
@@ -17,6 +19,7 @@ namespace ProbablyStolenItemQuickInfo
         List<GameItem> _all;
         HashSet<GameItem> _runs;
         Dictionary<GameItem, TonightCharge> _charges;
+        // 後兩個部分（HasBoxes 是 false 時是 null）
         Dictionary<GameItem, ItemStatus> _status;
         // 循環水養殖系統裡動物的部分（MachineInfo.AnimalStatus，原始的）：只存不是空的；建箱子表時算進那台所在箱子的動物台數
         Dictionary<GameItem, ItemStatus> _rasAnimals;
@@ -26,32 +29,45 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>這一份為什麼建（StoreSnapshot.Get 填；全店核對重新算的那份不看）。</summary>
         public ScanReason Reason;
-        /// <summary>五個部分各自花的時間（時間戳的差；Perf.On 時才記，不然是 0）。</summary>
+        /// <summary>五個部分各自花的時間（時間戳的差；Perf.On 時才記，不然是 0）。沒建後兩個部分時那兩個是 0。</summary>
         public long ListTicks, RunsTicks, ChargesTicks, StatusTicks, BoxTicks;
+        /// <summary>建這一份配置了多少位元組（Perf.On 而且 GC.GetAllocatedBytesForCurrentThread 讀得到時才記，Perf.AllocWorks）。</summary>
+        public long AllocBytes;
         /// <summary>建好的時間（Time.unscaledTime）：快照超過 SnapshotRule.MaxAge 秒就重建，所以玩家的版本也記。</summary>
         public float BuiltAt;
-        /// <summary>開始建的時候物品進出的計數（ItemMoves.Count）：之後計數不一樣就是有物品進出過。</summary>
-        public int Moves;
+        /// <summary>
+        /// 開始建的時候的計數（ItemMoves.Count；加 StoreChanges 的擁有權、反應爐）：之後計數不一樣就是有那種變化。
+        /// </summary>
+        public int Moves, Owned, Reactor;
+        /// <summary>
+        /// 開始建的時候電力服務的解鎖與勾選（PowerKnown 是讀不讀得到）：用快照的時候和現在的比，不一樣就重建（SnapshotRule.PowerChanged）。
+        /// </summary>
+        public bool PowerKnown, PowerUnlocked, PowerUsing;
+        /// <summary>
+        /// 有沒有後兩個部分（全店機器的狀態、箱子；照設定畫不出箱子的圖示時不建），和那兩個部分建好（或上次 RefreshBoxes）的時間。
+        /// </summary>
+        public bool HasBoxes;
+        public float BoxesAt;
+        /// <summary>最近一次 RefreshBoxes 兩個部分各自花的時間與配置（Perf.On 時才記）：Perf 從這裡拿箱子更新的時間。</summary>
+        public long UpStatusTicks, UpBoxTicks, UpAllocBytes;
 
         /// <summary>五個部分加起來。</summary>
         public long TotalTicks => ListTicks + RunsTicks + ChargesTicks + StatusTicks + BoxTicks;
 
         /// <summary>
         /// 建一份全店資料：清單 → 會跑的 → 充電表 → 全店每台機器的狀態 → 箱子，依序一次建完（狀態圖示要問前兩個部分、箱子要用機器的狀態，所以排在後面）。
+        /// boxes 是 false（照設定畫不出箱子的圖示）時後兩個部分不建；全店核對重新算的那份一律建。
         /// 每個部分讀壞了都當作空的、LogOnce，不會丟出去。Perf.On 時每個部分各自計時。
         /// 清單：店裡各區的視窗往下找、有 IS_OWNED_TAG 的（EndNight 就是對這份清單呼叫每晚處理）。不在店鋪畫面（沒有 EmporiumEntry）時是空的。
-        /// 機器狀態：清單裡 ItemReader.IsMachine 的每台用 MachineRules.Read 讀狀態圖示，ctx 和常駐那條路的圖示一樣（全關的 Display、Icons 開著），
-        /// Scan 是這一份（不會再去拿快照）。「水培礦物質範圍警告」「忽略沒裝電池的冰箱」照設定給（改這兩個設定時 Settings 丟掉快照；
-        /// 被忽略的冰箱讀到的狀態是「無」，下一部分照樣算進箱子的台數）。每台各自接住例外、讀壞的跳過（沒有那台的狀態）。
-        /// 箱子：上一部分讀到狀態的每台機器（含狀態是「無」的，才數得到一共幾台），用遊戲的 GetParentItem 找它裝在哪個物品裡
-        /// （所在的 inventory 往上找到的第一個物品；超科技儲藏區看不到的分頁只是 SetActive 關掉，往上的連結還在，照理照樣找到）。那個物品本身不是機器
-        /// （ItemReader.IsMachine）才記進表：冰箱、販賣機這類本身是機器的容器照舊只畫自己的。只算直接那一層、不再往上找（別的 mod 的容器套好幾層時，
-        /// 只畫在最裡面那層）。每台各自接住例外、讀壞的跳過。
+        /// 開始建的時候記下計數與電力服務：建的期間要是又有變化，下一次照樣會重建。
+        /// 後兩個部分在 BuildBoxParts（RefreshBoxes 也叫它）。
         /// </summary>
-        internal static StoreScan Build(ScanReason reason)
+        internal static StoreScan Build(ScanReason reason, bool boxes)
         {
-            var s = new StoreScan { Reason = reason, Moves = ItemMoves.Count };
+            var s = new StoreScan { Reason = reason, Moves = ItemMoves.Count, Owned = StoreChanges.Owned, Reactor = StoreChanges.Reactor };
+            s.PowerKnown = StoreSnapshot.ReadPower(out s.PowerUnlocked, out s.PowerUsing);
             bool perf = Perf.On;
+            long a0 = perf ? Perf.Alloc() : 0;
             long t = perf ? Perf.Now() : 0;
 
             s._all = new List<GameItem>();
@@ -74,61 +90,96 @@ namespace ProbablyStolenItemQuickInfo
             }
             if (perf) t = Lap(t, ref s.ChargesTicks);
 
-            s._status = new Dictionary<GameItem, ItemStatus>();
-            s._rasAnimals = new Dictionary<GameItem, ItemStatus>();
+            if (boxes) s.BuildBoxParts(perf, t, ref s.StatusTicks, ref s.BoxTicks);
+            s.BuiltAt = Time.unscaledTime;
+            s.BoxesAt = s.BuiltAt;
+            if (perf) s.AllocBytes = Perf.Alloc() - a0;
+            return s;
+        }
+
+        /// <summary>
+        /// 箱子上的圖示每 2 秒的更新：只重算後兩個部分（全店機器的狀態、箱子），沿用這一份的清單、會跑的、充電表與種子的表
+        /// （箱子裡的機器只改 tag 的變化攔不齊，最多晚 SnapshotRule.BoxMaxAge 秒）。照設定沒建過那兩個部分的（HasBoxes 是 false）第一次問到箱子時也走這裡補建。
+        /// Perf.On 時兩個部分各自計時、記配置，放在 UpStatusTicks、UpBoxTicks、UpAllocBytes（不動建的時候的時間）。
+        /// </summary>
+        internal void RefreshBoxes()
+        {
+            bool perf = Perf.On;
+            long a0 = perf ? Perf.Alloc() : 0;
+            long t = perf ? Perf.Now() : 0;
+            BuildBoxParts(perf, t, ref UpStatusTicks, ref UpBoxTicks);
+            BoxesAt = Time.unscaledTime;
+            if (perf) UpAllocBytes = Perf.Alloc() - a0;
+        }
+
+        /// <summary>
+        /// 後兩個部分（Build 與 RefreshBoxes 共用；t 是開始的時間戳，perf 時兩個部分的時間記進 statusTicks、boxTicks）：
+        /// 機器狀態：清單裡 ItemReader.IsMachine 的每台用 MachineRules.Read 讀狀態圖示，ctx 和常駐那條路的圖示一樣（全關的 Display、Icons 開著），
+        /// Scan 是這一份（不會再去拿快照）。「水培礦物質範圍警告」「忽略沒裝電池的冰箱」照設定給（改這兩個設定時 Settings 丟掉快照；
+        /// 被忽略的冰箱讀到的狀態是「無」，下一部分照樣算進箱子的台數）。每台各自接住例外、讀壞的跳過（沒有那台的狀態）。
+        /// 箱子：上一部分讀到狀態的每台機器（含狀態是「無」的，才數得到一共幾台）找它裝在哪個物品裡：遊戲的 GetParentItem
+        /// （所在的 inventory 往上找到的第一個物品；超科技儲藏區看不到的分頁只是 SetActive 關掉，往上的連結還在，照理照樣找到），
+        /// 照格子快取（ctx.ParentOf，同一個機器區裡的機器共用一次，GetParentItem 每次都配置）。那個物品本身不是機器
+        /// （ItemReader.IsMachine）才記進表：冰箱、販賣機這類本身是機器的容器照舊只畫自己的。只算直接那一層、不再往上找（別的 mod 的容器套好幾層時，
+        /// 只畫在最裡面那層）。每台各自接住例外、讀壞的跳過。
+        /// </summary>
+        void BuildBoxParts(bool perf, long t, ref long statusTicks, ref long boxTicks)
+        {
+            _status = new Dictionary<GameItem, ItemStatus>();
+            _rasAnimals = new Dictionary<GameItem, ItemStatus>();
             // 礦物質、忽略沒裝電池的冰箱照設定讀：水耕機範圍外的 ⚠、被忽略的冰箱沒有狀態都照樣反映到箱子上的圖示；
             // 老鼠的生病、朊病毒病當不當 ⚠（1.6.0 第 ③ 段）也照設定，箱子裡老鼠的 ⚠ 和老鼠自己身上的一樣；
             // 「顯示飼料」（第 ④ 段）也照設定：循環水養殖系統今晚有魚吃不到的 ⚠ 和畫它自己時一樣，機器區跟著。
             // 全店核對重新算的那份也走這裡，同一個設定
             var ctx = new ReadContext
             {
-                D = Display.AllOff(), Icons = true, Scan = s, MineralWarning = Settings.MineralWarning,
+                D = Display.AllOff(), Icons = true, Scan = this, MineralWarning = Settings.MineralWarning,
                 IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery, RatDisease = Settings.RatDisease, RatPrion = Settings.RatPrion,
                 Feed = Settings.Feed,
             };
-            foreach (var item in s._all)
+            foreach (var item in _all)
             {
                 try
                 {
                     if (item == null || !ItemReader.IsMachine(item)) continue;
                     var m = MachineRules.Read(item, ctx);
                     // 機器的狀態只存機器自己的部分；循環水養殖系統裡動物的部分另外存，箱子表算在動物那一邊
-                    s._status[item] = m != null ? m.Status : default;
-                    if (m != null && !m.AnimalStatus.IsEmpty) s._rasAnimals[item] = m.AnimalStatus;
+                    _status[item] = m != null ? m.Status : default;
+                    if (m != null && !m.AnimalStatus.IsEmpty) _rasAnimals[item] = m.AnimalStatus;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店機器的狀態 {item?.identifier}", e); }
             }
-            if (perf) t = Lap(t, ref s.StatusTicks);
+            if (perf) t = Lap(t, ref statusTicks);
 
-            s._boxes = new Dictionary<GameItem, BoxSummary>();
-            foreach (var kv in s._status)
+            _boxes = new Dictionary<GameItem, BoxSummary>();
+            foreach (var kv in _status)
             {
                 var item = kv.Key;
                 try
                 {
-                    var box = item.parentInventory?.GetParentItem();
+                    var box = ctx.ParentOf(item.parentInventory);
                     if (box == null || ItemReader.IsMachine(box)) continue;
-                    s._boxes.TryGetValue(box, out var sum);
+                    _boxes.TryGetValue(box, out var sum);
                     sum.Add(kv.Value);
                     // 機器區裡的循環水養殖系統（主線定的）：機器的部分照上面算一台機器，動物的部分只記動物那一邊的 ⚠ ✓
                     // （AddRasAnimal：不重複算成一台機器，也不再算成一個動物）
-                    if (s._rasAnimals.TryGetValue(item, out var animal)) sum.AddRasAnimal(animal);
-                    s._boxes[box] = sum;
+                    if (_rasAnimals.TryGetValue(item, out var animal)) sum.AddRasAnimal(animal);
+                    _boxes[box] = sum;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的機器 {item?.identifier}", e); }
             }
             // 今晚會爆炸的自己的反應爐也記到裝它的箱子（2026-11-22 定：機器區、擴建機器區、超科技儲藏區都收機器，反應爐塞得進去）。
-            // 原始的台數照記，「顯示反應爐」由 IconSettings.BoxStatus 套（換設定不用重建）；只算直接那一層，和機器一樣
-            foreach (var item in s._all)
+            // 原始的台數照記，「顯示反應爐」由 IconSettings.BoxStatus 套（換設定不用重建）；只算直接那一層，和機器一樣（箱子也照格子快取找）
+            foreach (var item in _all)
             {
                 try
                 {
                     if (item == null || !ReactorHelper.IsReactor(item) || !GeneralHelper.IsItemOwned(item) || !ReactorHelper.WillExplodeNextNight(item)) continue;
-                    var box = item.parentInventory?.GetParentItem();
+                    var box = ctx.ParentOf(item.parentInventory);
                     if (box == null || ItemReader.IsMachine(box)) continue;
-                    s._boxes.TryGetValue(box, out var sum);
+                    _boxes.TryGetValue(box, out var sum);
                     sum.AddReactor();
-                    s._boxes[box] = sum;
+                    _boxes[box] = sum;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的反應爐 {item?.identifier}", e); }
             }
@@ -142,7 +193,7 @@ namespace ProbablyStolenItemQuickInfo
             // 捕鼠夾抓到老鼠的 ✓也一樣 AddOther。一籠好幾十隻，箱子也照格子快取找（ParentOf）。
             // 飼料分配器裡等著混合的老鼠分配器不算：RatRules.Icons 對牠回空的，下面 st.IsEmpty 就跳過。
             // 只比 identifier，大部分的物品到這裡就跳過
-            foreach (var item in s._all)
+            foreach (var item in _all)
             {
                 try
                 {
@@ -155,17 +206,15 @@ namespace ProbablyStolenItemQuickInfo
                     if (st.IsEmpty) continue;
                     var box = ctx.ParentOf(item.parentInventory);
                     if (box == null || ItemReader.IsMachine(box)) continue;
-                    s._boxes.TryGetValue(box, out var sum);
+                    _boxes.TryGetValue(box, out var sum);
                     if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);
                     else sum.AddOther(st);
-                    s._boxes[box] = sum;
+                    _boxes[box] = sum;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的其他物品 {item?.identifier}", e); }
             }
-            if (perf) Lap(t, ref s.BoxTicks);
-
-            s.BuiltAt = Time.unscaledTime;
-            return s;
+            if (perf) Lap(t, ref boxTicks);
+            HasBoxes = true;
         }
 
         /// <summary>從 t 到現在的時間戳記進 ticks，回傳現在（下一個部分從這裡算）。</summary>
@@ -183,25 +232,25 @@ namespace ProbablyStolenItemQuickInfo
         internal TonightCharge ChargeOf(GameItem battery) =>
             battery != null && _charges.TryGetValue(battery, out var c) ? c : default;
 
-        /// <summary>這台機器建這一份時讀到的狀態圖示；不是機器、不在清單裡、讀壞了的回 false。</summary>
+        /// <summary>這台機器建這一份（或上次 RefreshBoxes）時讀到的狀態圖示；不是機器、不在清單裡、讀壞了、沒建那一部分的回 false。</summary>
         internal bool StatusOf(GameItem machine, out ItemStatus status)
         {
             status = default;
-            return machine != null && _status.TryGetValue(machine, out status);
+            return machine != null && _status != null && _status.TryGetValue(machine, out status);
         }
 
-        /// <summary>這個箱子裡的機器的狀態（台數）；表裡沒有的（沒裝機器、本身是機器、不在全店清單裡的機器）回 false。</summary>
+        /// <summary>這個箱子裡的機器的狀態（台數）；表裡沒有的（沒裝機器、本身是機器、不在全店清單裡的機器）、沒建那一部分的回 false。</summary>
         internal bool BoxOf(GameItem box, out BoxSummary summary)
         {
             summary = default;
-            return box != null && _boxes.TryGetValue(box, out summary);
+            return box != null && _boxes != null && _boxes.TryGetValue(box, out summary);
         }
 
         /// <summary>
         /// 水耕機裡這顆種子的最佳範圍（HydroponicHelper.GetNutrimentRange，礦物質那行）與每輪用水量（GetWaterUsePerCycle，今晚水夠不夠）。
         /// 兩個都走 PlantGeneticsHelper.GetStatMultiplier → GetTraits：每次建一個清單、每種特性組一次字串，一顆種子約 25 個小物件，
         /// 而完整資訊、常駐的圖示、快照重建每 0.25 秒對每台有種子的水耕機各叫一次，所以存在這一份裡：同一顆種子第一次問到才叫遊戲的方法，
-        /// 之後查表、不配置。跟著這一份的壽命：快照重建（物品進出、遊戲事件含睡覺、超過 2 秒）、換場景、mod 停用、改「水培礦物質範圍警告」或「忽略沒裝電池的冰箱」時一起丟。
+        /// 之後查表、不配置。跟著這一份的壽命：快照重建（物品進出、遊戲事件含睡覺、超過上限；箱子每 2 秒的更新不丟）、換場景、mod 停用、改「水培礦物質範圍警告」或「忽略沒裝電池的冰箱」時一起丟。
         /// 種子的特性只在搬動（DNA 編輯器，會有物品進出）或過夜（睡覺的事件）時才變，所以用不到過期的值。
         /// 全店核對重新算的那份有自己的表，不碰快照的：快照的表過期時核對看得出來。
         /// </summary>
@@ -221,7 +270,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 店裡有沒有自己的電流轉換器（電流轉換器的服務還沒介紹過時，打烊時遊戲靠這個自動解鎖並勾選）：照遊戲
         /// CurrentConverterHelper.UpdateServiceCost 的掃法，全店清單（FindAllItem）裡是轉換器、沒有 ITEM_BEHIND_LOCK_TAG、是自己的。
         /// 只有服務還沒介紹過才問（ReadContext.ConverterServiceTonight），所以第一次問到才掃、存起來。買進轉換器後快照照舊會重建、重新掃
-        /// （搬進店裡是物品進出；只改擁有權的買法最多晚 SnapshotRule.MaxAge 秒）。
+        /// （搬進店裡是物品進出；只改擁有權的買法經過擁有權的攔截）。
         /// </summary>
         internal bool HasOwnConverter
         {
@@ -259,9 +308,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 3. 和快照比：清單兩邊各自多的；充電表只在一邊的電池、兩邊都有但早充或全部不同的；
         ///    機器狀態：新清單裡的每台機器，新算的和快照存的比，快照裡沒有那台的狀態也算不同。比的是機器自己的部分：
         ///    循環水養殖系統裡動物的部分在下面箱子的動物台數裡比（放在店裡各區、不在箱子裡的那台本來就沒有看不到的地方用它）。
-        ///    比的是「快照過期時，看不到的機器的狀態會不會判錯」。快照建好之後計數又變過、事件來過（還沒輪到重建）也寫出來，
-        ///    分得出是「還沒輪到重建」還是「漏了」。
+        ///    比的是「快照過期時，看不到的機器的狀態會不會判錯」。快照建好之後計數又變過、事件來過、電力服務變了（還沒輪到重建）也寫出來，
+        ///    分得出是「還沒輪到重建」還是「漏了」。快照存的機器狀態是箱子那兩段建好（或上次每 2 秒更新）時的，那個時間也寫出來。
         ///    箱子：照充電表的寫法，只在一邊的箱子、兩邊都有但台數（⚠、💤、✓、一共幾台）不同的箱子。
+        ///    快照照設定沒建機器狀態與箱子時這兩類不比（重新算的那份照樣建、照樣計時）。
         /// 放在放開的那一幀（和找節點核對同一個理由）：那一幀和下一幀不算進每幀的統計，「按住」的 GC 已經取過，下一段的基準在這之後才取。
         /// </summary>
         internal static string Check()
@@ -278,8 +328,8 @@ namespace ProbablyStolenItemQuickInfo
             d.Clear();
             try
             {
-                // 1. 重新算一份（Build 自己在 Perf.On 時計時；核對只在量測時跑，Perf.On 一定是 true）
-                var fresh = Build(ScanReason.First);
+                // 1. 重新算一份（Build 自己在 Perf.On 時計時；核對只在量測時跑，Perf.On 一定是 true）。一律建箱子那兩段：看得到重建一次的完整成本
+                var fresh = Build(ScanReason.First, true);
                 var all = fresh._all;
                 var charges = fresh._charges;
                 d.ListCount = all.Count;
@@ -299,6 +349,11 @@ namespace ProbablyStolenItemQuickInfo
                 d.SnapshotAge = Time.unscaledTime - snap.BuiltAt;
                 d.MovedSince = StoreSnapshot.MovedSince(snap);
                 d.EventSince = StoreSnapshot.EventSeen;
+                d.OwnedSince = StoreSnapshot.OwnedSince(snap);
+                d.ReactorSince = StoreSnapshot.ReactorSince(snap);
+                d.PowerSince = StoreSnapshot.PowerChanged(snap);
+                d.SnapshotNoBoxes = !snap.HasBoxes;
+                if (snap.HasBoxes && snap.BoxesAt > snap.BuiltAt) d.BoxAge = Time.unscaledTime - snap.BoxesAt;
 
                 // 3. 和快照比
                 var old = snap._all;
@@ -327,6 +382,9 @@ namespace ProbablyStolenItemQuickInfo
                     var b = charges[x];
                     d.ChargeChanged.Add(StoreCheck.ChargeText(IdOf(x), a.Early, a.Total, b.Early, b.Total));
                 }
+
+                // 快照照設定沒建機器狀態與箱子：那兩類不比（Line 寫「快照沒建機器狀態與箱子」）
+                if (!snap.HasBoxes) return StoreCheck.Line(d);
 
                 foreach (var kv in fresh._status)
                 {
@@ -387,11 +445,25 @@ namespace ProbablyStolenItemQuickInfo
         }
     }
 
+    /// <summary>Runner 在要重算的那一幀之前先做了什麼（StoreSnapshot.Prepare）。</summary>
+    enum PrepareKind
+    {
+        /// <summary>不用先做（還沒有快照、快照不用重建、箱子不用更新）。</summary>
+        None,
+        /// <summary>先重建了整份快照。</summary>
+        Rebuilt,
+        /// <summary>先更新了箱子那兩段。</summary>
+        Boxes,
+    }
+
     /// <summary>
     /// 全店快照：全店資料存成一份（StoreScan），不再每 0.25 秒走全店。只在某一輪真的要用到時（ReadContext 第一次問
-    /// RunsTonight／ChargeOf）才檢查要不要重建，照 SnapshotRule.RebuildReason 的順序：還沒有 → 物品進出過（Patches.cs 的 8 個攔截數的
-    /// ItemMoves.Count 和建的時候不同）→ 遊戲事件來過（ModHook，Subscribe 訂閱的那幾個）→ 超過 SnapshotRule.MaxAge 秒。
-    /// 重建在那一幀一次做完（討論過拆到好幾幀、沒選）。換場景（Runner.Reset）與 mod 停用時丟掉，不留遊戲物件的參照。
+    /// RunsTonight／ChargeOf／BoxOf）才檢查要不要重建，照 SnapshotRule.RebuildReason 的順序：還沒有 → 物品進出過（Patches.cs 的 8 個攔截數的
+    /// ItemMoves.Count 和建的時候不同）→ 遊戲事件來過（ModHook，Subscribe 訂閱的那幾個）→ 擁有權變過（StoreChanges.Owned）→ 電力服務的解鎖或勾選變了
+    /// （建的時候記下、用的時候比）→ 反應爐升級過（StoreChanges.Reactor）→ 超過 SnapshotRule.MaxAge（10）秒。
+    /// 箱子那兩段另外每 SnapshotRule.BoxMaxAge（2）秒更新一次（RefreshBoxesIfStale，只在那一輪要用箱子時）。
+    /// 重建（或箱子更新）照理在要重算的前一幀單獨做（Prepare，Runner 照上一輪有沒有用到全店猜），猜錯時在重算裡當場做（Get）。
+    /// 換場景（Runner.Reset）與 mod 停用時丟掉，不留遊戲物件的參照。
     /// 這是正式的功能（不是量測），玩家的版本也跑；靜態欄位照 Perf 的寫法沒有初始值（沒有靜態建構式），第一次用到時才建。
     /// </summary>
     static class StoreSnapshot
@@ -408,15 +480,59 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>這份建好之後有物品進出過（計數不一樣；int 溢位繞回去也只看相不相等）。</summary>
         internal static bool MovedSince(StoreScan s) => s != null && s.Moves != ItemMoves.Count;
 
+        /// <summary>這份建好之後有在儲存區裡的物品擁有權真的變了（OwnedPatch 的計數）。</summary>
+        internal static bool OwnedSince(StoreScan s) => s != null && s.Owned != StoreChanges.Owned;
+
+        /// <summary>這份建好之後反應爐升級樹選了節點、或反應爐升級過（ReactorSpendPatch、ReactorUpgradePatch 的計數）。</summary>
+        internal static bool ReactorSince(StoreScan s) => s != null && s.Reactor != StoreChanges.Reactor;
+
+        /// <summary>電力服務的解鎖或勾選和這份建的時候不一樣（任何一邊讀不到都當作沒變，SnapshotRule.PowerChanged）。</summary>
+        internal static bool PowerChanged(StoreScan s)
+        {
+            if (s == null || !s.PowerKnown) return false;
+            bool readNow = ReadPower(out bool unlocked, out bool isUsing);
+            return SnapshotRule.PowerChanged(s.PowerKnown, s.PowerUnlocked, s.PowerUsing, readNow, unlocked, isUsing);
+        }
+
+        /// <summary>
+        /// 電力服務現在的解鎖與勾選（StoreService.GetPowerService，兩版都在 StoreService.cs:95）。讀不到（不在店裡、沒有這個服務、出錯）回 false，
+        /// 呼叫端當作沒變、靠 10 秒的上限。只在快照建的時候與要用到全店的那一輪讀（服務清單走一遍、比字串，不配置）。
+        /// </summary>
+        internal static bool ReadPower(out bool unlocked, out bool isUsing)
+        {
+            unlocked = isUsing = false;
+            try
+            {
+                if (!PlayerStore.HasInstance) return false;
+                var service = StoreService.GetPowerService();
+                if (service == null) return false;
+                unlocked = service.unlocked;
+                isUsing = service.isUsing;
+                return true;
+            }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.LogOnce("讀電力服務（全店快照改成靠 10 秒的上限）", e);
+                return false;
+            }
+        }
+
+        /// <summary>現在這份要不要重建、為什麼（SnapshotRule.RebuildReason；null＝不用）。</summary>
+        static ScanReason? ReasonFor(StoreScan cur)
+        {
+            if (cur == null) return ScanReason.First;
+            float age = Time.unscaledTime - cur.BuiltAt;
+            return SnapshotRule.RebuildReason(true, MovedSince(cur), _event, OwnedSince(cur), PowerChanged(cur), ReactorSince(cur), age, SnapshotRule.MaxAge);
+        }
+
         /// <summary>
         /// 這一輪要用的快照：必要時先重建（rebuilt＝這一輪重建了，原因在回傳那份的 Reason）。同一輪的 ReadContext 拿到之後就留著用，
-        /// 所以一輪最多重建一次。
+        /// 所以一輪最多重建一次。照設定畫不出箱子的圖示時不建箱子那兩段（DrawsBoxes）。
         /// </summary>
         internal static StoreScan Get(out bool rebuilt)
         {
             var cur = _current;
-            float age = cur != null ? Time.unscaledTime - cur.BuiltAt : 0f;
-            var reason = SnapshotRule.RebuildReason(cur != null, MovedSince(cur), _event, age, SnapshotRule.MaxAge);
+            var reason = ReasonFor(cur);
             if (reason == null)
             {
                 rebuilt = false;
@@ -424,9 +540,61 @@ namespace ProbablyStolenItemQuickInfo
             }
             // 旗標先清、計數在 Build 一開始就記：建的期間要是又有事件、物品進出，下一次照樣會重建
             _event = false;
-            _current = StoreScan.Build(reason.Value);
+            _current = StoreScan.Build(reason.Value, DrawsBoxes());
             rebuilt = true;
             return _current;
+        }
+
+        /// <summary>
+        /// 照現在的設定畫不畫得出箱子的圖示（IconSettings.DrawsBoxes）：畫不出來時快照不建「全店機器的狀態」與「箱子」兩段。
+        /// 讀設定出錯時照舊建（和以前一樣）。
+        /// </summary>
+        static bool DrawsBoxes()
+        {
+            try { return Settings.ReadIcons().DrawsBoxes; }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.LogOnce("讀狀態圖示的設定（全店快照照舊建箱子）", e);
+                return true;
+            }
+        }
+
+        /// <summary>箱子那兩段要不要另外更新（沒建、或建好已經 SnapshotRule.BoxMaxAge 秒）。</summary>
+        static bool BoxesStale(StoreScan s) => SnapshotRule.BoxesStale(s.HasBoxes, Time.unscaledTime - s.BoxesAt, SnapshotRule.BoxMaxAge);
+
+        /// <summary>
+        /// 這一輪要用箱子時（ReadContext.BoxOf 第一次問到）：箱子那兩段太舊（或沒建）就另外重算，回傳有沒有重算。
+        /// 這一輪剛重建的快照不會太舊（建的時候記了時間）。
+        /// </summary>
+        internal static bool RefreshBoxesIfStale(StoreScan s)
+        {
+            if (s == null || !BoxesStale(s)) return false;
+            s.RefreshBoxes();
+            return true;
+        }
+
+        /// <summary>
+        /// 決定 411：要重算的那一幀之前先單獨做重建或箱子更新（Runner 照上一輪有沒有用到全店、箱子猜這一輪也會用到才叫）。
+        /// 還沒有快照（讀檔、換場景後第一次、改了會影響快照的設定）時不先做、照舊在重算的同一幀建；要重建就先重建（Get），
+        /// 不用重建但 boxes（上一輪用到箱子）而且箱子太舊就先更新箱子。scan 是重建的那份或更新了箱子的那份（Perf 拿它的時間）；沒做是 null。
+        /// </summary>
+        internal static PrepareKind Prepare(bool boxes, out StoreScan scan)
+        {
+            scan = null;
+            var cur = _current;
+            if (cur == null) return PrepareKind.None;
+            if (ReasonFor(cur) != null)
+            {
+                scan = Get(out _);
+                return PrepareKind.Rebuilt;
+            }
+            if (boxes && BoxesStale(cur))
+            {
+                cur.RefreshBoxes();
+                scan = cur;
+                return PrepareKind.Boxes;
+            }
+            return PrepareKind.None;
         }
 
         /// <summary>換場景、mod 停用：丟掉快照（上一個場景的物品，不留著參照），下一次用到時重建（原因是「第一次」）。</summary>

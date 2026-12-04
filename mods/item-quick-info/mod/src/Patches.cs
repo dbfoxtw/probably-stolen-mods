@@ -11,14 +11,20 @@ namespace ProbablyStolenItemQuickInfo
     // 目標用 typeof＋方法名（遊戲的掃描只檢查屬性的目標是不是 mod 載入器自己的類別，不算 reflection-external）；目標不存在時 PatchAll 會丟例外、
     // 整個 mod 不能啟用，由根目錄 check 的「官方掃描」離線確認都找得到。PatchAll 在 Init 之前，設定視窗的每個攔截先看 ItemQuickInfoMod.Ready；
     // 攔截裡的例外都在 SettingsUI 的方法裡接住，不丟回遊戲。設定視窗、設定鈕、提示都沒開的時候，每個攔截只多一兩個判斷。
-    // 全店快照另外攔物品進出儲存區的 8 個方法（檔案最後面），只把計數加 1；這 8 個找不到目標時略過、不讓 mod 啟用失敗。
+    // 全店快照另外攔物品進出儲存區的 8 個方法，決定 410 再加擁有權、反應爐升級樹選節點、反應爐升級 3 個（檔案最後面），
+    // 只把計數加 1；這 11 個找不到目標時略過、不讓 mod 啟用失敗。
 
     static class Patches
     {
-        /// <summary>預期掛上的方法數：下面每個類別一個方法（設定視窗 6 個＋物品進出 8 個）。</summary>
-        internal const int Expected = 14;
+        /// <summary>預期掛上的方法數：下面每個類別一個方法（設定視窗 6 個＋物品進出 8 個＋全店快照的其他變化 3 個）。</summary>
+        internal const int Expected = 17;
         /// <summary>其中物品進出（UncheckedAccept、Expel）的有幾個：找不到目標的略過，少了的話快照的物品變動只能等超過上限才更新（ItemQuickInfoMod.LogPatches 寫明）。</summary>
         internal const int ExpectedMoves = 8;
+        /// <summary>
+        /// 其中全店快照的其他變化（擁有權、反應爐升級樹選節點、反應爐升級）有幾個：找不到目標的略過（Rev13 沒有反應爐升級樹），
+        /// 少了的話那種變化只能等超過上限才更新（LogPatches 寫明）。
+        /// </summary>
+        internal const int ExpectedSnapshot = 3;
     }
 
     /// <summary>
@@ -117,7 +123,7 @@ namespace ProbablyStolenItemQuickInfo
     // 遊戲裡的四個儲存區類別各自 override（public override bool），所以每個各攔一次、一共 8 個。只在 __result 是 true（真的放進去、拿出來）時加 1：
     // 不配置、不碰 Unity、不可能丟例外，也不看 ItemQuickInfoMod.Ready（PatchAll 在 Init 之前，讀檔時的進出照樣數，沒有壞處）。玩家的版本也跑。
     // 目標用 Prepare＋TargetMethod 找、找不到就略過（Prepare 傳回 false；寫法同繁中 mod 的 TextAnimatorPatch）：寫在屬性上的話，
-    // 遊戲更新改了其中一個（改名、改簽名、拿掉 override）PatchAll 就會丟例外、整個 mod 不能啟用；這 8 個本來就有快照超過 2 秒重建的退路，
+    // 遊戲更新改了其中一個（改名、改簽名、拿掉 override）PatchAll 就會丟例外、整個 mod 不能啟用；這 8 個本來就有快照超過上限（10 秒）重建的退路，
     // 不該因為它們讓 mod 失效。略過了哪幾個由 ItemQuickInfoMod.LogPatches 寫進 log。
     // 找法是 AccessTools 對 Assembly-CSharp 的型別（不算 reflection-external），型別要在每個類別的 Find 裡直接寫 typeof：遊戲的掃描看呼叫的地方，
     // 型別從參數傳進來會被當成「computed type」算 reflection-external。只找那個類別自己宣告的（DeclaredMethod：拿掉 override 時
@@ -210,5 +216,72 @@ namespace ProbablyStolenItemQuickInfo
         static bool Prepare() { try { return Find() != null; } catch (Exception) { return false; } }
         static MethodBase TargetMethod() => Find();
         static void Postfix(bool __result) { if (__result) ItemMoves.Count++; }
+    }
+
+    /// <summary>
+    /// 全店快照的其他變化的計數：擁有權（Owned）、反應爐（Reactor：升級樹選了節點、反應爐升級）。和 ItemMoves 一樣只會一直加、
+    /// 比的是和快照建的時候相不相等（int 溢位繞回去也沒關係）；靜態欄位沒有初始值（沒有靜態建構式）。
+    /// </summary>
+    static class StoreChanges
+    {
+        internal static int Owned;
+        internal static int Reactor;
+    }
+
+    // 全店快照的其他變化：寫法照上面物品進出的 8 個（Prepare＋TargetMethod、找不到就略過、型別在 Find 裡直接寫 typeof）。
+    // 玩家的版本也跑；不配置、不碰 Unity、不丟例外。
+    // - 擁有權：全遊戲只有 GeneralHelper.SetItemOwned 改 IS_OWNED_TAG（Rev16／Rev13 都在 GeneralHelper.cs:188）。買賣、偷來的東西都經過它，
+    //   新建物品、選單選項也會叫，所以 prefix 只在物品在儲存區裡、狀態真的會變時算一次（SnapshotRule.CountsOwnership）。
+    // - 反應爐升級樹選節點：ReactorUpgradeGraph.Spend（Rev16 ReactorUpgradeGraph.cs:305，回傳 bool；Rev13 沒有這個類別，
+    //   Find 在 JIT 時丟型別載入的例外、由 Prepare 的 try 接住、略過）。postfix 只在 __result 是 true 時算。
+    // - 反應爐升級：ReactorHelper.Upgrade（Rev16 470、Rev13 276，public static void）：改造者天賦有 20% 不消耗材料（StartingPerkContent.cs:406-411），
+    //   那時沒有物品進出，補這一個。升級失敗（CanUpgrade 不成立）時也算一次，只是多重建一次快照。
+    // 參數照位置綁（__0、__1），不照名字：遊戲改了參數名時照名字綁不上，會讓整個 PatchAll 丟例外（官方格式寫法.md「不宣告權限」）。
+
+    static class SnapshotTarget
+    {
+        /// <summary>預期攔的 3 個（類別.方法），LogPatches 和實際掛上的比、寫出沒掛上的。和下面 3 個 patch 類別一致（離線測試核對）。</summary>
+        internal static string[] Names() => new[] { "GeneralHelper.SetItemOwned", "ReactorUpgradeGraph.Spend", "ReactorHelper.Upgrade" };
+
+        /// <summary>找到的方法能不能攔：不是 null、是 static、回傳型別對（postfix 的 __result 才綁得上）；不能就回 null（Prepare 略過）。</summary>
+        internal static MethodBase Usable(MethodInfo m, Type returns) => m != null && m.IsStatic && m.ReturnType == returns ? m : null;
+    }
+
+    [HarmonyPatch]
+    static class OwnedPatch
+    {
+        static MethodBase Find() =>
+            SnapshotTarget.Usable(AccessTools.DeclaredMethod(typeof(GeneralHelper), "SetItemOwned", new[] { typeof(GameItem), typeof(bool) }), typeof(void));
+        static bool Prepare() { try { return Find() != null; } catch (Exception) { return false; } }
+        static MethodBase TargetMethod() => Find();
+
+        static void Prefix(GameItem __0, bool __1)
+        {
+            try
+            {
+                if (__0 != null && SnapshotRule.CountsOwnership(__0.parentInventory != null, __0.IsTag(GeneralHelper.IS_OWNED_TAG), __1)) StoreChanges.Owned++;
+            }
+            catch (Exception) { /* 不能讓遊戲設擁有權失敗：讀不到就不算（靠 10 秒的上限） */ }
+        }
+    }
+
+    [HarmonyPatch]
+    static class ReactorSpendPatch
+    {
+        static MethodBase Find() =>
+            SnapshotTarget.Usable(AccessTools.DeclaredMethod(typeof(ReactorUpgradeGraph), "Spend", new[] { typeof(GameItem), typeof(ReactorUpgradeGraph.Node) }), typeof(bool));
+        static bool Prepare() { try { return Find() != null; } catch (Exception) { return false; } }
+        static MethodBase TargetMethod() => Find();
+        static void Postfix(bool __result) { if (__result) StoreChanges.Reactor++; }
+    }
+
+    [HarmonyPatch]
+    static class ReactorUpgradePatch
+    {
+        static MethodBase Find() =>
+            SnapshotTarget.Usable(AccessTools.DeclaredMethod(typeof(ReactorHelper), "Upgrade", new[] { typeof(GameItem), typeof(GameItem) }), typeof(void));
+        static bool Prepare() { try { return Find() != null; } catch (Exception) { return false; } }
+        static MethodBase TargetMethod() => Find();
+        static void Postfix() => StoreChanges.Reactor++;
     }
 }

@@ -726,7 +726,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string scan = Src("StoreScan.cs");
             Check(scan.Contains("var kind = ItemReader.OtherKindOf(item);") && scan.Contains(": MachineLogic.OtherStatus(kind, ItemReader.Facts(item, kind, ctx));")
                 && scan.Contains("sum.AddOther(st);"), "全店快照：非機器的物品算到裝它的箱子（魚另外走 FishReader.BoxStatus，Part160Fish）");
-            int boxTicks = scan.IndexOf("if (perf) Lap(t, ref s.BoxTicks);", StringComparison.Ordinal), addOther = scan.IndexOf("sum.AddOther(st);", StringComparison.Ordinal);
+            int boxTicks = scan.IndexOf("if (perf) Lap(t, ref boxTicks);", StringComparison.Ordinal), addOther = scan.IndexOf("sum.AddOther(st);", StringComparison.Ordinal);
             Check(addOther > 0 && boxTicks > addOther, "全店快照：非機器的物品算在箱子那一段的時間裡");
             // 增壓器：儲能與速度用 TagInt、就緒用 IsTag、擁有權另外看
             string rules = Src("MachineRules.cs");

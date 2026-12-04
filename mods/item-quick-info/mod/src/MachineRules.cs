@@ -311,11 +311,19 @@ namespace ProbablyStolenItemQuickInfo
             return true; // 沒有每晚耗電：今晚不會因為沒電而停（不紅；ChecksPower 本來也不判斷）
         }
 
-        /// <summary>白天按次用電的機器用一次要多少電（Rules.PerUseEnergies；量與解鎖照遊戲的常數與方法）。其他機器是空的。</summary>
-        static List<int> PerUseEnergies(GameItem m) => Rules.PerUseEnergies(m.identifier,
-            MachineBottlePrinter.IsNormalUnlocked(m), MachineBottlePrinter.IsLargeUnlocked(m),
-            MachineBottlePrinter.SMALL_PRINT_COST, MachineBottlePrinter.NORMAL_PRINT_COST, MachineBottlePrinter.LARGE_PRINT_COST,
-            AugScanner.ACTIVATION_COST, MachineLogic.BoxDispenserUse);
+        /// <summary>
+        /// 白天按次用電的機器用一次要多少電（Rules.PerUseEnergies；量與解鎖照遊戲的常數與方法）。其他機器是空的。
+        /// 解鎖只有瓶子印表機才讀（其他機器傳 false，Rules.PerUseEnergies 本來就只在瓶子印表機看這兩個）：IsNormalUnlocked、IsLargeUnlocked 走 GetTagReadonly，
+        /// 不存在的 tag 會被 TagSystem.GetTag 先建進字典，在別的機器上叫會多出一個沒啟用的空 tag（GPT 審查 2026-12-03 #2）。
+        /// </summary>
+        static List<int> PerUseEnergies(GameItem m)
+        {
+            bool printer = m.identifier == MachineLogic.BottlePrinterId;
+            return Rules.PerUseEnergies(m.identifier,
+                printer && MachineBottlePrinter.IsNormalUnlocked(m), printer && MachineBottlePrinter.IsLargeUnlocked(m),
+                MachineBottlePrinter.SMALL_PRINT_COST, MachineBottlePrinter.NORMAL_PRINT_COST, MachineBottlePrinter.LARGE_PRINT_COST,
+                AugScanner.ACTIVATION_COST, MachineLogic.BoxDispenserUse);
+        }
 
         /// <summary>照機器種類填判斷要的資料（各機器的儲存區編號照遊戲的機器視窗，判斷照各機器每晚的處理）。</summary>
         static void Fill(MachineKind kind, GameItem m, MachineFacts f, ReadContext ctx)

@@ -1,5 +1,27 @@
 # 版本紀錄（Changelog）
 
+## v1.6.1（2026-12-04）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 效能（物品多的店）：
+  - 按下 Tab 不再頓一下：約 1000 個物品的測試店，按下那一幀從約 60 ms 降到約 15 ms。
+  - 顯示中（按住 Tab，或常駐的名稱、狀態圖示）每 0.25 秒找一次畫面上的物品，從 4～6 ms 降到 1 ms 以內：改從遊戲的視窗往下找，不再掃整個畫面。
+  - 全店的資訊（今晚的充電、箱子上的圖示）原本每 2 秒重算一次，改成有變化時才重算（搬東西、物品的歸屬改變、電力服務、反應爐升級），最久 10 秒也會重算一次；箱子上的圖示照舊每 2 秒更新。
+- 找物品的新做法只看遊戲的視窗：別的 mod 用自己的介面開的視窗（不是遊戲的視窗）裡的物品，不畫名稱與資訊框（README 的已知限制）。
+- 模組畫面的介紹改正：按鍵與設定鈕的位置在「選項」裡「按鍵綁定」後面的「物品速覽」一區（原本寫「選項 → 按鍵綁定」）。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- Performance in shops with many items:
+  - Pressing Tab no longer stutters: in a test shop with about 1,000 items, that frame went from about 60 ms to about 15 ms.
+  - While info is shown (holding Tab, or always-on names and status icons), finding the items on screen every quarter second went from 4–6 ms to under 1 ms: it now goes down from the game's windows instead of searching the whole screen.
+  - Shop-wide info (tonight's charge, icons on containers) used to be rebuilt every 2 seconds; now it's rebuilt when something changes (items moved, item ownership, the power service, reactor upgrades), and at least every 10 seconds. Icons on containers still update every 2 seconds.
+- The new way of finding items only looks at the game's windows: items in windows that other mods build with their own UI (not the game's windows) get no names or info boxes (see Known limitations in the README).
+- The Mods screen description now gives the right place for the keys and the button position: Options, in the Item Quick Info section after Key Binds (it said Options → Key Binds).
+
 ## v1.6.0（2026-11-30）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

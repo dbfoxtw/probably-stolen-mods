@@ -654,6 +654,13 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public bool ShowsAnimals => Animals != AnimalIconMode.Off && (Warning || Done && Animals == AnimalIconMode.All);
 
+        /// <summary>
+        /// 照這份設定有沒有可能畫箱子上的圖示：狀態圖示和完整資訊一起畫（WithFullInfo；Always 一定也是），
+        /// 而且機器或動物那一邊畫得出來（ShowsContainers、ShowsAnimals）。不成立時沒有一條路會問箱子（ItemReader.BoxStatus 一開始就回去），
+        /// 全店快照就不建「全店機器的狀態」與「箱子」兩段；之後設定改成畫得出來時，第一次問到箱子就補建（SnapshotRule.BoxesStale）。
+        /// </summary>
+        public bool DrawsBoxes => WithFullInfo && (ShowsContainers || ShowsAnimals);
+
         /// <summary>箱子上的動物圖示畫不畫得出 ⚠：警告圖示開著、「在箱子上顯示動物圖示」不是不顯示（動物籠、養殖系統的飼料 ⚠ 照它決定算不算）。</summary>
         public bool AnimalWarns => Warning && Animals != AnimalIconMode.Off;
 

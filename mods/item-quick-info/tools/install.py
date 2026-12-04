@@ -42,7 +42,7 @@ MOD = modkit.OfficialMod(
     # 1.4.0 起設定在店內設定視窗（主選單的齒輪是灰的），所以這裡寫怎麼打開；不改存檔不用提（只有英文）
     description=("Hold Tab to show info right on the items on screen, based on your settings and the item type. "
                  "Release to hide. To change the settings, show the info in the store and click the Item Quick Info button "
-                 "(top-right corner by default). The keys and the button's position are in Options > Key Binds."),
+                 "(top-right corner by default). The keys and the button's position are in Options, in the Item Quick Info section after Key Binds."),
     assembly="ProbablyStolenItemQuickInfo",
     zip_name="ProbablyStolen-ItemQuickInfo",
     debug_note=("這個檔存在時，mod 會在每次開始顯示時把畫了幾個標籤、前 20 個物品的識別值與每行內容寫進 Player.log"

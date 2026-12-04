@@ -54,14 +54,33 @@ namespace ProbablyStolenItemQuickInfo
     /// InfoBox（顯示時選 InfoBox、未顯示時選 BottomLeft）時名稱是資訊框的第一行。名稱框的 pivot 跟著每一輪的位置換（同一個框會在 Top、Center 之間換）。
     /// 長名稱換行開著時名稱比物品寬就斷成幾行（Rules.WrapName），框照 pivot 長：Top 往下、Center 上下各一半、資訊框往上。
     /// 都換算到圖層的座標，超出物品也沒關係。
-    /// 物件用池子重複用；不畫時（放開鍵、Toggle 關掉、被擋；總是顯示名稱開著時這些情形照樣畫名稱、圖層不停用，只有過場時才不畫）整個圖層停用；
+    /// 物件用池子重複用；不畫時（放開鍵、Toggle 關掉、被擋；總是顯示名稱開著時這些情形照樣畫名稱、圖層不藏，只有過場時才不畫）整個圖層藏起來；
     /// 圖層跟著遊戲的節點銷毀（場景卸載時 Reset 清參照）。
     /// 圖層新建時排在最後，第一次 End 時再移到物品的子節點後面。
+    ///
+    /// 藏起來用透明度、不停用：資訊框、名稱框、狀態圖示組、圖層各掛一個 CanvasGroup 專門管藏與顯示（Conceal 設 0、Reveal 設回 1），
+    /// 自己記「顯示中」（Shown），不看 activeSelf。停用（SetActive(false)）的話，TMP 停用時清掉網格、再打開要整個重新排字重建，
+    /// 停用時 TMP_UpdateManager 的 List.Remove 是 O(N)，框又算在遊戲儲存區的 RectMask2D 底下、開關都讓遮罩下一幀重設全部的裁切
+    /// （第一輪量到最重的店按下 Tab 那一幀約 60 ms，一半是打開 50 個框、一半是 Unity 在同一幀重建）。
+    /// 這個透明度和設定的「資訊框不透明度」「狀態圖示不透明度」（Image 顏色的 alpha，SetBack、TintIcons）各管各的、相乘。
+    /// 停用只留給很久不畫的時候：換場景照舊銷毀圖層（Reset），mod 停用時也銷毀（ItemQuickInfoMod.OnDisable）。
+    /// 框一直開著，我們建的 TMP 都設 isTextObjectScaleStatic（不然每個 TMP 每幀在 TMP_UpdateManager 讀一次 lossyScale），
+    /// 縮放改變（改解析度、視窗停靠到黑邊）由 UpdatePositions 每幀每個圖層比一次 lossyScale，變了才讓那個圖層的字重新算（CheckScale）。
+    /// 量測版的對照組：「停用」改用 SetActive 藏（＝1.6.0 的藏法）、「照樣檢查」透明度藏但我們的遮罩不跳過也不拿出名單，
+    /// 藏法由 Runner 照 Perf 交給 SetHideMode。
+    ///
+    /// 每個圖層掛我們自己的遮罩（LabelClipMask）：圖層藏著時跳過每幀的裁切檢查；常駐時圖層開著，藏著的框與圖示組另外從遮罩的名單拿掉
+    /// （ConcealUi → Unclip）、顯示時加回來（RevealUi → Reclip）；Unity 自己加回去之後（遮罩換代）由 End 重新拿出來（Resweep）。
+    /// 量字的 TMP 不算在遮罩底下（maskable 關掉）。
     ///
     /// 狀態圖示（1.4.0）：同一個圖層裡另一個子物件 ItemQuickInfo_Icons 底下，排在所有標籤（名稱框、資訊框）後面
     /// （疊到時圖示在上面；End 時確認它是圖層的最後一個子物件）。一個物品一組（IconGroup）：框（StatusIconBackground，不透明度 0 時不畫框）＋兩個圖示，
     /// 物件池、每幀擺位置、內容沒變不重設，和標籤同一套。像素與框的貼圖在 IconArt（不碰 Unity），這裡建一次 Sprite、所有圖層共用。
     /// 框的顏色（黑底、圖示底色與不透明度）和排版分開套（SetBack、TintIcons）：每輪只比一兩個值，拖滑桿時下一輪就換、不重排。
+    ///
+    /// 效能量測（perf 標記時按下那一次重算）：Begin 給了 PutDetail 時，真的顯示、藏起來的（顯示、收尾的藏起來）、過了快取比對的排版（重排）、
+    /// 快取比對就回去的（沿用）、新建的物件、Put 與 PutIcons 裡的擺位置各自計時與計數，重用的框上一輪是不是同一個物品也數。只加量測，畫法不變；
+    /// 平常 _detail 是 null，每個量測點只多 null 判斷。
     /// </summary>
     static class LabelRenderer
     {
@@ -82,10 +101,32 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>絕育的老鼠的「絕育」（1.6.0 第 ③ 段）：最不搶眼、和其他字色都不撞的灰。</summary>
         static readonly Color32 Grey = new Color32(150, 150, 150, 255);
 
-        /// <summary>一個黑底的框：一行一個 TMP。</summary>
-        sealed class Box
+        /// <summary>
+        /// 框（Box）與圖示組（IconGroup）共用的藏與顯示：物件、藏用的透明度、我們自己記的「顯示中」，
+        /// 和圖層的遮罩（LabelClipMask）、這一組有沒有從遮罩的名單拿出來（Unclipped，拿了幾個 UnclipCount，那時遮罩的世代號 UnclipEpoch）。
+        /// </summary>
+        abstract class Hideable
         {
             public GameObject Go;
+            /// <summary>藏與顯示用的透明度（不擋滑鼠）。和框的 Image 的 alpha（資訊框、狀態圖示不透明度）分開、相乘。</summary>
+            public CanvasGroup Group;
+            /// <summary>現在顯示中（我們自己記的；透明度藏的 activeSelf 照樣是 true）。新建時是 true。</summary>
+            public bool Shown = true;
+            /// <summary>所在圖層的遮罩（新建時給）。</summary>
+            public LabelClipMask Mask;
+            /// <summary>藏起來時底下的 Graphic 從遮罩的名單拿出來了；拿了幾個（加回來時扣掉）。</summary>
+            public bool Unclipped;
+            public int UnclipCount;
+            /// <summary>
+            /// 拿出來時遮罩的世代號（LabelClipMask.Epoch）：和現在的不一樣，表示之後 Unity 已經自己加回名單（視窗重開、搬畫布），
+            /// Unclipped 雖然是 true 也要重新拿，UnclipCount 也不再算在遮罩那邊（審查後加的）。
+            /// </summary>
+            public int UnclipEpoch;
+        }
+
+        /// <summary>一個黑底的框：一行一個 TMP。</summary>
+        sealed class Box : Hideable
+        {
             public RectTransform Rt;
             /// <summary>黑底（框本身的 Image）與上次設的 alpha（-1＝還沒設；SetBack 比這個，一樣就不動）。</summary>
             public Image Back;
@@ -120,12 +161,6 @@ namespace ProbablyStolenItemQuickInfo
             public bool Narrowed;
             /// <summary>這一輪這個物品有沒有用到這個框（沒用到的一直藏著）。</summary>
             public bool Used;
-            /// <summary>
-            /// 上次設給 localPosition 的值（HasPos＝設過）：效能的對照組「位置沒變不重設」拿來比，不每次讀 Rt.localPosition。
-            /// 框新建、被藏起來時當作沒設過（下次一定重設）。
-            /// </summary>
-            public Vector3 Pos;
-            public bool HasPos;
         }
 
         /// <summary>一個物品的標籤：資訊框，和名稱畫在 Top、Center 時的名稱框。框用到時才建。</summary>
@@ -160,9 +195,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 一個物品的狀態圖示：框（Frame，pivot 在右上或右下角，貼物品外框的那個角）＋兩個圖示（Inner 在內側、Corner 在最角落）。
         /// 只有一個圖示時畫在 Inner 的位置（框只包一個，框的右緣照樣貼著角落，所以圖示就在最角落）；兩個時 ✓ 在 Corner、⚠／💤 在 Inner。
         /// </summary>
-        sealed class IconGroup
+        sealed class IconGroup : Hideable
         {
-            public GameObject Go;
             public RectTransform Rt;
             public Image Frame, Inner, Corner;
             public GameItemElement Item;
@@ -175,15 +209,27 @@ namespace ProbablyStolenItemQuickInfo
             /// <summary>上次套的框色（TintIcons，和排版分開：底色、不透明度改了只換顏色）；TintAlpha -1＝還沒套。</summary>
             public StatusIconBackground Tint;
             public int TintAlpha = -1;
-            /// <summary>上次設給 localPosition 的值（同 Box.Pos）。</summary>
-            public Vector3 Pos;
-            public bool HasPos;
         }
 
         sealed class Layer
         {
             public GameObject Go;
             public RectTransform Rt;
+            /// <summary>圖層本來就有的 CanvasGroup（不擋滑鼠）：整個圖層不用畫時也用它的透明度藏。</summary>
+            public CanvasGroup Group;
+            /// <summary>現在顯示中（我們自己記的，同 Box.Shown）。新建時是 true。</summary>
+            public bool Shown = true;
+            /// <summary>圖層自己的遮罩：Shown 的時候才每幀檢查（Active），從藏著變顯示時重抓上層遮罩（Refresh）。</summary>
+            public LabelClipMask Mask;
+            /// <summary>
+            /// 上次把藏著的框重新拿出名單（Resweep）時遮罩的世代號：和遮罩現在的一樣就不用掃。新建時記下當時的（那時還沒有框）。
+            /// </summary>
+            public int SweptEpoch;
+            /// <summary>
+            /// 上次確認過的 lossyScale.y（CheckScale）：我們的 TMP 設了 isTextObjectScaleStatic、自己不再每幀看縮放，縮放變了由這裡叫它們重新算。
+            /// 新建時記下當時的值。
+            /// </summary>
+            public float ScaleY;
             public readonly List<Label> Labels = new List<Label>();
             public int Used;
             /// <summary>狀態圖示的容器（圖層的最後一個子物件，用到時才建）與物件池。</summary>
@@ -214,9 +260,198 @@ namespace ProbablyStolenItemQuickInfo
         static bool[] _cells = new bool[16];
         const int MaxModuleCells = 64;
 
-        /// <summary>這一輪重算開始：每個圖層從第 0 個標籤開始重用。</summary>
-        internal static void Begin()
+        /// <summary>
+        /// 這一輪要記的畫標籤細項（perf 標記、按下那一次重算才有）。Begin 設；End 結束時清掉（End 自己出錯也是）；
+        /// 沒走到 End（Begin 之後、End 之前丟例外）時由下一次 Begin 覆蓋，那次 RecomputeDone 沒跑，「按下」寫「重算 沒做」。
+        /// 平常是 null：每個量測點只多一個 null 判斷，不取時間戳。沒有初始值：玩家的版本不會因為它跑任何靜態初始化。
+        /// </summary>
+        static PutDetail _detail;
+
+        /// <summary>
+        /// 藏法：Normal＝透明度＋我們的遮罩跳過藏著的圖層、常駐時藏著的框拿出名單（平常；玩家的版本一直是這個），
+        /// Check＝透明度但遮罩照樣檢查（量測版的「照樣檢查」），Disable＝SetActive（量測版的「停用」＝1.6.0 的藏法）。
+        /// Runner 每幀照 Perf.Hide 交給 SetHideMode；沒有初始值（玩家的版本不跑靜態初始化也是 Normal）。
+        /// </summary>
+        static HideMode _hideMode;
+
+        static bool ByDisable => _hideMode == HideMode.Disable;
+
+        /// <summary>
+        /// 換藏法（量測版：放開時換成下一次按下那種的藏法）。變了的話，現在藏著的（圖層、框、圖示組）一起改成新的藏法：
+        /// 下一次按下量到的才是那種藏法的「重新顯示」（不然上一種藏法藏的框會混在裡面），「照樣檢查」量到的才是藏著的框都在名單裡的成本。
+        /// 圖層先改、再改框（停用的圖層重新啟用時，Unity 把底下的 Graphic 都加回名單，框這時才拿出來）。改的成本落在放開那一幀（不算進每幀的統計）。
+        /// 一樣就什麼都不做；玩家的版本不叫這裡。
+        /// </summary>
+        internal static void SetHideMode(HideMode mode)
         {
+            if (_hideMode == mode) return;
+            _hideMode = mode;
+            LabelClipMask.CheckWhileHidden = mode == HideMode.Check;
+            foreach (var layer in _layers.Values)
+            {
+                if (layer.Go == null) continue;
+                if (!layer.Shown) Rehide(layer.Go, layer.Group);
+                foreach (var l in layer.Labels)
+                {
+                    if (l.Info != null && l.Info.Go != null && !l.Info.Shown) RehideUi(l.Info);
+                    if (l.Name != null && l.Name.Go != null && !l.Name.Shown) RehideUi(l.Name);
+                }
+                foreach (var g in layer.Icons)
+                    if (g.Go != null && !g.Shown) RehideUi(g);
+            }
+        }
+
+        /// <summary>藏著的物件改成現在的藏法：SetActive 藏的話停用（透明度留著，Reveal 會設回 1）；透明度藏的話先設 0 再啟用。</summary>
+        static void Rehide(GameObject go, CanvasGroup group)
+        {
+            if (ByDisable)
+            {
+                if (go.activeSelf) go.SetActive(false);
+                return;
+            }
+            if (group != null && group.alpha != 0f) group.alpha = 0f;
+            if (!go.activeSelf) go.SetActive(true);
+        }
+
+        /// <summary>
+        /// 藏著的框、圖示組改成現在的藏法（Rehide），名單也照新的藏法：停用的話拿出的數只扣掉（Unity 停用時自己拿掉、啟用時加回）；
+        /// 「照樣檢查」的話加回名單；正常的話重新拿出來（先前停用過、Unity 加回去的也一起拿掉）。
+        /// </summary>
+        static void RehideUi(Hideable x)
+        {
+            Rehide(x.Go, x.Group);
+            if (_hideMode == HideMode.Normal)
+            {
+                ForgetUnclip(x);
+                Unclip(x);
+            }
+            else if (_hideMode == HideMode.Check) Reclip(x);
+            else ForgetUnclip(x);
+        }
+
+        /// <summary>
+        /// 框、圖示組底下開著的 Graphic 從我們的遮罩名單拿出來（透明度藏著、圖層開著時，遮罩每幀照樣檢查它們）。
+        /// 藏起來的那一次叫（呼叫端看 Shown 變了才藏），另外 End 在遮罩換代之後對藏著的叫一次（Resweep）；不每輪重複拿。
+        /// 這一代已經拿過的不重拿；拿過、但遮罩之後換代了（Unity 已經自己加回去）的照樣重拿。拿掉的數與當時的世代號記在 x 上。
+        /// 遮罩沒開（視窗關著、圖層停用中）就不用拿：名單是空的，重新啟用時遮罩換代，End 再拿。
+        /// 收 Graphic 用重用的清單（GetComponentsInChildren 的清單版，不配置）。
+        /// </summary>
+        static void Unclip(Hideable x)
+        {
+            var mask = x.Mask;
+            if (mask == null || !mask.isActiveAndEnabled || !x.Go.activeInHierarchy) return;
+            if (x.Unclipped && x.UnclipEpoch == mask.Epoch) return;
+            x.Go.GetComponentsInChildren(false, _graphics);
+            x.UnclipCount = mask.Unclip(_graphics);
+            x.UnclipEpoch = mask.Epoch;
+            x.Unclipped = true;
+            _graphics.Clear();
+        }
+
+        /// <summary>
+        /// 這一組拿出來、還算在遮罩那邊的數（量測版的目標數估計用）：遮罩換代時那邊已經歸 0，舊一代拿的不再扣。
+        /// </summary>
+        static int Owed(Hideable x) => x.Mask != null && x.UnclipEpoch == x.Mask.Epoch ? x.UnclipCount : 0;
+
+        /// <summary>
+        /// 拿出來的加回遮罩的名單（顯示回來的那一次；遮罩這一幀補叫 Cull，不會晚一幀出現）。遮罩沒開時只扣掉數量（啟用時 Unity 自己加回）。
+        /// 遮罩換代過的（Unity 已經加回去）照樣加一次：名單是 HashSet，重複加沒關係，也一樣要補叫 Cull。
+        /// </summary>
+        static void Reclip(Hideable x)
+        {
+            if (!x.Unclipped) return;
+            x.Unclipped = false;
+            var mask = x.Mask;
+            if (mask == null) return;
+            int owed = Owed(x);
+            if (!mask.isActiveAndEnabled || !x.Go.activeInHierarchy)
+            {
+                mask.Forget(owed);
+                return;
+            }
+            x.Go.GetComponentsInChildren(false, _graphics);
+            mask.Reclip(_graphics, owed);
+            _graphics.Clear();
+        }
+
+        /// <summary>拿出來的不用加回（停用了，或要重新拿）：只把遮罩那邊記的數扣掉（換代過的已經歸 0，不扣）。</summary>
+        static void ForgetUnclip(Hideable x)
+        {
+            if (!x.Unclipped) return;
+            x.Unclipped = false;
+            if (x.Mask != null) x.Mask.Forget(Owed(x));
+        }
+
+        /// <summary>
+        /// 遮罩換代之後（審查後加的）：關掉儲存區視窗再打開、外出回店、遊戲把視窗搬到浮動畫布或搬回去時，
+        /// Unity 把底下開著的 Graphic 都加回我們的遮罩（MaskableGraphic.UpdateClipParent），藏著的框又每幀被檢查；
+        /// 視窗關著時藏起來的框也從來沒拿出來過（那時遮罩沒開）。End 看到顯示中的圖層的世代號變了（藏法是正常時），
+        /// 對藏著的框與圖示組重新拿一次（Unclip 會跳過這一代拿過的），記下掃過的世代號。平常不掃；走物件池的清單，不配置。
+        /// 遮罩沒開就不記：重新啟用時又會換代、再掃。
+        /// </summary>
+        static void Resweep(Layer layer)
+        {
+            var mask = layer.Mask;
+            if (!mask.isActiveAndEnabled) return;
+            foreach (var l in layer.Labels)
+            {
+                if (l.Info != null && l.Info.Go != null && !l.Info.Shown) Unclip(l.Info);
+                if (l.Name != null && l.Name.Go != null && !l.Name.Shown) Unclip(l.Name);
+            }
+            foreach (var g in layer.Icons)
+                if (g.Go != null && !g.Shown) Unclip(g);
+            layer.SweptEpoch = mask.Epoch;
+        }
+
+        /// <summary>Unclip、Reclip 收 Graphic 用的清單（重用，用完清掉）。</summary>
+        static readonly List<MaskableGraphic> _graphics = new List<MaskableGraphic>();
+
+        /// <summary>
+        /// 顯示：停用的（舊的藏法藏的、換藏法之前的）先啟用，透明度設回 1。兩個藏法藏的都顯示得回來，所以換藏法也不會留下看不到的框。
+        /// </summary>
+        static void Reveal(GameObject go, CanvasGroup group)
+        {
+            if (!go.activeSelf) go.SetActive(true);
+            if (group != null && group.alpha != 1f) group.alpha = 1f;
+        }
+
+        /// <summary>
+        /// 藏起來：平常把透明度設成 0、不停用（TMP 的網格留著，再顯示只要設回 1）；量測版的「停用」SetActive(false)。
+        /// 已經停用的（換藏法前藏的）照樣看不到，不動。
+        /// </summary>
+        static void Conceal(GameObject go, CanvasGroup group)
+        {
+            if (ByDisable)
+            {
+                if (go.activeSelf) go.SetActive(false);
+                return;
+            }
+            if (go.activeSelf && group != null && group.alpha != 0f) group.alpha = 0f;
+        }
+
+        /// <summary>
+        /// 框、圖示組顯示：Reveal，再把藏著時拿出名單的 Graphic 加回去（Reclip；「停用」藏的由 Unity 啟用時自己加回）。
+        /// </summary>
+        static void RevealUi(Hideable x)
+        {
+            Reveal(x.Go, x.Group);
+            if (x.Unclipped) Reclip(x);
+        }
+
+        /// <summary>
+        /// 框、圖示組藏起來：Conceal；平常（Normal）再把底下的 Graphic 拿出我們的遮罩名單（圖層開著時遮罩照樣每幀檢查它們，
+        /// 常駐時就是這樣；「照樣檢查」不拿）。「停用」藏的 Unity 停用時自己拿掉。
+        /// </summary>
+        static void ConcealUi(Hideable x)
+        {
+            Conceal(x.Go, x.Group);
+            if (_hideMode == HideMode.Normal) Unclip(x);
+        }
+
+        /// <summary>這一輪重算開始：每個圖層從第 0 個標籤開始重用。detail：這一輪要記的畫標籤細項（Perf.StartPutDetail；平常是 null）。</summary>
+        internal static void Begin(PutDetail detail = null)
+        {
+            _detail = detail;
             foreach (var layer in _layers.Values)
             {
                 layer.Used = 0;
@@ -226,35 +461,81 @@ namespace ProbablyStolenItemQuickInfo
             }
         }
 
-        /// <summary>這一輪重算結束：沒用到的標籤藏起來，沒標籤的圖層停用、有的啟用並排到物品後面；已經跟著遊戲節點銷毀的圖層丟掉。</summary>
+        /// <summary>
+        /// 這一輪重算結束：沒用到的標籤藏起來，沒標籤的圖層藏起來、有的顯示並排到物品後面；已經跟著遊戲節點銷毀的圖層丟掉。
+        /// 顯示中的圖層的遮罩換代過的話，藏著的框重新拿出名單（Resweep）。
+        /// 有記畫標籤細項時，這裡藏起來的框、圖示組、圖層記到收尾細項（PutDetail.Ending）；結束時清掉 _detail（End 自己出錯也是；
+        /// 沒走到 End 的那一輪由下一次 Begin 覆蓋）。
+        /// </summary>
         internal static void End()
         {
-            List<int> dead = null;
-            foreach (var pair in _layers)
+            if (_detail != null) _detail.Ending = true;
+            try
             {
-                var layer = pair.Value;
-                if (layer.Go == null) { (dead ??= new List<int>()).Add(pair.Key); continue; }
-                for (int i = layer.Used; i < layer.Labels.Count; i++)
+                List<int> dead = null;
+                foreach (var pair in _layers)
                 {
-                    var l = layer.Labels[i];
-                    l.Item = null;
-                    SetUsed(l.Info, false);
-                    SetUsed(l.Name, false);
+                    var layer = pair.Value;
+                    if (layer.Go == null) { (dead ??= new List<int>()).Add(pair.Key); continue; }
+                    for (int i = layer.Used; i < layer.Labels.Count; i++)
+                    {
+                        var l = layer.Labels[i];
+                        l.Item = null;
+                        SetUsed(l.Info, false);
+                        SetUsed(l.Name, false);
+                    }
+                    for (int i = layer.IconsUsed; i < layer.Icons.Count; i++)
+                    {
+                        var g = layer.Icons[i];
+                        g.Item = null;
+                        SetIconUsed(g, false);
+                    }
+                    bool on = layer.Used > 0 || layer.IconsUsed > 0;
+                    if (layer.Shown != on) SetLayerShown(layer, on);
+                    // 量測版：遮罩下一次檢查前重數目標（框新建、內容變了；只設旗標）
+                    if (layer.Mask != null) layer.Mask.MarkDirty();
+                    // 遮罩換代過（Unity 自己把藏著的框加回名單）：顯示中的圖層、正常的藏法才重新拿出來（Resweep）；平常只比一個整數
+                    if (on && _hideMode == HideMode.Normal && layer.Mask != null && layer.SweptEpoch != layer.Mask.Epoch) Resweep(layer);
+                    if (on) Order(layer);
+                    // 圖示排在所有標籤後面（疊到時圖示在上面）：框、量字的 TMP 都是用到時才建，新建的會排到它後面，順序不對時才移
+                    if (layer.IconRoot != null && layer.IconsUsed > 0 && layer.IconRoot.GetSiblingIndex() != layer.Rt.childCount - 1)
+                        layer.IconRoot.SetAsLastSibling();
                 }
-                for (int i = layer.IconsUsed; i < layer.Icons.Count; i++)
-                {
-                    var g = layer.Icons[i];
-                    g.Item = null;
-                    SetIconUsed(g, false);
-                }
-                bool on = layer.Used > 0 || layer.IconsUsed > 0;
-                if (layer.Go.activeSelf != on) layer.Go.SetActive(on);
-                if (on) Order(layer);
-                // 圖示排在所有標籤後面（疊到時圖示在上面）：框、量字的 TMP 都是用到時才建，新建的會排到它後面，順序不對時才移
-                if (layer.IconRoot != null && layer.IconsUsed > 0 && layer.IconRoot.GetSiblingIndex() != layer.Rt.childCount - 1)
-                    layer.IconRoot.SetAsLastSibling();
+                if (dead != null) foreach (var k in dead) _layers.Remove(k);
             }
-            if (dead != null) foreach (var k in dead) _layers.Remove(k);
+            finally
+            {
+                if (_detail != null) _detail.Ending = false;
+                _detail = null;
+            }
+        }
+
+        /// <summary>
+        /// 圖層顯示或藏起來（呼叫端已經確認 Shown 不一樣；透明度，量測版的舊的藏法是 SetActive）。
+        /// 記畫標籤細項時計時：Put、PutIcons 顯示的算「顯示」，End 藏起來的算「收尾」。
+        /// </summary>
+        static void SetLayerShown(Layer layer, bool on)
+        {
+            if (_detail == null)
+            {
+                SetLayerShownCore(layer, on);
+                return;
+            }
+            long t = Perf.Now();
+            SetLayerShownCore(layer, on);
+            _detail.Layer(on, Perf.Now() - t);
+        }
+
+        static void SetLayerShownCore(Layer layer, bool on)
+        {
+            if (on) Reveal(layer.Go, layer.Group);
+            else Conceal(layer.Go, layer.Group);
+            layer.Shown = on;
+            // 我們的遮罩：藏著時跳過每幀的裁切檢查；從藏著變顯示時重抓上層遮罩（藏著的期間上層遮罩可能被開關過）
+            var mask = layer.Mask;
+            if (mask == null) return;
+            if (on && !mask.Active) mask.Refresh();
+            mask.Active = on;
         }
 
         /// <summary>
@@ -283,16 +564,20 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 不畫了（放開鍵、Toggle 關掉、被擋；總是顯示名稱開著時這些情形會改畫名稱，不叫這裡，只有過場、或常駐的名稱重算不出來時才叫）：
-        /// 全部藏起來（物件留著下次用）。
+        /// 不畫了（放開鍵、Toggle 關掉、被擋；總是顯示名稱開著時這些情形會改畫名稱，不叫這裡，只有過場、或常駐的名稱重算不出來時才叫；
+        /// 量測版常駐的「不畫」也叫這裡）：每個圖層藏起來（透明度，框與字留著；量測版的舊的藏法是 SetActive）。
+        /// 框各自的顯示狀態不動，下次 Put 顯示圖層時一起回來。
         /// </summary>
         internal static void HideAll()
         {
             foreach (var layer in _layers.Values)
-                if (layer.Go != null && layer.Go.activeSelf) layer.Go.SetActive(false);
+                if (layer.Go != null && layer.Shown) SetLayerShownCore(layer, false);
         }
 
-        /// <summary>場景卸載：還在的圖層銷毀（掛在不隨場景卸載的節點上的也一起清），參照清掉。</summary>
+        /// <summary>
+        /// 場景卸載：還在的圖層銷毀（掛在不隨場景卸載的節點上的也一起清），參照清掉。mod 停用（ItemQuickInfoMod.OnDisable）也叫：
+        /// 之後 Tick 不再跑，透明度藏的框照樣開著，沒有人收（討論的「停用只留給很久不畫的時候」）。
+        /// </summary>
         internal static void Reset()
         {
             foreach (var layer in _layers.Values)
@@ -326,10 +611,13 @@ namespace ProbablyStolenItemQuickInfo
             var host = FindHost(item);
             if (host == null) return false;
             var layer = GetLayer(host);
-            // 先啟用圖層再建字：停用中的物件 AddComponent 不會跑 Awake，TMP 還沒初始化就量字寬會出錯（同一幀內 End 會再整理）
-            if (!layer.Go.activeSelf) layer.Go.SetActive(true);
+            // 先顯示圖層再建字：舊的藏法停用的圖層底下 AddComponent 不會跑 Awake，TMP 還沒初始化就量字寬會出錯（同一幀內 End 會再整理）。
+            // 看自己記的狀態（透明度藏的圖層 activeSelf 照樣是 true）
+            // 也看 activeSelf：萬一被外部停用（Shown 照樣是 true），不重新打開就會在停用的物件底下建 TMP（不跑 Awake，審查發現）
+            if (!layer.Shown || !layer.Go.activeSelf) SetLayerShown(layer, true);
             Label label;
-            if (layer.Used < layer.Labels.Count && Alive(layer.Labels[layer.Used])) label = layer.Labels[layer.Used];
+            bool reused = layer.Used < layer.Labels.Count && Alive(layer.Labels[layer.Used]);
+            if (reused) label = layer.Labels[layer.Used];
             else
             {
                 label = new Label();
@@ -337,6 +625,8 @@ namespace ProbablyStolenItemQuickInfo
                 else layer.Labels.Add(label);
             }
             layer.Used++;
+            // 畫標籤細項：照順序重用的標籤上一輪是不是給同一個物品（End 清掉沒用到的、HideAll 不清，照實數）
+            if (_detail != null && reused) _detail.Reused(false, ReferenceEquals(label.Item, item));
             label.Item = item;
 
             var name = Rules.SplitName(lines, style.Place, _info);
@@ -367,14 +657,16 @@ namespace ProbablyStolenItemQuickInfo
                 else SetUsed(label.Name, false);
                 if (_info.Count > 0)
                 {
-                    // 先啟用框再排字：重用的框可能上一輪被藏起來（停用中新增的 TMP 不跑 Awake，量字寬會出錯；審查發現）
+                    // 先顯示框再排字：重用的框可能上一輪被藏起來（舊的藏法停用的框裡新增的 TMP 不跑 Awake，量字寬會出錯；審查發現）
                     label.Info ??= NewBox(layer, Vector2.zero);
                     SetUsed(label.Info, true);
                     FillInfo(layer, label.Info, _info, style, infoWidth, height, nameHeight);
                     SetBack(label.Info, style.BackAlpha);
                 }
                 else SetUsed(label.Info, false);
+                long p0 = _detail != null ? Perf.Now() : 0;
                 Place(layer, label); // 兩個框的前後也在這裡照擺好的位置排
+                if (_detail != null) _detail.Placed(Perf.Now() - p0);
             }
             catch
             {
@@ -420,10 +712,12 @@ namespace ProbablyStolenItemQuickInfo
             var host = FindHost(item);
             if (host == null) return false;
             var layer = GetLayer(host);
-            if (!layer.Go.activeSelf) layer.Go.SetActive(true);
+            // 也看 activeSelf：萬一被外部停用（Shown 照樣是 true），不重新打開就會在停用的物件底下建 TMP（不跑 Awake，審查發現）
+            if (!layer.Shown || !layer.Go.activeSelf) SetLayerShown(layer, true);
             if (layer.IconRoot == null) layer.IconRoot = NewIconRoot(layer);
             IconGroup g;
-            if (layer.IconsUsed < layer.Icons.Count && layer.Icons[layer.IconsUsed].Go != null) g = layer.Icons[layer.IconsUsed];
+            bool reused = layer.IconsUsed < layer.Icons.Count && layer.Icons[layer.IconsUsed].Go != null;
+            if (reused) g = layer.Icons[layer.IconsUsed];
             else
             {
                 g = NewIconGroup(layer);
@@ -431,13 +725,17 @@ namespace ProbablyStolenItemQuickInfo
                 else layer.Icons.Add(g);
             }
             layer.IconsUsed++;
+            // 畫標籤細項：照順序重用的圖示組上一輪是不是給同一個物品
+            if (_detail != null && reused) _detail.Reused(true, ReferenceEquals(g.Item, item));
             g.Item = item;
             try
             {
                 SetIconUsed(g, true);
                 FillIcons(g, status, settings);
                 TintIcons(g, settings);
+                long p0 = _detail != null ? Perf.Now() : 0;
                 PlaceIcons(layer, g);
+                if (_detail != null) _detail.Placed(Perf.Now() - p0);
             }
             catch
             {
@@ -454,6 +752,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>圖示的容器：拉滿圖層（座標和圖層一樣，物品外框的座標直接用），不接收滑鼠（圖層的 CanvasGroup 已經擋了，Image 也關掉）。</summary>
         static RectTransform NewIconRoot(Layer layer)
         {
+            long t0 = _detail != null ? Perf.Now() : 0; // 畫標籤細項的「新建」
             var go = new GameObject("ItemQuickInfo_Icons");
             go.transform.SetParent(layer.Rt, false);
             var rt = go.AddComponent<RectTransform>();
@@ -461,12 +760,14 @@ namespace ProbablyStolenItemQuickInfo
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             rt.pivot = new Vector2(0.5f, 0.5f);
+            if (_detail != null) _detail.Created(Perf.Now() - t0);
             return rt;
         }
 
         /// <summary>一組圖示：框（Image）底下兩個圖示（Image），左下角對齊框的左下角往右排，位置固定（框的內距 1、兩個之間 0.5）。</summary>
         static IconGroup NewIconGroup(Layer layer)
         {
+            long t0 = _detail != null ? Perf.Now() : 0; // 畫標籤細項的「新建」（兩個圖示算在這一組裡）
             var go = new GameObject("ItemQuickInfo_StatusIcons");
             go.transform.SetParent(layer.IconRoot, false);
             var rt = go.AddComponent<RectTransform>();
@@ -474,12 +775,15 @@ namespace ProbablyStolenItemQuickInfo
             rt.pivot = new Vector2(1f, 1f);
             var frame = go.AddComponent<Image>();
             frame.raycastTarget = false;
-            return new IconGroup
+            frame.canvasRenderer.cullTransparentMesh = true;
+            var g = new IconGroup
             {
-                Go = go, Rt = rt, Frame = frame,
+                Go = go, Rt = rt, Group = HideGroup(go), Mask = layer.Mask, Frame = frame,
                 Inner = NewIcon(rt, IconArt.Padding),
                 Corner = NewIcon(rt, IconArt.Padding + IconArt.IconUnits + IconArt.Gap),
             };
+            if (_detail != null) _detail.Created(Perf.Now() - t0);
+            return g;
         }
 
         static Image NewIcon(RectTransform parent, float x)
@@ -494,16 +798,36 @@ namespace ProbablyStolenItemQuickInfo
             var img = go.AddComponent<Image>();
             img.raycastTarget = false;
             img.preserveAspect = false;
+            img.canvasRenderer.cullTransparentMesh = true;
             return img;
         }
 
-        /// <summary>這一輪用不用這組圖示：不用的藏起來。</summary>
+        /// <summary>
+        /// 這一輪用不用這組圖示：不用的藏起來（透明度）。真的顯示、藏起來時，記畫標籤細項的話計時（Put 裡算顯示、End 裡算收尾）。
+        /// </summary>
         static void SetIconUsed(IconGroup g, bool used)
         {
             if (g == null) return;
             g.Used = used;
-            if (!used) g.HasPos = false;
-            if (g.Go != null && g.Go.activeSelf != used) g.Go.SetActive(used);
+            // 同 SetUsed：要用時也看 activeSelf（被外部停用的要重新打開）
+            if (g.Go != null && (g.Shown != used || (used && !g.Go.activeSelf)))
+            {
+                if (_detail == null) SetIconShown(g, used);
+                else
+                {
+                    long t = Perf.Now();
+                    SetIconShown(g, used);
+                    _detail.Icons(used, Perf.Now() - t);
+                }
+            }
+        }
+
+        /// <summary>圖示組顯示或藏起來，記下狀態。</summary>
+        static void SetIconShown(IconGroup g, bool on)
+        {
+            if (on) RevealUi(g);
+            else ConcealUi(g);
+            g.Shown = on;
         }
 
         /// <summary>
@@ -513,24 +837,32 @@ namespace ProbablyStolenItemQuickInfo
         static void FillIcons(IconGroup g, ItemStatus status, IconSettings settings)
         {
             if (g.HasKey && g.Status.Equals(status) && g.Position == settings.Position
-                && g.Frame.sprite != null && g.Inner.sprite != null) return;
+                && g.Frame.sprite != null && g.Inner.sprite != null)
+            {
+                if (_detail != null) _detail.Kept(PutPart.Icons); // 畫標籤細項的「沿用」
+                return;
+            }
+            // 畫標籤細項的「重排」：從這裡到排好；第一次用到時建 Sprite 也算在這裡
+            long t0 = 0, mark = 0;
+            if (_detail != null)
+            {
+                t0 = Perf.Now();
+                mark = _detail.NewTicks;
+            }
             g.HasKey = false;
             EnsureSprites();
             bool two = status.Icon != StatusIcon.None && status.Done;
             g.Frame.sprite = two ? _frameTwo : _frameOne;
             g.Rt.sizeDelta = new Vector2(IconArt.FrameWidth(two), IconArt.FrameHeight);
             var pivot = settings.Position == StatusIconPosition.BottomRight ? new Vector2(1f, 0f) : new Vector2(1f, 1f);
-            if (g.Rt.pivot != pivot)
-            {
-                g.Rt.pivot = pivot;
-                g.HasPos = false;
-            }
+            if (g.Rt.pivot != pivot) g.Rt.pivot = pivot;
             g.Inner.sprite = status.Icon == StatusIcon.Warning ? _warnSprite : status.Icon == StatusIcon.Idle ? _idleSprite : _doneSprite;
             g.Corner.sprite = _doneSprite;
             if (g.Corner.gameObject.activeSelf != two) g.Corner.gameObject.SetActive(two);
             g.Status = status;
             g.Position = settings.Position;
             g.HasKey = true;
+            if (_detail != null) _detail.Relayout(PutPart.Icons, Perf.Now() - t0, mark);
         }
 
         /// <summary>
@@ -559,11 +891,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (!ItemRect(layer, g.Item, out _, out float minY, out float maxX, out float maxY)) return;
             float y = g.Position == StatusIconPosition.BottomRight ? minY + IconArt.Margin : maxY - IconArt.Margin;
-            var p = new Vector3(maxX - IconArt.Margin, y, 0f);
-            if (Perf.SkipSamePosition && g.HasPos && g.Pos == p) return;
-            g.Rt.localPosition = p;
-            g.Pos = p;
-            g.HasPos = true;
+            g.Rt.localPosition = new Vector3(maxX - IconArt.Margin, y, 0f);
         }
 
         /// <summary>三個圖示與兩種框的 Sprite（IconArt 的像素；FilterMode.Point、不壓縮、不 mipmap）。第一次用到時建；被卸載了就重建。</summary>
@@ -638,13 +966,15 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 每幀（顯示中）：標籤與狀態圖示跟著物品的位置（視窗拖動時圖層本來就跟著動，捲動區、換位置時要重擺），
-        /// 物品這一幀不該顯示了（被拿起來拖、關進箱子…）就先藏起來，下一次重算再決定。
+        /// 物品這一幀不該顯示了（被拿起來拖、關進箱子…）就先藏起來（透明度），下一次重算再決定。
+        /// 藏著的圖層跳過（看自己記的狀態，透明度藏的 activeSelf 照樣是 true）；顯示中的圖層先看縮放變了沒有（CheckScale）。
         /// </summary>
         internal static void UpdatePositions()
         {
             foreach (var layer in _layers.Values)
             {
-                if (layer.Go == null || !layer.Go.activeSelf) continue;
+                if (layer.Go == null || !layer.Shown) continue;
+                CheckScale(layer);
                 for (int i = 0; i < layer.Used && i < layer.Labels.Count; i++)
                 {
                     var l = layer.Labels[i];
@@ -659,8 +989,7 @@ namespace ProbablyStolenItemQuickInfo
                     var g = layer.Icons[i];
                     if (g.Item == null || g.Go == null || !g.Used) continue;
                     bool shown = ItemReader.IsShown(g.Item);
-                    if (!shown) g.HasPos = false;
-                    if (g.Go.activeSelf != shown) g.Go.SetActive(shown);
+                    if (g.Shown != shown) SetIconShown(g, shown);
                     if (shown) PlaceIcons(layer, g);
                 }
             }
@@ -688,21 +1017,77 @@ namespace ProbablyStolenItemQuickInfo
             label.Stack = want;
         }
 
-        /// <summary>這一輪用不用這個框：不用的藏起來（框沒建過就不管）。</summary>
+        /// <summary>
+        /// 這一輪用不用這個框：不用的藏起來（框沒建過就不管；透明度）。真的顯示、藏起來時，記畫標籤細項的話計時
+        /// （Put 裡算顯示、End 裡算收尾）。
+        /// </summary>
         static void SetUsed(Box box, bool used)
         {
             if (box == null) return;
             box.Used = used;
-            if (!used) box.HasPos = false;
-            if (box.Go != null && box.Go.activeSelf != used) box.Go.SetActive(used);
+            // 要用時也看 activeSelf：被外部停用的框（Shown 照樣是 true）要重新打開，才不會在停用的物件底下排字（審查發現）
+            if (box.Go != null && (box.Shown != used || (used && !box.Go.activeSelf)))
+            {
+                if (_detail == null) SetBoxShown(box, used);
+                else
+                {
+                    long t = Perf.Now();
+                    SetBoxShown(box, used);
+                    _detail.Box(used, Perf.Now() - t);
+                }
+            }
         }
 
-        /// <summary>每幀照物品該不該顯示開關框；這一輪沒用到的框一直藏著。</summary>
+        /// <summary>每幀照物品該不該顯示來藏或顯示框（透明度）；這一輪沒用到的框一直藏著。</summary>
         static void Show(Box box, bool shown)
         {
-            if (box == null || box.Go == null || !box.Used) return;
-            if (!shown) box.HasPos = false;
-            if (box.Go.activeSelf != shown) box.Go.SetActive(shown);
+            if (box == null || box.Go == null || !box.Used || box.Shown == shown) return;
+            SetBoxShown(box, shown);
+        }
+
+        /// <summary>框顯示或藏起來，記下狀態。</summary>
+        static void SetBoxShown(Box box, bool on)
+        {
+            if (on) RevealUi(box);
+            else ConcealUi(box);
+            box.Shown = on;
+        }
+
+        /// <summary>
+        /// 藏與顯示用的 CanvasGroup：不擋滑鼠、不能互動（和圖層的一樣；TMP 備用字型長出的子網格也一併蓋掉），alpha 一開始是 1（顯示）。
+        /// </summary>
+        static CanvasGroup HideGroup(GameObject go)
+        {
+            var group = go.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            return group;
+        }
+
+        /// <summary>
+        /// 縮放變了就讓這個圖層的字重新算：我們的 TMP 都設了 isTextObjectScaleStatic（NewTextCore），不再每幀在 TMP_UpdateManager 讀 lossyScale、
+        /// 照它改 SDF 的縮放；框一直開著以後，最重的店會有幾百個 TMP 每幀做這件事。圖層裡的框、字都是縮放 1，lossyScale 和圖層一樣，
+        /// 所以每幀每個顯示中的圖層比一次（改解析度、視窗停靠到黑邊時會變），門檻照 TMP 自己的（差超過 0.0001）。
+        /// 變了就把每個字標成要重新排（havePropertiesChanged＝true：這一幀畫布重建時重新產生網格，SDF 的縮放照當下的 lossyScale 算）；
+        /// 藏著的框、舊的藏法停用的字也標：顯示時照樣是新的縮放。
+        /// </summary>
+        static void CheckScale(Layer layer)
+        {
+            float y = layer.Rt.lossyScale.y;
+            if (Mathf.Abs(y - layer.ScaleY) <= 0.0001f) return;
+            layer.ScaleY = y;
+            foreach (var l in layer.Labels)
+            {
+                MarkTexts(l.Info);
+                MarkTexts(l.Name);
+            }
+        }
+
+        static void MarkTexts(Box box)
+        {
+            if (box == null || box.Go == null) return;
+            foreach (var t in box.Texts)
+                if (t != null) t.havePropertiesChanged = true;
         }
 
         /// <summary>
@@ -741,6 +1126,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             int id = host.GetInstanceID();
             if (_layers.TryGetValue(id, out var layer) && layer.Go != null) return layer;
+            long t0 = _detail != null ? Perf.Now() : 0; // 畫標籤細項的「新建」
             var go = new GameObject("ItemQuickInfo_Layer");
             go.transform.SetParent(host, false);
             var rt = go.AddComponent<RectTransform>();
@@ -748,13 +1134,22 @@ namespace ProbablyStolenItemQuickInfo
             rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             rt.pivot = new Vector2(0.5f, 0.5f);
-            // 整塊都不接滑鼠：TMP 用到備用字型時會自己長出子網格（raycastTarget 預設開），用 CanvasGroup 一併蓋掉（交易所預覽審查發現）
-            var group = go.AddComponent<CanvasGroup>();
-            group.blocksRaycasts = false;
-            group.interactable = false;
+            // 整塊都不接滑鼠：TMP 用到備用字型時會自己長出子網格（raycastTarget 預設開），用 CanvasGroup 一併蓋掉（交易所預覽審查發現）；
+            // 決定 402 起整個圖層不用畫時也用它的透明度藏
+            var group = HideGroup(go);
             go.AddComponent<LayoutElement>().ignoreLayout = true;
-            layer = new Layer { Go = go, Rt = rt };
+            // 我們自己的遮罩：建任何框之前掛上，之後建的框、字最近的遮罩就是它（不算在遊戲儲存區的遮罩底下）。
+            // 上層沒有開著的遮罩時不掛（框本來就不被檢查，掛了反而多；LabelClipMask.HasMaskAbove），Mask 是 null，用到的地方都看 null
+            LabelClipMask mask = null;
+            if (LabelClipMask.HasMaskAbove(go.transform))
+            {
+                mask = go.AddComponent<LabelClipMask>();
+                mask.Setup();
+            }
+            // SweptEpoch 記下掛上時（OnEnable 已經換過一代）的世代號：這時還沒有框，不用掃
+            layer = new Layer { Go = go, Rt = rt, Group = group, Mask = mask, SweptEpoch = mask != null ? mask.Epoch : 0, ScaleY = rt.lossyScale.y };
             _layers[id] = layer;
+            if (_detail != null) _detail.Created(Perf.Now() - t0);
             return layer;
         }
 
@@ -766,19 +1161,18 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 同一個名稱框會在 Top、Center 之間換（按鍵前後名稱位置不同）：pivot 跟著這一輪的位置設。沒變就不設（改 pivot 會讓畫布重排）；
-        /// 變了就當作位置沒設過，Place 一定重設。
+        /// 位置由接著的 Place 照新的 pivot 擺。
         /// </summary>
         static void SetNamePivot(Box box, NamePlace place)
         {
             var p = NamePivot(place);
-            if (box.Rt.pivot == p) return;
-            box.Rt.pivot = p;
-            box.HasPos = false;
+            if (box.Rt.pivot != p) box.Rt.pivot = p;
         }
 
         /// <summary>黑底的框。pivot：資訊框 (0,0) 對齊物品左下角；名稱框見 NamePivot。</summary>
         static Box NewBox(Layer layer, Vector2 pivot)
         {
+            long t0 = _detail != null ? Perf.Now() : 0; // 畫標籤細項的「新建」
             var go = new GameObject("ItemQuickInfo_Label");
             go.transform.SetParent(layer.Rt, false);
             var rt = go.AddComponent<RectTransform>();
@@ -787,7 +1181,10 @@ namespace ProbablyStolenItemQuickInfo
             var bg = go.AddComponent<Image>(); // 沒有 sprite 的 Image 畫成實心的顏色；alpha 由 SetBack 照設定上
             bg.color = BackColor;
             bg.raycastTarget = false;
-            return new Box { Go = go, Rt = rt, Back = bg };
+            bg.canvasRenderer.cullTransparentMesh = true;
+            var box = new Box { Go = go, Rt = rt, Group = HideGroup(go), Mask = layer.Mask, Back = bg };
+            if (_detail != null) _detail.Created(Perf.Now() - t0);
+            return box;
         }
 
         /// <summary>
@@ -825,7 +1222,18 @@ namespace ProbablyStolenItemQuickInfo
                 return;
             }
             string key = Key(lines, style, itemWidth, itemHeight, nameHeight, out bool recharger, out bool wraps);
-            if (key == box.Key) return;
+            if (key == box.Key)
+            {
+                if (_detail != null) _detail.Kept(PutPart.Info); // 畫標籤細項的「沿用」（組 Key 的時間算在其他）
+                return;
+            }
+            // 畫標籤細項的「重排」：從這裡到排好，扣掉途中新建的 TMP
+            long t0 = 0, mark = 0;
+            if (_detail != null)
+            {
+                t0 = Perf.Now();
+                mark = _detail.NewTicks;
+            }
             // 排版成功才記下內容；中途出錯時清掉，下一輪重排（第一版先記下，出錯後一直跳過、標籤壞著，審查發現）
             box.Key = null;
             float pad = Rules.Padding(lines, style.InfoSize, style.NameSize);
@@ -857,6 +1265,7 @@ namespace ProbablyStolenItemQuickInfo
             }
             SetRows(box, rows, style, pad, false);
             box.Key = key;
+            if (_detail != null) _detail.Relayout(PutPart.Info, Perf.Now() - t0, mark);
         }
 
         /// <summary>
@@ -921,11 +1330,24 @@ namespace ProbablyStolenItemQuickInfo
             bool same = ReferenceEquals(box.Key, SingleNameKey) && box.NameText == name.Text && box.NameColor == name.Color
                 && box.NameSize == style.NameSize && ReferenceEquals(box.NameFont, style.Font)
                 && box.NameWrap == wrap && box.NameWidth == width;
-            if (same && box.NameIcons == icons) return;
+            // 畫標籤細項：快取比對就回去的（含只記下新的圖示框寬的那條）算「沿用」，照它是名稱框還是資訊框數
+            if (same && box.NameIcons == icons)
+            {
+                if (_detail != null) _detail.Kept(center ? PutPart.Name : PutPart.Info);
+                return;
+            }
             if (same && Rules.KeepsNameLines(box.Narrowed, rewrap, itemWidth, box.Rt.sizeDelta.x, iconWidth))
             {
                 box.NameIcons = icons; // 排好的行和這一輪要排的一樣（照物品寬斷、不換行），只記下新的圖示框寬
+                if (_detail != null) _detail.Kept(center ? PutPart.Name : PutPart.Info);
                 return;
+            }
+            // 畫標籤細項的「重排」：從這裡到排好，扣掉途中新建的 TMP
+            long t0 = 0, mark = 0;
+            if (_detail != null)
+            {
+                t0 = Perf.Now();
+                mark = _detail.NewTicks;
             }
             box.Key = null;
             box.Narrowed = false;
@@ -957,6 +1379,7 @@ namespace ProbablyStolenItemQuickInfo
             box.NameIcons = icons;
             box.Narrowed = narrowed;
             box.Key = SingleNameKey;
+            if (_detail != null) _detail.Relayout(center ? PutPart.Name : PutPart.Info, Perf.Now() - t0, mark);
         }
 
         /// <summary>物品寬度比對用的整數（0.01 單位四捨五入，和 Key 一樣；拿不到寬度時是 -1）：浮點數的小誤差不會每輪重排。</summary>
@@ -1028,6 +1451,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (box.Sex == null)
             {
+                long t0 = _detail != null ? Perf.Now() : 0; // 畫標籤細項的「新建」（在重排的途中，重排照 mark 扣掉）
                 var go = new GameObject("Sex");
                 go.transform.SetParent(box.Rt, false);
                 var rt = go.AddComponent<RectTransform>();
@@ -1035,6 +1459,8 @@ namespace ProbablyStolenItemQuickInfo
                 rt.pivot = Vector2.zero;
                 box.Sex = go.AddComponent<Image>();
                 box.Sex.raycastTarget = false;
+                box.Sex.canvasRenderer.cullTransparentMesh = true;
+                if (_detail != null) _detail.Created(Perf.Now() - t0);
             }
             var sprite = SexSprite(female);
             if (box.Sex.sprite != sprite) box.Sex.sprite = sprite;
@@ -1070,6 +1496,10 @@ namespace ProbablyStolenItemQuickInfo
                 layer.Measure = NewText(layer.Rt);
                 layer.Measure.gameObject.name = "Measure";
                 layer.Measure.color = new Color32(0, 0, 0, 0);
+                // 永遠看不到（字色透明、量完清掉）：不算在我們的遮罩底下，遮罩每幀少檢查一個。maskable 只標材質，
+                // 要再 RecalculateClipping 才離開名單；之後啟用、換父物件時 Unity 照 maskable 判斷，不會再加回去
+                layer.Measure.maskable = false;
+                layer.Measure.RecalculateClipping();
             }
             var t = layer.Measure;
             if (t.font != font) t.font = font;
@@ -1080,7 +1510,18 @@ namespace ProbablyStolenItemQuickInfo
             return t.GetPreferredValues(10000f, 0f).x;
         }
 
+        /// <summary>
+        /// 一行的 TMP（SetRows 補的、量字用的）。記畫標籤細項時算「新建」：它是在重排的途中建的，重排扣掉這段（PutDetail.Relayout）。
+        /// </summary>
         static TextMeshProUGUI NewText(RectTransform parent)
+        {
+            long t0 = _detail != null ? Perf.Now() : 0;
+            var t = NewTextCore(parent);
+            if (_detail != null) _detail.Created(Perf.Now() - t0);
+            return t;
+        }
+
+        static TextMeshProUGUI NewTextCore(RectTransform parent)
         {
             var go = new GameObject("Line");
             go.transform.SetParent(parent, false);
@@ -1089,6 +1530,10 @@ namespace ProbablyStolenItemQuickInfo
             rt.pivot = Vector2.zero;
             var t = go.AddComponent<TextMeshProUGUI>();
             t.raycastTarget = false;
+            // 不每幀看縮放：框一直開著以後，TMP 每幀在 TMP_UpdateManager 讀 lossyScale；縮放變了由 CheckScale 叫它重新算。
+            // 設下去時 TMP 從更新清單拿掉自己（List.Remove，一次 O(N)），只在新建時一次
+            t.isTextObjectScaleStatic = true;
+            t.canvasRenderer.cullTransparentMesh = true;
             // 關掉 rich text 與控制字元的解析：箱子、機器的名稱是玩家自己打的字（遊戲的提示框不跳脫，<color> 會生效），
             // 這裡照字面顯示，改不到我們的排版。只有 mod 自己組的行（Line.RichText：錢那行、動物好幾種顏色的行）在 SetRows 打開
             t.richText = false;
@@ -1109,7 +1554,8 @@ namespace ProbablyStolenItemQuickInfo
         static bool ItemRect(Layer layer, GameItemElement item, out float minX, out float minY, out float maxX, out float maxY)
         {
             minX = minY = maxX = maxY = 0f;
-            var node = item.rotator ?? item.middle;
+            // Unity 的 null 判斷（?? 不認已銷毀的物件；GPT 審查 2026-12-03 #5）
+            var node = item.rotator != null ? item.rotator : item.middle;
             if (node == null) return false;
             node.rectTransform.GetWorldCorners(_corners);
             for (int i = 0; i < 4; i++)
@@ -1194,13 +1640,12 @@ namespace ProbablyStolenItemQuickInfo
         static void Place(Layer layer, Label label)
         {
             if (!ItemRect(layer, label.Item, out float minX, out float minY, out float maxX, out float maxY)) return;
-            bool skipSame = Perf.SkipSamePosition; // 效能的對照組「位置沒變不重設」；平常是 false
             bool info = label.Info != null && label.Info.Used;
             float ix = minX, iy = minY;
             if (info)
             {
                 InfoCorner(label, minX, minY, maxX, maxY, out ix, out iy);
-                SetPosition(label.Info, new Vector3(ix, iy, 0f), skipSame);
+                label.Info.Rt.localPosition = new Vector3(ix, iy, 0f);
             }
             if (label.Name != null && label.Name.Used)
             {
@@ -1209,7 +1654,7 @@ namespace ProbablyStolenItemQuickInfo
                 var dodge = NameDodge.None;
                 if (label.Place == NamePlace.Center) y = (minY + maxY) * 0.5f;
                 else dodge = Rules.DodgeIcons(minX, maxX, maxY, size.x, label.IconWidth, out x, out y, label.Name.Narrowed);
-                SetPosition(label.Name, new Vector3(x, y, 0f), skipSame);
+                label.Name.Rt.localPosition = new Vector3(x, y, 0f);
                 if (info)
                 {
                     // 名稱框 pivot (0.5,1)（Top；Center 時 dodge 是 None、沒斷窄，InfoAboveName 本來就回 false）、資訊框 pivot (0,0) 在 (ix, iy)
@@ -1219,20 +1664,6 @@ namespace ProbablyStolenItemQuickInfo
                                                      ix, ix + box.x, iy, iy + box.y));
                 }
             }
-        }
-
-        /// <summary>
-        /// 設框的位置。skipSame（對照組「位置沒變不重設」，之後的候選修法）：和上次設的一樣就不設——嫌疑是設 localPosition
-        /// 即使值沒變，Unity 也把它當成移動過，整塊畫布每幀重建（這段時間在遊戲的繪製裡，mod 自己計時量不到，要用對照組比）。
-        /// 比較用 Unity 的 Vector3 ==（距離小於 1e-5 算一樣）：圖層座標是 UI 單位（一格 16），1e-5 遠小於一個像素，
-        /// 而且比的是上次真的設下去的值，誤差不會一幀一幀累積。上次的值不管哪種模式都記：換到這種模式時，記的值才是框現在的位置。
-        /// </summary>
-        static void SetPosition(Box box, Vector3 p, bool skipSame)
-        {
-            if (skipSame && box.HasPos && box.Pos == p) return;
-            box.Rt.localPosition = p;
-            box.Pos = p;
-            box.HasPos = true;
         }
 
         static Color32 ColorOf(LineColor c) => c switch
