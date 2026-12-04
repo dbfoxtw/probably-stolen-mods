@@ -9,7 +9,7 @@ r"""打包發布用的壓縮檔（Nexus Mods 與 Steam Workshop 用同一包）�
 
 用法：python tools/package.py [--game 遊戲資料夾] [--font 字型檔] [--font-license 字型授權檔] [--out 輸出資料夾]
   字型預設 fonts/handwritten.ttf（或 .otf），授權預設 fonts/handwritten.LICENSE.txt。
-  沒有字型就不換手寫字型；附字型時一定要附它的授權檔。
+  沒有字型就不換手寫字型；附字型時一定要附它的授權檔，--font 與 --font-license 要一起給（只給一個會擋下，免得授權配錯字型）。
 """
 from __future__ import annotations
 
@@ -35,6 +35,17 @@ def assemble(data: Path, font: Path | None, font_license: Path | None, out_dir: 
     return install.MOD.package(out_dir, install.data_files(data, font, font_license if font else None))
 
 
+def check_font_args(font: Path | None, font_license: Path | None) -> None:
+    """打包時 --font 與 --font-license 要一起給（私人 repo 的 tools/mod_poc.py package 也用）：
+    預設的授權檔是預設字型的，別的字型配上它、或指定的授權配給預設字型，zip 就附錯授權。"""
+    if font and not font_license:
+        raise SystemExit(f"指定了手寫字型 {font} 時，要用 --font-license 一起指定它的授權檔")
+    if font_license and not font:
+        raise SystemExit(f"指定了授權檔 {font_license} 時，要用 --font 一起指定它對應的手寫字型（不會配給預設字型）")
+    if font:
+        install.check_font(Path(font))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--game")
@@ -42,6 +53,7 @@ def main() -> None:
     ap.add_argument("--font-license", type=Path)
     ap.add_argument("--out", type=Path, default=ROOT / "build")
     args = ap.parse_args()
+    check_font_args(args.font, args.font_license)
     font = args.font or next((p for p in (ROOT / "fonts" / "handwritten.ttf", ROOT / "fonts" / "handwritten.otf") if p.is_file()), None)
     font_license = args.font_license or (ROOT / "fonts" / "handwritten.LICENSE.txt" if font else None)
     game = install.find_game_dir(args.game)

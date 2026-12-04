@@ -58,12 +58,24 @@ namespace ProbablyStolenZhHant
         readonly Dictionary<string, string> _cacheZh = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly Dictionary<string, string> _cacheOther = new Dictionary<string, string>(StringComparer.Ordinal);
         Dictionary<string, string> Cache => ChineseActive ? _cacheZh : _cacheOther;
+        /// <summary>
+        /// 每份快取的上限：含簡體字的動態文字（帶數字的提示框）每種寫法都留一筆，玩久了只增不減（GPT 審查 2026-12-04-1809-full #13）。
+        /// 滿了就把那一份整個清掉（同 ShownText 的做法），清掉只是之後重算一次，結果不變。
+        /// </summary>
+        public int MaxCache = 20000;
+        public long CacheClears;
+        public int CacheCount => _cacheZh.Count + _cacheOther.Count;
         readonly HashSet<string> _unchanged = new HashSet<string>(StringComparer.Ordinal); // 轉換前後相同的短字串（例如沒有簡體專用字的人名），認說話者用
 
         TextConverter(Translator tr) { _tr = tr; }
 
-        /// <summary>整句對照查不到、靠後備轉換的字串（原文 → 結果），用來檢查漏網之魚。</summary>
+        /// <summary>整句對照查不到、靠後備轉換的字串（原文 → 結果），用來檢查漏網之魚。只在 CollectMisses 時收集。</summary>
         public readonly Dictionary<string, string> Misses = new Dictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>
+        /// 要不要收集 Misses：只有除錯模式會寫成 misses.tsv，平常收了也沒用、只會一直變大（GPT 審查 2026-12-04-1809-full #13）。
+        /// mod 建正式的轉換器時照除錯模式設；離線驗證重播 misses.tsv 時打開。
+        /// </summary>
+        public bool CollectMisses;
 
         /// <summary>寫死在程式碼裡的英文（text/hardcoded.tsv）：觸發字串、正規表示式、替換文字。</summary>
         readonly List<(string trigger, Regex re, string repl)> _hardcoded = new List<(string, Regex, string)>();
@@ -404,6 +416,33 @@ namespace ProbablyStolenZhHant
         /// <summary>不為 null 時記錄「轉換結果 → 原文」：字串表載入前的暫用轉換器用，載入後把畫面上這些字重新轉換。</summary>
         public Dictionary<string, string> Produced;
 
+        /// <summary>
+        /// 字串表載入、正式的轉換器換上之後，畫面上暫用轉換器那段時間設的字要設回哪個原文重轉（ZhHantMod.BuildConverter）；
+        /// 傳回 null 表示不動。呼叫端再看正式的轉換器轉出來是不是和畫面一樣，一樣就不必重設。
+        /// shown 是畫面上的字；recorded 是讀回的原文（ShownText 換回的，沒記就是 shown）；early 是暫用轉換器；
+        /// produced 是暫用轉換器那段時間記下的 Produced（「轉換結果 → 原文」）的快照；
+        /// wouldRepair 是顯示層會不會換 recorded 裡的缺翻訊息（MissingTranslations.WouldRepair）。
+        /// 呼叫端要先把 early.Produced 拿出來、設成 null 再逐個物件呼叫：這裡的判斷會呼叫 early.Convert，Produced 還開著的話
+        /// 會寫進新的「結果 → 原文」，後面的物件查到它，結果就和物件的順序有關（沒經過攔截的簡中先被處理，後面顯示同一段繁體、
+        /// 沒有紀錄的物件會被設回簡中；2026-12-04 審查）。
+        /// 1. 含缺翻訊息的：用 recorded（Produced 記的是顯示層換過之後的字，設回它會把原文記錯）。
+        /// 2. 有紀錄的：畫面正是暫用轉換器從 recorded 轉出來的才用它。Produced 是「結果 → 原文」，兩條原文轉成同一個結果時只留最後一條，
+        ///    每個物件自己記的原文才準。導師筆記、每日新聞是 mod 自己排好的字（ZhHantMod.PrepareNext），記的原文轉不出畫面上的樣子，
+        ///    設回原文會被攔截重轉、丟掉排版，靠這個驗證跳過。
+        /// 3. 沒有紀錄、produced 查得到：用反查的。沒有紀錄的是只轉換、不記原文的那幾條攔截（ZhHantMod.ConvertFirst），
+        ///    以及 ShownText 超過上限被清空時。
+        /// 4. 其他：暫用轉換器原樣放過的字（Produced 只記有變的）也要看，正式的轉換器多了整句對照、逐條修正、詞觸發（「信息」），
+        ///    可能轉得不一樣（GPT 審查 2026-12-04-1809-full #7）。畫面上的字經暫用轉換器不變才用它；會變的是沒經過攔截的字，交給場景初始化。
+        /// 不碰 Unity 型別，離線驗證（mod/verify）可以直接測。
+        /// </summary>
+        public static string RefreshSource(string shown, string recorded, TextConverter early, Dictionary<string, string> produced, bool wouldRepair)
+        {
+            if (wouldRepair) return recorded;
+            if (recorded != shown) return early.Convert(recorded) == shown ? recorded : null;
+            if (produced != null && produced.TryGetValue(shown, out var orig)) return orig;
+            return early.Convert(shown) == shown ? shown : null;
+        }
+
         public string Convert(string s)
         {
             var r = ConvertCore(s);
@@ -445,8 +484,8 @@ namespace ProbablyStolenZhHant
                 // 整段對不上、但可能是標記或換行把樣板那一句和別的字接在一起的，逐段查：
                 // - 單位改成英文時：「耗水率：100毫升/天」這種沒有簡體字的句子可能和別的行拼在一起、或前面有空白。
                 //   每段查整句、只差在單位的樣板、字面沒有簡體專用字的樣板（佔位符要是數字）與短詞
-                // - 標記或換行，而且含某個樣板的固定字、有數字：下班後活動的效果「•<indent=14px>找到垃圾的概率降低50%</indent>」
-                //   （TransitUI 包上項目符號與縮排），整段沒有簡體字，以前原樣顯示「概率」。每段只套字面沒有簡體專用字的樣板
+                // - 標記或換行，而且含某個樣板的固定字、有數字：下班後活動的效果（撿垃圾的機率降低百分之幾那句，
+                //   TransitUI 包上項目符號與 <indent> 縮排），整段沒有簡體字，以前原樣顯示「概率」。每段只套字面沒有簡體專用字的樣板
                 //   （佔位符要是數字，所以整段沒有數字就不必切）與短詞，不查整句：這裡多半是玩家打的繁體、別的 mod 的繁中，
                 //   「出售中\n明白了。」的「明白了。」剛好是字串表的整句，查了就會換成遊戲那句的譯文。
                 //   一般的帶標籤文字（計時器、數字）沒有固定字，不會多做事
@@ -469,7 +508,9 @@ namespace ProbablyStolenZhHant
                 r = ConvertComposite(s);
                 FallbackHits++;
             }
-            Cache[s] = r;
+            var cache = Cache;
+            if (cache.Count >= MaxCache && !cache.ContainsKey(s)) { cache.Clear(); CacheClears++; }
+            cache[s] = r;
             return r;
         }
 
@@ -566,7 +607,7 @@ namespace ProbablyStolenZhHant
 
         /// <summary>
         /// 遊戲自己拼接的字串（說明框、新聞、夜間報告…）：依標記與換行切段，每段（去掉前後空白與「-」）
-        /// 先查整句對照與樣板，都查不到才逐字轉換，並記到 Misses。
+        /// 先查整句對照與樣板，都查不到才逐字轉換（CollectMisses 打開時記到 Misses）。
         /// plainOnly：整段已經判定不用轉（ConvertSimplified 的路徑 3），每段都只做沒有簡體專用字的片段那幾樣，也不試多行整句。
         /// 片段單獨看可能含詞觸發（「信息」），但整段有繁體的字（玩家打的、別的 mod 的繁中）時本來就不看詞觸發，切段後也不能看。
         /// exact：沒有簡體專用字的片段要不要查整句對照（只差在單位的樣板跟著它）。路徑 3 只因為樣板的固定字才逐段處理時不查，見 ConvertSimplified
@@ -625,8 +666,8 @@ namespace ProbablyStolenZhHant
                     if (templates && (LookupFlexible(tokens[units[u]], templates: false)
                                       ?? LookupFlexible(tokens[units[u]], templates: true, anchored: true)) != null) break;
                     // 整句對照從最長的拼法試起，樣板從最短的試起：佔位符什麼都吃，從長的試起時，結尾相同的下一句會整段被這一句的
-                    // 佔位符吞掉。模組的兩個效果「側邊掛載」「頂部掛載」的說明都是「…获得{0}%的临时属性加成。」，第一句的 {0} 吃到
-                    // 第二個效果的「…获得20」，第二句沒套到逐條修正，譯文又照原文長度分配，換行與粗體錯位（2026-11-21 實機截圖）
+                    // 佔位符吞掉。模組的兩個效果「側邊掛載」「頂部掛載」的說明都以「獲得 {0}% 的某種加成」結尾，第一句的 {0} 吃到
+                    // 第二個效果說明的前半，第二句沒套到逐條修正，譯文又照原文長度分配，換行與粗體錯位（2026-11-21 實機截圖）
                     for (int step = 0; step < last - u && joinedTo < 0; step++)
                     {
                         int v = templates ? u + 1 + step : last - step;
@@ -731,7 +772,7 @@ namespace ProbablyStolenZhHant
             var r = LookupFlexible(line, templates: false) ?? LookupFlexible(line, templates: true) ?? TryJoined(line);
             if (r != null) return r;
             r = Fallback(line);
-            Misses[line] = r;
+            if (CollectMisses) Misses[line] = r;
             return r;
         }
 
@@ -1165,7 +1206,8 @@ namespace ProbablyStolenZhHant
         public string Stats()
         {
             double ms = Ticks * 1000.0 / Stopwatch.Frequency;
-            return $"呼叫 {Calls}（整句 {ExactHits}、樣板 {TemplateHits}、後備 {FallbackHits}、快取 {CacheHits}、寫死英文 {HardcodedHits}、免轉 {Skipped}），累計 {ms:F1} ms";
+            return $"呼叫 {Calls}（整句 {ExactHits}、樣板 {TemplateHits}、後備 {FallbackHits}、快取 {CacheHits}、寫死英文 {HardcodedHits}、免轉 {Skipped}），累計 {ms:F1} ms" +
+                   $"；快取 {CacheCount} 筆、清空 {CacheClears} 次";
         }
 
         /// <summary>含佔位符的整句：原文的字面部分要完全相符，佔位符的內容（名字、數字）再轉換後填進譯文。</summary>

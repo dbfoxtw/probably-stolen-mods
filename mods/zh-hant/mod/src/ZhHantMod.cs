@@ -307,6 +307,9 @@ namespace ProbablyStolenZhHant
         void FailTables(string why)
         {
             _tables = TableState.Failed;
+            // 換上正式的轉換器之前失敗時，之後一直用暫用轉換器；它的 Produced（轉換結果 → 原文）只給載入後的交接用，
+            // 交接不會再跑了，開著只會每次轉換都記、沒有上限地變大（GPT 審查 2026-12-04-2007-release #6）
+            if (Conv != null) Conv.Produced = null;
             Error($"讀取簡中字串表失敗，只用 OpenCC＋術語表轉換（逐條修正不會套用）：{why}");
         }
 
@@ -337,6 +340,7 @@ namespace ProbablyStolenZhHant
             }
             var conv = TextConverter.Build(Tr, entries, ReadData("hardcoded.tsv"));
             conv.ChineseActive = Conv.ChineseActive;
+            conv.CollectMisses = _debug; // 後備轉換的紀錄只有除錯模式寫成 misses.tsv；暫用轉換器不收（不代表正式版會漏掉）
             if (_debug)
             {
                 // 跨次累積：ModData 裡的 misses.tsv 不會隨重新安裝清掉（安裝工具只寫遊戲資料夾），要從頭記就自己刪掉那個檔
@@ -369,24 +373,29 @@ namespace ProbablyStolenZhHant
             if (Tr.IndentMismatched.Count > 0)
                 Warning($"導師筆記的段數和英文不同、照原樣不縮排 {Tr.IndentMismatched.Count} 篇：{string.Join("、", Tr.IndentMismatched)}");
 
-            // 暫用轉換器轉過、還在畫面上的字：設回原文，讓攔截用正式的轉換器重轉（逐條修正、短詞等可能不同）。
+            // 暫用轉換器那段時間設的、還在畫面上的字：設回原文，讓攔截用正式的轉換器重轉（逐條修正、短詞、詞觸發等可能不同）。
+            // 暫用轉換器原樣放過的字也算（「信息」暫用的不轉、正式的轉成「資訊」）；原文優先用每個物件自己記的（ShownText），
+            // 規則見 TextConverter.RefreshSource。
             // 遊戲設的字含缺翻訊息的（讀回的原文，ShownText 有記的話）也是：參照型的補譯文隨字串表讀進來，顯示層現在可能換得不一樣
-            // （先前換成英文或換不了）。這種要設回遊戲原本的那句（Produced 記的是顯示層換過之後的字，設回它會把原文記錯）
+            // （先前換成英文或換不了）
             MissingTranslations.AddTables(tables.Keys);
+            // 統計在迴圈之前取：下面判斷原文時還會呼叫暫用轉換器，數字會變大、意思就變了
+            var earlyStats = $"暫用轉換器轉過 {early.Produced.Count} 句（{early.Stats()}）";
+            // Produced 先拿出來、關掉記錄：判斷時呼叫暫用轉換器會再寫進去，後面的物件查到就和處理順序有關（見 RefreshSource）
+            var produced = early.Produced;
+            early.Produced = null;
             int refreshed = 0;
             foreach (var t in Resources.FindObjectsOfTypeAll<TMP_Text>())
             {
                 var s = RawText(t);
                 if (string.IsNullOrEmpty(s)) continue;
                 var recorded = t.text; // 換回原文（沒記就是畫面上的字）
-                string orig;
-                if (MissingTranslations.WouldRepair(recorded)) orig = recorded;
-                else if (!early.Produced.TryGetValue(s, out orig)) continue;
-                if (conv.Convert(MissingTranslations.Repaired(orig)) == s) continue;
+                var orig = TextConverter.RefreshSource(s, recorded, early, produced, MissingTranslations.WouldRepair(recorded));
+                if (orig == null || conv.Convert(MissingTranslations.Repaired(orig)) == s) continue;
                 t.text = orig;
                 refreshed++;
             }
-            Msg($"暫用轉換器轉過 {early.Produced.Count} 句（{early.Stats()}），畫面上重新轉換 {refreshed} 個文字物件");
+            Msg($"{earlyStats}，畫面上重新轉換 {refreshed} 個文字物件");
         }
 
         /// <summary>手寫字型（馬善政體）只有簡體字，缺字時改用黑體（NotoSansSC）補上。</summary>

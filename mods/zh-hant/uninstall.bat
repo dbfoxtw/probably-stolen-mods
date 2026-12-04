@@ -19,8 +19,7 @@ if not exist "%VPY%" (
     echo Python 3.10+ is required: https://www.python.org/downloads/
     goto end
 )
-"%VPY%" -c "import opencc" >nul 2>nul
-if errorlevel 1 "%VPY%" -m pip install -q -r requirements.txt
+rem Uninstalling needs only the standard library (no OpenCC, no pip install).
 "%VPY%" tools\install.py uninstall %*
 :end
 echo.

@@ -4,6 +4,9 @@ r"""組出 mod 要放進 mod 資料夾的 data\（<遊戲>\Mods\dbfoxtw.zh-hant\
 OpenCC 字典取自 Python 套件 OpenCC（pip install OpenCC==1.4.2）附的 .ocd2，用套件內的 opencc_dict 轉成文字檔。
 
 用法：python tools/build_mod_data.py [翻譯規則資料夾，預設 data] [輸出資料夾，預設 build/mod-data]
+輸出資料夾不能和翻譯規則資料夾重疊，也不能是 mod 資料夾本身或它的上層。重建時只換掉這個工具產生的東西：
+輸出裡的 opencc/ 整個資料夾都是這個工具產生的（export_opencc 寫的字典、LICENSE 與 README.txt），所以整個換掉；
+其他只換 DATA_FILES、OPTIONAL_FILES 列的那幾個檔，輸出資料夾裡別的檔留著。
 """
 from __future__ import annotations
 
@@ -56,10 +59,24 @@ def _dict_files(node):
             yield from _dict_files(v)
 
 
+def _check_dirs(data: Path, out: Path) -> None:
+    """輸出資料夾會先清掉這個工具產生的東西，指錯了可能刪到翻譯規則或整個 repo：輸入、輸出重疊，
+    或輸出是 mod 資料夾本身、它的上層時拒絕。"""
+    d, o = data.resolve(), out.resolve()
+    if d == o or d.is_relative_to(o) or o.is_relative_to(d):
+        raise SystemExit(f"輸入 {data} 和輸出 {out} 是同一個資料夾或互相包含，請把輸出指到別的地方（預設 build/mod-data）")
+    if ROOT.resolve().is_relative_to(o):
+        raise SystemExit(f"輸出 {out} 是 mod 資料夾本身或它的上層，請把輸出指到別的地方（預設 build/mod-data）")
+
+
 def build(data: Path, out: Path) -> None:
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+    _check_dirs(data, out)
+    # 只清掉自己產生的，不整個刪輸出資料夾：opencc/ 整個資料夾都是 export_opencc 寫的（字典、LICENSE、README.txt），整個換掉；
+    # 翻譯規則只刪 DATA_FILES、OPTIONAL_FILES 那幾個檔（沒有 fills.tsv 時舊的要拿掉），輸出資料夾裡別的東西留著
+    shutil.rmtree(out / "opencc", ignore_errors=True)
+    for name in DATA_FILES + OPTIONAL_FILES:
+        (out / name).unlink(missing_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     export_opencc(out / "opencc")
     for name in DATA_FILES:
         shutil.copy2(data / name, out / name)
