@@ -1,5 +1,25 @@
 # 版本紀錄（Changelog）
 
+## v2.8.1（2026-12-05）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 修正：把目前那頁拖走時，如果接下來那頁的東西已經不在店裡（賣掉、丟掉或帶出門），整組會從畫面上消失；現在會跳過，打開下一頁還在店裡的。
+- 修正：一組只剩一頁在店裡時，把別的視窗併到那個視窗上，現在會在它現在的位置開一個新的、沒鎖的組；以前會跳回那組原本的位置，鎖住的組還會留著鎖。
+- 修正：抓著標題列很快拖一下就放開時，組沒有記住新位置，之後切頁會跳回原處。
+- 分頁檔讀不了或寫不進去時（例如被別的程式占著），分頁先不動作、每 5 秒再試一次，不會用空的資料蓋掉原本的分頁組；log 的警告不再寫出完整的資料夾路徑。
+- 分頁多、名字長時，分頁條沒變的那幾幀不再重建，少用一點記憶體。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- Fixed: dragging away the current tab made the whole set vanish when the next tab's container was no longer in the shop (sold, thrown away or taken out). It now skips those and opens the next tab that's still in the shop.
+- Fixed: merging a window into a set with only one tab left in the shop now starts a new, unlocked set where that window is. Before, it jumped back to the set's old position and, if the set was locked, kept the lock.
+- Fixed: after a very quick drag by the title bar, the set didn't remember its new position, so switching tabs jumped back.
+- If the tab file can't be read or written (for example, another program has it open), tabs pause and retry every 5 seconds instead of overwriting your saved sets with empty data. Log warnings no longer show your full folder path.
+- Sets with many tabs or long names: the tab strip is no longer rebuilt on frames where nothing changed, so it allocates less memory.
+
 ## v2.8.0（2026-11-28）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

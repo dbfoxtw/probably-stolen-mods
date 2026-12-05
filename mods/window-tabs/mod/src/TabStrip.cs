@@ -8,43 +8,6 @@ using Object = UnityEngine.Object;
 
 namespace ProbablyStolenWindowTabs
 {
-    /// <summary>分頁條這一幀要顯示的內容（Tabs 每幀組好交給 TabStrip.Show）。</summary>
-    sealed class StripSpec
-    {
-        /// <summary>顯示的分頁（物品編號與名稱，照分頁順序；找不到物品的不在裡面）。</summary>
-        public List<int> Ids = new List<int>();
-        public List<string> Labels = new List<string>();
-        /// <summary>目前那頁在 Ids 裡的位置。</summary>
-        public int Active;
-        /// <summary>預告分頁插在第幾個前面（-1＝沒有）與它的名稱。</summary>
-        public int PreviewAt = -1;
-        public string PreviewLabel;
-        /// <summary>拖著物品停在上面的分頁（變亮，-1＝沒有）。直接放進分頁時可以是目前那頁（和 Active 相同）。</summary>
-        public int Hover = -1;
-        /// <summary>正被拖著的分頁（變淡；-1＝沒有）。</summary>
-        public int Dim = -1;
-        /// <summary>
-        /// 在自己的分頁條裡重排時：Ids／Labels 已經是「被拖的那頁移到要放的位置」的順序（它在 Dim），
-        /// 這裡記它原本在第幾個，分頁條用來推回原本的順序（判斷滑鼠在不在分頁條上、算插入位置都照原本的）。-1＝不是。
-        /// </summary>
-        public int LiftedFrom = -1;
-        /// <summary>
-        /// 這組鎖住了（2.6.0 起）：分頁條的第一格多一個鏈條小分頁。它不是分頁，不在 Ids 裡；
-        /// 上面這些位置（Active、PreviewAt、Hover、Dim、LiftedFrom）都照 Ids 算，不算它。
-        /// </summary>
-        public bool Locked;
-        /// <summary>
-        /// 分頁條放在視窗左邊（2.8.0 起，設定 TabStripSide）；false＝放上面。
-        /// 上面這些位置照樣照 Ids 算，只有排法、畫法、滑鼠位置的換算換方向。
-        /// </summary>
-        public bool Left;
-        /// <summary>
-        /// 放左邊時一欄最寬（2.8.0 起，設定 LeftTabMaxWidth）：固定的上限、不看目前的視窗，換分頁時分頁條不跟著跳。
-        /// 放上面時不用（照視窗寬度排）。0 以下（沒設）當成預設。
-        /// </summary>
-        public float LeftMaxWidth;
-    }
-
     /// <summary>
     /// 分頁條的一套配色，照視窗的樣式挑（TabPalette.For）。顏色常數都集中在這裡，註解寫來源。
     /// - Machinery：正式版玩家拿得到的箱子與機器（畫法是 tabs_colors_1_0.py 的 style_a）。目前那頁和機器樣式的標題列同一塊深灰、上緣與左緣有亮邊、右緣一條暗邊，
@@ -54,7 +17,7 @@ namespace ProbablyStolenWindowTabs
     /// </summary>
     sealed class TabPalette
     {
-        /// <summary>放進 TabStrip 的 Signature（換了配色就重畫）與除錯 log。</summary>
+        /// <summary>放進 TabStrip 上次畫好的內容（StripShown：換了配色就重畫）與除錯 log。</summary>
         public readonly string Name;
         /// <summary>true＝機器樣式的畫法（上緣亮邊、目前那頁左右亮暗邊，Top／Left／Right 三塊）；false＝Demo 的畫法（Edge 一圈）。</summary>
         public readonly bool Bevel;
@@ -192,7 +155,8 @@ namespace ProbablyStolenWindowTabs
         Rules.LeftStrip _leftSlots, _leftBase;
         /// <summary>預告分頁在 _slots 裡的位置（−1＝沒有）。</summary>
         int _previewSlot = -1;
-        string _signature;
+        /// <summary>上次畫好的內容（2.8.1 起，StripShown；null＝還沒畫過，或上次畫到一半出錯）。</summary>
+        StripShown _shown;
         TabPalette _palette;
         List<Rules.Slot> _slots = new List<Rules.Slot>();
         /// <summary>分頁在 _slots 裡的位置（預告分頁插進來時後面的會往後移一格）。</summary>
@@ -364,7 +328,10 @@ namespace ProbablyStolenWindowTabs
             if (_root != null) Object.Destroy(_root);
         }
 
-        /// <summary>照 spec 畫。內容、視窗寬度、字型大小都沒變時什麼都不做（每幀呼叫）。</summary>
+        /// <summary>
+        /// 照 spec 畫。內容、寬度上限、字型大小都沒變時什麼都不做（每幀呼叫）：和上次畫好的內容（_shown）逐欄比對，
+        /// 比對時不配記憶體（2.8.1 起，以前每幀組一個簽名字串再比）。
+        /// </summary>
         internal void Show(StripSpec spec)
         {
             if (_root == null) return;
@@ -376,32 +343,32 @@ namespace ProbablyStolenWindowTabs
             // 分頁的寬和視窗寬沒有關係，跟著視窗寬的話從窄的視窗換到寬的，整條分頁條會跳
             float maxWidth = Rules.StripMaxWidth(spec.Left, spec.LeftMaxWidth, GameWindows.Width(Window));
             float maxHeight = GameWindows.Height(Window); // 放左邊時一欄排到哪裡換欄（2.8.0 起；照樣跟著視窗高）
-            // 配色照視窗的樣式（同一個視窗的樣式不會變；保險起見每次照樣式挑、放進 Signature，萬一變了就重畫）
+            // 配色照視窗的樣式（同一個視窗的樣式不會變；保險起見每次照樣式挑、一起比對，萬一變了就重畫）
             var palette = TabPalette.For(Window);
-            var sig = Signature(spec, h, fontSize, maxWidth, maxHeight, palette);
             Spec = spec;
             if (!_root.activeSelf) _root.SetActive(true);
             var parentT = _rootRt.parent;
             if (parentT != null && _rootRt.GetSiblingIndex() != parentT.childCount - 1)
                 _rootRt.SetAsLastSibling(); // 蓋在視窗的外框上面（目前那頁要接住標題列）
-            if (sig == _signature) return;
+            if (_shown != null && _shown.Matches(spec, h, fontSize, maxWidth, maxHeight, palette.Name)) return;
             // 同一份內容上次畫到一半出錯（建部件丟例外）：隔一秒才重試，不每幀重建、每幀丟例外
-            if (sig == _failedSignature && Time.unscaledTime < _retryAt) return;
-            // 畫完才記簽名：建物件（NewView、NewChain）丟例外時簽名留著舊的，之後會重試，不會因為「內容一樣」就再也不畫
-            _signature = null;
+            if (_failed != null && Time.unscaledTime < _retryAt && _failed.Matches(spec, h, fontSize, maxWidth, maxHeight, palette.Name)) return;
+            // 畫完才記下畫好的內容：建物件（NewView、NewChain）丟例外時 _shown 是空的（畫到一半的不算畫好），之後會重試，
+            // 不會因為「內容一樣」就再也不畫；內容換回上一份也照樣重畫
+            _shown = null;
             try { Draw(spec, h, fontSize, maxWidth, maxHeight, palette); }
             catch
             {
-                _failedSignature = sig;
+                _failed = new StripShown(spec, h, fontSize, maxWidth, maxHeight, palette.Name);
                 _retryAt = Time.unscaledTime + RetrySeconds;
                 throw; // Tabs.ShowStrip 的 LogOnce 記一次
             }
-            _signature = sig;
-            _failedSignature = null;
+            _shown = new StripShown(spec, h, fontSize, maxWidth, maxHeight, palette.Name);
+            _failed = null;
         }
 
-        /// <summary>畫失敗的那份內容（Show 的簽名）與下次重試的時間。</summary>
-        string _failedSignature;
+        /// <summary>畫失敗的那份內容（Show 的 StripShown）與下次重試的時間。</summary>
+        StripShown _failed;
         float _retryAt;
         const float RetrySeconds = 1f;
 
@@ -556,14 +523,6 @@ namespace ProbablyStolenWindowTabs
             catch (Exception e) { WindowTabsMod.DebugLog($"讀舊樣式的標題字級失敗：{e.Message}"); }
             return _classicTitleSize;
         }
-
-        /// <summary>
-        /// 內容、大小、配色的簽名（一樣就不重畫）。2.8.0 起含放左右（設定換了要重畫）與放左邊時的視窗高度（換欄的位置跟著變；
-        /// 放上面時用不到，記 0，視窗高度變了不必重畫）。maxWidth 放上面是視窗寬、放左邊是設定的上限：
-        /// 放左邊時換到寬度不同的視窗不重畫，改了設定才重畫。
-        /// </summary>
-        static string Signature(StripSpec s, float h, float fontSize, float maxWidth, float maxHeight, TabPalette palette) =>
-            $"{string.Join("\u0001", s.Labels)}|{s.Active}|{s.PreviewAt}|{s.PreviewLabel}|{s.Hover}|{s.Dim}|{s.LiftedFrom}|{s.Locked}|{h:0.##}|{fontSize:0.##}|{maxWidth:0.#}|{palette.Name}|{(s.Left ? "L" : "T")}|{(s.Left ? maxHeight : 0f):0.#}";
 
         float Measure(View v, TMP_FontAsset font, float fontSize, string label, float h)
         {
@@ -919,7 +878,7 @@ namespace ProbablyStolenWindowTabs
             }
             catch
             {
-                // 做到一半的小分頁沒人拿得到（根物件的圖接射線）：收掉；Show 沒記下簽名，隔一秒（RetrySeconds）再建
+                // 做到一半的小分頁沒人拿得到（根物件的圖接射線）：收掉；Show 沒記下畫好的內容，隔一秒（RetrySeconds）再建
                 Object.Destroy(v.Go);
                 _chainIcon = null;
                 throw;

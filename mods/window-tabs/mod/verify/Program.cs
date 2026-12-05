@@ -17,7 +17,11 @@ namespace ProbablyStolenWindowTabs.Verify
     /// 鎖住整組（2.6.0 起，各種拖法的結果、鏈條小分頁的排法與插入位置、資料檔的 locked）、鍵名含逗號不收、
     /// 拖視窗時變透明（2.7.0 起，什麼時候變、alpha 怎麼算、恢復時還不還原，設定與恢復時機讀原始碼查）、
     /// 物品直接放進分頁（2.8.0 起，能不能放、出不出提示框、放開時放不放、每個物品跳不跳過，設定與接法讀原始碼查）、
-    /// 分頁條放左邊與放上面時鎖住的新排法（2.8.0 起，排法、插入位置、範圍、夾住、設定）。
+    /// 分頁條放左邊與放上面時鎖住的新排法（2.8.0 起，排法、插入位置、範圍、夾住、設定）、
+    /// 2.8.1 的修正（拖走目前那頁時跳過不在店裡的、併到只剩一頁在店裡的組時開新組、甩一下也記住組的位置、
+    /// 讀不了分頁檔時不覆寫、寫入失敗後重試、.bad 備份寫不進去時當成讀不了；審查後：讀檔後丟失效編號用讀檔那一刻的計數器、
+    /// 換槽時丟掉寫不進去的改動、接下來那頁打不開就試下一個；GPT 發布審查後，讀回 null 時用檔案清單確認檔案在不在、
+    /// 讀寫失敗的訊息去掉玩家的路徑）。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify
     /// </summary>
     static class Program
@@ -41,6 +45,7 @@ namespace ProbablyStolenWindowTabs.Verify
             Console.OutputEncoding = Encoding.UTF8;
             MergeTest();
             DetachTest();
+            NextAliveTest();
             ReorderTest();
             LabelsTest();
             NumberTest();
@@ -57,6 +62,7 @@ namespace ProbablyStolenWindowTabs.Verify
             DropRulesTest();
             DropSourceTest();
             LockRecordTest();
+            NewGroupTest();
             ChainLayoutTest();
             TopChainFixedTest();
             LeftLayoutTest();
@@ -66,6 +72,14 @@ namespace ProbablyStolenWindowTabs.Verify
             LocPickTest();
             StaleTest();
             StoreTest();
+            RetryGateTest();
+            HidePathsTest();
+            StoreConfirmTest();
+            HidePathsSourceTest();
+            FixSourceTest();
+            StripShownTest();
+            LabelMemoTest();
+            StripReuseSourceTest();
             LockStoreTest();
             DemoFileTest();
             DateStringTest();
@@ -1468,6 +1482,185 @@ namespace ProbablyStolenWindowTabs.Verify
             return null;
         }
 
+        /// <summary>
+        /// 拖走目前那頁時，接下來那頁跳過不在店裡的（2.8.1 起，GPT 審查 #4）：右邊、左邊都先找活著的，都不活著或不知道（alive 是 null）照舊。
+        /// 拖出來（Detach）與拖到別組（Merge 的來源）兩條路。
+        /// </summary>
+        static void NextAliveTest()
+        {
+            Func<int, bool> twoGone = id => id != 2;
+
+            // 拖出來
+            var r = Rec(new[] { 1, 2, 3, 4 });
+            var c = r.Detach(1, twoGone);
+            Check(c.ActiveMoved && c.NewActive == 3 && r.Groups[0].Active == 3, "拖出來：右邊那頁（2）不在，改看再右邊在的（3）");
+            r = Rec(new[] { 1, 2, 3, 4 });
+            r.Groups[0].Active = 4;
+            c = r.Detach(4, id => id != 3);
+            Check(c.NewActive == 2 && r.Groups[0].Active == 2, "拖出來：最右邊那頁被拖走、左邊那頁（3）不在，改看再左邊在的（2）");
+            r = Rec(new[] { 1, 2, 3, 4 });
+            r.Groups[0].Active = 2;
+            c = r.Detach(2, id => id == 1);
+            Check(c.NewActive == 1, "拖出來：右邊都不在、左邊在：改看左邊在的（1）");
+            r = Rec(new[] { 1, 2, 3 });
+            c = r.Detach(1, id => id == 1);
+            Check(c.NewActive == 2 && !c.Dissolved, "拖出來：其他都不在：照舊改看右邊那頁（2）");
+            r = Rec(new[] { 1, 2, 3 });
+            c = r.Detach(1, null);
+            Check(c.NewActive == 2, "拖出來：不知道（alive 是 null）：照舊改看右邊那頁（2）");
+            r = Rec(new[] { 1, 2, 3, 4 });
+            r.Groups[0].Active = 3;
+            c = r.Detach(1, twoGone);
+            Check(!c.ActiveMoved && c.NewActive == 3, "拖出來：拖走的不是目前那頁：目前那頁不變");
+
+            // 拖到別組（Merge 的來源）
+            r = Rec(new[] { 1, 2, 3, 4 }, new[] { 8, 9 });
+            var g = r.Merge(new[] { 1 }, 1, 9, null, 0, 0, out var src, twoGone);
+            Check(g != null && src.Count == 1 && src[0].ActiveMoved && src[0].NewActive == 3 && r.Find(3).Active == 3,
+                "拖到別組：右邊那頁（2）不在，原本那組改看再右邊在的（3）");
+            r = Rec(new[] { 1, 2, 3 }, new[] { 8, 9 });
+            r.Groups[0].Active = 3;
+            r.Merge(new[] { 3 }, 3, 9, null, 0, 0, out src, twoGone);
+            Check(src.Count == 1 && src[0].NewActive == 1, "拖到別組：最右邊那頁被拖走、左邊那頁（2）不在，改看再左邊在的（1）");
+            r = Rec(new[] { 1, 2, 3 }, new[] { 8, 9 });
+            r.Merge(new[] { 1 }, 1, 9, null, 0, 0, out src, id => id == 1 || id == 8 || id == 9);
+            Check(src.Count == 1 && src[0].NewActive == 2, "拖到別組：原本那組其他都不在：照舊改看右邊那頁（2）");
+            r = Rec(new[] { 1, 2, 3 }, new[] { 8, 9 });
+            r.Merge(new[] { 1 }, 1, 9, null, 0, 0, out src, null);
+            Check(src.Count == 1 && src[0].NewActive == 2, "拖到別組：不知道（alive 是 null）：照舊改看右邊那頁（2）");
+            // 清讀檔後失效的編號（PruneStale）不看活著沒有：照舊
+            r = Rec(new[] { 1, 2, 3 });
+            r.PruneStale(1); // 2、3 失效，只剩 1：解散
+            Eq(r.Groups.Count, 0, "PruneStale 照舊（剩不到兩頁解散）");
+
+            // 目前那頁不在組裡（資料不一致，activeIndex < 0）＋給了 alive：先挑第一個活著的留下者，沒有再退回第一個留下者
+            r = Rec(new[] { 1, 2, 3, 4 });
+            r.Groups[0].Active = 99;
+            c = r.Detach(1, twoGone);
+            Check(c.ActiveMoved && c.NewActive == 3 && r.Groups[0].Active == 3, "目前那頁不在組裡：第一個留下者（2）不在，挑第一個活著的（3）");
+            r = Rec(new[] { 1, 2, 3, 4 });
+            r.Groups[0].Active = 99;
+            c = r.Detach(1, id => id == 1);
+            Check(c.ActiveMoved && c.NewActive == 2 && r.Groups[0].Active == 2, "目前那頁不在組裡、留下的都不在：退回第一個留下者（2）");
+
+            // 接下來那頁打不開（上鎖的容器）時 ShowSource 依序試的（SourceChange.OpenOrder）：先 NewActive，再離它近的、一樣近先右後左
+            Seq(new SourceChange { Remaining = new List<int> { 1, 2, 3, 4, 5 }, NewActive = 3 }.OpenOrder(), new[] { 3, 4, 2, 5, 1 },
+                "打開的順序：NewActive，再近的先右後左");
+            Seq(new SourceChange { Remaining = new List<int> { 1, 2, 3, 4 }, NewActive = 1 }.OpenOrder(), new[] { 1, 2, 3, 4 },
+                "打開的順序：NewActive 在最左邊，往右依序");
+            Seq(new SourceChange { Remaining = new List<int> { 1, 2, 3, 4 }, NewActive = 4 }.OpenOrder(), new[] { 4, 3, 2, 1 },
+                "打開的順序：NewActive 在最右邊，往左依序");
+            Seq(new SourceChange { Remaining = new List<int> { 1, 2, 3, 4, 5, 6 }, NewActive = 2 }.OpenOrder(), new[] { 2, 3, 1, 4, 5, 6 },
+                "打開的順序：左邊用完了就只剩右邊");
+            Seq(new SourceChange { Remaining = new List<int> { 7 }, NewActive = 7, Dissolved = true }.OpenOrder(), new[] { 7 },
+                "打開的順序：解散時只有剩下的那個");
+            Seq(new SourceChange { Remaining = new List<int> { 1, 2 }, NewActive = null }.OpenOrder(), new int[0], "打開的順序：沒有 NewActive 是空的");
+            Seq(new SourceChange { Remaining = new List<int> { 1, 2 }, NewActive = 9 }.OpenOrder(), new[] { 9, 1, 2 },
+                "打開的順序：NewActive 不在 Remaining 裡時照 Remaining 的順序");
+            r = Rec(new[] { 1, 2, 3, 4 });
+            r.Groups[0].Active = 2;
+            c = r.Detach(2, null);
+            Seq(c.OpenOrder(), new[] { 3, 4, 1 }, "打開的順序：拖走 2 之後先 3，再 4（右）、1（左）");
+        }
+
+        /// <summary>
+        /// 併到「只剩一頁在店裡」的組時開新的、沒鎖的組（2.8.1 起，GPT 審查 #3）：目標從舊組拿出來，位置用傳進去的（目標視窗現在的位置）；
+        /// 舊組剩兩個以上（不在的）照舊留著（鎖、位置、編號），剩不到兩個解散；沒鎖的組一樣；不知道（alive 是 null）照舊；
+        /// 兩頁以上在店裡時照舊。預告分頁的編號（PreviewNumbers）和放開後一樣。
+        /// </summary>
+        static void NewGroupTest()
+        {
+            // 舊組剩兩個以上（都不在店裡）：留著等它們回來，鎖、位置、編號都不動；目標的編號跟著舊組拿掉
+            var r = Rec(new[] { 1, 2, 3 }, new[] { 8, 9 });
+            var old = r.Groups[0];
+            old.Locked = true;
+            old.Numbers = new Dictionary<int, TabNumber>
+            {
+                [1] = new TabNumber { N = 1, Name = "箱" },
+                [2] = new TabNumber { N = 2, Name = "箱" },
+                [3] = new TabNumber { N = 3, Name = "箱" },
+            };
+            Func<int, bool> onlyOne = id => id == 1 || id == 5 || id == 8 || id == 9;
+            Check(TabRecord.StartsNewGroup(old, onlyOne) && !TabRecord.StartsNewGroup(old, _ => true) && !TabRecord.StartsNewGroup(old, null)
+                  && !TabRecord.StartsNewGroup(null, onlyOne), "StartsNewGroup：活著不到兩個才成立、不知道與沒有組時不成立");
+            var g = r.Merge(new[] { 5 }, 5, 1, null, 30, 40, out var src, onlyOne);
+            Check(g != null && g != old && g.Members.SequenceEqual(new[] { 1, 5 }) && g.Active == 5 && !g.Locked && g.X == 30 && g.Y == 40,
+                "新組＝目標＋拖過來的、沒鎖、位置是傳進去的");
+            Eq(src.Count, 0, "舊組不在畫面上：不放進要收拾的（不會去開不在的頁）");
+            Check(r.Groups.Contains(old) && old.Members.SequenceEqual(new[] { 2, 3 }) && old.Locked && old.X == 1 && old.Y == -1,
+                "舊組剩兩個（不在的）：照舊留著，鎖與位置不動");
+            Check(old.Numbers != null && !old.Numbers.ContainsKey(1) && old.Numbers.ContainsKey(2) && old.Numbers.ContainsKey(3),
+                "目標的編號跟著舊組拿掉，其他的留著");
+            Check(g.Numbers == null || !g.Numbers.ContainsKey(1), "目標沒有把舊編號帶進新組");
+            Check(old.Active == 2 || old.Active == 3, "舊組的目前那頁換成留下來的");
+            Check(r.Find(2) == old && r.Find(1) == g, "賣掉的回來時在舊組，不在新組");
+
+            // 舊組剩不到兩個：解散
+            r = Rec(new[] { 1, 2 }, new[] { 8, 9 });
+            r.Groups[0].Locked = true;
+            g = r.Merge(new[] { 5 }, 5, 1, null, 30, 40, out src, onlyOne);
+            Check(g != null && !g.Locked && g.Members.SequenceEqual(new[] { 1, 5 }) && r.Find(2) == null && r.Groups.Count == 2,
+                "舊組剩一個：解散（不在的那頁不在任何一組），新組沒鎖");
+
+            // 沒鎖的組一樣開新組：位置用傳進去的（原本會跳回那組存的舊位置）
+            r = Rec(new[] { 1, 2, 3 });
+            old = r.Groups[0];
+            g = r.Merge(new[] { 5 }, 5, 1, null, 30, 40, out _, onlyOne);
+            Check(g != old && g.X == 30 && g.Y == 40 && old.Members.SequenceEqual(new[] { 2, 3 }), "沒鎖的組：一樣開新組，位置是傳進去的");
+
+            // 整組併過來（拖標題列）也一樣：拖過來的全都算新來的
+            r = Rec(new[] { 1, 2, 3 }, new[] { 5, 6 });
+            Seq(r.Arrivals(new[] { 5, 6 }, 1, onlyOne), new[] { 5, 6 }, "Arrivals：開新組時拖過來的都算新來的");
+            g = r.Merge(new[] { 5, 6 }, 6, 1, 1, 30, 40, out src, id => id != 2 && id != 3);
+            Check(g.Members.SequenceEqual(new[] { 5, 6, 1 }) && g.Active == 6 && !g.Locked && g.X == 30, "整組併過來：插在目標前面、開新組");
+            Check(src.Count == 1 && src[0].Dissolved, "整組併過來：拖過來的那組照舊收拾（拿走就解散）");
+            // 拖過來的在目標的舊組裡、卻被當成不在（只有 alive 給得不一致時）：在新組裡照樣算新來的
+            r = Rec(new[] { 1, 2 });
+            Seq(r.Arrivals(new[] { 2 }, 1, id => id == 1), new[] { 2 }, "Arrivals：開新組時，舊組裡的也算新來的");
+            Seq(r.Arrivals(new[] { 2 }, 1, null), new int[0], "Arrivals：不知道時照舊（同一組不算新來的）");
+
+            // 不知道（alive 是 null）：照舊。鎖住的擋下、沒鎖的併進舊組、位置不變
+            r = Rec(new[] { 1, 2 });
+            r.Groups[0].Locked = true;
+            Check(r.Merge(new[] { 5 }, 5, 1, null, 30, 40, out _, null) == null, "不知道：鎖住的照舊擋下");
+            r = Rec(new[] { 1, 2 });
+            old = r.Groups[0];
+            g = r.Merge(new[] { 5 }, 5, 1, null, 30, 40, out _, null);
+            Check(g == old && g.Members.SequenceEqual(new[] { 1, 2, 5 }) && g.X == 1 && g.Y == -1, "不知道：沒鎖的照舊併進舊組、位置不變");
+
+            // 目標那組兩頁以上在店裡：完全照舊
+            r = Rec(new[] { 1, 2, 3 });
+            old = r.Groups[0];
+            g = r.Merge(new[] { 5 }, 5, 1, null, 30, 40, out _, id => id != 3);
+            Check(g == old && g.Members.SequenceEqual(new[] { 1, 2, 3, 5 }) && g.X == 1, "兩頁以上在店裡：照舊併進原本那組、位置不變");
+            r = Rec(new[] { 1, 2, 3 });
+            r.Groups[0].Locked = true;
+            Check(r.Merge(new[] { 5 }, 5, 1, null, 30, 40, out _, id => id != 3) == null, "兩頁以上在店裡、鎖住：照舊擋下");
+
+            // 預告分頁的編號＝放開後真的拿到的（舊組裡不在的組員不算進來，目標的舊編號跟著舊組拿掉）
+            var named = Named(new[] { (1, "箱"), (2, "箱") }, new[] { (5, "箱"), (6, "櫃") });
+            foreach (var g0 in named.Groups) g0.Renumber(NameOf, null); // 1 箱 1、2 箱 2；5、6 沒號
+            _itemNames.Remove(2); // 2 賣掉了：名字不知道
+            Func<int, bool> twoGone = id => id != 2;
+            var before = Snapshot(named);
+            var p = named.PreviewNumbers(new[] { 5 }, 1, NameOf, twoGone);
+            string preview = Rules.Label(NameOf(5), p.TryGetValue(5, out var pn) ? pn.N : 0);
+            Eq(Snapshot(named), before, "只剩一頁在店裡：預告不改資料");
+            var arrivals = named.Arrivals(new[] { 5 }, 1, twoGone);
+            g = named.Merge(new[] { 5 }, 5, 1, null, 0, 0, out _, twoGone);
+            g.Renumber(NameOf, arrivals);
+            string actual = Rules.Label(NameOf(5), g.NumberOf(5, NameOf(5)));
+            Eq(preview, "箱 2", "只剩一頁在店裡：預告分頁的名稱（新組＝目標＋拖過來的）");
+            Eq(actual, "箱 2", "只剩一頁在店裡：放開後的名稱");
+            Eq(Tabs(g), "箱 1、箱 2", "只剩一頁在店裡：新組的編號重新分配");
+            // 對照：照舊（不知道）時賣掉的 2 號佔著，拖過來的拿 3
+            named = Named(new[] { (1, "箱"), (2, "箱") }, new[] { (5, "箱"), (6, "櫃") });
+            foreach (var g0 in named.Groups) g0.Renumber(NameOf, null);
+            _itemNames.Remove(2);
+            p = named.PreviewNumbers(new[] { 5 }, 1, NameOf, null);
+            Eq(p.TryGetValue(5, out pn) ? pn.N : 0, 3, "（對照）不知道時照舊：賣掉的 2 號佔著，預告是 3");
+        }
+
         /// <summary>TabRecord 守住鎖：合併、拆開擋住，重排照常；鎖跟著組，解散時消失。</summary>
         static void LockRecordTest()
         {
@@ -1496,8 +1689,11 @@ namespace ProbablyStolenWindowTabs.Verify
                 "LockHolds：一頁不活著不算數、兩頁活著算、不知道算");
             Check(r.Merge(new[] { 5 }, 5, 1, null, 0, 0, out _, allAlive) == null, "兩頁都活著：單一視窗併不進來");
             Check(r.Merge(new[] { 5 }, 5, 1, null, 0, 0, out _, null) == null, "清單抓不到（不知道）：照樣擋");
-            var lone = r.Merge(new[] { 5 }, 5, 1, null, 0, 0, out _, twoGone);
-            Check(lone != null && lone.Members.Contains(5) && lone.Locked, "只剩一頁活著：別的視窗併得進來（存的鎖旗標不動）");
+            var lone = r.Merge(new[] { 5 }, 5, 1, null, 7, 8, out _, twoGone);
+            // 2.8.1 起：開新的、沒鎖的組，位置用傳進去的（目標視窗現在的位置）；原本沿用舊組、帶著舊的鎖（GPT 審查 #3）
+            Check(lone != null && lone.Members.SequenceEqual(new[] { 1, 5 }) && !lone.Locked && lone.X == 7 && lone.Y == 8,
+                "只剩一頁活著：別的視窗併得進來，開新的、沒鎖的組，位置是傳進去的");
+            Check(r.Groups.All(g0 => g0 == lone || !g0.Contains(1)), "只剩一頁活著：目標不在舊組裡");
             r = Rec(new[] { 1, 2 }, new[] { 3, 4 });
             r.Groups[0].Locked = true;
             Check(r.Merge(new[] { 1 }, 1, 3, null, 0, 0, out _, allAlive) == null, "兩頁都活著：組員移不到別組");
@@ -1885,8 +2081,11 @@ namespace ProbablyStolenWindowTabs.Verify
                   "Tabs.ShowStrip：拖曳中、有預告分頁時不推（和往下推同一個條件）");
 
             var strip = Read("TabStrip.cs");
-            var sig = Body(strip, "static string Signature(");
-            Check(sig.Contains("s.Left") && sig.Contains("maxHeight"), "TabStrip.Signature：含放左右與放左邊時的視窗高度（換了要重畫）");
+            // 換了放左右、放左邊時視窗高度變了要重畫：比對本身在 StripShownTest 直接測，這裡查 Show 有把它們交給比對
+            var stripShow = Body(strip, "internal void Show(StripSpec spec)");
+            Check(stripShow.Contains("_shown.Matches(spec, h, fontSize, maxWidth, maxHeight, palette.Name)") &&
+                  stripShow.Contains("float maxHeight = GameWindows.Height(Window);"),
+                  "TabStrip.Show：視窗高度交給比對（放左右在 spec 裡，StripShown 照放左右決定看不看高度）");
             Check(Body(strip, "internal float OverflowTop()").Contains("if (!Visible || _left) return 0f;"), "TabStrip.OverflowTop：放左邊時不往下推");
             // 推不動（審查後加）：先看 PushBlocked、推完沒真的動就 MarkPushBlocked，不每幀 Place、不每幀記 log
             Check(show.IndexOf("strip.PushBlocked(", StringComparison.Ordinal) is int blocked && blocked >= 0 &&
@@ -1994,7 +2193,217 @@ namespace ProbablyStolenWindowTabs.Verify
             Check(show.Contains("float maxWidth = Rules.StripMaxWidth(spec.Left, spec.LeftMaxWidth, GameWindows.Width(Window));"),
                   "TabStrip.Show：上限照 Rules.StripMaxWidth（放左邊是設定值、放上面是視窗寬）");
             Eq(Regex.Matches(strip, @"GameWindows\.Width\(").Count, 1, "TabStrip：視窗寬只在 Show 算上限時讀（放左邊的排法、範圍、插入位置都用 _maxWidth）");
-            Check(Body(strip, "static string Signature(").Contains("{maxWidth:0.#}"), "TabStrip.Signature：含上限（改了設定要重畫；放左邊換視窗寬不重畫）");
+            Check(show.Contains("_shown.Matches(spec, h, fontSize, maxWidth, maxHeight, palette.Name)") &&
+                  show.Contains("new StripShown(spec, h, fontSize, maxWidth, maxHeight, palette.Name)"),
+                  "TabStrip.Show：上限交給比對與記下的內容（改了設定要重畫；放左邊換視窗寬不重畫，上限照 Rules.StripMaxWidth）");
+        }
+
+        /// <summary>
+        /// 分頁條上次畫好的內容（2.8.1 起，StripShown）：同樣的內容算一樣、每一欄改了算不一樣、
+        /// 名稱內容一樣但是不同的字串物件算一樣、浮點數照以前簽名的精度量化、放上面時視窗高度不算、放左邊時算。
+        /// </summary>
+        static void StripShownTest()
+        {
+            StripSpec Spec(params string[] labels)
+            {
+                var s = new StripSpec { Active = 1, PreviewAt = -1, Hover = -1, Dim = -1, LiftedFrom = -1, LeftMaxWidth = 112 };
+                foreach (var l in labels) { s.Ids.Add(s.Ids.Count + 1); s.Labels.Add(l); }
+                return s;
+            }
+            const float h = 16f, fs = 9f, mw = 200f, mh = 150f;
+            const string pal = "Machinery";
+            var baseSpec = Spec("木箱 1", "木箱 2", "冰箱");
+            var shown = new StripShown(baseSpec, h, fs, mw, mh, pal);
+            Check(shown.Matches(baseSpec, h, fs, mw, mh, pal), "同一份內容：一樣");
+            Check(shown.Matches(Spec("木箱 1", "木箱 2", "冰箱"), h, fs, mw, mh, pal), "另一份 StripSpec、同樣的內容：一樣");
+            // 名稱內容一樣、但是不同的字串物件（每 2 秒重取名字、重組的名稱）
+            var copies = Spec(new string("木箱 1".ToCharArray()), new string("木箱 2".ToCharArray()), new string("冰箱".ToCharArray()));
+            Check(!ReferenceEquals(copies.Labels[0], baseSpec.Labels[0]) && shown.Matches(copies, h, fs, mw, mh, pal), "名稱內容一樣、不同的字串物件：一樣");
+            // 記下的是名稱的複本：之後原本的清單被換掉內容，比對照記下的那份
+            var mutable = Spec("甲", "乙");
+            var shownMutable = new StripShown(mutable, h, fs, mw, mh, pal);
+            mutable.Labels[1] = "丙";
+            Check(!shownMutable.Matches(mutable, h, fs, mw, mh, pal) && shownMutable.Matches(Spec("甲", "乙"), h, fs, mw, mh, pal), "記下的是名稱的複本");
+
+            // 每一欄改了都算不一樣
+            var changes = new (string what, Action<StripSpec> change)[]
+            {
+                ("名稱內容", s => s.Labels = new List<string> { "木箱 1", "木箱 3", "冰箱" }),
+                ("名稱少一個", s => s.Labels = new List<string> { "木箱 1", "木箱 2" }),
+                ("名稱多一個", s => s.Labels = new List<string> { "木箱 1", "木箱 2", "冰箱", "櫃" }),
+                ("名稱順序", s => s.Labels = new List<string> { "木箱 2", "木箱 1", "冰箱" }),
+                ("目前那頁", s => s.Active = 0),
+                ("預告分頁的位置", s => s.PreviewAt = 2),
+                ("預告分頁的名稱", s => s.PreviewLabel = "櫃"),
+                ("標亮", s => s.Hover = 2),
+                ("變淡", s => s.Dim = 0),
+                ("重排前的位置", s => s.LiftedFrom = 2),
+                ("鎖住", s => s.Locked = true),
+                ("放左右", s => s.Left = true),
+            };
+            foreach (var (what, change) in changes)
+            {
+                var s = Spec("木箱 1", "木箱 2", "冰箱");
+                change(s);
+                Check(!shown.Matches(s, h, fs, mw, mh, pal), $"改了{what}：不一樣");
+            }
+            Check(!shown.Matches(baseSpec, 18f, fs, mw, mh, pal), "改了分頁高度：不一樣");
+            Check(!shown.Matches(baseSpec, h, 10f, mw, mh, pal), "改了字級：不一樣");
+            Check(!shown.Matches(baseSpec, h, fs, 112f, mh, pal), "改了寬度上限：不一樣");
+            Check(!shown.Matches(baseSpec, h, fs, mw, mh, "Demo"), "換了配色：不一樣");
+            Check(!shown.Matches(baseSpec, h, fs, mw, mh, null), "配色是 null：不一樣");
+
+            // 預告分頁的名稱 null 和空字串畫起來一樣（TabStrip.Draw 用 ?? ""），以前的簽名也一樣
+            var nullPreview = Spec("甲", "乙");
+            nullPreview.PreviewAt = 1;
+            var shownPreview = new StripShown(nullPreview, h, fs, mw, mh, pal);
+            var emptyPreview = Spec("甲", "乙");
+            emptyPreview.PreviewAt = 1;
+            emptyPreview.PreviewLabel = "";
+            Check(shownPreview.Matches(emptyPreview, h, fs, mw, mh, pal), "預告分頁的名稱 null 和空字串：一樣");
+
+            // 浮點數量化：分頁高度、字級到 0.01，寬度上限、視窗高度到 0.1（以前簽名的 0.## 與 0.#）
+            Check(shown.Matches(baseSpec, 16.004f, fs, mw, mh, pal), "分頁高度差 0.004：一樣");
+            Check(!shown.Matches(baseSpec, 16.01f, fs, mw, mh, pal), "分頁高度差 0.01：不一樣");
+            Check(shown.Matches(baseSpec, h, 9.0001f, mw, mh, pal), "字級差 0.0001：一樣");
+            Check(!shown.Matches(baseSpec, h, 9.02f, mw, mh, pal), "字級差 0.02：不一樣");
+            Check(shown.Matches(baseSpec, h, fs, 200.04f, mh, pal), "寬度上限差 0.04：一樣");
+            Check(!shown.Matches(baseSpec, h, fs, 200.1f, mh, pal), "寬度上限差 0.1：不一樣");
+            Eq(StripShown.Hundredths(9f), 900L, "量化到 0.01：9 → 900");
+            Eq(StripShown.Tenths(112.04f), 1120L, "量化到 0.1：112.04 → 1120");
+            Eq(StripShown.Tenths(112.06f), 1121L, "量化到 0.1：112.06 → 1121");
+            Check(StripShown.Tenths(float.NaN) == StripShown.Tenths(float.NaN), "NaN 量化成同一個值（照樣算沒變，不每幀重畫）");
+            Check(StripShown.Tenths(float.PositiveInfinity) != StripShown.Tenths(float.NegativeInfinity), "正負無限大量化成不同的值");
+
+            // 視窗高度：放上面時不算（不必重畫），放左邊時算（換欄的位置跟著變）
+            Check(shown.Matches(baseSpec, h, fs, mw, 300f, pal), "放上面、視窗高度變了：一樣");
+            var leftSpec = Spec("木箱 1", "木箱 2", "冰箱");
+            leftSpec.Left = true;
+            var shownLeft = new StripShown(leftSpec, h, fs, mw, mh, pal);
+            Check(shownLeft.Matches(leftSpec, h, fs, mw, mh, pal), "放左邊、同樣的內容：一樣");
+            Check(!shownLeft.Matches(leftSpec, h, fs, mw, 300f, pal), "放左邊、視窗高度變了：不一樣");
+            Check(shownLeft.Matches(leftSpec, h, fs, mw, 150.04f, pal), "放左邊、視窗高度差 0.04：一樣");
+            Check(!shownLeft.Matches(baseSpec, h, fs, mw, mh, pal), "放左邊記下的、這一幀放上面：不一樣");
+        }
+
+        /// <summary>
+        /// 每組沿用上一次算好的分頁名稱（2.8.1 起，Rules.LabelMemo）：名字和編號都一樣時回傳同一份清單（名字是不同的字串物件也一樣）；
+        /// 名字、編號、數量變了重算一份新的，舊的那份不動；算出來的和 Rules.Labels 一樣。
+        /// </summary>
+        static void LabelMemoTest()
+        {
+            var memo = new Rules.LabelMemo();
+            var first = memo.Get(new List<string> { "木箱", "木箱", "冰箱" }, new List<int> { 1, 2, 0 });
+            Check(first.SequenceEqual(new[] { "木箱 1", "木箱 2", "冰箱" }), $"第一次照 Rules.Labels 算：{string.Join("、", first)}");
+            var again = memo.Get(new List<string> { "木箱", "木箱", "冰箱" }, new List<int> { 1, 2, 0 });
+            Check(ReferenceEquals(first, again), "名字和編號都一樣：沿用同一份清單");
+            var copies = memo.Get(new List<string> { new string("木箱".ToCharArray()), new string("木箱".ToCharArray()), new string("冰箱".ToCharArray()) },
+                                  new List<int> { 1, 2, 0 });
+            Check(ReferenceEquals(first, copies), "名字內容一樣、不同的字串物件：沿用同一份清單");
+
+            // Tabs.GroupLabels 每次傳同一個暫存清單（清掉重填）：LabelMemo 要自己記一份輸入，不能留著呼叫端的清單，
+            // 不然拿它和自己比永遠一樣，改名、重新編號都不會顯示
+            var shared = new Rules.LabelMemo();
+            var buf = new List<string> { "木箱", "冰箱" };
+            var nums = new List<int> { 0, 0 };
+            var s1 = shared.Get(buf, nums);
+            buf.Clear(); buf.Add("木箱"); buf.Add("水");
+            var s2 = shared.Get(buf, nums);
+            Check(!ReferenceEquals(s1, s2) && s2.SequenceEqual(new[] { "木箱", "水" }), $"同一個清單物件改了內容：照樣重算（{string.Join("、", s2)}）");
+            nums[0] = 4;
+            var s3 = shared.Get(buf, nums);
+            Check(!ReferenceEquals(s2, s3) && s3[0] == "木箱 4", "同一個編號清單物件改了內容：照樣重算");
+            Check(ReferenceEquals(s3, shared.Get(buf, nums)), "同一個清單物件、內容沒變：沿用");
+
+            var renamed = memo.Get(new List<string> { "木箱", "櫃", "冰箱" }, new List<int> { 1, 0, 0 });
+            Check(!ReferenceEquals(first, renamed) && renamed.SequenceEqual(new[] { "木箱 1", "櫃", "冰箱" }), $"改了名字：重算一份新的（{string.Join("、", renamed)}）");
+            Check(first.SequenceEqual(new[] { "木箱 1", "木箱 2", "冰箱" }), "重算時舊的那份不動（上一幀的 StripSpec 可能還拿著）");
+            var renumbered = memo.Get(new List<string> { "木箱", "櫃", "冰箱" }, new List<int> { 2, 0, 0 });
+            Check(!ReferenceEquals(renamed, renumbered) && renumbered[0] == "木箱 2", "只改了編號：重算");
+            var fewer = memo.Get(new List<string> { "木箱", "櫃" }, new List<int> { 2, 0 });
+            Check(!ReferenceEquals(renumbered, fewer) && fewer.SequenceEqual(new[] { "木箱 2", "櫃" }), "少了一頁：重算");
+            var more = memo.Get(new List<string> { "木箱", "櫃", "水" }, new List<int> { 2, 0, 0 });
+            Check(!ReferenceEquals(fewer, more) && more.SequenceEqual(new[] { "木箱 2", "櫃", "水" }), "多了一頁：重算");
+            Check(ReferenceEquals(more, memo.Get(new List<string> { "木箱", "櫃", "水" }, new List<int> { 2, 0, 0 })), "重算後再問一樣的：沿用新的那份");
+            var swapped = memo.Get(new List<string> { "櫃", "木箱", "水" }, new List<int> { 0, 2, 0 });
+            Check(!ReferenceEquals(more, swapped) && swapped.SequenceEqual(new[] { "櫃", "木箱 2", "水" }), "順序換了：重算");
+
+            // 名字不知道（null）寫「?」、null 和「?」不算同一個名字；編號給 null 或比較短時當成沒有編號（和 Rules.Labels 一樣）
+            var unknown = new Rules.LabelMemo();
+            var u1 = unknown.Get(new List<string> { null, "櫃" }, new List<int> { 0, 0 });
+            Check(u1.SequenceEqual(new[] { "?", "櫃" }), "名字不知道寫「?」");
+            var u2 = unknown.Get(new List<string> { "?", "櫃" }, new List<int> { 0, 0 });
+            Check(!ReferenceEquals(u1, u2) && u2.SequenceEqual(new[] { "?", "櫃" }), "名字從不知道變成「?」：重算（結果一樣）");
+            var noNumbers = new Rules.LabelMemo();
+            var n1 = noNumbers.Get(new List<string> { "木箱", "櫃" }, null);
+            Check(n1.SequenceEqual(new[] { "木箱", "櫃" }), "編號是 null：都沒有編號");
+            Check(ReferenceEquals(n1, noNumbers.Get(new List<string> { "木箱", "櫃" }, new List<int> { 0 })), "編號比較短、補 0 後一樣：沿用");
+            Check(!ReferenceEquals(n1, noNumbers.Get(new List<string> { "木箱", "櫃" }, new List<int> { 0, 3 })), "補上編號：重算");
+        }
+
+        /// <summary>
+        /// 分頁條沒變時不重建（2.8.1 起）碰 Unity 的部分讀原始碼查：TabStrip.Show 逐欄比對、畫完才記、畫失敗的同一份隔一秒重試；
+        /// Tabs.UpdateStrips 用每組的 LabelMemo、不用 LINQ 與新配的清單、集合、委派（StripSpec 與 Ids 照舊每幀新建）、清掉沿用名稱的地方；沒有人就地改 StripSpec.Labels。比對前先拿掉整行的註解。
+        /// </summary>
+        static void StripReuseSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src");
+            if (root == null) return;
+            string Read(string name) => string.Join("\n", File.ReadAllText(Path.Combine(root, "mod", "src", name)).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            string Body(string src, string signature)
+            {
+                int i = src.IndexOf(signature, StringComparison.Ordinal);
+                if (i < 0) return "";
+                int j = src.IndexOf("\n        }\n", i, StringComparison.Ordinal);
+                return j < 0 ? src.Substring(i) : src.Substring(i, j - i);
+            }
+            bool Before(string body, string a, string b)
+            {
+                int i = body.IndexOf(a, StringComparison.Ordinal), j = body.IndexOf(b, StringComparison.Ordinal);
+                return i >= 0 && j >= 0 && i < j;
+            }
+
+            var strip = Read("TabStrip.cs");
+            Check(!strip.Contains("Signature(") && !strip.Contains("_signature") && !strip.Contains("string.Join("), "TabStrip：不再組簽名字串");
+            var show = Body(strip, "internal void Show(StripSpec spec)");
+            Check(Before(show, "Spec = spec;", "_shown.Matches(") && Before(show, "_rootRt.SetAsLastSibling();", "_shown.Matches("),
+                "TabStrip.Show：Spec、顯示、移到最上層照舊每幀做，比對在後面");
+            Check(show.Contains("if (_shown != null && _shown.Matches(spec, h, fontSize, maxWidth, maxHeight, palette.Name)) return;"), "TabStrip.Show：和上次畫好的一樣就不重畫");
+            Check(show.Contains("if (_failed != null && Time.unscaledTime < _retryAt && _failed.Matches(spec, h, fontSize, maxWidth, maxHeight, palette.Name)) return;"),
+                "TabStrip.Show：畫失敗的同一份內容隔 RetrySeconds 才重試");
+            Check(Before(show, "_shown = null;", "Draw(spec,") && Before(show, "Draw(spec,", "_shown = new StripShown(") &&
+                  Before(show, "catch", "_failed = new StripShown(") && Before(show, "_failed = new StripShown(", "throw;") &&
+                  Before(show, "_shown = new StripShown(", "_failed = null;"),
+                "TabStrip.Show：畫完才記下畫好的內容；丟例外時記成失敗的那份、照樣往外丟");
+            Eq(System.Text.RegularExpressions.Regex.Matches(show, @"new StripShown\(").Count, 2, "TabStrip.Show：只在畫完、畫失敗時建新的一份");
+
+            var tabs = Read("Tabs.cs");
+            var update = Body(tabs, "static void UpdateStrips(");
+            Check(update.Contains("spec.Labels = GroupLabels(g, spec.Ids, visibleId, w);"), "Tabs.UpdateStrips：組的名稱交給 GroupLabels（沿用上一次的）");
+            foreach (var bad in new[] { ".ToList()", ".Select(", "FirstOrDefault(", "new HashSet<", "new List<", "=>" })
+                Check(!update.Contains(bad), $"Tabs.UpdateStrips：不在每幀的路上用 LINQ、新配清單、集合與委派（沒有「{bad}」；StripSpec 與 Ids 照舊每幀新建）");
+            Check(update.Contains("spec.Locked = g.Locked && !TabRecord.StartsNewGroup(g, AliveFor(items, visibleId));"),
+                "Tabs.UpdateStrips：鏈條的判斷只在鎖住時才建委派（AliveFor）");
+            Check(update.Contains("_labelMemos.Remove(g);"), "Tabs.UpdateStrips：這一幀沒算名稱的組拿掉沿用的名稱");
+            var groupLabels = Body(tabs, "static List<string> GroupLabels(");
+            Check(groupLabels.Contains("_stripNames.Clear();") && groupLabels.Contains("_stripNumbers.Clear();") &&
+                  groupLabels.Contains("_stripNumbers.Add(g.NumberOf(id, name));") && groupLabels.Contains("return memo.Get(_stripNames, _stripNumbers);") &&
+                  groupLabels.Contains("_labelsUsed.Add(g);"),
+                "Tabs.GroupLabels：名字與編號放進重用的暫存，交給這組的 LabelMemo");
+            foreach (var (sig, who) in new[] { ("internal static void Reset()", "Reset"), ("internal static void OnGameLoaded()", "OnGameLoaded"), ("static TabRecord Record()", "Record") })
+                Check(Body(tabs, sig).Contains("_labelMemos.Clear();"), $"Tabs.{who}：清掉沿用的分頁名稱");
+
+            // 沒有人就地改 StripSpec.Labels：只有獨立視窗那條（自己剛 new 的 StripSpec）會 Add，換順序都用 MoveTo 另做一份
+            var all = string.Join("\n", Directory.GetFiles(Path.Combine(root, "mod", "src"), "*.cs").Select(f => Read(Path.GetFileName(f))));
+            Check(!System.Text.RegularExpressions.Regex.IsMatch(all, @"Labels\s*\.\s*(Insert|Remove|RemoveAt|RemoveAll|RemoveRange|Clear|Sort|Reverse|AddRange|InsertRange)\s*\(") &&
+                  !System.Text.RegularExpressions.Regex.IsMatch(all, @"Labels\s*\[[^\]]*\]\s*=[^=]"),
+                "沒有就地改分頁名稱清單的寫法");
+            Eq(System.Text.RegularExpressions.Regex.Matches(all, @"Labels\s*\.\s*Add\s*\(").Count, 1, "只有一處 Labels.Add");
+            Check(Before(update, "var spec = new StripSpec();\n                var item = GameWindows.OwnerItem(w);", "spec.Labels.Add("),
+                "那一處是獨立視窗＋預告分頁那條：Add 到自己剛建的 StripSpec");
+            Check(Body(tabs, "static void ApplyDragState(").Contains("spec.Labels = Rules.MoveTo(spec.Labels, from, to);"), "ApplyDragState：換順序用 MoveTo 另做一份");
         }
 
         /// <summary>資料檔的 locked（與「Claude 定的細節」）：沒鎖不寫、舊檔沒有這欄讀成沒鎖、不認得的欄位照舊保留、不到兩頁的組連鎖一起拿掉。</summary>
@@ -2126,11 +2535,48 @@ namespace ProbablyStolenWindowTabs.Verify
             files.Files[path] = "null";
             Eq(store.Load(2, "run-a").Groups.Count, 0, "內容是 null 也改用新的一份");
 
-            // 讀檔函式丟例外（ModHelper 讀不了）：警告、用新的一份
+            // 讀檔函式丟例外（ModHelper 讀不了）：2.8.1 起回傳 null（失敗），不當成空的一份——之後一寫檔就把原本的分頁組蓋掉（GPT 審查 #1）。
+            // 警告由 Tabs 記（隔幾秒重試、連續失敗只記一次），Load 自己不記
             var throwing = new TabStore(_ => throw new InvalidOperationException("讀不了"), files.Write, w => warnings.Add(w));
             warnings.Clear();
-            Eq(throwing.Load(2, "run-a").Groups.Count, 0, "讀檔丟例外時用新的一份");
-            Eq(warnings.Count, 1, "讀檔丟例外時警告一次");
+            Check(throwing.Load(2, "run-a", out var readError) == null, "讀檔丟例外時回傳 null（不改用新的一份）");
+            Eq(readError, "讀不了", "讀檔丟例外時給例外的訊息");
+            Check(throwing.Load(2, "run-a") == null, "讀檔丟例外時兩個參數的 Load 也是 null");
+            Eq(warnings.Count, 0, "讀檔丟例外時 Load 自己不警告");
+            Check(files.Read(path) == "null", "讀檔丟例外時不動檔案");
+            // 其他兩條照舊：沒有檔案＝新的一份、內容壞掉＝備份 .bad 再用新的一份（沒有讀檔的錯誤）
+            var none = store.Load(8, "run-a", out var noneError);
+            Check(none != null && none.Groups.Count == 0 && none.Slot == 8 && noneError == null, "沒有檔案時仍是新的一份、沒有讀檔的錯誤");
+            files.Files[path] = broken;
+            files.Files.Remove(path + ".bad");
+            warnings.Clear();
+            var badOne = store.Load(2, "run-a", out var badError);
+            Check(badOne != null && badOne.Groups.Count == 0 && badError == null, "內容壞掉時仍是新的一份（不算讀檔丟例外）");
+            Check(files.Read(path + ".bad") == broken, "內容壞掉時仍備份成 .bad");
+            Check(warnings.Count == 1 && warnings[0].Contains("備份成 " + path + ".bad"), "備份成功時警告寫「備份成」與檔名");
+
+            // .bad 寫不進去：當成讀不了（回傳 null、readError 寫原因、Load 自己不警告），不用新的一份——下一次寫檔會把原內容蓋掉、
+            // 再也拿不回來（2.8.1 審查後改；原本照樣用新的一份、警告寫沒有備份）。之後重讀時寫得進去就照壞掉的那條
+            bool badWritable = false;
+            var badFails = new TabStore(files.Read, (n, t) =>
+            {
+                if (!badWritable && n.EndsWith(".bad", StringComparison.Ordinal)) throw new InvalidOperationException("磁碟滿了");
+                files.Write(n, t);
+            }, w => warnings.Add(w));
+            files.Files.Remove(path + ".bad");
+            warnings.Clear();
+            var noBackup = badFails.Load(2, "run-a", out var noBackupError);
+            Check(noBackup == null, ".bad 寫不進去：回傳 null（當成讀不了，不用新的一份）");
+            Check(noBackupError != null && noBackupError.Contains("內容壞了") && noBackupError.Contains(path + ".bad") && noBackupError.Contains("磁碟滿了"),
+                ".bad 寫不進去：readError 寫內容壞了、備份檔名與原因");
+            Eq(warnings.Count, 0, ".bad 寫不進去：Load 自己不警告（由 Tabs 照讀不了的做法警告一次）");
+            Check(!files.Files.ContainsKey(path + ".bad"), ".bad 寫不進去：沒有備份檔");
+            Check(files.Read(path) == broken, ".bad 寫不進去：原檔不動");
+            badWritable = true;
+            var retried = badFails.Load(2, "run-a", out var retriedError);
+            Check(retried != null && retried.Groups.Count == 0 && retriedError == null, "之後 .bad 寫得進去：照舊改用新的一份");
+            Check(files.Read(path + ".bad") == broken, "之後 .bad 寫得進去：原內容備份成 .bad");
+            Check(warnings.Count == 1 && warnings[0].Contains("備份成 " + path + ".bad"), "之後 .bad 寫得進去：警告寫「備份成」與檔名");
 
             // 分頁名稱的編號：寫進去讀回來還在；組裡沒有的、不合理的拿掉；編號裡不認得的欄位保留
             files.Files.Remove(path);
@@ -2173,6 +2619,348 @@ namespace ProbablyStolenWindowTabs.Verify
             files.Files[path] = System.Text.Json.JsonSerializer.Serialize(old, opts);
             back = store.Load(2, "run-a");
             Check(back.Groups[0].Numbers != null && back.Groups[0].Numbers[4].N == 2, "舊版寫回去，新版讀到的編號還在");
+        }
+
+        /// <summary>讀寫分頁檔失敗後的重試（RetryGate，2.8.1 起，GPT 審查 #1、#7）：隔 5 秒才再試、連續失敗只警告一次、恢復記一行。</summary>
+        static void RetryGateTest()
+        {
+            var gate = new RetryGate();
+            Eq(RetryGate.Seconds, 5f, "隔 5 秒再試");
+            Check(gate.Ready(0f) && !gate.Failing, "一開始：可以試、沒在失敗");
+            Check(gate.Fail(10f), "第一次失敗：要記警告");
+            Check(gate.Failing && !gate.Ready(10f) && !gate.Ready(14.9f) && gate.Ready(15f), "失敗後 5 秒才再試");
+            Check(!gate.Fail(15f), "連續失敗：不再記警告");
+            Check(!gate.Ready(19.9f) && gate.Ready(20f), "再失敗：從這次起再等 5 秒");
+            gate.RetryNow();
+            Check(gate.Ready(16f) && gate.Failing, "RetryNow：馬上可以試，仍算在失敗");
+            Check(!gate.Fail(16f), "RetryNow 之後再失敗：不重記警告");
+            Check(gate.Succeed(), "失敗後成功：要記恢復");
+            Check(!gate.Failing && gate.Ready(16.1f), "成功後：不用等");
+            Check(!gate.Succeed(), "一直成功：不記恢復");
+            Check(gate.Fail(17f), "恢復後又失敗：重新警告");
+            gate.Reset();
+            Check(!gate.Failing && gate.Ready(17f), "Reset：重新開始算、馬上可以試");
+            Check(!gate.Succeed(), "Reset 之後成功：不記恢復");
+        }
+
+        /// <summary>
+        /// 分頁檔讀寫失敗的訊息去掉玩家的路徑（Rules.HidePaths，2.8.1 起，GPT 發布審查 #4）：存檔資料夾兩種斜線、不分大小寫都換成代稱，
+        /// 其他路徑裡的使用者資料夾用正規式換掉。
+        /// </summary>
+        static void HidePathsTest()
+        {
+            const string root = "C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen";
+            const string save = Rules.SaveFolderAlias, user = Rules.UserFolderAlias;
+            Eq(Rules.HidePaths(@"Sharing violation on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\dbfoxtw_window-tabs\slot_132.json", root),
+               $@"Sharing violation on path {save}\ModData\dbfoxtw_window-tabs\slot_132.json", "存檔資料夾：例外訊息是反斜線、Unity 給的是正斜線");
+            Eq(Rules.HidePaths("Could not find C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen/ModData/x.json", root),
+               $"Could not find {save}/ModData/x.json", "存檔資料夾：正斜線");
+            Eq(Rules.HidePaths(@"path c:\USERS\bob lee\appdata\locallow\questing goose studio\PROBABLY STOLEN\ModData\a", root),
+               $@"path {save}\ModData\a", "存檔資料夾：大小寫不同");
+            Eq(Rules.HidePaths(@"Access to the path ""C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen\ModData\dbfoxtw_window-tabs"" is denied.", root),
+               $@"Access to the path ""{save}\ModData\dbfoxtw_window-tabs"" is denied.", "存檔資料夾：Path.Combine 接出來混著兩種斜線");
+            Eq(Rules.HidePaths(@"Sharing violation on path C:\Users\Bob Lee\Desktop\x.json", root),
+               $@"Sharing violation on path {user}\Desktop\x.json", "存檔資料夾以外：使用者資料夾換成代稱");
+            Eq(Rules.HidePaths(@"Access to the path 'd:/users/Alice/x' is denied.", null),
+               $"Access to the path '{user}/x' is denied.", "沒給存檔資料夾：照樣換使用者資料夾（正斜線、小寫）");
+            Eq(Rules.HidePaths(@"Access to the path ""C:\Users\Alice"" is denied.", null),
+               $@"Access to the path ""{user}"" is denied.", "路徑停在使用者資料夾本身：名稱到引號為止");
+            Eq(Rules.HidePaths($@"a C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\s.json b C:\Users\Bob Lee\Documents\t.txt", root),
+               $@"a {save}\ModData\s.json b {user}\Documents\t.txt", "存檔資料夾在使用者資料夾底下：先換存檔資料夾，其他的換使用者資料夾");
+            Eq(Rules.HidePaths("Unexpected character encountered while parsing value: n. Path '', line 1, position 2.", root),
+               "Unexpected character encountered while parsing value: n. Path '', line 1, position 2.", "沒有路徑的訊息原樣");
+            Eq(Rules.HidePaths("磁碟滿了", root), "磁碟滿了", "中文訊息原樣");
+            Eq(Rules.HidePaths(null, root), "沒有訊息", "null 的訊息");
+            Eq(Rules.HidePaths("", root), "沒有訊息", "空的訊息");
+            Eq(Rules.HidePaths("x", ""), "x", "存檔資料夾是空字串：不換");
+            Eq(Rules.HidePaths(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\a", root + "/"),
+               $@"on path {save}\ModData\a", "存檔資料夾結尾多一條斜線也認得");
+            Eq(Rules.HidePaths(@"on path C:\Users\Bob.Lee(1)\AppData\LocalLow\Q\P\ModData\a", "C:/Users/Bob.Lee(1)/AppData/LocalLow/Q/P"),
+               $@"on path {save}\ModData\a", "存檔資料夾裡有正規式的特殊字元：照字面比對");
+            // 不含括號的例子：有括號時就算沒有 Regex.Escape，(1) 變成群組也比不到 (，那項會一直過（只讀審查提的）
+            Check(!Rules.HidePaths(@"on path C:\Users\BobXLee\AppData\LocalLow\Q\P\ModData\a", "C:/Users/Bob.Lee/AppData/LocalLow/Q/P").Contains(save),
+                "存檔資料夾的 . 不當成任意字元");
+            Eq(Rules.HidePaths(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen Demo\x.json", root),
+               $@"on path {user}\AppData\LocalLow\Questing Goose Studio\Probably Stolen Demo\x.json", "存檔資料夾後面接著別的字（Probably Stolen Demo）：不當成存檔資料夾，只換使用者資料夾");
+            Eq(Rules.HidePaths(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen", root),
+               "on path " + save, "存檔資料夾在訊息結尾");
+            Eq(Rules.HidePaths(@"Access to the path 'C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen' is denied.", root),
+               $"Access to the path '{save}' is denied.", "存檔資料夾後面接引號");
+            Eq(Rules.HidePaths(@"on path \\srv\home\bob\Probably Stolen\ModData\a", "//srv/home/bob/Probably Stolen"),
+               $@"on path {save}\ModData\a", "UNC 路徑的存檔資料夾（開頭兩條斜線）");
+        }
+
+        /// <summary>
+        /// 讀回 null 時用檔案清單確認檔案真的不在（TabStore.ConfirmMissing，2.8.1 起，GPT 發布審查 #1），
+        /// 以及讀寫失敗的 readError、警告不含路徑（#4）。
+        /// </summary>
+        static void StoreConfirmTest()
+        {
+            const string root = "C:/Users/Bob/AppData/LocalLow/Questing Goose Studio/Probably Stolen";
+            const string full = @"C:\Users\Bob\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\dbfoxtw_window-tabs\";
+            var warnings = new List<string>();
+            var files = new MemoryFiles();
+            var path = TabStore.FileName(3);
+            files.Files[path] = "{\"version\":1,\"slot\":3,\"runId\":\"run-a\",\"groups\":[{\"members\":[4,5],\"active\":5}]}";
+
+            // 讀回 null（遊戲的 File.Exists 是 false）但清單列得到這個檔：讀不了、不用新的一份
+            bool hidden = true;
+            List<string> listed = new List<string> { "other.json", "SLOT_3.JSON", "sub/slot_3.json" };
+            int listCalls = 0;
+            var store = new TabStore(n => hidden ? null : files.Read(n), files.Write, w => warnings.Add(w), () => { listCalls++; return listed; }, root);
+            var r = store.Load(3, "run-a", out var err);
+            Check(r == null, "讀回 null、清單列得到（不分大小寫）：回傳 null");
+            Check(err != null && err.Contains("檔案在") && err.Contains("讀不到內容"), $"讀回 null、清單列得到：readError 寫檔案在、讀不到內容（實際「{err}」）");
+            Eq(warnings.Count, 0, "讀回 null、清單列得到：Load 自己不警告");
+            Eq(listCalls, 1, "讀回 null 時列一次清單");
+            // 之後讀得到：照常
+            hidden = false;
+            r = store.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Groups.Count == 1 && r.Groups[0].Members.SequenceEqual(new[] { 4, 5 }), "第二次讀得到：照常讀進來");
+            Eq(listCalls, 1, "讀得到時不列清單");
+
+            // 子資料夾裡的同名檔不算
+            hidden = true;
+            listed = new List<string> { "other.json", "sub/slot_3.json", "slot_3.json.bad" };
+            r = store.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Groups.Count == 0, "讀回 null、清單列不到（只有子資料夾的同名檔、.bad）：新的一份");
+            listed = new List<string>();
+            r = store.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Groups.Count == 0 && r.Slot == 3 && r.RunId == "run-a", "讀回 null、清單是空的（第一次玩）：新的一份");
+
+            // 列舉丟例外：讀不了、readError 不含路徑
+            var listThrows = new TabStore(_ => null, files.Write, w => warnings.Add(w),
+                                          () => throw new UnauthorizedAccessException($"Access to the path \"{full.TrimEnd('\\')}\" is denied."), root);
+            r = listThrows.Load(3, "run-a", out err);
+            Check(r == null, "讀回 null、列舉丟例外：回傳 null");
+            Check(err != null && err.Contains("列出資料夾裡的檔案也失敗") && err.Contains(Rules.SaveFolderAlias) && !err.Contains("Bob"),
+                $"讀回 null、列舉丟例外：readError 寫原因、不含路徑（實際「{err}」）");
+            // 列舉是延後執行的（foreach 時才丟）也接得住
+            IEnumerable<string> Lazy() { yield return "a.json"; throw new System.IO.IOException(@"disk error C:\Users\Bob\x"); }
+            var lazyThrows = new TabStore(_ => null, files.Write, w => warnings.Add(w), Lazy, root);
+            r = lazyThrows.Load(3, "run-a", out err);
+            Check(r == null && err != null && !err.Contains("Bob") && err.Contains(Rules.UserFolderAlias), "列舉到一半才丟例外：照樣讀不了、不含路徑");
+            var listNull = new TabStore(_ => null, files.Write, w => warnings.Add(w), () => null, root);
+            Check(listNull.Load(3, "run-a", out err) == null && err != null, "清單是 null：當成讀不了（不確定檔案在不在）");
+            Eq(warnings.Count, 0, "讀回 null 的幾條 Load 自己都不警告");
+
+            // 沒給列檔名的委派（只有離線測試）：照 2.8.1 以前，null 當成沒有檔案
+            var noList = new TabStore(_ => null, files.Write, w => warnings.Add(w));
+            r = noList.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Groups.Count == 0, "沒給列檔名的委派：讀回 null 當成沒有檔案");
+
+            // 讀檔丟例外：readError 不含路徑
+            var readThrows = new TabStore(_ => throw new System.IO.IOException($"Sharing violation on path {full}slot_3.json"), files.Write, w => warnings.Add(w), () => listed, root);
+            r = readThrows.Load(3, "run-a", out err);
+            Eq(err, $@"Sharing violation on path {Rules.SaveFolderAlias}\ModData\dbfoxtw_window-tabs\slot_3.json", "讀檔丟例外：readError 去掉路徑、相對的部分留著");
+            Check(r == null, "讀檔丟例外：回傳 null");
+
+            // 壞檔、.bad 寫不進去：兩個例外的訊息都不含路徑
+            files.Files[path] = "{ not json";
+            var badFails = new TabStore(files.Read, (n, t) =>
+            {
+                if (n.EndsWith(".bad", StringComparison.Ordinal)) throw new System.IO.IOException($"Disk full on path {full}{n}");
+                files.Write(n, t);
+            }, w => warnings.Add(w), () => listed, root);
+            r = badFails.Load(3, "run-a", out err);
+            Check(r == null && err != null && err.Contains("內容壞了") && err.Contains(Rules.SaveFolderAlias) && !err.Contains("Bob")
+                  && err.Contains(path + ".bad"), $".bad 寫不進去：readError 不含路徑、還有檔名（實際「{err}」）");
+
+            // 壞檔、備份成功的警告：JSON 的例外訊息也過一次（Newtonsoft 轉不了型別時會把欄位的值寫進訊息，手改的檔可能放了路徑）
+            warnings.Clear();
+            var jsonPath = new TabStore(n => n == path ? $"{{ \"slot\": \"{full.Replace("\\", "\\\\")}\" }}" : files.Read(n), files.Write, w => warnings.Add(w), () => listed, root);
+            r = jsonPath.Load(3, "run-a", out err);
+            Check(r != null && err == null && warnings.Count == 1 && warnings[0].Contains("備份成 " + path + ".bad"), "壞檔、備份成功：新的一份、警告一次");
+            Check(warnings.Count == 1 && !warnings[0].Contains("Bob") && warnings[0].Contains(Rules.SaveFolderAlias), $"壞檔的警告不含路徑、換成代稱（實際「{(warnings.Count > 0 ? warnings[0] : "")}」）");
+
+            // Hide 用建構子給的存檔資料夾（Tabs.Persist 的寫入警告用它）
+            Eq(store.Hide($"Sharing violation on path {full}slot_3.json"), $@"Sharing violation on path {Rules.SaveFolderAlias}\ModData\dbfoxtw_window-tabs\slot_3.json",
+               "TabStore.Hide：用建構子給的存檔資料夾");
+            Eq(noList.Hide(@"on path C:\Users\Bob\x"), $@"on path {Rules.UserFolderAlias}\x", "TabStore.Hide：沒給存檔資料夾時照樣換使用者資料夾");
+        }
+
+        /// <summary>
+        /// 讀寫分頁檔失敗的警告都去掉路徑（#4）、正式版有給列檔名的委派與存檔資料夾（#1、#4；2.8.1 起）：讀原始碼查。
+        /// 比對前先拿掉整行的註解。
+        /// </summary>
+        static void HidePathsSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src");
+            if (root == null) return;
+            string Read(string name) => string.Join("\n", File.ReadAllText(Path.Combine(root, "mod", "src", name)).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            var store = Read("TabStore.cs");
+            Check(store.Contains("readError = Hide(e.Message);"), "TabStore.Load：讀檔丟例外的 readError 經過 Hide");
+            Check(store.Contains("readError = $\"內容壞了（{Hide(e.Message)}），備份 {bad} 也寫不進去（{Hide(be.Message)}）\";"),
+                "TabStore.Load：壞檔與 .bad 寫不進去的兩個例外都經過 Hide");
+            Check(store.Contains("_warn($\"{name} 讀不了（{Hide(e.Message)}），改用新的一份；原內容備份成 {bad}\");"), "TabStore.Load：壞檔的警告經過 Hide");
+            Check(store.Contains("return $\"讀回空的，列出資料夾裡的檔案也失敗（{Hide(e.Message)}）\";"), "TabStore.ConfirmMissing：列舉丟例外的訊息經過 Hide");
+            // 用 Regex 找出所有 .Message 的用法，每個都要包在 Hide( 裡
+            foreach (var src in new[] { ("TabStore.cs", store) })
+                foreach (Match m in Regex.Matches(src.Item2, @"\b\w+\.Message\b"))
+                {
+                    int s = Math.Max(0, m.Index - 5);
+                    Check(src.Item2.Substring(s, m.Index - s) == "Hide(", $"{src.Item1}：{m.Value} 經過 Hide（位置 {m.Index}）");
+                }
+            // 印整個例外（{e}、{be}、e.ToString()）也會帶出含路徑的訊息，TabStore 裡一律不准（只讀審查提的）
+            foreach (Match m in Regex.Matches(store, @"\{(e|be|ex)\}|\b(e|be|ex)\.ToString\(\)"))
+                Check(false, $"TabStore.cs：不印整個例外（{m.Value}，位置 {m.Index}）");
+            Check(!Regex.IsMatch(store, @"\{(e|be|ex)\}|\b(e|be|ex)\.ToString\(\)"), "TabStore.cs：沒有印整個例外的插值");
+            Check(store.Contains("readError = ConfirmMissing(name);") && store.Contains("return readError == null ? fresh : null;"),
+                "TabStore.Load：讀回 null 時用清單確認，確認不了回傳 null");
+            var tabs = Read("Tabs.cs");
+            Check(tabs.Contains("失敗：{_store.Hide(e.Message)}（每 {RetryGate.Seconds:0} 秒再試"), "Tabs.Persist：寫入失敗的警告經過 Hide");
+            Check(tabs.Contains("WindowTabsMod.Log.Warning($\"讀不了 {WindowTabsMod.DataFolder}\\\\{TabStore.FileName(slot)}（第 {slot} 槽；{readError}）："),
+                "Tabs.Record：讀不了的警告寫 readError（TabStore 已經去掉路徑）");
+            var mod = Read("WindowTabsMod.cs");
+            Check(mod.Contains("() => ModHelper.ListModDataFiles(ModId),") && mod.Contains("Application.persistentDataPath));"),
+                "WindowTabsMod.Init：TabStore 有給列檔名的委派與存檔資料夾");
+            Check(!Read("Rules.cs").Contains("Environment.") && !store.Contains("Environment."), "去路徑不用 System.Environment");
+            Check(!Read("Rules.cs").Contains("RegexOptions.Compiled"), "正規式不用 Compiled（不在執行時產生程式碼）");
+        }
+
+        /// <summary>
+        /// 2.8.1 的修正碰 Unity 的部分（Tabs）讀原始碼查：甩一下就放開也記住組的位置（#6）、讀不了分頁檔時不快取不動作（#1）、
+        /// 寫入失敗後隔幾秒重試（#7）、併到只剩一頁在店裡的組時目標位置與預告用同一個判斷（#3）；
+        /// 審查後改的：讀檔後丟失效編號用讀檔那一刻的計數器、回主選單與讀檔時丟掉寫不進去的改動並記警告、
+        /// 拖走目前那頁時接下來那頁打不開就試下一個。比對前先拿掉整行的註解。
+        /// </summary>
+        static void FixSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src");
+            if (root == null) return;
+            string Read(string name) => string.Join("\n", File.ReadAllText(Path.Combine(root, "mod", "src", name)).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            string Body(string src, string signature)
+            {
+                int i = src.IndexOf(signature, StringComparison.Ordinal);
+                if (i < 0) return "";
+                int j = src.IndexOf("\n        }\n", i, StringComparison.Ordinal);
+                return j < 0 ? src.Substring(i) : src.Substring(i, j - i);
+            }
+            bool Before(string src, string first, string second)
+            {
+                int a = src.IndexOf(first, StringComparison.Ordinal), b = src.IndexOf(second, StringComparison.Ordinal);
+                return a >= 0 && b > a;
+            }
+            var tabs = Read("Tabs.cs");
+
+            // #6：Reconcile 在 DragWindow 時跟著被拖的視窗改組的位置，不看按著沒有（放開那一幀也記）、不看走不到的 PressWindow
+            var reconcile = Body(tabs, "static void Reconcile(");
+            Check(reconcile.Contains("else if (_mode == Mode.DragWindow && _dragWindow != null && ReferenceEquals(_dragWindow, w))\n                    SetGroupPos(g, cur);"),
+                "Reconcile：DragWindow 而且是被拖的視窗就記組的位置");
+            Check(reconcile.Length > 0 && !reconcile.Contains("held") && !reconcile.Contains("Mode.PressWindow") && !reconcile.Contains("_pressWindow"),
+                "Reconcile：不看按著沒有、不看 PressWindow 與 _pressWindow（只是按著沒動不記）");
+            var tick = Body(tabs, "internal static void Tick()");
+            Check(Before(tick, "Reconcile(r, byId, items);", "HandleInput(r, windows, held);"), "Tick：先整理再處理滑鼠（放開那一幀整理時還在 DragWindow）");
+
+            // #1：讀不了時 Record 回傳 null、不快取，隔幾秒再讀，警告只記一次，恢復記一行；TryGetRun 不成立不碰重試的計時
+            var record = Body(tabs, "static TabRecord Record()");
+            Check(Before(record, "GameState.TryGetRun(", "_loadGate.Ready(now)") && Before(record, "_loadGate.Ready(now)", "_store.Load(slot, runId, out var readError)"),
+                "Record：先看遊戲載入了沒，再看重試的時間，才讀檔");
+            int iNull = record.IndexOf("if (rec == null)", StringComparison.Ordinal);
+            int iFail = iNull < 0 ? -1 : record.IndexOf("if (_loadGate.Fail(now))", iNull, StringComparison.Ordinal);
+            int iWarn = iFail < 0 ? -1 : record.IndexOf("Log.Warning(", iFail, StringComparison.Ordinal);
+            int iRet = iWarn < 0 ? -1 : record.IndexOf("return null;", iWarn, StringComparison.Ordinal);
+            int iCache = record.IndexOf("_rec = rec;", StringComparison.Ordinal);
+            Check(iNull >= 0 && iFail > iNull && iWarn > iFail && iRet > iWarn && iCache > iRet,
+                "Record：讀不了時（rec 是 null）記一次警告、回傳 null，不快取");
+            int iFailKey = iNull < 0 ? -1 : record.IndexOf("_loadFailKey = key;", iNull, StringComparison.Ordinal);
+            Check(iFailKey > iNull && iFailKey < iRet, "Record：讀不了時記下是哪一槽（_loadFailKey）");
+            Check(record.Contains("string key = RunKey(slot, runId);")
+                  && Before(record, "if (_loadGate.Failing && key != _loadFailKey) _loadGate.Reset();", "_loadGate.Ready(now)"),
+                "Record：換了一槽（key 和讀不了的那一槽不同）時重新算，再看重試的時間");
+            Check(record.Contains("if (_loadGate.Succeed()) WindowTabsMod.Log.Msg("), "Record：恢復時記一行");
+            Check(tick.Contains("if (r == null || GameWindows.Outside()) { HideAll(); return; }"), "Tick：r 是 null 時收起分頁條、不動作（不會寫檔）");
+            var reset = Body(tabs, "internal static void Reset()");
+            var onLoaded = Body(tabs, "internal static void OnGameLoaded()");
+            Check(reset.Contains("_loadGate.RetryNow();") && onLoaded.Contains("_loadGate.RetryNow();"),
+                "Reset、OnGameLoaded：讀不了的話馬上再讀一次");
+
+            // 讀檔後丟失效編號用讀檔那一刻的計數器與那一份的 key（審查後改）：等重讀的這段時間遊戲照常發編號，用整理當下的會漏丟
+            Check(Before(onLoaded, "_prunePending = true;", "PrunePending(Record());")
+                  && Before(onLoaded, "_pruneCounter = ps != null ? ps.currentUniqueId : (int?)null;", "PrunePending(Record());")
+                  && Before(onLoaded, "_pruneKey = GameState.TryGetRun(out int slot, out string runId) ? RunKey(slot, runId) : null;", "PrunePending(Record());")
+                  && onLoaded.Contains("var ps = GameState.Store();"),
+                "OnGameLoaded：先記下要整理、讀檔那一刻的計數器與是哪一份，再讀、整理");
+            var prune = Body(tabs, "static void PrunePending(TabRecord r)");
+            int iKey = prune.IndexOf("if (_pruneKey != null && RunKey(r.Slot, r.RunId) != _pruneKey)", StringComparison.Ordinal);
+            int iKeyClear = iKey < 0 ? -1 : prune.IndexOf("ClearPrune();", iKey, StringComparison.Ordinal);
+            int iKeyRet = iKeyClear < 0 ? -1 : prune.IndexOf("return;", iKeyClear, StringComparison.Ordinal);
+            int iCounter = prune.IndexOf("if (_pruneCounter.HasValue) counter = _pruneCounter.Value;", StringComparison.Ordinal);
+            Check(Before(prune, "if (!_prunePending || r == null) return;", "if (_pruneKey != null") && iKey >= 0 && iKeyClear > iKey && iKeyRet > iKeyClear && iCounter > iKeyRet,
+                "PrunePending：讀不了（r 是 null）時留到下次；讀到的不是讀檔時那一份就清掉待整理、不整理");
+            int iElse = iCounter < 0 ? -1 : prune.IndexOf("var ps = GameState.Store();", iCounter, StringComparison.Ordinal);
+            int iPsNull = iElse < 0 ? -1 : prune.IndexOf("if (ps == null) return;", iElse, StringComparison.Ordinal);
+            int iPsCounter = iPsNull < 0 ? -1 : prune.IndexOf("counter = ps.currentUniqueId;", iPsNull, StringComparison.Ordinal);
+            Check(iElse > iCounter && iPsNull > iElse && iPsCounter > iPsNull,
+                "PrunePending：用讀檔那一刻記下的計數器，記的時候拿不到 PlayerStore 才用現在的（這時也拿不到就留到下次）");
+            int iClear = iPsCounter < 0 ? -1 : prune.IndexOf("ClearPrune();", iPsCounter, StringComparison.Ordinal);
+            int iPrune = iClear < 0 ? -1 : prune.IndexOf("int n = r.PruneStale(counter);", iClear, StringComparison.Ordinal);
+            Check(iClear > iPsCounter && iPrune > iClear && !prune.Contains("PruneStale(ps.") && Before(prune, "if (n == 0) return;", "Persist(r);"),
+                "PrunePending：整理了才清待整理、用記下的計數器整理、有丟才寫");
+            var clearPrune = Body(tabs, "static void ClearPrune()");
+            Check(clearPrune.Contains("_prunePending = false;") && clearPrune.Contains("_pruneCounter = null;") && clearPrune.Contains("_pruneKey = null;"),
+                "ClearPrune：清掉待整理、記下的計數器與 key");
+            Check(reset.Contains("ClearPrune();"), "Reset：回主選單、換場景時清掉待整理");
+            Check(Before(tick, "var r = Record();", "PrunePending(r);") && Before(tick, "PrunePending(r);", "if (r == null || GameWindows.Outside())"),
+                "Tick：讀檔那一刻讀不了的話，重讀成功的那一幀整理失效編號");
+
+            // 回主選單、讀檔（_rec 清掉）時，寫入一直失敗中的改動記警告並丟掉，寫入失敗的狀態重新算（審查後改）
+            Check(Before(reset, "DropUnsaved();", "_rec = null;") && Before(onLoaded, "DropUnsaved();", "_rec = null;"),
+                "Reset、OnGameLoaded：清掉 _rec 之前先處理還沒寫進去的（DropUnsaved，槽號從清掉前的 _rec 拿）");
+            var dropUnsaved = Body(tabs, "static void DropUnsaved()");
+            int iDu = dropUnsaved.IndexOf("if (_dirty && _saveGate.Failing)", StringComparison.Ordinal);
+            int iDuWarn = iDu < 0 ? -1 : dropUnsaved.IndexOf("WindowTabsMod.Log.Warning(", iDu, StringComparison.Ordinal);
+            int iDuDirty = iDuWarn < 0 ? -1 : dropUnsaved.IndexOf("\n            _dirty = false;", iDuWarn, StringComparison.Ordinal);
+            int iDuGate = iDuDirty < 0 ? -1 : dropUnsaved.IndexOf("\n            _saveGate.Reset();", iDuDirty, StringComparison.Ordinal);
+            Check(iDu >= 0 && iDuWarn > iDu && iDuDirty > iDuWarn && iDuGate > iDuDirty,
+                "DropUnsaved：寫入失敗中的改動記警告；不管失不失敗都清掉 _dirty、寫入失敗的狀態重新算");
+            Check(dropUnsaved.Contains("_rec != null ?") && dropUnsaved.Contains("_rec.Slot"), "DropUnsaved：警告的槽號從 _rec 拿，拿不到就不寫");
+
+            // #7：寫不進去時 _dirty 設回 true、隔幾秒再寫、警告只記一次、成功記一行；直接叫 Persist 的不等
+            var persist = Body(tabs, "static void Persist(TabRecord r)");
+            Check(Before(persist, "_dirty = false;", "_store.Save(r);") && Before(persist, "catch (Exception e)", "_dirty = true;"), "Persist：寫入丟例外時設回還沒寫");
+            Check(Before(persist, "_saveGate.Fail(Time.unscaledTime)", "Log.Warning(") && persist.Contains("if (_saveGate.Succeed()) WindowTabsMod.Log.Msg("),
+                "Persist：連續失敗只警告一次、成功記恢復");
+            Check(tick.Contains("if (_dirty && !held && _saveGate.Ready(Time.unscaledTime)) Persist(r);"), "Tick：還沒寫的等重試時間到了才再寫");
+            Check(!persist.Contains("_saveGate.Ready"), "Persist 本身不看重試的時間（合併、重排照舊馬上寫）");
+
+            // #3：DropWindow、DropTab 的目標位置與 Arrivals、Merge 用同一個 alive；預告與鏈條用同一個判斷
+            Check(tabs.Contains("gT != null && !TabRecord.StartsNewGroup(gT, alive) ? new Vector2(gT.X, gT.Y) : GameWindows.Position(target);"),
+                "TargetPosition：目標那組會開新組時用目標視窗現在的位置");
+            foreach (var (sig, who, drag) in new[] { ("static void DropWindow(TabRecord r)", "DropWindow", "idD"), ("static void DropTab(TabRecord r,", "DropTab", "_pressId") })
+            {
+                var body = Body(tabs, sig);
+                Check(body.Contains($"var alive = AliveOrNull({drag}, idT);") && body.Contains("var tPos = TargetPosition(gT, t.Window, alive);")
+                      && body.Contains("r.Arrivals(moving, idT, alive);") && Regex.IsMatch(body, @"r\.Merge\([^;]*, alive\);")
+                      && !body.Contains("new Vector2(gT.X, gT.Y)"),
+                    $"{who}：目標位置、Arrivals、Merge 用同一個 alive");
+            }
+            Check(Body(tabs, "static string PreviewLabel(TabRecord r, Target t)").Contains("r.PreviewNumbers(moving, idT, NameOf, AliveOrNull(dragged, idT));"),
+                "PreviewLabel：預告的編號用和放開時一樣的 alive");
+            Check(Body(tabs, "static void UpdateStrips(").Contains("spec.Locked = g.Locked && !TabRecord.StartsNewGroup(g,"),
+                "UpdateStrips：只剩一頁在店裡、畫預告時不畫鏈條（放開後是沒鎖的新組）");
+
+            // 拖走目前那頁、接下來那頁打不開（上鎖的容器）時試下一個（審查後改）：照 OpenOrder、只試店裡有的，開得起來的改成那組的目前那頁
+            var showSource = Body(tabs, "static void ShowSource(TabRecord r, SourceChange c, Dictionary<int, GameItem> items)");
+            Check(showSource.Contains("foreach (var id in c.OpenOrder())")
+                  && showSource.Contains("if (!items.TryGetValue(id, out var item) || !GameWindows.Open(item, pos, false)) continue;")
+                  && showSource.Contains("var pos = new Vector2(c.X, c.Y);"),
+                "ShowSource：照 OpenOrder 依序試店裡有的，用原本的位置開（GameWindows.Open，不出聲）");
+            int iOpen = showSource.IndexOf("GameWindows.Open(item, pos, false)", StringComparison.Ordinal);
+            int iFind = iOpen < 0 ? -1 : showSource.IndexOf("var g = r.Find(id);", iOpen, StringComparison.Ordinal);
+            int iSet = iFind < 0 ? -1 : showSource.IndexOf("if (g != null && g.Active != id) { g.Active = id; _dirty = true; }", iFind, StringComparison.Ordinal);
+            int iStop = iSet < 0 ? -1 : showSource.IndexOf("return;", iSet, StringComparison.Ordinal);
+            Check(iFind > iOpen && iSet > iFind && iStop > iSet, "ShowSource：開起來的不是 NewActive 時改成那組的目前那頁、標成要寫檔；第一個開得起來的就停");
+            var dropTab = Body(tabs, "static void DropTab(TabRecord r,");
+            int iShow1 = dropTab.IndexOf("ShowSource(r, c, items);", StringComparison.Ordinal);
+            int iShow2 = iShow1 < 0 ? -1 : dropTab.IndexOf("ShowSource(r, c, items);", iShow1 + 1, StringComparison.Ordinal);
+            Check(dropTab.Contains("foreach (var c in sources) ShowSource(r, c, items);") && iShow2 > iShow1
+                  && dropTab.IndexOf("Persist(r);", iShow2, StringComparison.Ordinal) > iShow2 && !dropTab.Contains("ShowSource(c, items)"),
+                "DropTab：移過去、拖出來都把分頁組給 ShowSource，之後寫檔");
         }
 
         /// <summary>

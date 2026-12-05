@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace ProbablyStolenWindowTabs
 {
-    /// <summary>不碰 Unity 的規則：分頁名稱的編號、分頁條怎麼換行與拉長、拖到哪裡插在哪、讀檔後丟哪些編號、切頁鍵切到哪頁、鎖住整組時擋什麼（2.6.0 起）、拖視窗時變不變透明（2.7.0 起）、物品直接放進分頁時能不能放、放不放（2.8.0 起）、分頁條放左邊的排法與插入位置（2.8.0 起）。離線測試（mod\verify）直接測。</summary>
+    /// <summary>不碰 Unity 的規則：分頁名稱的編號（2.8.1 起含每組沿用上一次算好的名稱 LabelMemo）、分頁條怎麼換行與拉長、拖到哪裡插在哪、讀檔後丟哪些編號、分頁檔讀寫失敗的訊息去掉玩家的路徑（2.8.1 起）、切頁鍵切到哪頁、鎖住整組時擋什麼（2.6.0 起）、拖視窗時變不變透明（2.7.0 起）、物品直接放進分頁時能不能放、放不放（2.8.0 起）、分頁條放左邊的排法與插入位置（2.8.0 起）。離線測試（mod\verify）直接測。</summary>
     static class Rules
     {
         /// <summary>拖著物品停在分頁上多久切過去（秒）。</summary>
@@ -31,6 +32,53 @@ namespace ProbablyStolenWindowTabs
             for (int i = 0; i < names.Count; i++)
                 result.Add(Label(names[i], numbers != null && i < numbers.Count ? numbers[i] : 0));
             return result;
+        }
+
+        /// <summary>
+        /// 一組分頁條上一次算好的名稱（2.8.1 起）：Tabs.UpdateStrips 每幀每組問一次，名字與編號都和上次一樣時
+        /// 沿用同一份清單，不每幀新組「名稱 2」這些字串（Labels 只看名字和編號，同樣的輸入一定算出同樣的名稱）；
+        /// 分頁條的比對（StripShown.Matches）碰到同一個字串物件也就很快。比對時不配記憶體；變了才照 Labels 重算一份新的，
+        /// 舊的那份不動（上一幀的 StripSpec 可能還拿著）。回傳的清單不能就地改（StripSpec.Labels）。
+        /// </summary>
+        internal sealed class LabelMemo
+        {
+            readonly List<string> _names = new List<string>();
+            readonly List<int> _numbers = new List<int>();
+            List<string> _labels;
+
+            /// <summary>names、numbers 照分頁順序，和 Labels 一樣（numbers 是 0＝沒有編號；null 或比較短的當成沒有編號）。</summary>
+            internal List<string> Get(IList<string> names, IList<int> numbers)
+            {
+                if (_labels != null && Same(names, numbers)) return _labels;
+                // 先算好名稱再換掉記下的輸入：Labels 萬一丟例外，記下的還是舊的輸入配舊的名稱，下一幀照樣重算，
+                // 不會變成「輸入是新的、名稱是舊的」而一直沿用舊名稱（只讀審查提的加固）
+                var labels = Labels(names, numbers);
+                _names.Clear();
+                _numbers.Clear();
+                for (int i = 0; i < names.Count; i++)
+                {
+                    _names.Add(names[i]);
+                    _numbers.Add(NumberAt(numbers, i));
+                }
+                _labels = labels;
+                return _labels;
+            }
+
+            static int NumberAt(IList<int> numbers, int i) => numbers != null && i < numbers.Count ? numbers[i] : 0;
+
+            bool Same(IList<string> names, IList<int> numbers)
+            {
+                if (names.Count != _names.Count) return false;
+                for (int i = 0; i < _names.Count; i++)
+                {
+                    if (NumberAt(numbers, i) != _numbers[i]) return false;
+                    var a = names[i];
+                    if (ReferenceEquals(a, _names[i])) continue;
+                    if (!string.Equals(a, _names[i], StringComparison.Ordinal)) return false;
+                    _names[i] = a; // 內容一樣、物件不同（每 2 秒重取名字）：記新的，下一幀比參考就好
+                }
+                return true;
+            }
         }
 
         /// <summary>
@@ -708,8 +756,52 @@ namespace ProbablyStolenWindowTabs
         /// 讀檔後要丟掉的編號（照一鍵關窗 2026-10-13 審查發現的）：遊戲的物品編號計數器（PlayerStore.currentUniqueId，
         /// 先加 1 再回傳，所以發過的編號都 ≤ 它）只在睡覺存檔時寫進存檔。今天才發的編號存進分頁組後沒睡覺就讀檔，
         /// 計數器退回去，之後那個編號會發給別的物品。固定設施是負數編號，不受影響。
+        /// 讀檔事件（ModHook.OnGameLoadedLate）時的計數器比存檔裡的大（2.8.1 GPT 發布審查 #2 查到的）：遊戲解碼庫存時每個物品先
+        /// GetUniqueID、再換回存檔的編號，實機 save_132 存的是 178，這時讀到 296。多出來的那段（179～296）只在解碼時暫時發出去，
+        /// 之後新的物品從 297 開始發、不會再發這段，所以落在那段的編號不丟也不會被當成新物品，只是留在組裡當不在店裡的組員（不影響正確性）。
         /// </summary>
         internal static bool IsStale(int id, int currentUniqueId) => id > currentUniqueId;
+
+        /// <summary>例外訊息裡存檔資料夾換成的代稱（HidePaths）。</summary>
+        internal const string SaveFolderAlias = "<存檔資料夾>";
+
+        /// <summary>例外訊息裡使用者資料夾（X:\Users\名稱）換成的代稱（HidePaths）。</summary>
+        internal const string UserFolderAlias = "<使用者資料夾>";
+
+        /// <summary>
+        /// X:\Users\名稱、X:/Users/名稱（不分大小寫）。名稱到下一個斜線、引號或換行為止（路徑停在使用者資料夾本身時，
+        /// 例外訊息通常用引號把路徑括起來）。不用 RegexOptions.Compiled：那會在執行時產生程式碼，只在讀寫失敗時用，不在意速度。
+        /// 已知的限制（只讀審查提的，只影響存檔資料夾以外的路徑；分頁檔的路徑都在存檔資料夾底下，HidePaths 先換掉了）：
+        /// 名稱裡有 ' 時只換到 ' 前面（C:\Users\O'Brien → 代稱'Brien）；同一行第一個路徑停在使用者資料夾本身、後面沒有斜線時，
+        /// 名稱一路吃到下一個斜線，第二個路徑的名稱會露出來。之後拿到別處用要知道。
+        /// </summary>
+        static readonly Regex UserFolder = new Regex(@"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'""\r\n]+",
+                                                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// 分頁檔讀寫失敗的例外訊息去掉玩家的路徑（2.8.1 起，GPT 發布審查 #4）：Mono 的 IO 例外訊息含完整路徑
+        /// （「Sharing violation on path C:\Users\名稱\AppData\LocalLow\…\slot_132.json」），玩家回報問題時會貼 Player.log，
+        /// 遊戲自己不寫使用者路徑。saveRoot 是存檔資料夾（Application.persistentDataPath，由碰 Unity 的呼叫端給；null 或空的就只換使用者資料夾）：
+        /// Unity 給的是正斜線、例外訊息是反斜線（Path.Combine 接出來的還可能混著），所以每個分隔符兩種都認，也不分大小寫（Windows 的路徑不分）。
+        /// 先換存檔資料夾（比較具體，換完剩下的是 ModData\… 這種看得出是哪個檔的相對路徑），再用正規式把其他路徑裡的使用者資料夾換掉。
+        /// 不用 System.Environment 找使用者資料夾：官方掃描可能把它算成要宣告的權限或可疑的呼叫。
+        /// null 或空的訊息回傳「沒有訊息」（警告裡還看得出有這回事）。
+        /// </summary>
+        internal static string HidePaths(string message, string saveRoot)
+        {
+            if (string.IsNullOrEmpty(message)) return "沒有訊息";
+            var s = message;
+            var parts = (saveRoot ?? "").Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length > 0)
+            {
+                var lead = saveRoot.StartsWith("\\", StringComparison.Ordinal) || saveRoot.StartsWith("/", StringComparison.Ordinal) ? @"[\\/]+" : "";
+                // 結尾要接斜線、引號或訊息結束（只讀審查後加）：不然「…\Probably Stolen Demo\x」會被換成「代稱 Demo\x」，看起來像別的資料夾
+                var pattern = lead + string.Join(@"[\\/]+", parts.Select(Regex.Escape)) + @"(?=[\\/'""]|$)";
+                // 代稱裡沒有 $，不用另外跳脫取代字串
+                s = Regex.Replace(s, pattern, SaveFolderAlias, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            }
+            return UserFolder.Replace(s, UserFolderAlias);
+        }
 
         /// <summary>
         /// 多選時分頁的操作要不要擋（GameWindows.CanAct）：hasSelection＝ItemMultiSelectHandler.HasSelection（不是 Idle）、

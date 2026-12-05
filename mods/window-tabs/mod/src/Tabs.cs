@@ -33,6 +33,13 @@ namespace ProbablyStolenWindowTabs
         const float ItemsRefreshSeconds = 2f;
         /// <summary>這組的位置、目前那頁或分頁名稱的編號改了，還沒寫檔（滑鼠放開後才寫，拖視窗時不要每幀寫）。</summary>
         static bool _dirty;
+        /// <summary>
+        /// 讀、寫分頁檔失敗後的重試（2.8.1 起，RetryGate）：讀不了時不動作、隔幾秒再讀（Record），寫不進去時隔幾秒再寫（Tick），
+        /// 連續失敗只警告一次。_loadFailKey 是讀不了的那一槽（槽位|runID），換一槽就重新算。
+        /// </summary>
+        static readonly RetryGate _loadGate = new RetryGate();
+        static readonly RetryGate _saveGate = new RetryGate();
+        static string _loadFailKey;
         static readonly HashSet<string> _errorsLogged = new HashSet<string>();
 
         /// <summary>PressChain：左鍵按在鎖住時的鏈條小分頁上（2.6.0 起）：只把視窗拉到最上面，按住拖它什麼都不做，放開回 Idle。</summary>
@@ -153,8 +160,14 @@ namespace ProbablyStolenWindowTabs
             _prevVisible.Clear();
             _items = null;
             _names.Clear();
+            _labelMemos.Clear(); // 沿用的分頁名稱跟著組一起丟
+            _labelsUsed.Clear(); // 暫存裡的組與視窗也放掉，不留著舊場景的物件
+            _shownStrips.Clear();
             _itemsAt = -100f;
+            DropUnsaved();
             _rec = null;
+            _loadGate.RetryNow(); // 分頁檔讀不了的話，下次進店鋪畫面馬上再讀一次（不等重試的時間）
+            ClearPrune(); // 回主選單、換場景：讀檔那一刻記下的計數器只對那一次讀檔有效，下次讀檔事件會重記
             _hoverId = 0;
             _hoverFrozen = false;
             _wasHeld = false;
@@ -163,43 +176,151 @@ namespace ProbablyStolenWindowTabs
         }
 
         /// <summary>
+        /// 讀檔後還沒丟掉失效的編號（PrunePending）。讀檔那一刻分頁檔剛好讀不了（Record 回傳 null，2.8.1 起）時，
+        /// 之後 Tick 的 Record 重讀成功才整理：不然存檔裡還沒發過的編號留在組裡，之後發給新的物品時會被當成組員。
+        /// 晚一點整理要用讀檔那一刻的物品編號計數器（_pruneCounter），不能用整理當下的：等重讀的這段時間遊戲照常發編號
+        /// （每建一個物品就 GetUniqueID），分頁檔裡「存檔裡沒有」的編號落在（讀檔時的計數器, 現在的計數器] 之間就不會被丟，
+        /// 而且已經發給新物品，新物品就被當成組員。讀檔那一刻的計數器一定對：重讀成功前分頁組沒讀進來、也沒被寫過
+        /// （Tick 在 Record 是 null 時就 return），檔案裡的編號都是讀檔前寫的。
+        /// 這時的計數器比存檔裡的大（2.8.1 GPT 發布審查 #2 查到的；Rules.IsStale）：遊戲解碼庫存時每個物品先 GetUniqueID 再換回存檔的編號
+        /// （實機 save_132 存 178，這裡讀到 296）。多出來的那段以後不會再發，落在那段的編號留在組裡也不會被當成新物品，不影響正確性。
+        /// _pruneKey 是讀檔時是哪一份（槽位|runID）：讀到的分頁組不是那一份（換了一槽）就不整理，那一槽的讀檔事件會自己再記一次。
+        /// 兩個都是讀檔那一刻拿不到時是 null：計數器退回用整理當下的，key 不比對。
+        /// </summary>
+        static bool _prunePending;
+        static int? _pruneCounter;
+        static string _pruneKey;
+
+        /// <summary>
         /// 遊戲讀完存檔（ModHook.OnGameLoadedLate，WindowTabsMod.Init 訂閱）：重讀這場遊戲的分頁組，
-        /// 丟掉編號大於物品編號計數器的（Rules.IsStale）。
+        /// 丟掉編號大於物品編號計數器的（Rules.IsStale）。這一刻的計數器已經被解碼庫存加上去、比存檔裡的大，大的那段不會再發（見 _prunePending）。
         /// </summary>
         internal static void OnGameLoaded()
         {
             try
             {
+                DropUnsaved();
                 _rec = null;
                 _items = null;
+                _labelMemos.Clear(); // 讀了新的存檔：組都會重讀，沿用的分頁名稱一起丟
                 _itemsAt = -100f;
-                var r = Record();
+                _loadGate.RetryNow(); // 讀了新的存檔：分頁檔之前讀不了的話馬上再讀一次
+                _prunePending = true;
                 var ps = GameState.Store();
-                if (r == null || ps == null) return;
-                int n = r.PruneStale(ps.currentUniqueId);
-                if (n == 0) return;
-                WindowTabsMod.DebugLog($"讀檔：丟掉分頁組裡 {n} 個存檔裡還沒有的編號（計數器 {ps.currentUniqueId}）");
-                Persist(r);
+                _pruneCounter = ps != null ? ps.currentUniqueId : (int?)null;
+                _pruneKey = GameState.TryGetRun(out int slot, out string runId) ? RunKey(slot, runId) : null;
+                // 分頁檔讀不了時 r 是 null，PrunePending 不做事（不動作、不寫檔），之後由 Tick 的 Record 重讀成功時再整理
+                PrunePending(Record());
             }
             catch (Exception e) { WindowTabsMod.Log.Error($"讀檔後整理分頁組出錯：{e}"); }
         }
 
-        /// <summary>目前這場遊戲的分頁組（槽位或 runID 變了就換一份）。遊戲還沒載入時回傳 null。</summary>
+        /// <summary>
+        /// 讀檔後丟掉失效的編號（_prunePending），用讀檔那一刻記下的計數器（_pruneCounter）。分頁組還拿不到時留到下次；
+        /// 讀到的不是讀檔時那一份就不整理、清掉待整理。讀檔那一刻拿不到 PlayerStore 才用現在的計數器，這時也拿不到就留到下次。
+        /// </summary>
+        static void PrunePending(TabRecord r)
+        {
+            if (!_prunePending || r == null) return;
+            if (_pruneKey != null && RunKey(r.Slot, r.RunId) != _pruneKey)
+            {
+                WindowTabsMod.DebugLog($"讀檔：讀到的是第 {r.Slot} 槽，不是讀檔時那一份（{_pruneKey}），不整理失效的編號");
+                ClearPrune();
+                return;
+            }
+            int counter;
+            if (_pruneCounter.HasValue) counter = _pruneCounter.Value;
+            else
+            {
+                var ps = GameState.Store();
+                if (ps == null) return;
+                counter = ps.currentUniqueId;
+            }
+            ClearPrune();
+            int n = r.PruneStale(counter);
+            if (n == 0) return;
+            WindowTabsMod.DebugLog($"讀檔：丟掉分頁組裡 {n} 個存檔裡還沒有的編號（計數器 {counter}）");
+            Persist(r);
+        }
+
+        /// <summary>不用再整理失效的編號了（整理完、換了一槽、回主選單）。</summary>
+        static void ClearPrune()
+        {
+            _prunePending = false;
+            _pruneCounter = null;
+            _pruneKey = null;
+        }
+
+        /// <summary>這一份分頁組是哪一場遊戲（槽位|runID）：Record 換槽、讀檔後整理比對都用它。</summary>
+        static string RunKey(int slot, string runId) => $"{slot}|{runId}";
+
+        /// <summary>
+        /// 這場遊戲的分頁組要丟掉了（回主選單、換場景、讀檔；_rec 清掉之前叫）：還沒寫進去的改動跟著丟掉。
+        /// 寫入一直失敗中的（_saveGate.Failing）記一行警告，不然玩家不知道那一槽的改動沒存到；寫入失敗的狀態也重新算：
+        /// 留著的話下一份讀進來後馬上原樣寫一次，成功時記「之前沒寫進去的也一起寫了」和實際相反，下一份也寫不進去時又不警告
+        /// （還算同一次連續失敗）。沒在失敗、只是還沒到寫的時候（滑鼠還按著）的也清掉，不記 log：_rec 都清了，留著只會讓下一份原樣多寫一次。
+        /// </summary>
+        static void DropUnsaved()
+        {
+            if (_dirty && _saveGate.Failing)
+            {
+                var file = _rec != null ? $"{WindowTabsMod.DataFolder}\\{TabStore.FileName(_rec.Slot)}（第 {_rec.Slot} 槽）" : "分頁檔";
+                WindowTabsMod.Log.Warning($"{file}一直寫不進去，還沒寫進去的分頁組改動丟掉了");
+            }
+            _dirty = false;
+            _saveGate.Reset(); // 沒在失敗時 Reset 不改什麼（照樣馬上可以寫）
+        }
+
+        /// <summary>
+        /// 目前這場遊戲的分頁組（槽位或 runID 變了就換一份）。遊戲還沒載入時回傳 null。
+        /// 分頁檔讀不了（TabStore.Load 回傳 null，2.8.1 起）時也回傳 null、不快取：Tick 收起分頁條、不能合併，就不會寫檔覆寫原本的分頁組；
+        /// 隔 RetryGate.Seconds 秒再讀（_loadGate），連續失敗只警告一次，讀得到時記一行恢復。遊戲還沒載入（TryGetRun 不成立）不算讀檔失敗，
+        /// 不動重試的計時。
+        /// </summary>
         static TabRecord Record()
         {
             if (!GameState.TryGetRun(out int slot, out string runId)) return null;
             if (_rec != null && _rec.Slot == slot && _rec.RunId == runId) return _rec;
-            _rec = _store.Load(slot, runId);
+            string key = RunKey(slot, runId);
+            if (_loadGate.Failing && key != _loadFailKey) _loadGate.Reset(); // 換了一槽：重新算，那一槽讀不了時另外警告
+            float now = Time.unscaledTime;
+            if (!_loadGate.Ready(now)) return null;
+            var rec = _store.Load(slot, runId, out var readError);
+            if (rec == null)
+            {
+                _rec = null;
+                _loadFailKey = key;
+                if (_loadGate.Fail(now))
+                    WindowTabsMod.Log.Warning($"讀不了 {WindowTabsMod.DataFolder}\\{TabStore.FileName(slot)}（第 {slot} 槽；{readError}）：" +
+                                              $"分頁先不動作（不畫分頁條、不能合併），免得寫檔把原本的分頁組蓋掉；每 {RetryGate.Seconds:0} 秒再讀一次");
+                return null;
+            }
+            if (_loadGate.Succeed()) WindowTabsMod.Log.Msg($"第 {slot} 槽的分頁檔讀得到了，分頁恢復動作");
+            _rec = rec;
             _items = null;
+            _labelMemos.Clear(); // 換了一份分頁組：舊的組的沿用名稱不再用
             WindowTabsMod.DebugLog($"第 {slot} 槽的分頁組：{(_rec.Groups.Count == 0 ? "沒有" : string.Join("；", _rec.Groups.Select(Describe)))}");
             return _rec;
         }
 
+        /// <summary>
+        /// 寫回分頁檔。寫不進去時（2.8.1 起）記著還沒寫（_dirty），隔 RetryGate.Seconds 秒由 Tick 再試（_saveGate；不每幀重試、
+        /// 不每幀洗警告），連續失敗只警告一次，寫成功時記一行恢復。記憶體裡的分頁組一直是對的，成功寫的是整份，前面沒寫進去的一起補上
+        /// （只限同一槽、還沒離開店鋪畫面：回主選單、讀檔時 DropUnsaved 丟掉還沒寫的、記警告）。
+        /// 合併、重排、鎖這些直接叫的照舊馬上寫，不等重試的時間。警告裡的例外訊息先去掉玩家的路徑（TabStore.Hide，2.8.1 起）。
+        /// </summary>
         static void Persist(TabRecord r)
         {
             _dirty = false;
             try { _store.Save(r); }
-            catch (Exception e) { WindowTabsMod.Log.Warning($"寫入 {WindowTabsMod.DataFolder}\\{TabStore.FileName(r.Slot)} 失敗：{e.Message}"); }
+            catch (Exception e)
+            {
+                _dirty = true;
+                if (_saveGate.Fail(Time.unscaledTime))
+                    WindowTabsMod.Log.Warning($"寫入 {WindowTabsMod.DataFolder}\\{TabStore.FileName(r.Slot)} 失敗：{_store.Hide(e.Message)}（每 {RetryGate.Seconds:0} 秒再試，之後失敗不再記）");
+                return;
+            }
+            if (_saveGate.Succeed()) WindowTabsMod.Log.Msg($"寫入 {WindowTabsMod.DataFolder}\\{TabStore.FileName(r.Slot)} 成功了（之前沒寫進去的也一起寫了）");
         }
 
         static string Describe(TabGroup g) =>
@@ -299,12 +420,13 @@ namespace ProbablyStolenWindowTabs
                     EndDrag();
                 }
                 var r = Record();
+                PrunePending(r); // 讀檔那一刻分頁檔讀不了的話，重讀成功的這一幀才整理（_prunePending）
                 // 外出（地圖、拾荒、夜市）時不動作：例如在外面打開背包，不要被移走、也不畫分頁條
                 if (r == null || GameWindows.Outside()) { HideAll(); return; }
                 var windows = Scan(out var byId);
                 bool anyGroupOpen = r.Groups.Any(g => g.Members.Any(byId.ContainsKey));
                 var items = anyGroupOpen || _mode != Mode.Idle ? Items() : _items;
-                Reconcile(r, byId, items, held);
+                Reconcile(r, byId, items);
 
                 if (GameWindows.CanAct(out var why))
                 {
@@ -320,7 +442,8 @@ namespace ProbablyStolenWindowTabs
 
                 UpdateStrips(r, byId, _items);
                 _prevVisible = new HashSet<int>(byId.Keys.Where(id => r.Find(id) != null));
-                if (_dirty && !held) Persist(r);
+                // 寫不進去之後（2.8.1 起）隔 RetryGate.Seconds 秒才再試，不每幀重試、洗警告
+                if (_dirty && !held && _saveGate.Ready(Time.unscaledTime)) Persist(r);
             }
             catch (Exception e)
             {
@@ -369,7 +492,7 @@ namespace ProbablyStolenWindowTabs
         /// 其他時候這組的位置只在玩家拖著滑鼠時跟著視窗改（不跟著遊戲的 FixBounds：切到比較大的視窗被夾回畫面內時，
         /// 這組的位置不變，切回原本那頁還在原位）。活著的組員不到兩個的組不管（只剩一頁＝沒有分頁）。
         /// </summary>
-        static void Reconcile(TabRecord r, Dictionary<int, PixelWindow> byId, Dictionary<int, GameItem> items, bool held)
+        static void Reconcile(TabRecord r, Dictionary<int, PixelWindow> byId, Dictionary<int, GameItem> items)
         {
             foreach (var g in r.Groups)
             {
@@ -421,8 +544,12 @@ namespace ProbablyStolenWindowTabs
                         WindowTabsMod.DebugLog($"視窗群組把 {Name(keep)} 移到 ({cur.x:0},{cur.y:0})：這組改用這個位置");
                     SetGroupPos(g, cur);
                 }
-                else if (held && (_mode == Mode.PressWindow || _mode == Mode.DragWindow) && _dragWindow != null && ReferenceEquals(_dragWindow, w))
-                    SetGroupPos(g, cur); // 玩家正在拖這組
+                // 玩家正在拖這組（2.8.1 起不看按著沒有）：視窗第一次被遊戲移動的那一幀，這裡跑的時候 HandleInput 還沒轉成 DragWindow、
+                // _dragWindow 還是 null；下一幀就放開的話（甩一下），原本要求「按著」的話兩幀都沒記，切頁、重開會跳回舊位置。
+                // 放開那一幀 HandleInput 還沒結束拖曳、UGUI 也不再移動視窗，這時的位置就是最後的位置。
+                // 不看 PressWindow：那時 _dragWindow 一定是 null；也不改成看 _pressWindow，只是按著沒動也會記到被夾過的位置
+                else if (_mode == Mode.DragWindow && _dragWindow != null && ReferenceEquals(_dragWindow, w))
+                    SetGroupPos(g, cur);
             }
         }
 
@@ -647,7 +774,7 @@ namespace ProbablyStolenWindowTabs
         /// 判斷照左鍵點分頁的同一套：滑鼠底下第一個打到的要是分頁（RaycastTab，被別的視窗蓋住不算）。只在能動作的時候算，條件照切頁鍵
         /// （Rules.LockToggleAllowed；外出、暫停選單、選項、拖面板、拉框由 Tick 的 CanAct 擋在前面）；
         /// 這一幀或上一幀遊戲在用右鍵退出的模式裡（_rightModePrev）也不切換。
-        /// 切換時播遊戲按鈕的點擊聲、寫檔；分頁條由接下來的 UpdateStrips 照新的狀態重畫（StripSpec.Locked 在 Signature 裡）。
+        /// 切換時播遊戲按鈕的點擊聲、寫檔；分頁條由接下來的 UpdateStrips 照新的狀態重畫（StripSpec.Locked 是 TabStrip 比對要不要重畫的欄位之一，StripShown）。
         /// 右鍵點在分頁以外的地方是遊戲的事（物品的右鍵選單），不記 log。
         /// </summary>
         static void HandleLockClick(TabRecord r, bool rightDown, bool held)
@@ -813,7 +940,8 @@ namespace ProbablyStolenWindowTabs
                 }
                 string targetName = r.Find(idT) == null ? TryName(itemT) : null;
                 string NameOf(int id) => id == dragged ? draggedName : id == idT && targetName != null ? targetName : KnownName(id);
-                var numbers = r.PreviewNumbers(moving, idT, NameOf);
+                // alive 和放開時給 Merge 的一樣（DropWindow、DropTab）：目標那組在店裡的只剩它自己時照「新組＝目標＋拖過來的」算
+                var numbers = r.PreviewNumbers(moving, idT, NameOf, AliveOrNull(dragged, idT));
                 if (draggedName == null) return _dragLabel;
                 return Rules.Label(draggedName, numbers.TryGetValue(dragged, out var n) ? n.N : 0);
             }
@@ -1353,9 +1481,10 @@ namespace ProbablyStolenWindowTabs
             // 整組併過去時只帶還在的組員（賣掉、丟掉的不帶）
             var moving = gD != null ? gD.Members.Where(id => id == idD || items.ContainsKey(id)).ToList() : new List<int> { idD };
             var gT = r.Find(idT);
-            var tPos = gT != null ? new Vector2(gT.X, gT.Y) : GameWindows.Position(t.Window);
-            var arrivals = r.Arrivals(moving, idT);
-            var g = r.Merge(moving, idD, idT, InsertBefore(r, t, idT), tPos.x, tPos.y, out _, AliveOrNull(idD, idT));
+            var alive = AliveOrNull(idD, idT);
+            var tPos = TargetPosition(gT, t.Window, alive);
+            var arrivals = r.Arrivals(moving, idT, alive);
+            var g = r.Merge(moving, idD, idT, InsertBefore(r, t, idT), tPos.x, tPos.y, out _, alive);
             if (g == null) return;
             RenumberMerged(g, arrivals, (idD, itemD), (idT, itemT));
             GameWindows.Place(wd, new Vector2(g.X, g.Y));
@@ -1433,10 +1562,11 @@ namespace ProbablyStolenWindowTabs
                 if (itemT == null) { CancelDrop("目標視窗沒有所屬的物品"); return; }
                 int idT = itemT.GetUniqueID();
                 var gT = r.Find(idT);
-                var tPos = gT != null ? new Vector2(gT.X, gT.Y) : GameWindows.Position(t.Window);
+                var alive = AliveOrNull(_pressId, idT);
+                var tPos = TargetPosition(gT, t.Window, alive);
                 var moving = new List<int> { _pressId };
-                arrivals = r.Arrivals(moving, idT);
-                var g = r.Merge(moving, _pressId, idT, InsertBefore(r, t, idT), tPos.x, tPos.y, out var sources, AliveOrNull(_pressId, idT));
+                arrivals = r.Arrivals(moving, idT, alive);
+                var g = r.Merge(moving, _pressId, idT, InsertBefore(r, t, idT), tPos.x, tPos.y, out var sources, alive);
                 if (g == null)
                 {
                     if (WindowTabsMod.Debug) CancelDrop($"合併不成立（{Name(_pressId)} → {Name(idT)}）");
@@ -1451,7 +1581,7 @@ namespace ProbablyStolenWindowTabs
                 }
                 else GameWindows.Open(item, tPos, true);
                 GameWindows.Close(t.Window);
-                foreach (var c in sources) ShowSource(c, items);
+                foreach (var c in sources) ShowSource(r, c, items);
                 WindowTabsMod.DebugLog($"移分頁：{Name(_pressId)} 移到 {Name(idT)} 那組 → {Describe(g)}");
             }
             else
@@ -1465,13 +1595,20 @@ namespace ProbablyStolenWindowTabs
                     srcWin.ToFront(false);
                 }
                 else GameWindows.Open(item, dropPos, true);
-                ShowSource(c, items);
+                ShowSource(r, c, items);
                 WindowTabsMod.DebugLog($"拖出分頁：{Name(_pressId)} → ({dropPos.x:0},{dropPos.y:0})");
             }
             // 新加入的分頁要有名稱（目標的編號可能剛發，前面重抓的清單裡還沒有）；移過去的在那組算新來的，照它分配編號
             Items(true, merged, arrivals);
             Persist(r);
         }
+
+        /// <summary>
+        /// 合併後拖過來的要擺在哪裡：目標那組存的位置；目標還沒有組、或那組在店裡的只剩目標自己（TabRecord.StartsNewGroup，2.8.1 起：Merge 會開新的組）時用目標視窗現在的位置。只剩一頁時 Reconcile 不跟著玩家拖它改那組的位置，
+        /// 存的是之前的，用它的話拖過來的會跳到舊的地方。alive 要和給 Merge 的一樣。
+        /// </summary>
+        static Vector2 TargetPosition(TabGroup gT, PixelWindow target, Func<int, bool> alive) =>
+            gT != null && !TabRecord.StartsNewGroup(gT, alive) ? new Vector2(gT.X, gT.Y) : GameWindows.Position(target);
 
         /// <summary>
         /// 合併成功後馬上（開關視窗之前）照「新來的」分配那組的編號。之後的 Items(true, …) 重抓會再分配一次，
@@ -1497,12 +1634,29 @@ namespace ProbablyStolenWindowTabs
             if (WindowTabsMod.Debug) WindowTabsMod.DebugLog($"放開分頁：取消（{why}）");
         }
 
-        /// <summary>分頁被拿走的那組：拿走的是目前那頁時，在原本的位置打開接下來的那頁（解散時是剩下的那個）。</summary>
-        static void ShowSource(SourceChange c, Dictionary<int, GameItem> items)
+        /// <summary>
+        /// 分頁被拿走的那組：拿走的是目前那頁時，在原本的位置打開接下來的那頁（解散時是剩下的那個）。
+        /// 接下來那頁打不開（上鎖的容器；Take 只看活著沒有）時照 SourceChange.OpenOrder（離它近的優先、先右後左）
+        /// 試其他留下來、店裡找得到的組員，第一個開得起來的就停，那組的目前那頁改成它（切頁本來就跳過打不開的）。
+        /// 不然原本那組整個從畫面消失。全都開不了才只寫除錯 log。呼叫的人接著 Persist，改的目前那頁會寫進去。
+        /// </summary>
+        static void ShowSource(TabRecord r, SourceChange c, Dictionary<int, GameItem> items)
         {
             if (!c.ActiveMoved || !c.NewActive.HasValue) return;
-            if (!items.TryGetValue(c.NewActive.Value, out var next) || !GameWindows.Open(next, new Vector2(c.X, c.Y), false))
-                WindowTabsMod.DebugLog($"原本那組接下來的 {Name(c.NewActive.Value)} 打不開");
+            int first = c.NewActive.Value;
+            var pos = new Vector2(c.X, c.Y);
+            foreach (var id in c.OpenOrder())
+            {
+                if (!items.TryGetValue(id, out var item) || !GameWindows.Open(item, pos, false)) continue;
+                if (id != first)
+                {
+                    var g = r.Find(id);
+                    if (g != null && g.Active != id) { g.Active = id; _dirty = true; }
+                    WindowTabsMod.DebugLog($"原本那組接下來的 {Name(first)} 打不開，改開 {Name(id)}");
+                }
+                return;
+            }
+            WindowTabsMod.DebugLog($"原本那組接下來的 {Name(first)} 打不開（其他留下來的也都打不開）");
         }
 
         /// <summary>
@@ -1536,24 +1690,46 @@ namespace ProbablyStolenWindowTabs
 
         // ---------------- 3. 畫分頁條 ----------------
 
+        /// <summary>
+        /// 每組上一次算好的分頁名稱（2.8.1 起，Rules.LabelMemo）：名字和編號都沒變的幀沿用同一份清單，
+        /// 不每幀新組「名稱 2」這些字串。鍵是組（TabGroup 沒覆寫 Equals，比參考）。這一幀沒算名稱的組（沒開著、不在了）
+        /// 在 UpdateStrips 最後拿掉；換一場遊戲（Record 讀了新的一份、OnGameLoaded）、離開店鋪畫面（Reset）整個清掉。
+        /// </summary>
+        static readonly Dictionary<TabGroup, Rules.LabelMemo> _labelMemos = new Dictionary<TabGroup, Rules.LabelMemo>();
+        /// <summary>
+        /// UpdateStrips 每幀重用的暫存（2.8.1 起）：一組的名字與編號、這一幀算過名稱的組、要拿掉的組、這一幀畫了分頁條的視窗、
+        /// 要收掉的分頁條。每次用之前先清，不每幀新配。
+        /// </summary>
+        static readonly List<string> _stripNames = new List<string>();
+        static readonly List<int> _stripNumbers = new List<int>();
+        static readonly HashSet<TabGroup> _labelsUsed = new HashSet<TabGroup>();
+        static readonly List<TabGroup> _labelsStale = new List<TabGroup>();
+        static readonly HashSet<PixelWindow> _shownStrips = new HashSet<PixelWindow>();
+        static readonly List<PixelWindow> _deadStrips = new List<PixelWindow>();
+
         static void UpdateStrips(TabRecord r, Dictionary<int, PixelWindow> byId, Dictionary<int, GameItem> items)
         {
-            var shown = new HashSet<PixelWindow>();
+            var shown = _shownStrips;
+            shown.Clear();
+            _labelsUsed.Clear();
             bool left = SideSetting(); // 分頁條放左邊（2.8.0 起）：每幀讀，按套用就生效、開著的分頁條當場換邊
             float leftMax = LeftWidthSetting(); // 放左邊時一欄最寬（2.8.0 起）：同樣每幀讀，放上面時分頁條不看它
             foreach (var g in r.Groups)
             {
-                int visibleId = g.Members.FirstOrDefault(byId.ContainsKey);
+                // 第一個開著的組員（和 FirstOrDefault 一樣，沒有是 0）；用迴圈不用 LINQ，每幀不配委派
+                int visibleId = 0;
+                foreach (var id in g.Members)
+                    if (byId.ContainsKey(id)) { visibleId = id; break; }
                 if (visibleId == 0 || !byId.TryGetValue(visibleId, out var w)) continue;
                 var spec = new StripSpec();
                 foreach (var id in g.Members)
                     // 找不到的物品（賣掉、丟掉、帶出門）不顯示；資料留著，帶回來又會出現
                     if (id == visibleId || (items != null && items.ContainsKey(id))) spec.Ids.Add(id);
-                var names = spec.Ids.Select(id => _names.TryGetValue(id, out var n) ? n : id == visibleId ? GameWindows.Title(w) : null).ToList();
-                // 編號照這組存的（Items 重抓名稱時分配）；存的編號是在別的名字下拿到的（剛改名、還沒重抓）就先不顯示
-                spec.Labels = Rules.Labels(names, spec.Ids.Select((id, i) => g.NumberOf(id, names[i])).ToList());
+                spec.Labels = GroupLabels(g, spec.Ids, visibleId, w);
                 spec.Active = spec.Ids.IndexOf(visibleId);
-                spec.Locked = g.Locked; // 鎖住時分頁條的第一格多一個鏈條小分頁
+                // 鎖住時分頁條的第一格多一個鏈條小分頁。在店裡的只剩一頁、畫出來是因為別的拖到它上面（預告）時不畫鏈條：
+                // 放開後開的是新的、沒鎖的組（TabRecord.StartsNewGroup，2.8.1 起）。兩頁以上在店裡時它不成立，照存的旗標
+                spec.Locked = g.Locked && !TabRecord.StartsNewGroup(g, AliveFor(items, visibleId));
                 spec.Left = left;
                 spec.LeftMaxWidth = leftMax;
                 ApplyDragState(spec, w);
@@ -1576,12 +1752,55 @@ namespace ProbablyStolenWindowTabs
                 ShowStrip(r, null, w, spec);
                 shown.Add(w);
             }
-            foreach (var kv in _strips.ToList())
+            // 收掉不在的分頁條：先記下來、走完再拿掉（不每幀複製一份 _strips）。先清一次：上一幀收到一半丟例外時留下的不重複算
+            _deadStrips.Clear();
+            foreach (var kv in _strips)
             {
-                if (!kv.Value.Alive) { kv.Value.Destroy(); _strips.Remove(kv.Key); continue; }
+                if (!kv.Value.Alive) { _deadStrips.Add(kv.Key); continue; }
                 if (!shown.Contains(kv.Key)) kv.Value.Hide();
             }
+            if (_deadStrips.Count > 0)
+            {
+                foreach (var w in _deadStrips)
+                    if (_strips.TryGetValue(w, out var dead)) { dead.Destroy(); _strips.Remove(w); }
+                _deadStrips.Clear();
+            }
+            // 這一幀沒算名稱的組：拿掉它沿用的名稱（重新打開時重算一次就好）
+            if (_labelMemos.Count > _labelsUsed.Count)
+            {
+                foreach (var g in _labelMemos.Keys)
+                    if (!_labelsUsed.Contains(g)) _labelsStale.Add(g);
+                foreach (var g in _labelsStale) _labelMemos.Remove(g);
+                _labelsStale.Clear();
+            }
         }
+
+        /// <summary>
+        /// 一組分頁條上的名稱（ids 是這一幀要畫的分頁）：名字用 Items 重抓時取的，還不知道的目前開著那頁用視窗標題；
+        /// 編號照這組存的（Items 重抓名稱時分配），存的編號是在別的名字下拿到的（剛改名、還沒重抓）就先不顯示。
+        /// 名字與編號都和上一幀一樣時沿用上次的清單（_labelMemos，2.8.1 起）；回傳的清單不能就地改。
+        /// </summary>
+        static List<string> GroupLabels(TabGroup g, List<int> ids, int visibleId, PixelWindow w)
+        {
+            _stripNames.Clear();
+            _stripNumbers.Clear();
+            foreach (var id in ids)
+            {
+                var name = _names.TryGetValue(id, out var n) ? n : id == visibleId ? GameWindows.Title(w) : null;
+                _stripNames.Add(name);
+                _stripNumbers.Add(g.NumberOf(id, name));
+            }
+            if (!_labelMemos.TryGetValue(g, out var memo)) _labelMemos[g] = memo = new Rules.LabelMemo();
+            _labelsUsed.Add(g);
+            return memo.Get(_stripNames, _stripNumbers);
+        }
+
+        /// <summary>
+        /// 畫鏈條時算「在店裡」的組員（給 TabRecord.StartsNewGroup）：開著的那頁或店裡找得到的；items 是 null 時也回傳 null（照 StartsNewGroup 的意思）。
+        /// 拆成函式：寫在 UpdateStrips 的迴圈裡時，lambda 抓住的變數讓每組每幀都配一個物件（就算沒鎖住、用不到）；這樣只有鎖住的組才配。
+        /// </summary>
+        static Func<int, bool> AliveFor(Dictionary<int, GameItem> items, int visibleId) =>
+            items == null ? null : (Func<int, bool>)(id => id == visibleId || items.ContainsKey(id));
 
         /// <summary>
         /// 拖曳中的畫法：

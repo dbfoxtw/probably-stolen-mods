@@ -87,6 +87,32 @@ namespace ProbablyStolenWindowTabs
         public int? NewActive;
         /// <summary>這組的位置：NewActive 要開在這裡。</summary>
         public float X, Y;
+
+        /// <summary>
+        /// 要打開接下來那頁時依序試哪幾頁（Tabs.ShowSource）：先 NewActive，它打不開（上鎖的容器）再試 Remaining 裡其他的，
+        /// 離 NewActive 近的優先、一樣近時先右後左（照 Take 挑接下來那頁的方向）。NewActive 不在 Remaining 裡（不該發生）時照 Remaining 的順序。
+        /// 沒有 NewActive 回傳空的。
+        /// </summary>
+        public List<int> OpenOrder()
+        {
+            var order = new List<int>();
+            if (!NewActive.HasValue) return order;
+            int first = NewActive.Value;
+            order.Add(first);
+            int at = Remaining.IndexOf(first);
+            if (at < 0)
+            {
+                foreach (var id in Remaining)
+                    if (!order.Contains(id)) order.Add(id);
+                return order;
+            }
+            for (int d = 1; at + d < Remaining.Count || at - d >= 0; d++)
+            {
+                if (at + d < Remaining.Count) order.Add(Remaining[at + d]);
+                if (at - d >= 0) order.Add(Remaining[at - d]);
+            }
+            return order;
+        }
     }
 
     /// <summary>
@@ -126,6 +152,9 @@ namespace ProbablyStolenWindowTabs
         /// 鎖住的組：目標那組的鎖有效、要有新成員加進去，或 moving 裡有別的鎖有效的組的組員要被拿走，也不動作、回傳 null。
         /// 鎖有不有效看 LockHolds（alive：組員活著沒有，null＝不知道）。
         /// Tabs 找目標時就擋了（鎖住的組不算目標、鎖住的組被拖時不找目標），這裡再守一次，資料不會因為漏掉的路被改。
+        /// 目標那組活著的組員不到兩個（StartsNewGroup，2.8.1 起）：把 targetId 從舊組拿出來，照「還不在任何一組」開新的、沒鎖的組，
+        /// 位置是 (x, y)。舊組剩兩個以上（都不在店裡）就連同鎖、位置、編號留著，等它們回來；剩不到兩個解散（Take）。
+        /// moving 原本所在的組拿走分頁時，接下來那頁先挑活著的（Take，2.8.1 起）。
         /// </summary>
         public TabGroup Merge(IList<int> moving, int movingActive, int targetId, int? insertBefore, float x, float y, out List<SourceChange> sources,
                               Func<int, bool> alive = null)
@@ -140,6 +169,15 @@ namespace ProbablyStolenWindowTabs
             {
                 var from = Find(id);
                 if (from != null && from != target && LockHolds(from, alive)) return null;
+            }
+            if (StartsNewGroup(target, alive))
+            {
+                // 目標那組在店裡的只剩目標自己（其他賣掉、帶出門）：玩家眼中它只是一個單獨的視窗，那組已經解散了。
+                // 沿用舊組的話會帶著舊的鎖、跳回舊的位置（只剩一頁時 Reconcile 不跟著改位置），賣掉的那頁回來時還會跑進新組。
+                // 舊組不在畫面上，收拾的結果不放進 sources：呼叫者照 sources 開接下來那頁，開的會是不在店裡的頁。
+                // 目標的編號跟著從舊組拿掉，在新組照 Renumber 重新分配
+                Take(target, new List<int> { targetId }, alive);
+                target = null;
             }
             if (target == null)
             {
@@ -157,7 +195,7 @@ namespace ProbablyStolenWindowTabs
 
             // 先從原本的組拿出來（可能就是目標那組：在同一組的分頁條裡拖，等於重排）
             foreach (var g in Groups.Where(g => g != null && g != target && g.Members.Any(ids.Contains)).ToList())
-                sources.Add(Take(g, ids));
+                sources.Add(Take(g, ids, alive));
             target.Members.RemoveAll(ids.Contains);
 
             int at = insertBefore.HasValue ? target.Members.IndexOf(insertBefore.Value) : -1;
@@ -174,11 +212,13 @@ namespace ProbablyStolenWindowTabs
 
         /// <summary>
         /// 這次合併裡哪些是「新來的」（給 TabGroup.Renumber）：不在目標那組的。在同一組的分頁條裡拖不算新來的。
-        /// 要在 Merge 之前叫（之後就都在目標那組了）。
+        /// 要在 Merge 之前叫（之後就都在目標那組了）。alive 要和 Merge 給的一樣：Merge 會開新組時（StartsNewGroup）
+        /// 新組原本只有目標，拖過來的全都算新來的。
         /// </summary>
-        public HashSet<int> Arrivals(IEnumerable<int> moving, int targetId)
+        public HashSet<int> Arrivals(IEnumerable<int> moving, int targetId, Func<int, bool> alive = null)
         {
             var target = Find(targetId);
+            if (StartsNewGroup(target, alive)) target = null;
             var set = new HashSet<int>();
             foreach (var id in Distinct(moving))
                 if (target == null || !target.Contains(id)) set.Add(id);
@@ -189,16 +229,21 @@ namespace ProbablyStolenWindowTabs
         /// 合併前的預告：預告分頁要寫放開後的名稱＋編號。照 Merge＋Renumber 同樣的規則算 moving 併進 targetId 那組後的編號，
         /// 不改資料。targetId 不在任何一組時當成只有它自己的一組（它還沒有編號）。插入的位置不影響編號（組裡原本的先分配），所以不用給。
         /// 還沒發編號（0）的物品由呼叫者換成不會撞到的假編號。
+        /// alive 要和放開時給 Merge 的一樣：Merge 會開新組時（StartsNewGroup）照「新組＝目標＋拖過來的」算，
+        /// 舊組裡不在店裡的組員不算進來，目標的舊編號也跟著舊組拿掉（2.8.1 起）。
         /// </summary>
-        public Dictionary<int, TabNumber> PreviewNumbers(IList<int> moving, int targetId, Func<int, string> nameOf)
+        public Dictionary<int, TabNumber> PreviewNumbers(IList<int> moving, int targetId, Func<int, string> nameOf, Func<int, bool> alive = null)
         {
             var ids = Distinct(moving);
             var target = Find(targetId);
+            bool startsNew = StartsNewGroup(target, alive);
+            if (startsNew) target = null;
             var order = target != null ? target.Members.Where(id => !ids.Contains(id)).ToList() : new List<int> { targetId };
-            var fresh = Arrivals(ids, targetId);
+            var fresh = Arrivals(ids, targetId, alive);
             order.AddRange(ids);
             TabNumber StoredOf(int id)
             {
+                if (startsNew && id == targetId) return null;
                 var g = Find(id);
                 return g != null && g.Numbers != null && g.Numbers.TryGetValue(id, out var n) ? n : null;
             }
@@ -208,20 +253,31 @@ namespace ProbablyStolenWindowTabs
         /// <summary>
         /// 把一個分頁拖出分頁條、放在空的地方：從它的組拿掉，變回獨立的視窗。
         /// 不在任何一組、或那組的鎖有效（LockHolds；組員拖不出去；Tabs 拖鎖住的組的分頁時一律照重排放，這裡再守一次）時回傳 null。
+        /// 拖出來的是目前那頁時，接下來那頁先挑活著的（alive，Take，2.8.1 起）。
         /// </summary>
         public SourceChange Detach(int id, Func<int, bool> alive = null)
         {
             var g = Find(id);
-            return g == null || LockHolds(g, alive) ? null : Take(g, new List<int> { id });
+            return g == null || LockHolds(g, alive) ? null : Take(g, new List<int> { id }, alive);
         }
 
         /// <summary>
         /// 這組的鎖現在算不算數（審查後改）：存的 Locked 而且活著的組員至少兩個（Rules.LockHolds）。
         /// alive：組員活著沒有（和畫分頁條同一個條件：開著，或店裡找得到）；null＝不知道（店裡的物品清單抓不到），鎖照存的旗標算。
-        /// 只剩一頁活著時那個視窗沒有分頁條、看不到鏈條，照存的旗標擋會卡住（又不能右鍵解鎖）；存的旗標不動，帶出門的組員回來時鎖照舊。
+        /// 只剩一頁活著時那個視窗沒有分頁條、看不到鏈條，照存的旗標擋會卡住（又不能右鍵解鎖）；存的旗標不動：
+        /// 帶出門的組員回來、又有兩頁活著時鎖照舊。只剩一頁活著時別的視窗併過來，Merge 開新的、沒鎖的組（StartsNewGroup），
+        /// 舊組（連鎖）留給不在的組員。
         /// </summary>
         public static bool LockHolds(TabGroup g, Func<int, bool> alive) =>
             g != null && Rules.LockHolds(g.Locked, alive == null ? -1 : g.Members.Count(alive));
+
+        /// <summary>
+        /// 併進 g（目標那組）時要不要改開一個新的組（2.8.1 起）：活著的組員不到兩個，玩家眼中只剩一個單獨的視窗、組已經解散了。
+        /// alive 和 LockHolds 同一個意思；null（不知道）時照舊併進原本那組。Merge、Arrivals、PreviewNumbers 與 Tabs 算目標的位置、
+        /// 畫預告的鏈條都用這個判斷，放開前後才會一致。
+        /// </summary>
+        public static bool StartsNewGroup(TabGroup g, Func<int, bool> alive) =>
+            g != null && alive != null && g.Members.Count(alive) < 2;
 
         /// <summary>
         /// 在同一組的分頁條裡重排：把 id 移到 insertBefore 前面（null＝最後）。目前那頁不變。
@@ -258,28 +314,17 @@ namespace ProbablyStolenWindowTabs
 
         /// <summary>
         /// 從組 g 拿走 ids，收拾剩下的：目前那頁被拿走時改看右邊那頁（沒有就左邊，照瀏覽器）；剩不到兩頁就解散。
+        /// alive（2.8.1 起，和 LockHolds 同一個意思）：接下來那頁先找右邊、再找左邊活著的（開著或店裡找得到），都不活著才照舊挑。
+        /// 賣掉、帶出門的組員只是不顯示，選到它的話呼叫者（Tabs.ShowSource）開不了，原本那組整個從畫面消失。null（不知道）時照舊。
         /// </summary>
-        SourceChange Take(TabGroup g, ICollection<int> ids)
+        SourceChange Take(TabGroup g, ICollection<int> ids, Func<int, bool> alive = null)
         {
             var c = new SourceChange { X = g.X, Y = g.Y };
             int activeIndex = g.Members.IndexOf(g.Active);
             c.ActiveMoved = ids.Contains(g.Active) || activeIndex < 0;
             if (c.ActiveMoved)
             {
-                int? next = null;
-                if (activeIndex < 0)
-                {
-                    // 目前那頁不在組裡（資料不一致）：改看第一個留下來的
-                    foreach (var m in g.Members)
-                        if (!ids.Contains(m)) { next = m; break; }
-                }
-                else
-                {
-                    for (int i = activeIndex + 1; i < g.Members.Count && next == null; i++)
-                        if (!ids.Contains(g.Members[i])) next = g.Members[i];
-                    for (int i = activeIndex - 1; i >= 0 && next == null; i--)
-                        if (!ids.Contains(g.Members[i])) next = g.Members[i];
-                }
+                int? next = (alive != null ? NextActive(g, ids, activeIndex, alive) : null) ?? NextActive(g, ids, activeIndex, null);
                 if (next.HasValue) g.Active = next.Value;
             }
             g.Members.RemoveAll(ids.Contains);
@@ -297,6 +342,26 @@ namespace ProbablyStolenWindowTabs
                 Groups.Remove(g);
             }
             return c;
+        }
+
+        /// <summary>
+        /// Take 拿走目前那頁之後接下來看哪頁：留下來的（不在 ids 裡）、而且 ok（null＝不挑）的，先右邊、再左邊；沒有回傳 null。
+        /// 目前那頁不在組裡（資料不一致，activeIndex &lt; 0）時從第一個開始找。
+        /// </summary>
+        static int? NextActive(TabGroup g, ICollection<int> ids, int activeIndex, Func<int, bool> ok)
+        {
+            bool Pick(int m) => !ids.Contains(m) && (ok == null || ok(m));
+            if (activeIndex < 0)
+            {
+                foreach (var m in g.Members)
+                    if (Pick(m)) return m;
+                return null;
+            }
+            for (int i = activeIndex + 1; i < g.Members.Count; i++)
+                if (Pick(g.Members[i])) return g.Members[i];
+            for (int i = activeIndex - 1; i >= 0; i--)
+                if (Pick(g.Members[i])) return g.Members[i];
+            return null;
         }
 
         static List<int> Distinct(IEnumerable<int> ids)
@@ -329,31 +394,67 @@ namespace ProbablyStolenWindowTabs
         readonly Func<string, string> _read;
         readonly Action<string, string> _write;
         readonly Action<string> _warn;
+        readonly Func<IEnumerable<string>> _list;
+        readonly string _saveRoot;
 
         /// <param name="read">讀檔：檔名 → 內容，沒有這個檔回傳 null。</param>
         /// <param name="write">寫檔：檔名、內容。</param>
-        public TabStore(Func<string, string> read, Action<string, string> write, Action<string> warn)
+        /// <param name="list">
+        /// 列出資料夾裡的檔名（2.8.1 起，GPT 發布審查 #1，遊戲裡是 ModHelper.ListModDataFiles：相對路徑、正斜線、連子資料夾）。
+        /// read 回傳 null 時用它確認檔案是不是真的不在（Load）。<b>正式版一定要給</b>（WindowTabsMod.Init）；null 時照 2.8.1 以前把 null 當成沒有檔案，
+        /// 只給不在意這件事的離線測試用。
+        /// </param>
+        /// <param name="saveRoot">存檔資料夾（Application.persistentDataPath）：例外訊息裡的這段換成代稱（Rules.HidePaths）。null＝只換使用者資料夾。</param>
+        public TabStore(Func<string, string> read, Action<string, string> write, Action<string> warn,
+                        Func<IEnumerable<string>> list = null, string saveRoot = null)
         {
             _read = read;
             _write = write;
             _warn = warn ?? (_ => { });
+            _list = list;
+            _saveRoot = saveRoot;
         }
 
         public static string FileName(int slot) => $"slot_{slot}.json";
 
-        /// <summary>讀第 slot 槽；沒有檔案、壞掉（內容另存成 .bad 保留）或是別場遊戲的，回傳一份新的。順手清掉不合理的組。</summary>
-        public TabRecord Load(int slot, string runId)
+        /// <summary>
+        /// 讀寫分頁檔失敗的例外訊息去掉玩家的路徑（Rules.HidePaths，2.8.1 起）。這裡的警告、readError 與 Tabs.Persist 的寫入警告都經過它：
+        /// 玩家回報問題時會貼 Player.log。
+        /// </summary>
+        public string Hide(string message) => Rules.HidePaths(message, _saveRoot);
+
+        /// <summary>
+        /// 讀第 slot 槽；沒有檔案、壞掉（內容另存成 .bad 保留，記警告）或是別場遊戲的，回傳一份新的。順手清掉不合理的組。
+        /// 讀檔本身丟例外（ModHelper 讀不了，例如檔案被別的程式占著）時回傳 null（2.8.1 起）：檔案可能好好的，當成空的一份的話，
+        /// 之後一寫檔就把原本的分頁組覆寫掉。內容壞掉、備份 .bad 又寫不進去時也一樣回傳 null（2.8.1 起）：用新的一份的話，
+        /// 下一次寫檔就把原內容蓋掉、再也拿不回來。讀回 null（遊戲說沒有這個檔）但檔案清單列得到它、或列不出清單時也一樣回傳 null
+        /// （2.8.1 起，ConfirmMissing）。這幾條不記警告，由呼叫的人記（Tabs 隔一段時間重試，連續失敗只記一次；
+        /// 重讀時備份寫得進去，就照壞掉的那條改用新的一份）。例外的訊息都先去掉玩家的路徑（Hide）。
+        /// </summary>
+        public TabRecord Load(int slot, string runId) => Load(slot, runId, out _);
+
+        /// <param name="readError">
+        /// 回傳 null 時是原因（讀檔丟例外的訊息、內容壞了而備份也寫不進去的說明、讀回 null 而檔案在或列不出清單的說明；都去掉了路徑）；其他時候是 null。
+        /// </param>
+        public TabRecord Load(int slot, string runId, out string readError)
         {
+            readError = null;
             var name = FileName(slot);
             var fresh = new TabRecord { Slot = slot, RunId = runId ?? "" };
             string text;
             try { text = _read(name); }
             catch (Exception e)
             {
-                _warn($"{name} 讀不了（{e.Message}），改用新的一份");
-                return fresh;
+                readError = Hide(e.Message);
+                return null;
             }
-            if (text == null) return fresh;
+            if (text == null)
+            {
+                // 讀回 null 不一定是沒有檔案（2.8.1 起，GPT 發布審查 #1）：遊戲的 ReadModDataFileText 先看 File.Exists，
+                // File.Exists 讀不到檔案屬性（沒有權限、磁碟錯誤）時也是 false、不丟例外。當成沒有檔案的話，之後一寫檔就把原本的分頁組蓋掉
+                readError = ConfirmMissing(name);
+                return readError == null ? fresh : null;
+            }
             try
             {
                 var r = JsonConvert.DeserializeObject<TabRecord>(text, Json);
@@ -366,9 +467,42 @@ namespace ProbablyStolenWindowTabs
             catch (Exception e)
             {
                 var bad = name + ".bad";
-                try { _write(bad, text); } catch { /* 備份失敗也照樣重來 */ }
-                _warn($"{name} 讀不了（{e.Message}），改用新的一份；原內容備份成 {bad}");
+                try { _write(bad, text); }
+                catch (Exception be)
+                {
+                    // 備份寫不進去：當成讀不了（2.8.1 起，審查後改）。改用新的一份的話，下一次寫檔就用空的資料蓋掉原檔，
+                    // 原內容沒有任何備份。回傳 null 由 Tabs 照讀不了的做法警告一次、隔幾秒重讀
+                    readError = $"內容壞了（{Hide(e.Message)}），備份 {bad} 也寫不進去（{Hide(be.Message)}）";
+                    return null;
+                }
+                _warn($"{name} 讀不了（{Hide(e.Message)}），改用新的一份；原內容備份成 {bad}");
                 return fresh;
+            }
+        }
+
+        /// <summary>
+        /// 讀檔回傳 null 之後，用檔案清單確認 name 真的不在（2.8.1 起）：真的不在回傳 null（照舊用新的一份）；
+        /// 列得到這個檔（比對不分大小寫，Windows 的檔案系統不分）、列舉丟例外，或清單是 null（ModHelper 不會這樣，保險起見）時，
+        /// 回傳讀不了的原因，Load 當成讀不了、回傳 null，由 Tabs 照讀不了的做法警告一次、隔幾秒重讀。
+        /// 第一次玩、還沒有資料夾時 ListModDataFiles 會先建資料夾（GetModDataFolder），列出空的，不會被當成讀不了。
+        /// 沒給列檔名的委派（_list 是 null）時不確認、回傳 null：只有離線測試會這樣。
+        /// </summary>
+        string ConfirmMissing(string name)
+        {
+            if (_list == null) return null;
+            try
+            {
+                var files = _list();
+                if (files == null) return "讀回空的，也列不出資料夾裡的檔案";
+                // 清單是相對於 ModData 資料夾的路徑（子資料夾用 / 分隔），分頁檔在最上層，所以直接比整個名字
+                foreach (var f in files)
+                    if (string.Equals(f, name, StringComparison.OrdinalIgnoreCase))
+                        return "檔案在，但讀不到內容（可能沒有權限或磁碟出錯）";
+                return null;
+            }
+            catch (Exception e)
+            {
+                return $"讀回空的，列出資料夾裡的檔案也失敗（{Hide(e.Message)}）";
             }
         }
 
@@ -408,5 +542,49 @@ namespace ProbablyStolenWindowTabs
         /// Load 會備份成 .bad 再重來：丟的只是分頁組，重新拖一次就好，不影響遊戲。
         /// </summary>
         public void Save(TabRecord r) => _write(FileName(r.Slot), JsonConvert.SerializeObject(r, Json));
+    }
+
+    /// <summary>
+    /// 讀寫分頁檔失敗後隔一段時間再試（2.8.1 起；Tabs 讀檔、寫檔各一個）：不每幀重試、不每幀洗警告。
+    /// 連續失敗時警告只記第一次，恢復時記一行。時間由呼叫的人給（遊戲裡是不受暫停影響的 Time.unscaledTime），
+    /// 不碰 Unity，離線測試直接測。
+    /// </summary>
+    sealed class RetryGate
+    {
+        public const float Seconds = 5f;
+        float _at;
+
+        /// <summary>上一次失敗了、還沒成功過。</summary>
+        public bool Failing { get; private set; }
+
+        /// <summary>現在可以試了沒：沒在失敗，或已經到了重試的時間。</summary>
+        public bool Ready(float now) => !Failing || now >= _at;
+
+        /// <summary>這次失敗了：Seconds 秒後才再試。回傳要不要記警告（連續失敗的第一次才記）。</summary>
+        public bool Fail(float now)
+        {
+            bool first = !Failing;
+            Failing = true;
+            _at = now + Seconds;
+            return first;
+        }
+
+        /// <summary>這次成功了。回傳要不要記恢復（之前在失敗）。</summary>
+        public bool Succeed()
+        {
+            bool was = Failing;
+            Failing = false;
+            return was;
+        }
+
+        /// <summary>下次不等、馬上試（回到店鋪畫面、讀檔事件）；連續失敗的狀態不變，再失敗也不重記警告。</summary>
+        public void RetryNow() => _at = float.NegativeInfinity;
+
+        /// <summary>重新開始算（讀的換成別的槽）：不算恢復、不記 log，那一槽再失敗時重新警告一次。</summary>
+        public void Reset()
+        {
+            Failing = false;
+            _at = 0f;
+        }
     }
 }

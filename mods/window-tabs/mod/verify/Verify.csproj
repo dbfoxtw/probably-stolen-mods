@@ -13,6 +13,7 @@
   <ItemGroup>
     <Compile Include="..\src\TabStore.cs" Link="TabStore.cs" />
     <Compile Include="..\src\Rules.cs" Link="Rules.cs" />
+    <Compile Include="..\src\StripSpec.cs" Link="StripSpec.cs" />
     <Compile Include="..\src\Hotkey.cs" Link="Hotkey.cs" />
     <Compile Include="..\src\LocPick.cs" Link="LocPick.cs" />
   </ItemGroup>
