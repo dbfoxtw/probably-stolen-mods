@@ -8,6 +8,13 @@ namespace ProbablyStolenItemQuickInfo
     enum ModuleStat { Performance, Efficiency, Quality }
 
     /// <summary>
+    /// 「顯示模組加成」的三選一（1.6.1 以前是開關）：Off＝不顯示；Values＝只寫最高的那項加成（1.6.1 的開著）；
+    /// ValuesAndEffects（預設）＝加成上面再寫模組附帶的隨機效果。存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// 舊的 true 搬成 ValuesAndEffects、false 搬成 Off（SettingDefs.ShowModuleBonus 的 OldTrue／OldFalse）。
+    /// </summary>
+    enum ModuleBonusMode { Off, Values, ValuesAndEffects }
+
+    /// <summary>
     /// 模組形狀裡選到的那一塊（橫向連續最長的一排，同樣長時往上下延伸最高的那塊，再一樣選最下面的）：
     /// 格子是物品的全域格子（轉過、翻過以後，和畫面上看到的一樣），X 往右、Y 往下（第 0 列是最上面，和遊戲 GridShape 的 y 一樣）。
     /// X0～X1、Y0～Y1 都含兩端；GridWidth、GridHeight 是選的時候整個物品的格數（globalWidth、globalHeight），換座標時用它算一格多寬。
@@ -37,6 +44,8 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 模組顯示最高的加成。不碰 Unity、不碰遊戲的型別（離線測試也編這個檔）：
     /// 哪些模組要畫（identifier 的白名單）、三項裡取哪一項、那一行的字與顏色、形狀裡選哪一塊、那一塊換成圖層座標。
+    /// 模組的隨機效果：認得的效果、顏色、那一行。
+    /// 特殊模組（機器專用模組）的名稱：哪些算特殊模組、短名、名稱那一行。
     /// 從遊戲讀 tag 與形狀的那一半在 ItemReader.ReadBody 與 LabelRenderer（UpdateBlock）。
     /// </summary>
     static class ModuleRules
@@ -46,7 +55,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 和兩種神經核心（ModuleDirectory.InitDirectory）。傑克遜博士的店、客人帶來的 random_*_module（PreBuiltItemHelper.RandomPerformanceModule 這幾個）
         /// 是用 DirectoryMaster.Item 建同一個 identifier 的模組再換形狀，identifier 照舊是這幾個，不用另外認。
         /// 不畫的：報廢 system_module_ruined、空白 blank_module（三項都是 0）、節點 node_small／node_medium（random_node 也是 node_medium），
-        /// 機器專用的模組（farm_、furnace_、printer_、dna_manipulator_、alarm_、crypto_、evaporator_ 這些；買來用特殊功能的，多半只有負值）。
+        /// 機器專用的模組（farm_、furnace_、printer_、dna_manipulator_、alarm_、evaporator_ 這些；買來用特殊功能的，多半只有負值；
+        /// 改寫名稱，IsSpecialModule），密碼解序器的晶片 crypto_（不是模組）。
         /// 比對分大小寫（遊戲的 GameItem.IsID 也是 string.Equals）。
         /// </summary>
         internal static readonly string[] BonusModuleIds =
@@ -113,14 +123,158 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 模組的行（ItemReader.ReadBody 的「模組」那種）：「顯示模組加成」開著、三項不全是 0 時一行，其他回 null（和其他種類一樣，
-        /// 名稱與任何物品都有的行另外接）。
+        /// 模組的行（ItemReader.ReadBody 的「模組」那種）：「顯示模組加成」不是「不顯示」時，三項不全是 0 就有加成那一行；
+        /// 是「數值＋效果」時加成上面再接效果（effect1、effect2，ItemReader 讀好、EffectLine 排好的；沒有效果是 null），
+        /// 行序是效果 1、效果 2、加成（加成那行一直貼著那一塊的底邊，並排的模組數字在同一個高度，效果往上疊）。
+        /// 「數值」時就算傳了效果也不寫。一行都沒有回 null（和其他種類一樣，名稱與任何物品都有的行另外接）。
+        /// 只有效果、沒有加成行（自學習演算法的模組一開始三項都是 0，不畫加成）時照樣回效果：效果的行種類是 LineKind.ModuleEffect，
+        /// 資訊框一樣擺在決定 203 的那一塊。
         /// </summary>
-        internal static List<Line> Lines(Strings s, Display d, int performance, int efficiency, int quality)
+        internal static List<Line> Lines(Strings s, Display d, int performance, int efficiency, int quality, Line? effect1 = null, Line? effect2 = null)
         {
-            if (!d.ModuleBonus) return null;
-            var line = BonusLine(s, performance, efficiency, quality);
-            return line.HasValue ? new List<Line> { line.Value } : null;
+            if (d.ModuleBonus == ModuleBonusMode.Off) return null;
+            bool effects = d.ModuleBonus == ModuleBonusMode.ValuesAndEffects;
+            var bonus = BonusLine(s, performance, efficiency, quality);
+            int n = (bonus.HasValue ? 1 : 0) + (effects && effect1.HasValue ? 1 : 0) + (effects && effect2.HasValue ? 1 : 0);
+            if (n == 0) return null;
+            var lines = new List<Line>(n);
+            if (effects)
+            {
+                if (effect1.HasValue) lines.Add(effect1.Value);
+                if (effect2.HasValue) lines.Add(effect2.Value);
+            }
+            if (bonus.HasValue) lines.Add(bonus.Value);
+            return lines;
+        }
+
+        // ── 模組的隨機效果──
+
+        /// <summary>
+        /// 遊戲的九種模組效果（ModuleEffectHelper.moduleEffects 裡不是只給節點的那九個，存在模組的字串 tag MODULE_EFFECT1_TAG、MODULE_EFFECT2_TAG）：
+        /// 優質、劣質、接收器、頂部掛載、側邊掛載、過載（id 是 OVERVOLTED，遊戲名稱是 Overcharged）、退化、自學習演算法、負回饋。
+        /// 順序就是 Strings.ModuleEffects 的順序（csv 的 info_module_effect_*）。輔助節點 NODE_EFFECT_SUPPORT 只會在節點上，節點不畫，不列。
+        /// 比對分大小寫（遊戲的字典也是）。
+        /// </summary>
+        internal static readonly string[] EffectIds =
+        {
+            "MODULE_EFFECT_PREMIUM", "MODULE_EFFECT_INFERIOR", "MODULE_EFFECT_RECEIVER", "MODULE_EFFECT_TOP_MOUNT", "MODULE_EFFECT_SIDE_MOUNT",
+            "MODULE_EFFECT_OVERVOLTED", "MODULE_EFFECT_DEGRADING", "MODULE_EFFECT_LEARNING_ALGORITHM", "MODULE_EFFECT_NEGATIVE_FEEDBACK",
+        };
+
+        /// <summary>劣質在 EffectIds 裡的位置（橘字，IsBadEffect）。</summary>
+        internal const int InferiorIndex = 1;
+
+        /// <summary>過載在 EffectIds 裡的位置（橘字；「顯示模組加成」說明的例子 {1} 用它的字）。</summary>
+        internal const int OvervoltedIndex = 5;
+
+        /// <summary>退化在 EffectIds 裡的位置（橘字，IsBadEffect）。</summary>
+        internal const int DegradingIndex = 6;
+
+        /// <summary>這個效果 id 在 EffectIds 裡的位置；認不得的（別的 mod、遊戲以後加的）、null 是 -1。不配置記憶體。</summary>
+        internal static int EffectIndex(string id) => id == null ? -1 : Array.IndexOf(EffectIds, id);
+
+        /// <summary>
+        /// 橘字的效果：劣質（×0.8）、過載（每次運作 10% 機率變成報廢模組）、退化（每次運作正的基礎值各 −1），三個都是讓模組變差或會壞的。
+        /// 其他白字（認不得的也是白字）。
+        /// </summary>
+        internal static bool IsBadEffect(int index) => index == InferiorIndex || index == OvervoltedIndex || index == DegradingIndex;
+
+        /// <summary>
+        /// 一個效果一行：只寫名稱。認得的寫 mod 的短名（Strings.ModuleEffects：放得下的照遊戲的名稱，太長的取關鍵詞），
+        /// 劣質、過載、退化橘字、其他白字；認不得的 id 寫 gameName（ItemReader 從遊戲的 ModuleEffectHelper.moduleEffects[id].displayName 拿的），白字，
+        /// 拿不到（null、空白）就不畫那一行。id 是空的（tag 啟用了卻沒有字）回 null。
+        /// 行是 Line.Wrapping（比那一塊寬時照「長文字換行」往上換行，那套）、種類 LineKind.ModuleEffect（LabelRenderer 認它把資訊框擺到那一塊）。
+        /// 認得的效果直接拿 Strings 存的字串，不配置。
+        /// </summary>
+        internal static Line? EffectLine(Strings s, string id, string gameName)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            int i = EffectIndex(id);
+            if (i >= 0) return Line.Wrapping(s.ModuleEffects[i], IsBadEffect(i) ? LineColor.Orange : LineColor.White, LineKind.ModuleEffect);
+            var name = Rules.CleanName(gameName);
+            return name == null ? (Line?)null : Line.Wrapping(name, LineColor.White, LineKind.ModuleEffect);
+        }
+
+        // ── 特殊模組的名稱──
+
+        /// <summary>泛用模組的種類（ModuleHelper.MODULE_TYPE_UNIVERSAL）：泛用模組、神經核心、報廢、空白、節點都是這種。</summary>
+        internal const string UniversalModuleType = "MODULE_TYPE_UNIVERSAL";
+
+        /// <summary>
+        /// 這個物品是特殊模組（機器專用模組）嗎：遊戲的 ModuleHelper.InitModuleItem 建的模組都有 MODULE_TAG，種類存在 MODULE_TYPE 這個字串 tag；
+        /// 種類不是 MODULE_TYPE_UNIVERSAL 的就是（正式版 19 個：水耕 7、蒸發器 1、DNA 4、印表機 3、警報 1、熔爐 2、化學 1）。
+        /// 照 tag 判斷、不照 identifier 的名單：別的 mod 用 InitModuleItem 建的機器專用模組也算，遊戲以後加的也不用改名單。
+        /// 泛用模組、神經核心、報廢、空白、節點（InitNode 也叫 InitModuleItem，種類是泛用）都是泛用，不算；
+        /// 密碼解序器的晶片（crypto_module_*）不叫 InitModuleItem、沒有 MODULE_TAG，不算。
+        /// moduleType 是空的（有 MODULE_TAG 卻沒有種類，照理只有別的 mod 自己拼的東西）不算（Claude 定的：說不出是哪台機器專用的）。
+        /// 比對分大小寫（遊戲的模組格看的是以種類為名的 tag：SetupModuleBay → ContainerHelper.AllowOnlyTaggedItemsOr 逐個 IsTag，也分大小寫）。
+        /// </summary>
+        internal static bool IsSpecialModule(bool hasModuleTag, string moduleType) =>
+            hasModuleTag && !string.IsNullOrEmpty(moduleType) && !string.Equals(moduleType, UniversalModuleType, StringComparison.Ordinal);
+
+        /// <summary>
+        /// 正式版的 19 個特殊模組的 identifier（ModuleDirectory；DNA 的 identifier 是 dna_manipulator_module_*，字串表的 key 才是 item_dna_module_*_name）：
+        /// 決定 431 的短名照這個順序放在 Strings.SpecialModules（csv 的 info_special_module_*）。不在這裡的特殊模組（別的 mod 加的、遊戲以後加的）
+        /// 照遊戲的全名（GetDisplayName）。比對分大小寫（遊戲的 GameItem.IsID 也是）。
+        /// </summary>
+        internal static readonly string[] SpecialModuleIds =
+        {
+            "farm_module_nutrifruit", "farm_module_dream_cap", "farm_module_kotton_loom", "farm_module_nightmare_cap", "farm_module_fillerweed_production",
+            "farm_module_hydroreed_filter", "farm_module_smuggler", "evaporator_module_solvent_recovery",
+            "dna_manipulator_module_stabilizer", "dna_manipulator_module_positive_filter", "dna_manipulator_module_negative_filter", "dna_manipulator_module_precision",
+            "printer_module_metal", "printer_module_cnc", "printer_module_melee_batch", "alarm_module_transmitter", "furnace_module_blast", "furnace_module_junk", "chem_module",
+        };
+
+        /// <summary>精準提取模組在 SpecialModuleIds 裡的位置：掃過資料碟後寫「短名 (特性)」。</summary>
+        internal const int PrecisionIndex = 11;
+
+        /// <summary>這個 identifier 在 SpecialModuleIds 裡的位置；認不得的、null 是 -1。不配置記憶體。</summary>
+        internal static int SpecialIndex(string identifier) => identifier == null ? -1 : Array.IndexOf(SpecialModuleIds, identifier);
+
+        /// <summary>
+        /// 特殊模組要寫的名稱（取代全名）：認得的寫 Strings.SpecialModules 的短名，認不得的回 gameName（遊戲的全名）。
+        /// ItemReader.SpecialModuleName 傳 null：認不得（回 null）時才自己叫 GetDisplayName，認得的不用先拿遊戲的全名。
+        /// 認得的短名直接拿 Strings 存的字串，不配置。精準提取模組掃過資料碟後的「短名 (特性)」由 ItemReader 接在這個後面
+        /// （讀到 DNA_PRECISION_TRAIT_STRING、PlantTraitRegistry.Get 找得到時，用下面的 NamedWithTrait 組）。
+        /// </summary>
+        internal static string SpecialName(Strings s, string identifier, string gameName)
+        {
+            int i = SpecialIndex(identifier);
+            return i >= 0 ? s.SpecialModules[i] : gameName;
+        }
+
+        /// <summary>
+        /// 精準提取模組掃過資料碟後的名稱格式：「名稱 (特性)」（半形空白、半形括號），照遊戲 PlantGeneticsText.NamedWithTrait
+        /// （遊戲把模組改名成「精準提取模組 (特性)」用的）的格式抄。ItemReader.PrecisionName 正式用這個、不叫遊戲的方法
+        /// （遊戲的方法萬一叫不到，JIT 時丟的例外在同一個方法裡接不到）；遊戲改了格式時這裡要跟著改。
+        /// </summary>
+        internal static string NamedWithTrait(string name, string trait) => name + " (" + trait + ")";
+
+        /// <summary>
+        /// 特殊模組的行（ItemReader.ReadBody 的「特殊模組」那種）：名稱一行（ItemReader 照 SpecialName 決定的：認得的短名、
+        /// 精準提取模組掃過資料碟後「短名 (特性)」、認不得的遊戲全名）。不寫加成（照舊）、不寫效果。
+        /// - 「顯示特殊模組名稱」關著時回 null。
+        /// - 玩家取過名的照樣寫：取過的名稱照名稱行（ItemReader 之後用 Rules.WithName 接在前面、跟著「顯示其他物品名稱」），
+        ///   短名照這一行寫在資訊框裡。決定 419 當時是全名、一格寬放不下兩個名稱；改成短名以後放得下，取了名也看得出是哪一種模組。
+        /// - 名稱是空的、只有空白時回 null（CleanName；控制字元換成空白，和名稱行一樣）。
+        /// 那一行（SpecialNameLine）：名稱的淡藍、資訊框內容的字級（不是名稱行，不跟「名稱文字大小」）、比物品寬時照「長名稱換行」換行。
+        /// </summary>
+        internal static List<Line> SpecialLines(Display d, string gameName)
+        {
+            if (!d.SpecialModuleNames) return null;
+            var line = SpecialNameLine(gameName);
+            return line.HasValue ? new List<Line>(1) { line.Value } : null;
+        }
+
+        /// <summary>
+        /// 特殊模組名稱那一行（是短名）：Line.Wrapping（沒有前綴、長短一樣，比物品寬時跟著「長名稱換行」照 Rules.WrapName 的規則往上換行）、
+        /// LineColor.NameBlue（和名稱行同一個淡藍 (140,230,240)，但不是名稱行：留在資訊框裡、用資訊框內容的字級）、
+        /// 種類 Normal（資訊框照一般物品貼物品外框的左下角往上長；特殊模組都是長方形，不用找法）。名稱是空的回 null。
+        /// </summary>
+        internal static Line? SpecialNameLine(string gameName)
+        {
+            var name = Rules.CleanName(gameName);
+            return name == null ? (Line?)null : Line.Wrapping(name, LineColor.NameBlue);
         }
 
         // ── 形狀裡選哪一塊──

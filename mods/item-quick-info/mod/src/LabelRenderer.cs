@@ -181,7 +181,8 @@ namespace ProbablyStolenItemQuickInfo
             /// </summary>
             public int Stack = -1;
             /// <summary>
-            /// 這一輪的資訊框有模組那一行（LineKind.ModuleBonus）：資訊框不貼物品外框的左下角，改貼形狀裡選到的那一塊（Block）的左下角。
+            /// 這一輪的資訊框有模組的行（加成 LineKind.ModuleBonus 或效果 LineKind.ModuleEffect）：資訊框不貼物品外框的左下角，
+            /// 改貼形狀裡選到的那一塊（Block）的左下角；放不放得下、長文字換行也照那一塊的寬（Put 的 infoWidth 交給 FillInfo）。
             /// Put 每一輪照行重設；HasBlock＝形狀讀得到、選得出那一塊（讀不到時照舊貼物品外框）。
             /// </summary>
             public bool Module, HasBlock;
@@ -640,7 +641,8 @@ namespace ProbablyStolenItemQuickInfo
                 // 模組：這一輪選一次形狀裡的那一塊（每 0.25 秒；每幀的 Place 只用存好的，轉向、翻轉了才重選）
                 if (label.Module) UpdateBlock(label);
                 ItemSize(layer, item, out float width, out float height);
-                // 資訊框放不放得下照它貼的那一塊的寬（模組是選到的那一塊），名稱框照舊照物品的寬
+                // 資訊框放不放得下照它貼的那一塊的寬（模組是選到的那一塊），名稱框照舊照物品的寬。
+                // 資訊框裡的長文字換行也用這個寬：FillInfo 收到的 itemWidth 就是它
                 float infoWidth = label.HasBlock ? ModuleRules.BlockWidth(width, label.Block) : width;
                 // 名稱框先排：充能器的電池要不要兩顆一行看上緣名稱框的高。兩個框各排各的，先後不影響內容；
                 // 前後順序由 Place 的 Stack 每一輪確認
@@ -1583,11 +1585,14 @@ namespace ProbablyStolenItemQuickInfo
             else width = height = float.PositiveInfinity;
         }
 
-        /// <summary>這一輪資訊框的行裡有模組那一行（LineKind.ModuleBonus）。</summary>
+        /// <summary>
+        /// 這一輪資訊框的行裡有模組的行（加成 LineKind.ModuleBonus，效果 LineKind.ModuleEffect）：
+        /// 只有效果、沒有加成行（自學習演算法的模組一開始三項都是 0）時也擺到那一塊、照那一塊的寬換行。
+        /// </summary>
         static bool HasModuleLine(List<Line> lines)
         {
             foreach (var l in lines)
-                if (l.Kind == LineKind.ModuleBonus) return true;
+                if (l.Kind == LineKind.ModuleBonus || l.Kind == LineKind.ModuleEffect) return true;
             return false;
         }
 
@@ -1671,6 +1676,7 @@ namespace ProbablyStolenItemQuickInfo
             LineColor.Red => Red,
             LineColor.Orange => Orange,
             LineColor.Name => NameColor,
+            LineColor.NameBlue => NameColor,
             LineColor.Green => Green,
             LineColor.GameGreen => GameGreen,
             LineColor.GameRed => GameRed,

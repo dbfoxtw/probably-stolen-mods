@@ -53,8 +53,9 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>選項給玩家看的字（跟著遊戲語言）；開關（字是 opt_on／opt_off）、百分比是 null。</summary>
         internal readonly Func<string>[] ChoiceLabels;
         /// <summary>
-        /// 以前是開關、改成選項的設定（ShowWaterPurity）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
-        /// 1.3.0 以前的 ModConfig 與開發中的 settings.json 存的都是 true／false，key 照舊、值照這個轉，玩家關掉的不會被打開。
+        /// 以前是開關、改成選項的設定（ShowWaterPurity，ShowModuleBonus）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
+        /// 1.3.0 以前的 ModConfig 與開發中的 settings.json（顯示模組加成是 1.6.1 以前的 settings.json）存的都是 true／false，key 照舊、值照這個轉，
+        /// 玩家關掉的不會被打開。
         /// </summary>
         internal readonly int OldTrue = -1, OldFalse = -1;
 
@@ -187,7 +188,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 56 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 57 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
@@ -365,10 +366,17 @@ namespace ProbablyStolenItemQuickInfo
         // 顯示藥品純度：金屬錠純度後面，預設開。舊的 ModConfig 沒有這個 key，搬的時候用預設
         internal static readonly SettingDef ShowDrugPurity = Toggle("ShowDrugPurity", SettingPage.Items, true,
             () => Loc.Get("cfg_drug_purity"), Tips.DrugPurity);
-        // 顯示模組加成（1.5.0）：藥品純度後面（物品頁最後），預設開。舊的 ModConfig 與 1.4.0 的 settings.json 沒有這個 key，用預設
-        internal static readonly SettingDef ShowModuleBonus = Toggle("ShowModuleBonus", SettingPage.Items, true,
-            () => Loc.Get("cfg_module_bonus"), Tips.ModuleBonus);
-        // 1.6.0：模組加成後面依序是 DNA 資料碟的特性、螢光莓的品質（三選一）、酒的價值，都預設顯示。
+        // 顯示模組加成（1.5.0）：藥品純度後面，舊的 ModConfig 與 1.4.0 的 settings.json 沒有這個 key，用預設。
+        // 決定 426 起是三選一（1.6.1 以前是開關）：不顯示／數值／數值＋效果（預設）。key 照舊；舊的 true 搬成數值＋效果、false 搬成不顯示
+        // （照顯示純度的 ChoiceFromToggle）。「不顯示」用 opt_dont_show（和其他下拉一樣）
+        internal static readonly SettingDef ShowModuleBonus = ChoiceFromToggle("ShowModuleBonus", SettingPage.Items, ModuleBonusMode.ValuesAndEffects,
+            ModuleBonusMode.ValuesAndEffects, ModuleBonusMode.Off, () => Loc.Get("cfg_module_bonus"), Tips.ModuleBonus,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_module_values"), () => Loc.Get("opt_module_values_effects"));
+        // 顯示特殊模組名稱：模組加成正下面，預設開。說明沒有例子（{0}），直接寫在 csv。
+        // 舊的 ModConfig 與 1.6.1 以前的 settings.json 沒有這個 key，用預設
+        internal static readonly SettingDef ShowSpecialModuleNames = Toggle("ShowSpecialModuleNames", SettingPage.Items, true,
+            () => Loc.Get("cfg_special_module_names"), _ => Loc.Get("cfg_special_module_names_tip"));
+        // 1.6.0：模組加成（是特殊模組名稱）後面依序是 DNA 資料碟的特性、螢光莓的品質（三選一）、酒的價值，都預設顯示。
         // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這三個 key，用預設
         internal static readonly SettingDef ShowDnaTrait = Toggle("ShowDnaTrait", SettingPage.Items, true,
             () => Loc.Get("cfg_dna_trait"), Tips.DnaTrait);
@@ -430,7 +438,7 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_ignore_fridges_without_battery"), Tips.IgnoreFridges);
 
         /// <summary>
-        /// 全部 56 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 57 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面），照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
@@ -441,7 +449,7 @@ namespace ProbablyStolenItemQuickInfo
             ShowBatteryCharge, ShowBatteryTonightCharge,
             ContainerIcons, ShowTurboReadyIcon, ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, MineralWarning, ShowMachineProgress, ShowMachineOutput, ShowReactor,
             StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
-            ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
+            ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowSpecialModuleNames, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
             AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowAnimalStatus, ShowAnimalHealth, ShowFeed,
             ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
             IgnoreFridgesWithoutBattery);
@@ -515,7 +523,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 56 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 57 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues
@@ -612,6 +620,10 @@ namespace ProbablyStolenItemQuickInfo
             var purity = SettingDefs.ShowWaterPurity;
             if (purity.IsOldToggleValue(Raw(purity.Key)))
                 notes?.Add($"顯示純度的舊值 {Raw(purity.Key).Trim()} 轉成 {purity.NameOf(v.Get(purity))}（1.4.0 改成選項）");
+            // 顯示模組加成是 1.5.0 才加的，1.3.0 以前的 ModConfig 照理不會有；萬一有（手寫的）照樣由 TryParse 轉、記一行
+            var module = SettingDefs.ShowModuleBonus;
+            if (module.IsOldToggleValue(Raw(module.Key)))
+                notes?.Add($"顯示模組加成的舊值 {Raw(module.Key).Trim()} 轉成 {module.NameOf(v.Get(module))}（改成三選一）");
             return v;
         }
 

@@ -402,7 +402,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq((d.Index, SettingDefs.ShowRatDisease.Index), (SettingDefs.ShowAnimalHealth.Index + 1, d.Index + 1), "放在動物頁最後（健康值下面、老鼠頁前面）");
             Eq(string.Join(",", SettingDefs.All.Where(x => x.Page == SettingPage.Animals).Select(x => x.Key)), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowAnimalStatus,ShowAnimalHealth,ShowFeed",
                 "動物頁 6 列（在最上面加在箱子上顯示動物圖示）");
-            Eq(SettingDefs.All.Count, 56, "設定共 56 個");
+            Eq(SettingDefs.All.Count, 57, "設定共 57 個");
             Check(SettingDefs.AffectsSnapshot(d), "會影響全店快照（循環水養殖系統的飼料 ⚠ 在快照裡）");
             Eq(d.ChoiceLabels.Length, 3, "三個選項都有字");
             foreach (var (lang, labels) in new[] { (Lang.En, "Off,Warning only,All"), (Lang.ZhHans, "不显示,只有警告,全部"), (Lang.ZhHant, "不顯示,只有警告,全部") })

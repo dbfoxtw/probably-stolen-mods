@@ -109,10 +109,11 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 顯示模組加成：{0} 是資訊框那行實際畫的字（性能模組的「Perf +16%」「性能 +16%」，ModuleRules.BonusLine 同一個組法）。
-        /// 前綴固定一份，沒有長短兩個例子。
+        /// 前綴固定一份，沒有長短兩個例子。決定 432 起是三選一的說明：{1} 是資訊框上過載那行的字（Strings.ModuleEffects 的過載：
+        /// Overcharged、过载、過載），說明的例子和資訊框上畫的字對得上。
         /// </summary>
         internal static string ModuleBonus(Strings s) =>
-            Loc.Get("cfg_module_bonus_tip", ModuleRules.BonusLine(s, ExampleModule, 0, 0).Value.Text);
+            Loc.Get("cfg_module_bonus_tip", ModuleRules.BonusLine(s, ExampleModule, 0, 0).Value.Text, s.ModuleEffects[ModuleRules.OvervoltedIndex]);
 
         /// <summary>
         /// 顯示「沒濾材」：{0} 是資訊框的「沒濾材」（info_reason_no_filter），液體容器沒裝濾材時畫的那行字，

@@ -49,6 +49,17 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public string ModulePerformance, ModuleEfficiency, ModuleQuality;
         /// <summary>
+        /// 模組的隨機效果的短名，順序照 ModuleRules.EffectIds（優質、劣質、接收器、頂部掛載、側邊掛載、過載、退化、自學習演算法、負回饋）：
+        /// 放得下的（兩格寬一行約 6 個中日文字、約 12 個拉丁字母）照遊戲的 mech_module_effect_*_name，太長的取關鍵詞（自學習、Learning、N. Feedback）。
+        /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] ModuleEffects;
+        /// <summary>
+        /// 特殊模組的短名，順序照 ModuleRules.SpecialModuleIds（19 個）：英、簡中、繁中是決定 431 的表，其他語言從英文短名縮、照各語言遊戲的用詞。
+        /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] SpecialModules;
+        /// <summary>
         /// 螢光莓的品質（1.6.0）：發酵指南的詞，8 種語言照遊戲的字串表（UI.json 的 book_wine_p3_s4 較小、s1 正常、s2 未熟、s3 發黴；
         /// 「過熟」沒有自己的 key，從 book_wine_p2_body3 的句子抽，詞形照單獨出現的寫法）。沒有前綴、長短一樣（WithLongPrefixes 不換）。
         /// </summary>
@@ -193,6 +204,40 @@ namespace ProbablyStolenItemQuickInfo
                 ModulePerformance = Loc.Get("info_prefix_performance"),
                 ModuleEfficiency = Loc.Get("info_prefix_efficiency"),
                 ModuleQuality = Loc.Get("info_prefix_quality"),
+                ModuleEffects = new[]
+                {
+                    Loc.Get("info_module_effect_premium"),
+                    Loc.Get("info_module_effect_inferior"),
+                    Loc.Get("info_module_effect_receiver"),
+                    Loc.Get("info_module_effect_top_mount"),
+                    Loc.Get("info_module_effect_side_mount"),
+                    Loc.Get("info_module_effect_overvolted"),
+                    Loc.Get("info_module_effect_degrading"),
+                    Loc.Get("info_module_effect_learning_algorithm"),
+                    Loc.Get("info_module_effect_negative_feedback"),
+                },
+                SpecialModules = new[]
+                {
+                    Loc.Get("info_special_module_nutrifruit"),
+                    Loc.Get("info_special_module_dream_cap"),
+                    Loc.Get("info_special_module_kotton_loom"),
+                    Loc.Get("info_special_module_nightmare_cap"),
+                    Loc.Get("info_special_module_fillerweed"),
+                    Loc.Get("info_special_module_hydroreed"),
+                    Loc.Get("info_special_module_smuggler"),
+                    Loc.Get("info_special_module_solvent"),
+                    Loc.Get("info_special_module_stabilizer"),
+                    Loc.Get("info_special_module_positive"),
+                    Loc.Get("info_special_module_negative"),
+                    Loc.Get("info_special_module_precision"),
+                    Loc.Get("info_special_module_metal"),
+                    Loc.Get("info_special_module_cnc"),
+                    Loc.Get("info_special_module_melee"),
+                    Loc.Get("info_special_module_transmitter"),
+                    Loc.Get("info_special_module_blast"),
+                    Loc.Get("info_special_module_junk"),
+                    Loc.Get("info_special_module_chem"),
+                },
                 BerrySmall = Loc.Get("info_berry_small"),
                 BerryNormal = Loc.Get("info_berry_normal"),
                 BerryUnderripe = Loc.Get("info_berry_underripe"),

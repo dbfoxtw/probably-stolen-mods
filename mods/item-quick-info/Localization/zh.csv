@@ -99,9 +99,12 @@ cfg_ingot_purity_tip,在金属锭上显示纯度的等级，例如“{0}”。
 # 药品纯度（1.4.0 加）。{0}＝信息框那行（88%）
 cfg_drug_purity,显示药品纯度
 cfg_drug_purity_tip,显示药品的纯度，例如{0}。
-# 模组加成（1.5.0 加）。{0}＝性能模组信息框那行（性能 +16%；下面的 info_prefix_performance）
+# 模组加成（1.5.0 加；1.6.1 之后改成下拉：opt_dont_show、opt_module_values、opt_module_values_effects）。{0}＝性能模组信息框那行（性能 +16%；下面的 info_prefix_performance），{1}＝信息框上过载那行（下面的 info_module_effect_overvolted）
 cfg_module_bonus,显示模组加成
-cfg_module_bonus_tip,显示模组在性能、效率、质量三项里最高的加成，例如{0}。机器专用的模组不显示。
+cfg_module_bonus_tip,显示模组在性能、效率、质量三项里最高的加成，例如{0}。选“数值+效果”时也显示模组附带的效果，例如{1}。
+# 特殊模组名称（没有占位符）：在机器专用模组上写短名（下面的 info_special_module_*）
+cfg_special_module_names,显示特殊模组名称
+cfg_special_module_names_tip,显示机器专用模组的名称（例如DNA编辑器的模组）。
 # DNA数据盘的特性（1.6.0 加）。{0}＝游戏里目前语言的一个特性名称（生命力顽强）
 cfg_dna_trait,显示DNA数据盘的特性
 cfg_dna_trait_tip,显示DNA数据盘上的特性，例如{0}。
@@ -196,6 +199,9 @@ opt_genes_or_neutered,显示基因或绝育
 opt_average,平均
 opt_best,最佳
 opt_worst,最差
+# 模组加成（1.6.1 之后的下拉）：不显示用 opt_dont_show；第三个选项连效果一起显示。
+opt_module_values,数值
+opt_module_values_effects,数值+效果
 
 # ---- 店里的设置窗口（1.4.0 加的）。ui_hint 的 {0}＝“显示物品信息”现在的键（游戏的键名），{1}＝设置按钮在哪个角（ui_hint_top_right 这些） ----
 ui_title,物品速览设置
@@ -250,6 +256,38 @@ info_prefix_integrity_long,完好度
 info_prefix_performance,性能
 info_prefix_efficiency,效率
 info_prefix_quality,质量
+# 模组的随机效果（1.6.1 之后加）：一个效果一行、排在加成那行上面，只写名称（游戏的 mech_module_effect_*_name）。
+# 两格宽一行约 6 个字放得下的照游戏，太长的取关键词（自学习）。劣质、过载、退化是橘字。
+info_module_effect_premium,优质
+info_module_effect_inferior,劣质
+info_module_effect_receiver,接收器
+info_module_effect_top_mount,顶部挂载
+info_module_effect_side_mount,侧边挂载
+info_module_effect_overvolted,过载
+info_module_effect_degrading,退化
+info_module_effect_learning_algorithm,自学习
+info_module_effect_negative_feedback,负反馈
+# 特殊模组（1.6.1 之后加）：机器专用模组的短名（决定 431 的表）。
+# 精准提取模组扫过 DNA 数据盘后写「精准 (特性)」，特性照游戏的名称。
+info_special_module_nutrifruit,营养果
+info_special_module_dream_cap,中和
+info_special_module_kotton_loom,织造
+info_special_module_nightmare_cap,梦魇化
+info_special_module_fillerweed,填料草
+info_special_module_hydroreed,芦苇
+info_special_module_smuggler,走私
+info_special_module_solvent,溶剂
+info_special_module_stabilizer,稳定
+info_special_module_positive,正面
+info_special_module_negative,负面
+info_special_module_precision,精准
+info_special_module_metal,金属
+info_special_module_cnc,数控
+info_special_module_melee,近战
+info_special_module_transmitter,传输
+info_special_module_blast,高炉
+info_special_module_junk,垃圾
+info_special_module_chem,化学
 # 动物的健康值（1.6.0 加）：鱼和老鼠的健康值低于 60% 时那行的前缀（HP 45%）。固定一个词，长短前缀都用它；两三个字母就好。
 info_prefix_hp,HP
 # 鼠肉（1.6.0 新增）：牲畜饲料分配器里的鼠肉那段的前缀（鼠肉 1340）。固定一份，不跟“前缀长短”换。

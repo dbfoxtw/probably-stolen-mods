@@ -689,6 +689,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 循環水養殖系統的第一個圖示：沒有活魚 💤（不管有沒有水、濾材）；有活魚而且缺水（魚當晚就死）、缺電
         /// （WithPower 補的）、濾材沒裝或看得到的加總 0（RasFilterWarning；裝著的全都看不到耐久時只看「沒裝」）→ ⚠；其他不畫。
         /// 讀不到濾水器格（Filters 是 null）時不看濾材。紫外線燈不算濾材，只裝它時算沒裝。
+        /// 缸用不到濾材（只養不怕髒水的魚，FilterInfo.NotNeeded）時濾材不算 ⚠ 的理由（RasFilterWarning 不成立），缺水、缺電照舊。
         /// </summary>
         static StatusIcon RasIcon(MachineFacts f, Reason reason)
         {
@@ -702,8 +703,37 @@ namespace ProbablyStolenItemQuickInfo
         /// 狀態圖示（RasIcon）與資訊框的行序（這時濾材那行移到原因後面、資訊框最上面；Rules.MachineLines）共用這一個條件，
         /// 兩邊不會一邊算 ⚠、一邊不算。null（讀不到濾水器格、不是循環水養殖系統）不算。
         /// 這裡只看濾材本身：有沒有活魚（沒有活魚時圖示是 💤）另外看，行序不看它（沒濾材的橘字、濾材 0 的紅字照樣要先看到）。
+        /// 缸用不到濾材時不成立：FilterInfo.Warning 看 NotNeeded（MachineRules.Read 照 TankWasteOf 填的那一個），圖示與行序跟著一起變。
         /// </summary>
         internal static bool RasFilterWarning(FilterInfo filters) => filters != null && filters.Warning;
+
+        /// <summary>
+        /// 魚缸裡的活物對濾材的需要：一個一個加進來（AddStock），看最後是哪一種。
+        /// </summary>
+        internal enum TankWaste
+        {
+            /// <summary>沒有活物（空缸、只有死魚或食物）：照舊（圖示 💤，資訊框的濾材那行）。</summary>
+            NoLiveStock,
+            /// <summary>有活物，每一個都認得出種類、都不怕髒水（FishSpecies.ignoresWaste，現在只有陰溝羅非魚）：濾材用不到。</summary>
+            WasteProofOnly,
+            /// <summary>至少一個怕髒水，或認不出種類（別的 mod 加的魚，當成怕髒水）：照舊警告。後面不用再看。</summary>
+            NeedsFilter,
+        }
+
+        /// <summary>
+        /// 魚缸裡再加一個東西：live＝遊戲的 AquacultureHelper.IsLiveStock（活的成魚，或魚卵、魚苗的群；死魚不是），
+        /// known＝認得出種類（FishReader.SpeciesOf 不是 null），ignoresWaste＝那個種類的 FishSpecies.ignoresWaste（認不出時不看）。
+        /// 不是活物的不改；已經是 NeedsFilter 的一直是（呼叫端看到就可以停）。
+        /// 認不出種類的當成怕髒水：遊戲水的檢查其實整個跳過它（ApplyWaterChecks 對種類是 null 的 continue），但別的 mod 加的魚怎麼算不一定，寧可照舊警告。
+        /// </summary>
+        internal static TankWaste AddStock(TankWaste soFar, bool live, bool known, bool ignoresWaste)
+        {
+            if (!live || soFar == TankWaste.NeedsFilter) return soFar;
+            return known && ignoresWaste ? TankWaste.WasteProofOnly : TankWaste.NeedsFilter;
+        }
+
+        /// <summary>這缸用不到濾材（FilterInfo.NotNeeded）：有活物，而且全都不怕髒水。沒有活物、混養、有認不出種類的都不是。</summary>
+        internal static bool FiltersNotNeeded(TankWaste t) => t == TankWaste.WasteProofOnly;
 
         /// <summary>
         /// 水耕機（MachineHydroponic 的每晚處理）：沒種子 → 不動（運作中也會被結束）；電不夠或水不夠一輪（private 的 CanWater）→ 不動。

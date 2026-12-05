@@ -424,8 +424,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 上面的行之後，任何物品（含機器、箱子、櫃檯上客人的東西）再接耐久度、金屬錠純度、使用次數、熱度（ReadExtras），
         /// 熱度永遠是最後一行。
         /// - 自製反應爐：今晚爆炸、完好度、存的電（Rules.ReactorLines，跟著「顯示反應爐」），取過名的前面照「顯示其他物品名稱」加名稱。
-        /// - 模組：泛用模組與神經核心三項加成裡最高的那項（ModuleRules.Lines，跟著「顯示模組加成」），取過名的前面照「顯示其他物品名稱」加名稱；
-        ///   資訊框貼在形狀最長的那一橫排（LabelRenderer）。
+        /// - 模組：泛用模組與神經核心三項加成裡最高的那項（ModuleRules.Lines，跟著「顯示模組加成」的三選一），
+        ///   「數值＋效果」時上面再接隨機效果一個一行，取過名的前面照「顯示其他物品名稱」加名稱；資訊框貼在形狀最長的那一橫排（LabelRenderer）。
+        /// - 特殊模組（機器專用模組）：短名一行（ModuleRules.SpecialLines，跟著「顯示特殊模組名稱」）；
+        ///   取過名的照樣寫短名，前面照「顯示其他物品名稱」加名稱。
         /// status：狀態圖示（ctx.Icons 時才算，不然是什麼都沒有）：機器照 MachineLogic.Status，水罐看濾材，
         /// 箱子（有自己視窗、不是機器、不是水容器）照裡面的機器換算（BoxStatus），反應爐今晚會爆炸時 ⚠，其他物品沒有。
         /// 行全被關掉時照樣算（圖示和資訊框的開關各自獨立）。
@@ -502,9 +504,26 @@ namespace ProbablyStolenItemQuickInfo
             else if (IsBonusModule(item))
             {
                 // 模組：泛用模組與神經核心最高的那項加成（目前值），跟著「顯示模組加成」。沒有視窗，算其他物品（名稱照「顯示其他物品名稱」）。
-                // 資訊框擺在形狀最長的那一橫排，LabelRenderer 看那一行的種類（LineKind.ModuleBonus）自己找形狀
-                if (ctx.D.ModuleBonus)
-                    body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag));
+                // 資訊框擺在形狀最長的那一橫排，LabelRenderer 看那一行的種類（LineKind.ModuleBonus、ModuleEffect）自己找形狀。
+                // 「數值＋效果」時加成上面再接隨機效果：只有這時才讀效果的 tag（「數值」時不讀）
+                if (ctx.D.ModuleBonus != ModuleBonusMode.Off)
+                {
+                    Line? effect1 = null, effect2 = null;
+                    if (ctx.D.ModuleBonus == ModuleBonusMode.ValuesAndEffects)
+                    {
+                        effect1 = ReadEffect(item, ModuleEffect1Tag, ctx.S);
+                        effect2 = ReadEffect(item, ModuleEffect2Tag, ctx.S);
+                    }
+                    body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag),
+                        effect1, effect2);
+                }
+            }
+            else if (ctx.D.SpecialModuleNames && IsSpecialModule(item))
+            {
+                // 特殊模組：名稱一行（認得的寫短名、精準提取模組掃過資料碟後「短名 (特性)」、認不得的照遊戲的全名 GetDisplayName），
+                // 淡藍、資訊框內容的字級、照「長名稱換行」換行，不寫加成、不寫效果。玩家取過名的照樣寫：取過的名稱照下面的名稱行接在前面。
+                // 設定關掉時連判斷都不做（和 1.6.1 一樣走到下面其他種類）。沒有視窗，算其他物品；客人的也畫（遊戲提示框看得到）
+                body = ModuleRules.SpecialLines(ctx.D, SpecialModuleName(item, ctx.S));
             }
             else if (item.IsTag(DnaDiskTag))
             {
@@ -777,6 +796,101 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         static bool IsBonusModule(GameItem item) => ModuleRules.IsBonusModule(item.identifier) && item.IsTag(ModuleTag);
 
+        /// <summary>模組的種類（ModuleHelper.MODULE_TYPE：InitModuleItem 存的字串，例如 MODULE_TYPE_DNA_MANIPULATOR；泛用的是 MODULE_TYPE_UNIVERSAL）。</summary>
+        const string ModuleTypeTag = "MODULE_TYPE";
+
+        /// <summary>
+        /// 特殊模組（判斷在 ModuleRules.IsSpecialModule）：有 MODULE_TAG、MODULE_TYPE 不是泛用。先看 MODULE_TAG（大部分的物品到這裡就結束），
+        /// 再看 MODULE_TYPE 啟用了才讀字串：Rev15 起 TagString 走遊戲的 ReadTagString（不配置，直接拿存著的字串），Rev13／14 的退路 GetTagReadonly
+        /// 在 tag 不存在時會替物品建一個，先看 IsTag 就不會（InitModuleItem 一定啟用它）。
+        /// </summary>
+        static bool IsSpecialModule(GameItem item) =>
+            item.IsTag(ModuleTag) && item.IsTag(ModuleTypeTag) && ModuleRules.IsSpecialModule(true, TagString(item, ModuleTypeTag));
+
+        /// <summary>模組的兩個隨機效果（ModuleEffectHelper.MODULE_EFFECT1_TAG、MODULE_EFFECT2_TAG：字串，值是效果 id；拿掉效果時遊戲清成空字串並停用）。</summary>
+        const string ModuleEffect1Tag = "MODULE_EFFECT1_TAG";
+        const string ModuleEffect2Tag = "MODULE_EFFECT2_TAG";
+
+        /// <summary>
+        /// 模組的一個隨機效果那一行（ModuleRules.EffectLine）：tag 沒啟用、是空字串時沒有。先看 IsTag 再用 TagString 讀
+        /// （Rev15 起不配置；Rev13／14 的退路 GetTagReadonly 在 tag 不存在時會替物品建一個，先看 IsTag 就不會）。
+        /// 認得的 id 用 mod 的短名（Strings 存好的字，不配置）；認不得的（別的 mod、遊戲以後加的）才去查遊戲的名稱（GameEffectName）。
+        /// 只在按住鍵的完整資訊、「顯示模組加成」是「數值＋效果」時叫（常駐那條路不碰）。
+        /// </summary>
+        static Line? ReadEffect(GameItem item, string tag, Strings s)
+        {
+            if (!item.IsTag(tag)) return null;
+            string id = TagString(item, tag);
+            if (id.Length == 0) return null;
+            return ModuleRules.EffectLine(s, id, ModuleRules.EffectIndex(id) >= 0 ? null : GameEffectName(id));
+        }
+
+        /// <summary>
+        /// 認不得的效果 id 的名稱：遊戲的 ModuleEffectHelper.moduleEffects[id].displayName（public static 的字典；遊戲的提示框
+        /// CreateModuleEffectTooltip 也是這樣拿名稱，但它直接用索引子，id 不在字典裡會丟例外，這裡用 TryGetValue）。
+        /// displayName 是字典建的時候就取好的字（遊戲的 static 欄位初始化），之後換語言不會跟著換，和遊戲提示框一樣。
+        /// 字典裡沒有、或讀的時候出錯（別的 mod 換掉了字典）回 null：不畫那一行（出錯記一次 log）。
+        /// </summary>
+        static string GameEffectName(string id)
+        {
+            try
+            {
+                var effects = ModuleEffectHelper.moduleEffects;
+                return effects != null && effects.TryGetValue(id, out var e) && e != null ? e.displayName : null;
+            }
+            catch (System.Exception ex)
+            {
+                ItemQuickInfoMod.LogOnce("取遊戲的模組效果名稱", ex);
+                return null;
+            }
+        }
+
+        /// <summary>精準提取模組記住的特性（MachineDnaManipulator.PRECISION_TRAIT_STRING：字串，值是特性 id；掃過資料碟才有）。</summary>
+        const string PrecisionTraitTag = "DNA_PRECISION_TRAIT_STRING";
+
+        /// <summary>
+        /// 特殊模組要寫的名稱：認得的（ModuleRules.SpecialModuleIds）寫 mod 的短名（ModuleRules.SpecialName；gameName 傳 null，
+        /// 認得的才不用先叫 GetDisplayName），認不得的（SpecialName 回 null）才寫遊戲的全名 GetDisplayName（和遊戲提示框的標題同一個）。
+        /// 精準提取模組掃過資料碟後（DNA_PRECISION_TRAIT_STRING 啟用、不是空的、PlantTraitRegistry.Get 找得到）寫「短名 (特性)」：
+        /// 特性用遊戲的名稱（TraitName，照語言快取），格式用 ModuleRules.NamedWithTrait（照遊戲 PlantGeneticsText.NamedWithTrait 的格式抄），
+        /// 組好的字照短名與特性快取（PrecisionName），不每輪配置。
+        /// </summary>
+        static string SpecialModuleName(GameItem item, Strings s)
+        {
+            string shortName = ModuleRules.SpecialName(s, item.identifier, null);
+            if (shortName == null) return item.GetDisplayName();
+            if (string.Equals(item.identifier, ModuleRules.SpecialModuleIds[ModuleRules.PrecisionIndex], System.StringComparison.Ordinal)
+                && item.IsTag(PrecisionTraitTag))
+            {
+                var trait = PlantTraitRegistry.Get(TagString(item, PrecisionTraitTag));
+                if (trait != null) return PrecisionName(shortName, trait);
+            }
+            return shortName;
+        }
+
+        /// <summary>精準提取模組「短名 (特性)」的快取（PlantTrait → 組好的字）與建的時候的短名（換語言時短名換了一個字串，整份清掉）。</summary>
+        static readonly Dictionary<PlantTrait, string> _precisionNames = new Dictionary<PlantTrait, string>();
+        static string _precisionShort;
+
+        /// <summary>
+        /// 「短名 (特性)」：照短名（換語言就換一個字串，用參考比）與特性快取，畫面上的精準提取模組每輪不重組。
+        /// 特性名稱用 TraitName（它自己照遊戲的語系代碼快取）。格式用 mod 自己的 ModuleRules.NamedWithTrait、不叫遊戲的 PlantGeneticsText.NamedWithTrait：
+        /// 遊戲的方法萬一叫不到，JIT 編這個方法時就丟 MissingMethodException，同一個方法裡的 try/catch 接不到（TagStringCore 就是為這個拆出去的），
+        /// 自己組就不依賴遊戲的方法。
+        /// </summary>
+        static string PrecisionName(string shortName, PlantTrait trait)
+        {
+            if (!ReferenceEquals(shortName, _precisionShort))
+            {
+                _precisionNames.Clear();
+                _precisionShort = shortName;
+            }
+            if (_precisionNames.TryGetValue(trait, out var name)) return name;
+            name = ModuleRules.NamedWithTrait(shortName, TraitName(trait));
+            _precisionNames[trait] = name;
+            return name;
+        }
+
         /// <summary>充能器的 identifier（MachineRecharger.Recharger；沒有電池槽，在 mod 裡算箱子）。</summary>
         const string RechargerId = "recharger";
         /// <summary>充能器裡每顆電池的電量（RechargerEnergies 每次重用，不每台配置一個清單）。</summary>
@@ -1002,7 +1116,7 @@ namespace ProbablyStolenItemQuickInfo
                 catch (System.MissingMethodException)
                 {
                     _noReadTagString = true;
-                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagString（Rev14 以前），DNA 資料碟的特性與老鼠的性別改用 GetTagReadonly 讀");
+                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagString（Rev14 以前），DNA 資料碟的特性、老鼠的性別、模組的種類、模組的效果與精準提取模組的特性改用 GetTagReadonly 讀");
                 }
             }
             return item.GetTagReadonly(tag).GetString() ?? "";

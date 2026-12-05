@@ -99,9 +99,12 @@ cfg_ingot_purity_tip,"Pokazuje stopień czystości sztabki metalu, np. „{0}”
 # Drug purity (new in 1.4.0). {0} = the info box line ("88%")
 cfg_drug_purity,Pokazuj czystość leków
 cfg_drug_purity_tip,"Pokazuje czystość leków, np. {0}."
-# Module bonuses (new in 1.5.0). {0} = the info box line of a Performance Module ("Dział. +16%"; info_prefix_performance below)
+# Module bonuses (new in 1.5.0; a dropdown after 1.6.1: opt_dont_show, opt_module_values, opt_module_values_effects). {0} = the info box line of a Performance Module ("Dział. +16%"; info_prefix_performance below), {1} = the info box line of the Overcharged effect (info_module_effect_overvolted below)
 cfg_module_bonus,Pokazuj premie modułów
-cfg_module_bonus_tip,"Pokazuje najwyższą premię modułu spośród działania, wydajności i jakości, np. {0}. Moduły przeznaczone do jednego rodzaju maszyn nie są pokazywane."
+cfg_module_bonus_tip,"Pokazuje najwyższą premię modułu spośród działania, wydajności i jakości, np. {0}. Przy opcji „Wartości + efekty” pokazuje też efekty, które ma moduł, np. „{1}”."
+# Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
+cfg_special_module_names,Pokazuj nazwy specjalnych modułów
+cfg_special_module_names_tip,"Pokazuje nazwy modułów przeznaczonych do jednego rodzaju maszyn, np. modułów manipulatora DNA."
 # DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
 cfg_dna_trait,Pokazuj cechy dysków danych DNA
 cfg_dna_trait_tip,"Pokazuje cechę zapisaną na dysku danych DNA, np. „{0}”."
@@ -200,6 +203,9 @@ opt_genes_or_neutered,Geny lub sterylizacja
 opt_average,Średnia
 opt_best,Najlepsza
 opt_worst,Najgorsza
+# Module bonuses (a dropdown after 1.6.1): the Off choice reuses opt_dont_show; the third choice also shows the module's effects.
+opt_module_values,Wartości
+opt_module_values_effects,Wartości + efekty
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Szybki podgląd przedmiotów: ustawienia
@@ -252,6 +258,38 @@ info_prefix_integrity_long,Stabilność
 info_prefix_performance,Dział.
 info_prefix_efficiency,Wyd.
 info_prefix_quality,Jak.
+# Module effects (new after 1.6.1): the random effects a module comes with, one line each above the bonus line, name only (the game's mech_module_effect_*_name).
+# Use the game's name when it fits in about 12 letters (two cells); shorten a longer one to a word players recognize. Inferior, Overcharged and Degrading are orange.
+info_module_effect_premium,Premium
+info_module_effect_inferior,Gorszy
+info_module_effect_receiver,Odbiornik
+info_module_effect_top_mount,Montaż górny
+info_module_effect_side_mount,Montaż boczny
+info_module_effect_overvolted,Przeciążenie
+info_module_effect_degrading,Degradacja
+info_module_effect_learning_algorithm,Uczący się
+info_module_effect_negative_feedback,Ujemne sprzężenie
+# Special modules (new after 1.6.1): short names of the modules made for one kind of machine (the game's item_*_module_*_name, shortened to the word that tells them apart).
+# A Precision Extraction Module that scanned a DNA Data Disk is written "Precision (trait)" with the game's trait name.
+info_special_module_nutrifruit,Pożywnowoc
+info_special_module_dream_cap,Neutralizacja
+info_special_module_kotton_loom,Krosno
+info_special_module_nightmare_cap,Koszmar
+info_special_module_fillerweed,Zapchwast
+info_special_module_hydroreed,Hydrotrzcina
+info_special_module_smuggler,Przemyt
+info_special_module_solvent,Rozpuszczalnik
+info_special_module_stabilizer,Stabilizator
+info_special_module_positive,Pozytywne
+info_special_module_negative,Negatywne
+info_special_module_precision,Precyzja
+info_special_module_metal,Metal
+info_special_module_cnc,CNC
+info_special_module_melee,Broń ręczna
+info_special_module_transmitter,Transmisja
+info_special_module_blast,Szybowy
+info_special_module_junk,Szrot
+info_special_module_chem,Chemia
 # Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
 info_prefix_hp,HP
 # Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.

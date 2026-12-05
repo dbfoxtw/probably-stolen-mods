@@ -11,20 +11,20 @@ namespace ProbablyStolenItemQuickInfo
     // 目標用 typeof＋方法名（遊戲的掃描只檢查屬性的目標是不是 mod 載入器自己的類別，不算 reflection-external）；目標不存在時 PatchAll 會丟例外、
     // 整個 mod 不能啟用，由根目錄 check 的「官方掃描」離線確認都找得到。PatchAll 在 Init 之前，設定視窗的每個攔截先看 ItemQuickInfoMod.Ready；
     // 攔截裡的例外都在 SettingsUI 的方法裡接住，不丟回遊戲。設定視窗、設定鈕、提示都沒開的時候，每個攔截只多一兩個判斷。
-    // 全店快照另外攔物品進出儲存區的 8 個方法，決定 410 再加擁有權、反應爐升級樹選節點、反應爐升級 3 個（檔案最後面），
-    // 只把計數加 1；這 11 個找不到目標時略過、不讓 mod 啟用失敗。
+    // 全店快照另外攔物品進出儲存區的 8 個方法，決定 410 再加擁有權、反應爐升級樹選節點、反應爐升級 3 個，決定 414 加魚死亡 1 個
+    // （檔案最後面），只把計數加 1；這 12 個找不到目標時略過、不讓 mod 啟用失敗。
 
     static class Patches
     {
-        /// <summary>預期掛上的方法數：下面每個類別一個方法（設定視窗 6 個＋物品進出 8 個＋全店快照的其他變化 3 個）。</summary>
-        internal const int Expected = 17;
+        /// <summary>預期掛上的方法數：下面每個類別一個方法（設定視窗 6 個＋物品進出 8 個＋全店快照的其他變化 4 個）。</summary>
+        internal const int Expected = 18;
         /// <summary>其中物品進出（UncheckedAccept、Expel）的有幾個：找不到目標的略過，少了的話快照的物品變動只能等超過上限才更新（ItemQuickInfoMod.LogPatches 寫明）。</summary>
         internal const int ExpectedMoves = 8;
         /// <summary>
-        /// 其中全店快照的其他變化（擁有權、反應爐升級樹選節點、反應爐升級）有幾個：找不到目標的略過（Rev13 沒有反應爐升級樹），
+        /// 其中全店快照的其他變化（擁有權、反應爐升級樹選節點、反應爐升級；魚死亡）有幾個：找不到目標的略過（Rev13 沒有反應爐升級樹），
         /// 少了的話那種變化只能等超過上限才更新（LogPatches 寫明）。
         /// </summary>
-        internal const int ExpectedSnapshot = 3;
+        internal const int ExpectedSnapshot = 4;
     }
 
     /// <summary>
@@ -219,13 +219,14 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 全店快照的其他變化的計數：擁有權（Owned）、反應爐（Reactor：升級樹選了節點、反應爐升級）。和 ItemMoves 一樣只會一直加、
-    /// 比的是和快照建的時候相不相等（int 溢位繞回去也沒關係）；靜態欄位沒有初始值（沒有靜態建構式）。
+    /// 全店快照的其他變化的計數：擁有權（Owned）、反應爐（Reactor：升級樹選了節點、反應爐升級）、魚死亡（Fish）。
+    /// 和 ItemMoves 一樣只會一直加、比的是和快照建的時候相不相等（int 溢位繞回去也沒關係）；靜態欄位沒有初始值（沒有靜態建構式）。
     /// </summary>
     static class StoreChanges
     {
         internal static int Owned;
         internal static int Reactor;
+        internal static int Fish;
     }
 
     // 全店快照的其他變化：寫法照上面物品進出的 8 個（Prepare＋TargetMethod、找不到就略過、型別在 Find 裡直接寫 typeof）。
@@ -236,12 +237,16 @@ namespace ProbablyStolenItemQuickInfo
     //   Find 在 JIT 時丟型別載入的例外、由 Prepare 的 try 接住、略過）。postfix 只在 __result 是 true 時算。
     // - 反應爐升級：ReactorHelper.Upgrade（Rev16 470、Rev13 276，public static void）：改造者天賦有 20% 不消耗材料（StartingPerkContent.cs:406-411），
     //   那時沒有物品進出，補這一個。升級失敗（CanUpgrade 不成立）時也算一次，只是多重建一次快照。
+    // - 魚死亡：AquacultureHelper.OnFishDead（Rev16 AquacultureHelper.cs:834，public static void；Rev13 的 AquacultureHelper 逐字一樣）。
+    //   白天用刀殺缸裡的電鰻（OnBladeUsed → OnFishDead）只改標記、魚留在原格，沒有物品進出：不攔的話電池的今晚充電、靠牠供電的機器缺電的 ⚠
+    //   最多晚 10 秒。晚上缸裡死亡（TickTank）、缸外過夜、自動屠宰機、飼料分配器也會叫，多重建一次而已。prefix 只在物品在儲存區裡、
+    //   呼叫前還沒死時算一次（SnapshotRule.CountsFishDeath；遊戲自己也是還沒死才改）。
     // 參數照位置綁（__0、__1），不照名字：遊戲改了參數名時照名字綁不上，會讓整個 PatchAll 丟例外（官方格式寫法.md「不宣告權限」）。
 
     static class SnapshotTarget
     {
-        /// <summary>預期攔的 3 個（類別.方法），LogPatches 和實際掛上的比、寫出沒掛上的。和下面 3 個 patch 類別一致（離線測試核對）。</summary>
-        internal static string[] Names() => new[] { "GeneralHelper.SetItemOwned", "ReactorUpgradeGraph.Spend", "ReactorHelper.Upgrade" };
+        /// <summary>預期攔的 4 個（類別.方法），LogPatches 和實際掛上的比、寫出沒掛上的。和下面 4 個 patch 類別一致（離線測試核對）。</summary>
+        internal static string[] Names() => new[] { "GeneralHelper.SetItemOwned", "ReactorUpgradeGraph.Spend", "ReactorHelper.Upgrade", "AquacultureHelper.OnFishDead" };
 
         /// <summary>找到的方法能不能攔：不是 null、是 static、回傳型別對（postfix 的 __result 才綁得上）；不能就回 null（Prepare 略過）。</summary>
         internal static MethodBase Usable(MethodInfo m, Type returns) => m != null && m.IsStatic && m.ReturnType == returns ? m : null;
@@ -283,5 +288,23 @@ namespace ProbablyStolenItemQuickInfo
         static bool Prepare() { try { return Find() != null; } catch (Exception) { return false; } }
         static MethodBase TargetMethod() => Find();
         static void Postfix() => StoreChanges.Reactor++;
+    }
+
+    [HarmonyPatch]
+    static class FishDeadPatch
+    {
+        static MethodBase Find() =>
+            SnapshotTarget.Usable(AccessTools.DeclaredMethod(typeof(AquacultureHelper), "OnFishDead", new[] { typeof(GameItem) }), typeof(void));
+        static bool Prepare() { try { return Find() != null; } catch (Exception) { return false; } }
+        static MethodBase TargetMethod() => Find();
+
+        static void Prefix(GameItem __0)
+        {
+            try
+            {
+                if (__0 != null && SnapshotRule.CountsFishDeath(__0.parentInventory != null, AquacultureHelper.IsDead(__0))) StoreChanges.Fish++;
+            }
+            catch (Exception) { /* 不能讓遊戲的殺魚失敗：讀不到就不算（靠 10 秒的上限） */ }
+        }
     }
 }

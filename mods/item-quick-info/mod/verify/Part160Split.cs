@@ -456,11 +456,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             }
         }
 
-        /// <summary>設定：56 個、狀態圖示頁 7 列、機器頁前兩列、動物頁第一列、新設定的預設與讀寫、跨頁變灰、恢復預設。</summary>
+        /// <summary>設定：57 個（加特殊模組名稱）、狀態圖示頁 7 列、機器頁前兩列、動物頁第一列、新設定的預設與讀寫、跨頁變灰、恢復預設。</summary>
         static void SplitSettings()
         {
             var all = SettingDefs.All;
-            Eq(all.Count, 56, "設定共 56 個");
+            Eq(all.Count, 57, "設定共 57 個");
             Eq(string.Join(",", all.Where(d => d.Page == SettingPage.Icons).Select(d => d.Key)),
                 "StatusIcons,StatusIconPosition,StatusIconBackground,StatusIconOpacity,ShowWarningIcon,ShowIdleIcon,ShowDoneIcon", "狀態圖示頁 7 列與順序");
             var machines = all.Where(d => d.Page == SettingPage.Machines).Select(d => d.Key).ToList();

@@ -316,7 +316,7 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal const int CounterCount = 4;
         /// <summary>ScanReason 有幾種。用 const、不用 Enum.GetValues，理由同 CounterCount（離線測試核對和列舉一致）。</summary>
-        internal const int ScanReasonCount = 7;
+        internal const int ScanReasonCount = 8;
 
         internal readonly FrameTimes Frames;
         internal readonly Accum ModTick = new Accum(), Positions = new Accum();
@@ -1013,6 +1013,7 @@ namespace ProbablyStolenItemQuickInfo
             ScanReason.Ownership => "擁有權",
             ScanReason.PowerService => "電力服務",
             ScanReason.Reactor => "反應爐升級",
+            ScanReason.FishDeath => "魚死亡",
             ScanReason.TooOld => "超過 10 秒",
             _ => r.ToString(),
         };
@@ -1308,14 +1309,14 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 有快照（StoreSnapshot.Current）；沒有時只寫重新算一次的時間。SnapshotAge：快照是幾秒前建的。
-        /// MovedSince、EventSince、OwnedSince、PowerSince、ReactorSince：快照建好之後物品進出過、遊戲事件來過、擁有權變過、電力服務的勾選變了、
-        /// 反應爐升級過（還沒輪到重建，下一次用到全店時會重建）。
+        /// MovedSince、EventSince、OwnedSince、PowerSince、ReactorSince、FishSince：快照建好之後物品進出過、遊戲事件來過、擁有權變過、電力服務的勾選變了、
+        /// 反應爐升級過、活魚死過（還沒輪到重建，下一次用到全店時會重建）。
         /// BoxAge：快照的箱子兩段是幾秒前另外更新的（沒另外更新過是 NaN，不寫）。
         /// SnapshotNoBoxes：快照照設定沒建機器狀態與箱子兩段，機器狀態與箱子不比。
         /// </summary>
         internal bool HasSnapshot;
         internal double SnapshotAge;
-        internal bool MovedSince, EventSince, OwnedSince, PowerSince, ReactorSince;
+        internal bool MovedSince, EventSince, OwnedSince, PowerSince, ReactorSince, FishSince;
         internal double BoxAge = double.NaN;
         internal bool SnapshotNoBoxes;
 
@@ -1341,7 +1342,7 @@ namespace ProbablyStolenItemQuickInfo
             ListMs = RunsMs = ChargesMs = StatusMs = BoxMs = 0;
             HasSnapshot = false;
             SnapshotAge = 0;
-            MovedSince = EventSince = OwnedSince = PowerSince = ReactorSince = false;
+            MovedSince = EventSince = OwnedSince = PowerSince = ReactorSince = FishSince = false;
             BoxAge = double.NaN;
             SnapshotNoBoxes = false;
             OldListCount = ListOnlyOldCount = ListOnlyNewCount = 0;
@@ -1528,7 +1529,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 「快照 X 秒前」。已經放了 SnapshotRule.MaxAge 秒以上時接「，已超過 10 秒」：例如按著鍵把畫面移到沒有機器的地方好幾秒再放開，
         /// 這段時間沒有一輪用到全店、快照沒重建，下一次用到時會照「超過 10 秒」重建，不是漏了。
         /// 箱子兩段另外更新過時接「，箱子 X 秒前更新」。之後又有變化（還沒輪到重建）時再接「，之後」與是哪幾種
-        /// （物品變動過、有遊戲事件、擁有權變過、電力服務變過、反應爐升級過，照這個順序、用「、」接）。
+        /// （物品變動過、有遊戲事件、擁有權變過、電力服務變過、反應爐升級過、魚死過，照這個順序、用「、」接）。
         /// 判斷用實際的秒數（和重建的判斷一樣），所以 9.96 秒寫成「10.0 秒前」時不接。
         /// </summary>
         static void AppendAge(StringBuilder sb, StoreCheckData d)
@@ -1542,6 +1543,7 @@ namespace ProbablyStolenItemQuickInfo
             AppendSince(sb, d.OwnedSince, "擁有權變過", ref first);
             AppendSince(sb, d.PowerSince, "電力服務變過", ref first);
             AppendSince(sb, d.ReactorSince, "反應爐升級過", ref first);
+            AppendSince(sb, d.FishSince, "魚死過", ref first);
         }
 
         static void AppendSince(StringBuilder sb, bool on, string what, ref bool first)

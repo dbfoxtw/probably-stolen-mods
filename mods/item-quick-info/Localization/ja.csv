@@ -101,9 +101,12 @@ cfg_ingot_purity_tip,インゴットの純度の等級を表示する（例：�
 # Drug purity (new in 1.4.0). {0} = the info box line ("88%")
 cfg_drug_purity,薬品の純度を表示
 cfg_drug_purity_tip,薬品の純度を表示する（例：{0}）。
-# Module bonuses (new in 1.5.0). {0} = the info box line of a Performance Module ("性能 +16%"; info_prefix_performance below)
+# Module bonuses (new in 1.5.0; a dropdown after 1.6.1: opt_dont_show, opt_module_values, opt_module_values_effects). {0} = the info box line of a Performance Module ("性能 +16%"; info_prefix_performance below), {1} = the info box line of the Overcharged effect (info_module_effect_overvolted below)
 cfg_module_bonus,モジュールのボーナスを表示
-cfg_module_bonus_tip,モジュールの性能・効率・品質のうち、いちばん高いボーナスを表示する（例：{0}）。特定の機械専用のモジュールは表示しない。
+cfg_module_bonus_tip,モジュールの性能・効率・品質のうち、いちばん高いボーナスを表示する（例：{0}）。「数値＋効果」では、モジュールに付いている効果も表示する（例：「{1}」）。
+# Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
+cfg_special_module_names,特殊なモジュールの名前を表示
+cfg_special_module_names_tip,特定の機械専用のモジュールの名前を表示する（例：DNAマニピュレーターのモジュール）。
 # DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
 cfg_dna_trait,DNAデータディスクの特性を表示
 cfg_dna_trait_tip,"DNAデータディスクの特性を表示する（例：「{0}」）。"
@@ -202,6 +205,9 @@ opt_genes_or_neutered,遺伝子か去勢済み
 opt_average,平均
 opt_best,最良
 opt_worst,最悪
+# Module bonuses (a dropdown after 1.6.1): the Off choice reuses opt_dont_show; the third choice also shows the module's effects.
+opt_module_values,数値
+opt_module_values_effects,数値＋効果
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,アイテム早見の設定
@@ -257,6 +263,38 @@ info_prefix_integrity_long,完全性
 info_prefix_performance,性能
 info_prefix_efficiency,効率
 info_prefix_quality,品質
+# Module effects (new after 1.6.1): the random effects a module comes with, one line each above the bonus line, name only (the game's mech_module_effect_*_name).
+# Use the game's name when it fits in about 12 letters (two cells); shorten a longer one to a word players recognize. Inferior, Overcharged and Degrading are orange.
+info_module_effect_premium,プレミアム
+info_module_effect_inferior,劣悪
+info_module_effect_receiver,レシーバー
+info_module_effect_top_mount,上部
+info_module_effect_side_mount,側面
+info_module_effect_overvolted,過充電
+info_module_effect_degrading,劣化
+info_module_effect_learning_algorithm,学習
+info_module_effect_negative_feedback,負のフィードバック
+# Special modules (new after 1.6.1): short names of the modules made for one kind of machine (the game's item_*_module_*_name, shortened to the word that tells them apart).
+# A Precision Extraction Module that scanned a DNA Data Disk is written "Precision (trait)" with the game's trait name.
+info_special_module_nutrifruit,ニュートリフルーツ
+info_special_module_dream_cap,中和
+info_special_module_kotton_loom,自動織り
+info_special_module_nightmare_cap,ナイトメア
+info_special_module_fillerweed,フィラーウィード
+info_special_module_hydroreed,ハイドロリード
+info_special_module_smuggler,密輸
+info_special_module_solvent,溶剤
+info_special_module_stabilizer,安定
+info_special_module_positive,プラス
+info_special_module_negative,マイナス
+info_special_module_precision,精密
+info_special_module_metal,金属
+info_special_module_cnc,数値制御
+info_special_module_melee,近接武器
+info_special_module_transmitter,送信
+info_special_module_blast,送風
+info_special_module_junk,ガラクタ
+info_special_module_chem,化学
 # Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
 info_prefix_hp,HP
 # Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.

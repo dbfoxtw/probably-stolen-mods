@@ -18,6 +18,11 @@ namespace ProbablyStolenItemQuickInfo
         PowerService,
         /// <summary>快照建好之後反應爐升級樹選了節點、或反應爐升級過（攔 ReactorUpgradeGraph.Spend、ReactorHelper.Upgrade 的計數）。</summary>
         Reactor,
+        /// <summary>
+        /// 快照建好之後有在儲存區裡的活魚變成死魚（攔 AquacultureHelper.OnFishDead 的計數）：白天用刀殺電鰻只改標記、沒有物品進出。
+        /// 另開一種、不併進別的（Claude 定的）：只影響除錯的 log，分得出是殺魚觸發的。
+        /// </summary>
+        FishDeath,
         /// <summary>快照建好已經 SnapshotRule.MaxAge 秒：保險的上限，抓還是攔不到的變化。</summary>
         TooOld,
     }
@@ -28,7 +33,7 @@ namespace ProbablyStolenItemQuickInfo
     static class SnapshotRule
     {
         /// <summary>
-        /// 快照最多用幾秒（Time.unscaledTime）。決定 410 起攔齊了會改變全店資料的變化（物品進出、遊戲事件、擁有權、電力服務、反應爐升級），
+        /// 快照最多用幾秒（Time.unscaledTime）。決定 410 起攔齊了會改變全店資料的變化（物品進出、遊戲事件、擁有權、電力服務、反應爐升級；加魚死亡），
         /// 這個只是保險的上限（時是 2 秒）；log 的原因名稱「超過 10 秒」跟著它（離線測試核對）。
         /// </summary>
         internal const float MaxAge = 10f;
@@ -40,12 +45,12 @@ namespace ProbablyStolenItemQuickInfo
         internal const float BoxMaxAge = 2f;
 
         /// <summary>
-        /// 要不要重建、為什麼：照 第一次 → 物品變動 → 遊戲事件 → 擁有權 → 電力服務 → 反應爐升級 → 超過上限 的順序，第一個成立的就是原因；
+        /// 要不要重建、為什麼：照 第一次 → 物品變動 → 遊戲事件 → 擁有權 → 電力服務 → 反應爐升級 → 魚死亡→ 超過上限 的順序，第一個成立的就是原因；
         /// 都不成立回 null（用現在這份）。age 是快照建好幾秒了（沒有快照時不看），剛好等於 maxAge 也算超過。
         /// 攔得到的變化排在前面（原本的順序接著加），上限排最後：它只是保險。
         /// </summary>
         internal static ScanReason? RebuildReason(bool hasSnapshot, bool movesChanged, bool eventSeen, bool ownedChanged, bool powerChanged,
-                                                  bool reactorChanged, float age, float maxAge)
+                                                  bool reactorChanged, bool fishDied, float age, float maxAge)
         {
             if (!hasSnapshot) return ScanReason.First;
             if (movesChanged) return ScanReason.ItemsMoved;
@@ -53,6 +58,7 @@ namespace ProbablyStolenItemQuickInfo
             if (ownedChanged) return ScanReason.Ownership;
             if (powerChanged) return ScanReason.PowerService;
             if (reactorChanged) return ScanReason.Reactor;
+            if (fishDied) return ScanReason.FishDeath;
             if (age >= maxAge) return ScanReason.TooOld;
             return null;
         }
@@ -75,6 +81,12 @@ namespace ProbablyStolenItemQuickInfo
         /// （現在的 IS_OWNED_TAG 和要設的不一樣）。新建的物品、選單選項也會叫 SetItemOwned，那些不在儲存區裡，不算。
         /// </summary>
         internal static bool CountsOwnership(bool inInventory, bool ownedNow, bool own) => inInventory && ownedNow != own;
+
+        /// <summary>
+        /// 魚死亡的攔截要不要算一次變化（AquacultureHelper.OnFishDead 的 prefix）：物品在儲存區裡（inInventory），而且呼叫前還沒死
+        /// （沒有 FISH_IS_DEAD_TAG；遊戲自己也只在還沒死時改）。已經死了的（遊戲不會改什麼）、不在儲存區裡的不算。
+        /// </summary>
+        internal static bool CountsFishDeath(bool inInventory, bool deadNow) => inInventory && !deadNow;
 
         /// <summary>
         /// 除錯模式在遊戲事件觸發時寫的一行（下面那條；StoreSnapshot.Seen）：「遊戲事件 OnShutterOpenedLate：下次用到全店時重建快照」。

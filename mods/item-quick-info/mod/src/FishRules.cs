@@ -312,7 +312,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// mod 的顏色寫成格式標籤用的 16 進位（和 LabelRenderer 的 Color32 同一組數字；離線測試比對 LabelRenderer 的原始碼）：
         /// 白 (240,240,240)、紅 (255,110,100)、橘 (255,170,80)、綠 (170,235,170)；老鼠的基因（第 ③ 段）另外用遊戲提示框的兩色
-        /// GameGreen (122,157,74)、GameRed (192,125,125)，絕育的灰 (150,150,150)。其他顏色（名稱的淡藍）用不到，當白。
+        /// GameGreen (122,157,74)、GameRed (192,125,125)，絕育的灰 (150,150,150)。其他顏色（名稱的淡藍、特殊模組名稱的 NameBlue）用不到，當白。
         /// </summary>
         internal static string Hex(LineColor c) => c switch
         {

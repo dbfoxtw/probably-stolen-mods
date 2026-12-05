@@ -43,6 +43,12 @@ namespace ProbablyStolenItemQuickInfo
             if (kind == MachineKind.Ras && (ctx.D.Durability || icons))
             {
                 filters = RasFilters(m);
+                // 只養不怕髒水的魚的缸用不到濾材：在這裡判斷一次、記在 FilterInfo 上，狀態圖示（facts.Filters）與資訊框（info.Filters）
+                // 是同一個物件。濾材正常、全都看不到耐久時結果不會變（StockMatters），不走魚缸。
+                // 「顯示耐久度」關掉時只有狀態圖示用得到，圖示只畫今晚會跑的機器：今晚不會跑的（客人的、不在店裡各區的）也不走魚缸
+                // （省一份 childItems 的新清單；RunsTonight 下面建 facts 時本來就會問，沒有新的副作用）
+                if (filters != null && filters.StockMatters && (ctx.D.Durability || ctx.RunsTonight(m)))
+                    filters.NotNeeded = MachineLogic.FiltersNotNeeded(TankWasteOf(m, ctx));
                 info.Filters = filters;
             }
             // 循環水養殖系統的飼料（1.6.0 第 ④ 段）：「顯示飼料」不是不顯示時，不管今晚會不會跑都寫（遊戲沒電也照樣餵，
@@ -599,6 +605,31 @@ namespace ProbablyStolenItemQuickInfo
                     ItemReader.AddFilter(f, slot.childItem);
                 }
             return f;
+        }
+
+        /// <summary>
+        /// 魚缸裡的活物對濾材的需要（判斷在不碰 Unity 的 MachineLogic.AddStock，這裡只讀）：魚缸的格子（MachineRAS.GetTankGrid，儲存區 4）裡
+        /// 每個東西照遊戲的 AquacultureHelper.IsLiveStock（只用 IsTag：活的成魚，或魚卵、魚苗的群）看是不是活物，活物再照 identifier 查種類
+        /// （FishReader.SpeciesOf，不讀字串 tag、不配置）與 FishSpecies.ignoresWaste。遇到第一個怕髒水（或認不出種類）的就停。
+        /// 物品清單走這一輪的快取（ReadContext.ItemsOf：遊戲的 childItems 每次新建一份，和整缸的事實、合併缸裡的魚、飼料共用同一份），不另外建清單。
+        /// 讀不到魚缸的格子時當作沒有活物（照舊警告）。
+        /// </summary>
+        static MachineLogic.TankWaste TankWasteOf(GameItem m, ReadContext ctx)
+        {
+            var t = MachineLogic.TankWaste.NoLiveStock;
+            var grid = MachineRAS.GetTankGrid(m);
+            if (grid == null) return t;
+            var items = ctx.ItemsOf(grid);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var stock = items[i];
+                if (stock == null) continue;
+                bool live = AquacultureHelper.IsLiveStock(stock);
+                var sp = live ? FishReader.SpeciesOf(stock) : null;
+                t = MachineLogic.AddStock(t, live, sp != null, sp != null && sp.ignoresWaste);
+                if (t == MachineLogic.TankWaste.NeedsFilter) break;
+            }
+            return t;
         }
 
         /// <summary>

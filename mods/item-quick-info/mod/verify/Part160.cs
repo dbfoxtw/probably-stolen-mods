@@ -485,7 +485,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(SettingDefs.ShowDurability.Index, left.Index + 1, "後面接耐久度");
             var dna = SettingDefs.ShowDnaTrait;
             Check(dna.IsToggle && dna.Default == 1 && dna.Page == SettingPage.Items && dna.Key == "ShowDnaTrait", "DNA 資料碟的特性：開關、預設開、物品頁");
-            Eq(dna.Index, SettingDefs.ShowModuleBonus.Index + 1, "排在模組加成後面");
+            Eq(dna.Index, SettingDefs.ShowSpecialModuleNames.Index + 1, "排在特殊模組名稱後面（之前是模組加成）");
             var berry = SettingDefs.ShowBerryQuality;
             Check(berry.IsChoice && berry.Page == SettingPage.Items && berry.Key == "ShowBerryQuality" && berry.NameOf(berry.Default) == "Quality", "螢光莓的品質：三選一、預設品質、物品頁");
             Eq(berry.Index, dna.Index + 1, "排在 DNA 資料碟後面");
@@ -493,7 +493,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(wine.IsToggle && wine.Default == 1 && wine.Page == SettingPage.Items && wine.Key == "ShowWineValue", "酒的價值：開關、預設開、物品頁");
             Eq(wine.Index, berry.Index + 1, "排在螢光莓後面（物品頁最後）");
             Eq(SettingDefs.All.Last(d => d.Page == SettingPage.Items).Key, "ShowWineValue", "物品頁最後是酒的價值");
-            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 10, "物品頁 10 個");
+            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 11, "物品頁 11 個（加特殊模組名稱；頁區固定 7 列高、超過的捲動）");
             // 分頁數與 window.tab：第 ② 段加動物頁變 9 頁、0～8（Part160Fish 的 AnimalSettings 測）
             var news = new[] { turbo, left, dna, berry, wine };
             foreach (var d in news) Check(!SettingDefs.AffectsSnapshot(d), $"{d.Key} 不影響全店快照（箱子表存原始台數，畫的時候才換算）");
@@ -697,7 +697,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(reader.Contains("var trait = PlantTraitRegistry.Get(TagString(item, DnaTraitTag));") && reader.Contains("const string DnaDiskTag = \"DNA_DISK_TAG\", DnaTraitTag = \"DNA_DISK_TRAIT_STRING\", DnaUsesTag = \"DNA_DISK_USES_INT\";")
                 && reader.Contains("int uses = item.IsTag(DnaUsesTag) ? System.Math.Max(1, TagInt(item, DnaUsesTag)) : 1;"), "DNA 資料碟：特性 id 用 TagString、次數照遊戲的規則用 TagInt");
             Check(!Regex.IsMatch(readerCode, @"\bGetDisk(Uses|Rank|Trait)\b"), "DNA 資料碟：不叫遊戲會配置的 GetDiskUses／GetDiskRank／GetDiskTrait");
-            Eq(Regex.Matches(readerCode, @"\.displayName\b").Count, 1, "特性名稱只在 TraitName 的快取裡讀 displayName");
+            Eq(Regex.Matches(readerCode, @"\.displayName\b").Count, 2, "displayName 只在兩處讀：特性名稱在 TraitName 的快取裡，認不得的模組效果在 GameEffectName");
+            Check(Regex.Matches(readerCode, @"\bname = trait\.displayName;").Count == 1 && Regex.Matches(readerCode, @"\be\.displayName\b").Count == 1,
+                "特性的 displayName 只在 TraitName 讀（另一處是模組效果的 e.displayName）");
             Check(reader.Contains("if (!string.Equals(code, _traitNamesCode, System.StringComparison.Ordinal))") && reader.Contains("_traitNames.Clear();"), "特性名稱照語言快取（換語言整份清掉）");
             Check(Src("ItemQuickInfoMod.cs").Contains("Tips.TraitExample = ItemReader.ExampleTraitName;"), "Init：說明的特性例子由遊戲給");
             // 酒：GetCurrentValue 前先看在遊戲裡（StoreStation.Instance 會自己建實例、不會是 null，所以看 PlayerStore.HasInstance）

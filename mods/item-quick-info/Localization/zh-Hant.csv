@@ -100,9 +100,12 @@ cfg_ingot_purity_tip,在金屬錠上顯示純度的等級，例如「{0}」。
 # 藥品純度（1.4.0 加）。{0}＝資訊框那行（88%）
 cfg_drug_purity,顯示藥品純度
 cfg_drug_purity_tip,顯示藥品的純度，例如{0}。
-# 模組加成（1.5.0 加）。{0}＝性能模組資訊框那行（性能 +16%；下面的 info_prefix_performance）
+# 模組加成（1.5.0 加；1.6.1 之後改成下拉：opt_dont_show、opt_module_values、opt_module_values_effects）。{0}＝性能模組資訊框那行（性能 +16%；下面的 info_prefix_performance），{1}＝資訊框上過載那行（下面的 info_module_effect_overvolted）
 cfg_module_bonus,顯示模組加成
-cfg_module_bonus_tip,顯示模組在性能、效率、品質三項裡最高的加成，例如{0}。機器專用的模組不顯示。
+cfg_module_bonus_tip,顯示模組在性能、效率、品質三項裡最高的加成，例如{0}。選「數值＋效果」時也顯示模組附帶的效果，例如{1}。
+# 特殊模組名稱（沒有佔位符）：在機器專用模組上寫短名（下面的 info_special_module_*）
+cfg_special_module_names,顯示特殊模組名稱
+cfg_special_module_names_tip,顯示機器專用模組的名稱（例如DNA編輯器的模組）。
 # DNA資料碟的特性（1.6.0 加）。{0}＝遊戲裡目前語言的一個特性名稱（生命力頑強）
 cfg_dna_trait,顯示DNA資料碟的特性
 cfg_dna_trait_tip,顯示DNA資料碟上的特性，例如{0}。
@@ -197,6 +200,9 @@ opt_genes_or_neutered,顯示基因或絕育
 opt_average,平均
 opt_best,最佳
 opt_worst,最差
+# 模組加成（1.6.1 之後的下拉）：不顯示用 opt_dont_show；第三個選項連效果一起顯示。
+opt_module_values,數值
+opt_module_values_effects,數值＋效果
 
 # ---- 店裡的設定視窗（1.4.0 加的）。ui_hint 的 {0}＝「顯示物品資訊」現在的鍵（遊戲的鍵名），{1}＝設定鈕在哪個角（ui_hint_top_right 這些） ----
 ui_title,物品速覽設定
@@ -249,6 +255,38 @@ info_prefix_integrity_long,完整度
 info_prefix_performance,性能
 info_prefix_efficiency,效率
 info_prefix_quality,品質
+# 模組的隨機效果（1.6.1 之後加）：一個效果一行、排在加成那行上面，只寫名稱（遊戲的 mech_module_effect_*_name，用詞照繁中 mod）。
+# 兩格寬一行約 6 個字放得下的照遊戲，太長的取關鍵詞（自學習）。劣質、過載、退化是橘字。
+info_module_effect_premium,優質
+info_module_effect_inferior,劣質
+info_module_effect_receiver,接收器
+info_module_effect_top_mount,頂部掛載
+info_module_effect_side_mount,側邊掛載
+info_module_effect_overvolted,過載
+info_module_effect_degrading,退化
+info_module_effect_learning_algorithm,自學習
+info_module_effect_negative_feedback,負回饋
+# 特殊模組（1.6.1 之後加）：機器專用模組的短名（決定 431 的表）。
+# 精準提取模組掃過DNA資料碟後寫「精準 (特性)」，特性照遊戲的名稱。
+info_special_module_nutrifruit,營養果
+info_special_module_dream_cap,中和
+info_special_module_kotton_loom,織造
+info_special_module_nightmare_cap,夢魘化
+info_special_module_fillerweed,填料草
+info_special_module_hydroreed,蘆葦
+info_special_module_smuggler,走私
+info_special_module_solvent,溶劑
+info_special_module_stabilizer,穩定
+info_special_module_positive,正面
+info_special_module_negative,負面
+info_special_module_precision,精準
+info_special_module_metal,金屬
+info_special_module_cnc,數控
+info_special_module_melee,近戰
+info_special_module_transmitter,傳輸
+info_special_module_blast,高爐
+info_special_module_junk,垃圾
+info_special_module_chem,化學
 # 動物的健康值（1.6.0 加）：魚和老鼠的健康值低於 60% 時那行的前綴（HP 45%）。固定一個詞，長短前綴都用它；兩三個字母就好。
 info_prefix_hp,HP
 # 鼠肉（1.6.0 新增）：牲畜飼料分配器裡的鼠肉那段的前綴（鼠肉 1340）。固定一份，不跟「前綴長短」換。

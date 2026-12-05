@@ -32,7 +32,10 @@
   - 水培系統：水裡的礦物質不在種子的範圍內時，寫「礦物質太少」或「礦物質太多」，並畫 ⚠。
   - 簡易微型核反應爐：完整度、存的電；今晚會爆炸時寫「今晚爆炸」，並畫 ⚠。
   - 渦輪增壓器：可以使用時畫 ✓（一次性的一直畫，高級、超科技的在狀態是「就緒」時）；還沒好時寫還要幾天，超科技的存了兩次以上寫 `×2`。
-- **模組**：性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。機器專用的模組不顯示。
+- **模組**：
+  - 性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。
+  - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成。
+  - 機器專用的模組（例如DNA編輯器的模組）寫淡藍的短名，例如 `穩定`；精準提取模組記住特性後寫 `精準 (特性)`。
 - **任何物品**：耐久度（剩 1/4 以下變橘色；水罐、循環水養殖系統顯示裡面濾材的耐久，水罐沒裝濾材時寫「沒濾材」）、金屬錠的純度等級、藥品的純度（例如 `88%`）、還能用幾次（用完變紅）、贓物的熱度（紅字）。
 - **個別物品**：
   - 一瓶淨水錠、水培營養片藥瓶、水質檢測試劑盒寫還剩幾個，例如 `5/9`（空的紅字；試劑盒只算沒用過的試紙）；一包營養果種子寫還剩幾顆。
@@ -81,7 +84,7 @@
 | 電池 | 顯示電池電量、顯示今晚會充多少電 |
 | 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示渦輪增壓器就緒圖示、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、水培礦物質範圍警告、顯示進度、顯示輸出區的成品數、顯示反應爐 |
 | 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
-| 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值 |
+| 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值 |
 | 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡和體重、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部） |
 | 老鼠 | 顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
 | 特殊 | 忽略沒裝電池的冰箱 |
@@ -189,7 +192,10 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Hydroponic System: Low minerals or High minerals, with ⚠, when the water is outside the seed's range.
   - Makeshift Micro Nuclear Reactor: its integrity and stored charge; Explodes tonight, with ⚠, when it will.
   - Turbo Boosters: ✓ when ready to use (Disposable ones always, Advanced and Hypertech ones when their status is Ready); otherwise the days left until ready, and `×2` on a Hypertech one with two or more charges stored.
-- **Modules**: the highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row. Modules made for one kind of machine aren't shown.
+- **Modules**:
+  - The highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row.
+  - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus.
+  - Modules made for one kind of machine (such as the DNA Manipulator's) show a short name in light blue, e.g. `Stabilizer`; a Precision Extraction Module that has stored a trait shows `Precision (trait)`.
 - **Any item**: durability (orange at 1/4 or less; Water Pitchers and the Recirculating Aquaculture System show their filters' durability, and a Water Pitcher without a filter says No filter), a Metal Ingot's purity grade, a drug's purity (e.g. `88%`), uses left (red when used up), and the heat of a stolen item (in red).
 - **Specific items**:
   - A Bottle of Water Purification Tablets, a Hydroponic Nutrient Tablet Bottle and a Water Testing Kit show how many are left, e.g. `5/9` (red when empty; a kit only counts unused strips); a Packet of Nutrifruit Seeds shows how many seeds are left.
@@ -230,7 +236,7 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 | Batteries | Show battery charge, Show tonight's charge |
 | Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show Turbo Booster ready icon, Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Hydroponic mineral range warning, Show machine progress, Show output count, Show reactor |
 | Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
-| Items | Show stolen heat, Show uses left, Show how many are left, Show durability, Show ingot purity, Show drug purity, Show module bonuses, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value |
+| Items | Show stolen heat, Show uses left, Show how many are left, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value |
 | Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age and weight, Show animal status, Show animal health, Show feed (Off / Warning only / All) |
 | Rats | Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
 | Special | Ignore Fridges without a battery |

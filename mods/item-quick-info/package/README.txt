@@ -2,7 +2,7 @@ Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 ======================================================
 
 按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、
-機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、
+機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組的加成與效果、魚和老鼠的狀態與基因、
 飼料還撐幾晚，還有你取的名稱；放開就消失。
 機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
@@ -42,7 +42,8 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   接了電流轉換器時改寫今晚的電費）、今晚的電力收支（增加綠字、減少橘字，括號裡是電池還撐幾天，例如 -8kJ (10天)）、
   輸出區的成品數、機器裡的液體。水培系統的礦物質不在種子的範圍內時寫「礦物質太少」或「礦物質太多」；
   簡易微型核反應爐顯示完整度、存的電，今晚會爆炸時寫「今晚爆炸」。渦輪增壓器可以使用時畫 ✓，還沒好時寫還要幾天。
-- 模組：性能、效率、品質三項裡最高的加成（例如 性能 +16%）；機器專用的模組不顯示。
+- 模組：性能、效率、品質三項裡最高的加成（例如 性能 +16%）、附帶的效果（例如 過載）；
+  機器專用的模組（例如DNA編輯器的模組）寫短名（例如 穩定）。
 - 任何物品：耐久度（水罐、循環水養殖系統顯示濾材的耐久）、金屬錠的純度等級、藥品的純度、還能用幾次、贓物的熱度。
 - 個別物品：藥瓶和試劑盒還剩幾個（例如 5/9）、DNA資料碟的特性、螢光莓的品質、酒的預估價值（發酵中寫還要幾天）。
 - 魚和老鼠：性別、年齡、體重、偏低的 HP、最要緊的狀態（例如挨餓、懷孕 2/3）、魚卵有沒有受精、魚苗還要幾天長大；
@@ -90,7 +91,7 @@ Probably Stolen Item Quick Info mod v{version}
 
 Hold a key (Tab by default) to show key info right on the items on screen: liquid volume and purity,
 battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left,
-stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, and the names
+stolen heat, module bonuses and effects, the status and genes of fish and rats, how long the feed lasts, and the names
 you gave things. Release to hide.
 Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
 Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
@@ -143,8 +144,9 @@ Features
   High minerals when the water is outside the seed's range; the Makeshift Micro Nuclear Reactor shows its
   integrity, stored charge, and Explodes tonight when it will. Turbo Boosters get ✓ when ready to use,
   otherwise they show the days left.
-- Modules: the highest bonus among Performance, Efficiency and Quality (e.g. Perf +16%); modules made
-  for one kind of machine aren't shown.
+- Modules: the highest bonus among Performance, Efficiency and Quality (e.g. Perf +16%) and the effects
+  a module comes with (e.g. Overcharged); modules made for one kind of machine show a short name
+  (e.g. Stabilizer).
 - Any item: durability (Water Pitchers and the Recirculating Aquaculture System show their filters'),
   a Metal Ingot's purity grade, a drug's purity, uses left, and the heat of a stolen item.
 - Specific items: what's left in bottles and kits (e.g. 5/9), DNA Data Disk traits, BloomBerry quality,

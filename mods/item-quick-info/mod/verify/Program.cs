@@ -104,6 +104,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             NetEnergy();
             NoPower();
             ReasonFirst();
+            FiltersNotNeeded();
             NightsLeftTest();
             Recharger();
             Minerals();
@@ -124,6 +125,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Part160Rats();
             Part160Feed();
             Part160Split();
+            SpecialModules416();
+            ModuleEffects426();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -1202,13 +1205,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// </summary>
         static void PerfLogScans()
         {
-            // 原因的名稱：七種都有自己的字，「超過 10 秒」跟著 SnapshotRule.MaxAge
+            // 原因的名稱：八種都有自己的字，「超過 10 秒」跟著 SnapshotRule.MaxAge
             Eq(PerfLog.ScanReasonName(ScanReason.First), "第一次", "全店：原因「第一次」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.ItemsMoved), "物品變動", "全店：原因「物品變動」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.GameEvent), "遊戲事件", "全店：原因「遊戲事件」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.Ownership), "擁有權", "全店：原因「擁有權」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.PowerService), "電力服務", "全店：原因「電力服務」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.Reactor), "反應爐升級", "全店：原因「反應爐升級」的名稱");
+            Eq(PerfLog.ScanReasonName(ScanReason.FishDeath), "魚死亡", "全店：原因「魚死亡」的名稱");
             Eq(PerfLog.ScanReasonName(ScanReason.TooOld), "超過 " + SnapshotRule.MaxAge.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " 秒",
                 "全店：原因「超過 10 秒」的數字和 SnapshotRule.MaxAge 一致");
             foreach (ScanReason r in Enum.GetValues(typeof(ScanReason)))
@@ -1396,6 +1400,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "全店核對：擁有權、電力服務、反應爐；箱子另外更新過");
             Base(); Snap(0.4); d.EventSince = true; d.ReactorSince = true;
             Check(StoreCheck.Line(d).Contains("；快照 0.4 秒前，之後有遊戲事件、反應爐升級過）"), "全店核對：遊戲事件與反應爐一起");
+            // 決定 414：魚死過排在反應爐後面
+            Base(); Snap(2.0); d.OwnedSince = true; d.ReactorSince = true; d.FishSince = true;
+            Check(StoreCheck.Line(d).Contains("；快照 2.0 秒前，之後擁有權變過、反應爐升級過、魚死過）"), "全店核對：魚死過排在反應爐後面");
+            Base(); Snap(0.5); d.FishSince = true;
+            Check(StoreCheck.Line(d).Contains("；快照 0.5 秒前，之後魚死過）"), "全店核對：只有魚死過");
+            d.FishSince = true;
+            d.Clear();
+            Check(!d.FishSince, "全店核對：Clear 清掉魚死過");
             // 照設定沒建機器狀態與箱子：那兩類不比、括號裡註明
             Base(); Snap(1.0); d.SnapshotNoBoxes = true; d.MachineChangedCount = 3; d.BoxCount = 5;
             Eq(StoreCheck.Line(d), "效能｜全店核對：一致（清單 812、充電表 40；快照沒建機器狀態與箱子（照設定畫不出箱子的圖示）；快照 1.0 秒前）" + fresh.Replace("箱子 4 個", "箱子 5 個"),
@@ -1512,8 +1524,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         /// <summary>
-        /// 全店快照要不要重建（SnapshotRule.RebuildReason）：每個原因、先後（第一次 → 物品變動 → 遊戲事件 → 擁有權 → 電力服務 → 反應爐升級 → 超過上限）、
-        /// 剛好 10 秒的邊界、上限照參數；箱子每 2 秒的更新（BoxesStale）、電力服務變了沒（PowerChanged）、擁有權的攔截算不算（CountsOwnership）。
+        /// 全店快照要不要重建（SnapshotRule.RebuildReason）：每個原因、先後（第一次 → 物品變動 → 遊戲事件 → 擁有權 → 電力服務 → 反應爐升級
+        /// → 魚死亡 → 超過上限）、剛好 10 秒的邊界、上限照參數；箱子每 2 秒的更新（BoxesStale）、電力服務變了沒（PowerChanged）、
+        /// 擁有權的攔截算不算（CountsOwnership）、魚死亡的攔截算不算（CountsFishDeath）。
         /// </summary>
         static void SnapshotRules()
         {
@@ -1525,29 +1538,34 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "快照：遊戲事件那一行（快照之後已經有物品進出）");
             Eq(SnapshotRule.EventLine("OnNetworkUpgradeUnlocked", "power_hijack", false), "遊戲事件 OnNetworkUpgradeUnlocked（升級 power_hijack）：下次用到全店時重建快照",
                 "快照：買網路升級寫出升級的 id");
-            Eq(Period.ScanReasonCount, 7, "快照：原因有七種");
-            ScanReason? R(bool has, bool moved, bool ev, bool owned, bool power, bool reactor, float age) =>
-                SnapshotRule.RebuildReason(has, moved, ev, owned, power, reactor, age, SnapshotRule.MaxAge);
+            Eq(Period.ScanReasonCount, 8, "快照：原因有八種（加魚死亡）");
+            ScanReason? R(bool has, bool moved, bool ev, bool owned, bool power, bool reactor, bool fish, float age) =>
+                SnapshotRule.RebuildReason(has, moved, ev, owned, power, reactor, fish, age, SnapshotRule.MaxAge);
 
-            Eq(R(false, false, false, false, false, false, 0f), ScanReason.First, "快照：還沒有快照 → 第一次");
-            Eq(R(false, true, true, true, true, true, 99f), ScanReason.First, "快照：還沒有快照時不看其他的（第一次最優先）");
-            Eq(R(true, true, false, false, false, false, 0f), ScanReason.ItemsMoved, "快照：計數變了 → 物品變動");
-            Eq(R(true, true, true, true, true, true, 99f), ScanReason.ItemsMoved, "快照：物品變動優先於其他");
-            Eq(R(true, false, true, false, false, false, 0f), ScanReason.GameEvent, "快照：事件來過 → 遊戲事件");
-            Eq(R(true, false, true, true, true, true, 99f), ScanReason.GameEvent, "快照：遊戲事件優先於擁有權、電力服務、反應爐、超過上限");
-            Eq(R(true, false, false, true, false, false, 0f), ScanReason.Ownership, "快照：擁有權變過 → 擁有權");
-            Eq(R(true, false, false, true, true, true, 99f), ScanReason.Ownership, "快照：擁有權優先於電力服務、反應爐、超過上限");
-            Eq(R(true, false, false, false, true, false, 0f), ScanReason.PowerService, "快照：電力服務變了 → 電力服務");
-            Eq(R(true, false, false, false, true, true, 99f), ScanReason.PowerService, "快照：電力服務優先於反應爐、超過上限");
-            Eq(R(true, false, false, false, false, true, 0f), ScanReason.Reactor, "快照：反應爐升級過 → 反應爐升級");
-            Eq(R(true, false, false, false, false, true, 99f), ScanReason.Reactor, "快照：反應爐升級優先於超過上限");
-            Eq(R(true, false, false, false, false, false, 10f), ScanReason.TooOld, "快照：剛好 10 秒算超過");
-            Eq(R(true, false, false, false, false, false, 10.5f), ScanReason.TooOld, "快照：超過 10 秒");
-            Eq(R(true, false, false, false, false, false, 9.999f), (ScanReason?)null, "快照：不到 10 秒不重建");
-            Eq(R(true, false, false, false, false, false, 2.5f), (ScanReason?)null, "快照：決定 410 起 2 秒多不再重建（以前的上限）");
-            Eq(R(true, false, false, false, false, false, 0f), (ScanReason?)null, "快照：剛建好、什麼都沒變不重建");
-            Eq(SnapshotRule.RebuildReason(true, false, false, false, false, false, 0.5f, 0.5f), ScanReason.TooOld, "快照：上限照參數（剛好等於）");
-            Eq(SnapshotRule.RebuildReason(true, false, false, false, false, false, 0.49f, 0.5f), (ScanReason?)null, "快照：上限照參數（不到）");
+            Eq(R(false, false, false, false, false, false, false, 0f), ScanReason.First, "快照：還沒有快照 → 第一次");
+            Eq(R(false, true, true, true, true, true, true, 99f), ScanReason.First, "快照：還沒有快照時不看其他的（第一次最優先）");
+            Eq(R(true, true, false, false, false, false, false, 0f), ScanReason.ItemsMoved, "快照：計數變了 → 物品變動");
+            Eq(R(true, true, true, true, true, true, true, 99f), ScanReason.ItemsMoved, "快照：物品變動優先於其他");
+            Eq(R(true, false, true, false, false, false, false, 0f), ScanReason.GameEvent, "快照：事件來過 → 遊戲事件");
+            Eq(R(true, false, true, true, true, true, true, 99f), ScanReason.GameEvent, "快照：遊戲事件優先於擁有權、電力服務、反應爐、魚死亡、超過上限");
+            Eq(R(true, false, false, true, false, false, false, 0f), ScanReason.Ownership, "快照：擁有權變過 → 擁有權");
+            Eq(R(true, false, false, true, true, true, true, 99f), ScanReason.Ownership, "快照：擁有權優先於電力服務、反應爐、魚死亡、超過上限");
+            Eq(R(true, false, false, false, true, false, false, 0f), ScanReason.PowerService, "快照：電力服務變了 → 電力服務");
+            Eq(R(true, false, false, false, true, true, true, 99f), ScanReason.PowerService, "快照：電力服務優先於反應爐、魚死亡、超過上限");
+            Eq(R(true, false, false, false, false, true, false, 0f), ScanReason.Reactor, "快照：反應爐升級過 → 反應爐升級");
+            Eq(R(true, false, false, false, false, true, true, 99f), ScanReason.Reactor, "快照：反應爐升級優先於魚死亡、超過上限");
+            Eq(R(true, false, false, false, false, false, true, 0f), ScanReason.FishDeath, "快照：活魚死過 → 魚死亡");
+            Eq(R(true, false, false, false, false, false, true, 99f), ScanReason.FishDeath, "快照：魚死亡優先於超過上限");
+            Eq(R(true, false, false, false, false, false, false, 10f), ScanReason.TooOld, "快照：剛好 10 秒算超過");
+            Eq(R(true, false, false, false, false, false, false, 10.5f), ScanReason.TooOld, "快照：超過 10 秒");
+            Eq(R(true, false, false, false, false, false, false, 9.999f), (ScanReason?)null, "快照：不到 10 秒不重建");
+            Eq(R(true, false, false, false, false, false, false, 2.5f), (ScanReason?)null, "快照：決定 410 起 2 秒多不再重建（以前的上限）");
+            Eq(R(true, false, false, false, false, false, false, 0f), (ScanReason?)null, "快照：剛建好、什麼都沒變不重建");
+            Eq(SnapshotRule.RebuildReason(true, false, false, false, false, false, false, 0.5f, 0.5f), ScanReason.TooOld, "快照：上限照參數（剛好等於）");
+            Eq(SnapshotRule.RebuildReason(true, false, false, false, false, false, false, 0.49f, 0.5f), (ScanReason?)null, "快照：上限照參數（不到）");
+            // 列舉的順序就是判斷的順序（log 照列舉的順序列次數）：魚死亡在反應爐升級後面、超過上限前面
+            Eq((int)ScanReason.FishDeath, (int)ScanReason.Reactor + 1, "快照：魚死亡排在反應爐升級後面");
+            Eq((int)ScanReason.TooOld, (int)ScanReason.FishDeath + 1, "快照：超過上限排在魚死亡後面");
 
             // 箱子每 2 秒另外更新：沒建一定要；建好剛好 2 秒算
             Check(SnapshotRule.BoxesStale(false, 0f, SnapshotRule.BoxMaxAge), "箱子更新：快照照設定沒建箱子那兩段時，問到箱子就補建");
@@ -1568,6 +1586,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(SnapshotRule.CountsOwnership(true, true, false), "擁有權：在儲存區裡、有 → 沒有（賣掉）算");
             Check(!SnapshotRule.CountsOwnership(true, true, true), "擁有權：狀態沒變不算");
             Check(!SnapshotRule.CountsOwnership(false, false, true), "擁有權：不在儲存區裡（新建的物品、選單選項）不算");
+
+            // 魚死亡的攔截：在儲存區裡、呼叫前還沒死才算
+            Check(SnapshotRule.CountsFishDeath(true, false), "魚死亡：在儲存區裡、還沒死（白天用刀殺電鰻）算");
+            Check(!SnapshotRule.CountsFishDeath(true, true), "魚死亡：已經死了（遊戲不改什麼）不算");
+            Check(!SnapshotRule.CountsFishDeath(false, false), "魚死亡：不在儲存區裡不算");
+            Check(!SnapshotRule.CountsFishDeath(false, true), "魚死亡：不在儲存區裡、已經死了不算");
         }
 
         /// <summary>
@@ -1744,8 +1768,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         /// <summary>
-        /// 決定 410 的 3 個攔截（Patches.cs；碰 Harmony 與遊戲，離線只看寫法）：Prepare＋TargetMethod、找不到就略過、型別是字面的 typeof、
-        /// 參數照位置綁（__0、__1）、擁有權只在 SnapshotRule.CountsOwnership 成立時算、反應爐升級樹只在 __result 時算；名稱清單和 patch 類別一致；
+        /// 決定 410 的 3 個與決定 414 的 1 個攔截（Patches.cs；碰 Harmony 與遊戲，離線只看寫法）：Prepare＋TargetMethod、找不到就略過、型別是字面的 typeof、
+        /// 參數照位置綁（__0、__1）、擁有權只在 SnapshotRule.CountsOwnership 成立時算、反應爐升級樹只在 __result 時算、
+        /// 魚死亡只在 SnapshotRule.CountsFishDeath 成立時算；名稱清單和 patch 類別一致；
         /// 計數只在這裡寫、沒有初始值。patches 是拿掉註解、留著字串的 Patches.cs。
         /// </summary>
         static void SnapshotPatchesSource(string patches)
@@ -1760,15 +1785,19 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Regex.IsMatch(patches, @"\[HarmonyPatch\]\s*static class ReactorUpgradePatch\s*\{\s*static MethodBase Find\(\) =>\s*SnapshotTarget\.Usable\(AccessTools\.DeclaredMethod\(typeof\(ReactorHelper\), ""Upgrade"", new\[\] \{ typeof\(GameItem\), typeof\(GameItem\) \}\), typeof\(void\)\);\s*" + prepare +
                 @"static void Postfix\(\) => StoreChanges\.Reactor\+\+;"),
                 "反應爐升級：攔 ReactorHelper.Upgrade（改造者天賦不消耗材料的那 20%）");
+            Check(Regex.IsMatch(patches, @"\[HarmonyPatch\]\s*static class FishDeadPatch\s*\{\s*static MethodBase Find\(\) =>\s*SnapshotTarget\.Usable\(AccessTools\.DeclaredMethod\(typeof\(AquacultureHelper\), ""OnFishDead"", new\[\] \{ typeof\(GameItem\) \}\), typeof\(void\)\);\s*" + prepare +
+                @"static void Prefix\(GameItem __0\)\s*\{\s*try\s*\{\s*if \(__0 != null && SnapshotRule\.CountsFishDeath\(__0\.parentInventory != null, AquacultureHelper\.IsDead\(__0\)\)\) StoreChanges\.Fish\+\+;\s*\}\s*catch \(Exception\)"),
+                "魚死亡：攔 AquacultureHelper.OnFishDead（參數照位置綁、只在儲存區裡還沒死時算、不丟例外）");
             var names = Regex.Match(patches, @"static class SnapshotTarget\s*\{\s*internal static string\[\] Names\(\) => new\[\] \{([^}]*)\}");
             var listed = new HashSet<string>(names.Groups[1].Value.Split(',').Select(x => x.Trim().Trim('"')).Where(x => x.Length > 0));
-            Check(names.Success && listed.SetEquals(new[] { "GeneralHelper.SetItemOwned", "ReactorUpgradeGraph.Spend", "ReactorHelper.Upgrade" }),
-                "快照：SnapshotTarget.Names 的 3 個和 patch 類別攔的一樣");
+            Check(names.Success && listed.SetEquals(new[] { "GeneralHelper.SetItemOwned", "ReactorUpgradeGraph.Spend", "ReactorHelper.Upgrade", "AquacultureHelper.OnFishDead" }),
+                "快照：SnapshotTarget.Names 的 4 個和 patch 類別攔的一樣");
             Check(patches.Contains("internal static MethodBase Usable(MethodInfo m, Type returns) => m != null && m.IsStatic && m.ReturnType == returns ? m : null;"),
                 "快照：SnapshotTarget.Usable 只收 static、回傳型別對的");
-            Check(Regex.IsMatch(patches, @"static class StoreChanges\s*\{\s*internal static int Owned;\s*internal static int Reactor;\s*\}"), "快照：其他變化的計數是沒有初始值的靜態 int");
+            Check(Regex.IsMatch(patches, @"static class StoreChanges\s*\{\s*internal static int Owned;\s*internal static int Reactor;\s*internal static int Fish;\s*\}"), "快照：其他變化的計數是沒有初始值的靜態 int");
             Eq(Regex.Matches(patches, @"StoreChanges\.Owned\+\+").Count, 1, "快照：擁有權的計數只在 OwnedPatch 加");
             Eq(Regex.Matches(patches, @"StoreChanges\.Reactor\+\+").Count, 2, "快照：反應爐的計數只在那兩個 postfix 加");
+            Eq(Regex.Matches(patches, @"StoreChanges\.Fish\+\+").Count, 1, "快照：魚死亡的計數只在 FishDeadPatch 加");
         }
 
         /// <summary>
@@ -1811,9 +1840,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "快照：MoveTarget.Usable 只收不是 abstract、回傳 bool 的");
             Check(!Regex.IsMatch(patches, @"AccessTools\.\w+\((?!typeof\()"), "快照：AccessTools 的型別都是字面的 typeof（不然官方掃描算 reflection-external）");
             Eq(Regex.Matches(patches, @"\[HarmonyPatch\(typeof").Count, 6, "快照：寫在屬性上的只有設定視窗的 6 個");
-            Eq(Regex.Matches(patches, @"\[HarmonyPatch\]").Count, 11, "快照：物品進出的 8 個與全店快照的其他變化 3 個用 Prepare＋TargetMethod");
-            Check(Regex.IsMatch(patches, @"internal const int Expected = 17;"), "快照：Patches.Expected 是 17");
-            Check(Regex.IsMatch(patches, @"internal const int ExpectedSnapshot = 3;"), "快照：Patches.ExpectedSnapshot 是 3");
+            Eq(Regex.Matches(patches, @"\[HarmonyPatch\]").Count, 12, "快照：物品進出的 8 個與全店快照的其他變化 4 個用 Prepare＋TargetMethod");
+            Check(Regex.IsMatch(patches, @"internal const int Expected = 18;"), "快照：Patches.Expected 是 18");
+            Check(Regex.IsMatch(patches, @"internal const int ExpectedSnapshot = 4;"), "快照：Patches.ExpectedSnapshot 是 4");
             SnapshotPatchesSource(patchesWithStrings);
             Check(Regex.IsMatch(patches, @"internal const int ExpectedMoves = 8;"), "快照：Patches.ExpectedMoves 是 8");
             Check(Regex.IsMatch(patches, @"static class ItemMoves\s*\{\s*internal static int Count;\s*\}"), "快照：計數是沒有初始值的靜態 int（沒有靜態建構式）");
@@ -1860,8 +1889,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(build.Contains("if (boxes) s.BuildBoxParts(perf, t, ref s.StatusTicks, ref s.BoxTicks);"), "快照：照設定畫不出箱子的圖示時不建箱子那兩段");
             Check(Body(scan, "internal void RefreshBoxes()").Contains("BuildBoxParts(perf, t, ref UpStatusTicks, ref UpBoxTicks);"), "箱子更新：只重算箱子那兩段，時間另外記");
             int ownedAt = build.IndexOf("Owned = StoreChanges.Owned", StringComparison.Ordinal), powerAt = build.IndexOf("StoreSnapshot.ReadPower(", StringComparison.Ordinal);
-            Check(ownedAt >= 0 && build.Contains("Reactor = StoreChanges.Reactor") && powerAt > 0 && powerAt < build.IndexOf("FindAllItem", StringComparison.Ordinal),
-                "快照：Build 一開始記擁有權、反應爐的計數與電力服務");
+            Check(ownedAt >= 0 && build.Contains("Reactor = StoreChanges.Reactor") && build.Contains("Fish = StoreChanges.Fish") && powerAt > 0
+                && powerAt < build.IndexOf("FindAllItem", StringComparison.Ordinal),
+                "快照：Build 一開始記擁有權、反應爐、魚死亡的計數與電力服務");
+            Check(scan.Contains("PowerChanged(cur), ReactorSince(cur), FishSince(cur), age, SnapshotRule.MaxAge)"), "快照：重建的判斷照順序傳魚死亡（反應爐後面、上限前面）");
+            Check(scan.Contains("internal static bool FishSince(StoreScan s) => s != null && s.Fish != StoreChanges.Fish;"), "快照：魚死亡比的是和建的時候的計數相不相等");
             int movesAt = build.IndexOf("Moves = ItemMoves.Count", StringComparison.Ordinal), findAt = build.IndexOf("FindAllItem", StringComparison.Ordinal);
             Check(movesAt >= 0 && findAt > movesAt, "快照：Build 在 FindAllItem 之前記計數（建的期間的進出，下一次照樣重建）");
             string get = Body(scan, "internal static StoreScan Get(out bool rebuilt)");
@@ -3954,6 +3986,181 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         /// <summary>
+        /// 只養不怕髒水的魚的缸，濾材不當 ⚠：魚缸的事實（每個東西是不是活物、認不認得出種類、ignoresWaste）→ MachineLogic.AddStock／FiltersNotNeeded，
+        /// MachineRules.Read 照 FilterInfo.StockMatters 填進 FilterInfo.NotNeeded；狀態圖示（RasIcon）、資訊框的行序（RasFilterWarning）、
+        /// 要不要寫「沒濾材」（HasLine）、顏色（FilterLine）都從這一個欄位來。
+        /// 只養陰溝（成魚、只有魚卵、只有魚苗、混著死魚與食物）× 濾材沒裝／加總 0／≤ 1/4／正常／全都看不到耐久；混養、有認不出種類的活物、只有死魚（＝沒有活魚）
+        /// 照舊；水罐不受影響；StockMatters 的省法不改結果；原始碼只在一個地方填、圖示與資訊框不另寫條件。
+        /// </summary>
+        static void FiltersNotNeeded()
+        {
+            // 魚缸裡的東西：(活物, 認得出種類, 不怕髒水)。魚卵、魚苗的群和成魚一樣是活物（遊戲 IsLiveStock），離線看起來一樣，分開列是照決定的情境
+            var gutterFish = (true, true, true);
+            var gutterRoe = (true, true, true);
+            var gutterFry = (true, true, true);
+            var tilapia = (true, true, false);
+            var deadTilapia = (false, true, false);
+            var deadGutter = (false, true, true);
+            var food = (false, false, false);
+            var unknown = (true, false, false);
+            var unknownIgnoring = (true, false, true);
+            MachineLogic.TankWaste Tank(params (bool live, bool known, bool ignores)[] stock)
+            {
+                var t = MachineLogic.TankWaste.NoLiveStock;
+                foreach (var (live, known, ignores) in stock) t = MachineLogic.AddStock(t, live, known, ignores);
+                return t;
+            }
+
+            // ── 純函式 ──
+            Eq(Tank(), MachineLogic.TankWaste.NoLiveStock, "空缸：沒有活物");
+            Eq(Tank(gutterFish), MachineLogic.TankWaste.WasteProofOnly, "一隻陰溝羅非魚：用不到濾材");
+            Eq(Tank(gutterFish, gutterFish, gutterRoe, gutterFry), MachineLogic.TankWaste.WasteProofOnly, "陰溝的成魚、魚卵、魚苗：用不到濾材");
+            Eq(Tank(gutterFish, tilapia), MachineLogic.TankWaste.NeedsFilter, "混養（陰溝＋羅非魚）：要濾材");
+            Eq(Tank(tilapia, gutterFish), MachineLogic.TankWaste.NeedsFilter, "混養（怕髒水的在前面）：要濾材，之後的陰溝不改回來");
+            Eq(Tank(gutterFish, unknown), MachineLogic.TankWaste.NeedsFilter, "有認不出種類的活物：當成怕髒水");
+            Eq(Tank(unknownIgnoring), MachineLogic.TankWaste.NeedsFilter, "認不出種類時不看 ignoresWaste");
+            Eq(Tank(deadTilapia, deadGutter, food), MachineLogic.TankWaste.NoLiveStock, "只有死魚與食物：沒有活物");
+            Eq(Tank(gutterFish, deadTilapia, food), MachineLogic.TankWaste.WasteProofOnly, "陰溝＋死的羅非魚＋食物：死魚與食物不算，用不到濾材");
+            Eq(MachineLogic.AddStock(MachineLogic.TankWaste.NeedsFilter, true, true, true), MachineLogic.TankWaste.NeedsFilter, "已經要濾材：後面的陰溝不改（呼叫端可以停）");
+            Eq(MachineLogic.AddStock(MachineLogic.TankWaste.WasteProofOnly, false, false, false), MachineLogic.TankWaste.WasteProofOnly, "不是活物的不改");
+            Check(MachineLogic.FiltersNotNeeded(MachineLogic.TankWaste.WasteProofOnly), "全都不怕髒水：濾材用不到");
+            Check(!MachineLogic.FiltersNotNeeded(MachineLogic.TankWaste.NoLiveStock) && !MachineLogic.FiltersNotNeeded(MachineLogic.TankWaste.NeedsFilter),
+                "沒有活物、要濾材：照舊");
+
+            // ── StockMatters：只在 NotNeeded 會改變結果時才走魚缸 ──
+            Check(new FilterInfo().StockMatters, "沒裝：要看魚缸（沒濾材、⚠）");
+            Check(FiltersOf((0, 400), (0, 400)).StockMatters, "加總 0：要看魚缸（紅字、⚠）");
+            Check(FiltersOf((100, 400), (100, 400), (100, 400), (100, 400)).StockMatters, "加總剛好 1/4：要看魚缸（橘字）");
+            Check(!FiltersOf((100, 400), (100, 400), (100, 400), (101, 400)).StockMatters, "加總 401：不用（白字、不警告）");
+            Check(!FiltersOf((10, 400), (400, 400), (400, 400), (400, 400)).StockMatters, "正常：不用");
+            Check(!HiddenFiltersOf(4).StockMatters, "全都看不到耐久：不用（沒有那行、不警告）");
+            Check(HiddenFiltersOf(1, (0, 400)).StockMatters, "看得到的加總 0、另一個看不到：要看魚缸");
+
+            // ── 圖示與資訊框：每種濾材 × 每種缸 ──
+            // 和 MachineRules.Read 一樣填（下面原始碼檢查核對那一行）
+            FilterInfo Filled(Func<FilterInfo> make, MachineLogic.TankWaste t)
+            {
+                var f = make();
+                if (f != null && f.StockMatters) f.NotNeeded = MachineLogic.FiltersNotNeeded(t);
+                return f;
+            }
+            var water = Water(12000000, 9650, cap: 12000000);
+            MachineInfo Ras(FilterInfo f, Reason reason = Reason.None) =>
+                new MachineInfo { Water = water, Filters = f, Reason = reason, Power = PowerKind.Battery, Energy = 3, Insufficient = reason == Reason.NoPower };
+            var filterCases = new (string what, Func<FilterInfo> make, string normal, string proof)[]
+            {
+                // normal＝照舊的行；proof＝只養陰溝的缸
+                ("沒裝", () => new FilterInfo(), "沒濾材 / 12000ml / 96.5% / 3kJ", "12000ml / 96.5% / 3kJ"),
+                ("加總 0", () => FiltersOf((0, 400), (0, 400)), "濾材 0 / 12000ml / 96.5% / 3kJ", "12000ml / 96.5% / 濾材 0 / 3kJ"),
+                ("≤ 1/4", () => FiltersOf((100, 400), (100, 400), (100, 400), (100, 400)), "12000ml / 96.5% / 濾材 400 / 3kJ", "12000ml / 96.5% / 濾材 400 / 3kJ"),
+                ("正常", () => FiltersOf((10, 400), (400, 400), (400, 400), (400, 400)), "12000ml / 96.5% / 濾材 1210 / 3kJ", "12000ml / 96.5% / 濾材 1210 / 3kJ"),
+                ("全都看不到耐久", () => HiddenFiltersOf(4), "12000ml / 96.5% / 3kJ", "12000ml / 96.5% / 3kJ"),
+            };
+            var tankCases = new (string what, MachineLogic.TankWaste t, bool proof)[]
+            {
+                ("只養陰溝的成魚", Tank(gutterFish, gutterFish), true),
+                ("只有陰溝的魚卵", Tank(gutterRoe), true),
+                ("只有陰溝的魚苗", Tank(gutterFry, gutterFry), true),
+                ("陰溝＋死魚＋食物", Tank(gutterFish, deadTilapia, food), true),
+                ("混養", Tank(gutterFish, tilapia), false),
+                ("有認不出種類的活物", Tank(gutterFish, unknown), false),
+            };
+            foreach (var (fw, make, normal, proofLines) in filterCases)
+                foreach (var (tw, t, proof) in tankCases)
+                {
+                    string what = $"{tw}｜濾材{fw}";
+                    var f = Filled(make, t);
+                    bool warnBefore = MachineLogic.RasFilterWarning(make());
+                    bool warn = MachineLogic.RasFilterWarning(f);
+                    Eq(warn, !proof && warnBefore, $"{what}：濾材算不算 ⚠ 的理由");
+                    // 狀態圖示：有活魚、有水、沒有原因時只看濾材；缺水、缺電照舊 ⚠
+                    var facts = new MachineFacts { RasHasWater = true, RasHasLiveStock = true, Filters = f };
+                    Eq(MachineLogic.Status(MachineKind.Ras, facts, Reason.None).Icon == StatusIcon.Warning, warn, $"{what}：圖示的 ⚠ 和行序同一個來源");
+                    Eq(MachineLogic.Status(MachineKind.Ras, facts, Reason.NoPower).Icon, StatusIcon.Warning, $"{what}：缺電照舊 ⚠");
+                    var dry = new MachineFacts { RasHasWater = false, RasHasLiveStock = true, Filters = f };
+                    Eq(MachineLogic.Status(MachineKind.Ras, dry, Reason.None).Icon, StatusIcon.Warning, $"{what}：缺水照舊 ⚠");
+                    // 資訊框
+                    var lines = Rules.MachineLines(HantL, Ras(f), All);
+                    Eq(Join(lines), proof ? proofLines : normal, $"{what}：資訊框的行");
+                    if (proof)
+                    {
+                        Check(lines.All(l => l.Color == LineColor.White), $"{what}：濾材那行一律白字");
+                        Check(lines.Count == 0 || !lines[0].Text.StartsWith("濾材", StringComparison.Ordinal), $"{what}：濾材不往上移");
+                    }
+                    Eq(Join(Rules.MachineLines(HantL, Ras(f), new Display { Durability = false })), "12000ml / 96.5% / 3kJ", $"{what}：關耐久度沒有濾材那行");
+                    // 缺電的原因照舊在最上面，用不到濾材時濾材照舊接在水後面
+                    var np = Join(Rules.MachineLines(HantL, Ras(f, Reason.NoPower), All));
+                    Check(np.StartsWith("缺電 / ", StringComparison.Ordinal), $"{what}：缺電照舊是第一行");
+                    if (proof) Check(!np.Contains("沒濾材") && !np.StartsWith("缺電 / 濾材", StringComparison.Ordinal), $"{what}：缺電時濾材也不往上移、不寫沒濾材");
+                    // StockMatters 的省法不改結果：不管填不填，同一份濾材的結果都一樣
+                    var always = make();
+                    if (always != null) always.NotNeeded = MachineLogic.FiltersNotNeeded(t);
+                    Eq(MachineLogic.RasFilterWarning(always), warn, $"{what}：每次都填時 ⚠ 一樣（StockMatters 的省法）");
+                    Eq(Join(Rules.MachineLines(HantL, Ras(always), All)), Join(lines), $"{what}：每次都填時行一樣（StockMatters 的省法）");
+                    Eq(string.Join(",", Rules.MachineLines(HantL, Ras(always), All).Select(l => l.Color)), string.Join(",", lines.Select(l => l.Color)),
+                        $"{what}：每次都填時顏色一樣（StockMatters 的省法）");
+                }
+            // 只養陰溝時的顏色（獨立寫）
+            var proofTank = Tank(gutterFish);
+            Eq(Rules.FilterLine(HantL, Filled(() => FiltersOf((0, 400)), proofTank)).Color, LineColor.White, "只養陰溝、加總 0：白字（不是紅）");
+            Eq(Rules.FilterLine(HantL, Filled(() => FiltersOf((50, 400)), proofTank)).Color, LineColor.White, "只養陰溝、≤ 1/4：白字（不是橘）");
+            Check(!Filled(() => new FilterInfo(), proofTank).HasLine, "只養陰溝、沒裝：沒有那行");
+            Eq(Rules.FilterLine(HantL, Filled(() => FiltersOf((0, 400)), Tank(gutterFish, tilapia))).Color, LineColor.Red, "混養、加總 0：照舊紅字");
+            // 英文的行也一樣（沒裝時不寫 No filter）
+            Eq(Join(Rules.MachineLines(EnL, Ras(Filled(() => new FilterInfo(), proofTank)), All)), "12000ml / 96.5% / 3kJ", "英文：只養陰溝、沒裝不寫 No filter");
+
+            // 只有死魚（＝沒有活魚）：圖示 💤（RasHasLiveStock 是 false），資訊框照現在的規則（沒濾材、濾材 0 往上移）
+            var deadOnly = Tank(deadTilapia, deadGutter);
+            var deadNone = Filled(() => new FilterInfo(), deadOnly);
+            Check(!deadNone.NotNeeded && MachineLogic.RasFilterWarning(deadNone), "只有死魚、沒裝：照舊算 ⚠ 的理由（行序）");
+            Eq(MachineLogic.Status(MachineKind.Ras, new MachineFacts { RasHasWater = true, RasHasLiveStock = false, Filters = deadNone }, Reason.None).Icon, StatusIcon.Idle,
+                "只有死魚：圖示 💤");
+            Eq(Join(Rules.MachineLines(HantL, Ras(deadNone), All)), "沒濾材 / 12000ml / 96.5% / 3kJ", "只有死魚、沒裝：沒濾材照舊在最上面");
+            var deadZero = Filled(() => FiltersOf((0, 400)), deadOnly);
+            var deadZeroLines = Rules.MachineLines(HantL, Ras(deadZero), All);
+            Check(Join(deadZeroLines) == "濾材 0 / 12000ml / 96.5% / 3kJ" && deadZeroLines[0].Color == LineColor.Red, "只有死魚、加總 0：濾材 0 紅字照舊在最上面");
+            Eq(Join(Rules.MachineLines(HantL, Ras(Filled(() => new FilterInfo(), Tank())), All)), "沒濾材 / 12000ml / 96.5% / 3kJ", "空缸、沒裝：照舊");
+
+            // 水罐不受影響：沒有人填 NotNeeded（預設 false），沒裝照舊寫沒濾材、耐久 0 照舊紅字與 ⚠
+            var pitcher = Water(2000000, 9852);
+            Check(!new FilterInfo().NotNeeded, "FilterInfo 預設不是用不到濾材");
+            Eq(Join(Rules.WaterLines(HantL, pitcher, All, new FilterInfo())), "2000ml / 98.5% / 沒濾材", "水罐沒裝：照舊沒濾材");
+            Eq(Rules.FilterLine(HantL, FiltersOf((0, 400))).Color, LineColor.Red, "水罐耐久 0：照舊紅字");
+            Eq(MachineLogic.PitcherStatus(true, FiltersOf((0, 400))).Icon, StatusIcon.Warning, "水罐耐久 0：照舊 ⚠");
+
+            // ── 原始碼：只在 MachineRules.Read 循環水養殖系統的地方填一次，圖示與資訊框不另寫條件 ──
+            string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
+            string Code(string file) => Regex.Replace(File.ReadAllText(Path.Combine(root, "mod", "src", file)), @"//.*", "");
+            string machineRules = Code("MachineRules.cs");
+            Check(Regex.Replace(machineRules, @"\s+", " ").Contains(
+                    "if (filters != null && filters.StockMatters && (ctx.D.Durability || ctx.RunsTonight(m))) filters.NotNeeded = MachineLogic.FiltersNotNeeded(TankWasteOf(m, ctx));"),
+                "MachineRules.Read：濾材讀好後照 StockMatters 填一次（和上面測的 Filled 一樣；耐久度關掉時只填今晚會跑的，圖示只畫那些）");
+            int fillAt = machineRules.IndexOf("filters.NotNeeded =", StringComparison.Ordinal);
+            int rasAt = machineRules.LastIndexOf("if (kind == MachineKind.Ras && (ctx.D.Durability || icons))", fillAt < 0 ? 0 : fillAt, StringComparison.Ordinal);
+            int infoAt = machineRules.IndexOf("info.Filters = filters;", StringComparison.Ordinal);
+            Check(fillAt > 0 && rasAt >= 0 && fillAt - rasAt < 400 && infoAt > fillAt, "MachineRules.Read：在循環水養殖系統讀濾材的那段裡填、交給資訊框之前");
+            Check(machineRules.Contains("Filters = filters, Mineral"), "MachineRules.Read：狀態圖示的事實拿的是同一個 FilterInfo");
+            foreach (var path in Directory.GetFiles(Path.Combine(root, "mod", "src"), "*.cs"))
+            {
+                string name = Path.GetFileName(path);
+                int n = Regex.Matches(Code(name), @"\bNotNeeded\s*=(?!=)").Count;
+                Eq(n, name == "MachineRules.cs" ? 1 : 0, $"{name}：填 NotNeeded 的地方（只有 MachineRules.Read 一個）");
+            }
+            Check(!Regex.IsMatch(Code("MachineLogic.cs"), @"\bNotNeeded\b"), "MachineLogic：圖示不直接看 NotNeeded（經過 RasFilterWarning → FilterInfo.Warning）");
+            string rules = Code("Rules.cs");
+            Eq(Regex.Matches(rules, @"\bNotNeeded\b").Count, 4, "Rules.cs：NotNeeded 只出現在宣告、HasLine、Warning、FilterLine 的顏色");
+            Check(rules.Contains("public bool HasLine => Count == 0 ? !NotNeeded : Shown > 0;") && rules.Contains("public bool Warning => !NotNeeded && (Count == 0 || UsedUp);")
+                && rules.Contains("var color = f.NotNeeded ? LineColor.White :"), "Rules.cs：HasLine、Warning、FilterLine 的顏色看 NotNeeded");
+            // 讀魚缸：走這一輪的清單快取、不建新清單、遇到要濾材的就停
+            string reader = Regex.Match(machineRules, @"static MachineLogic\.TankWaste TankWasteOf\(GameItem m, ReadContext ctx\)\s*\{(?:[^{}]|\{[^{}]*\}|\{(?:[^{}]|\{[^{}]*\})*\})*\}").Value;
+            Check(reader.Contains("ctx.ItemsOf(grid)") && reader.Contains("AquacultureHelper.IsLiveStock(stock)") && reader.Contains("FishReader.SpeciesOf(stock)")
+                && reader.Contains("MachineLogic.AddStock(t, live, sp != null, sp != null && sp.ignoresWaste)") && reader.Contains("if (t == MachineLogic.TankWaste.NeedsFilter) break;"),
+                "TankWasteOf：照遊戲的 IsLiveStock、照 identifier 查種類、遇到要濾材的就停");
+            Check(!reader.Contains(".Where(") && !reader.Contains("ToList") && !reader.Contains("childItems") && !reader.Contains("new "),
+                "TankWasteOf：不建新清單（走 ReadContext.ItemsOf 的快取）");
+        }
+
+        /// <summary>
         /// 負的電力收支後面的還撐幾天：Rules.NightsLeft（含今晚還能完整扣幾晚；一般先充再扣、警報系統先扣再充；電不夠扣就停；
         /// 超過 99 晚是 NightsCap＝99+；不會再減少時提早結束）、和 TonightNet 的第一晚一致（網格）、和不提早結束的參考算法一致（網格）、
         /// 字（-8kJ (10d)、-8kJ (10天)、99+、8 種語言用 info_days_short）、只寫在機器的資訊框（電池槽那顆電池不寫）、只寫負的、
@@ -4259,8 +4466,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 決定 366 起只剩共用的 7 列（箱子上的圖示、渦輪增壓器就緒圖示搬到機器頁）
                 (SettingPage.Icons, "StatusIcons,StatusIconPosition,StatusIconBackground,StatusIconOpacity,ShowWarningIcon,ShowIdleIcon,ShowDoneIcon"),
                 // 顯示藥品純度排在金屬錠純度後面；顯示模組加成（1.5.0）排在物品頁最後
-                // 1.6.0：還剩幾個在使用次數後面；DNA 資料碟的特性、螢光莓的品質、酒的價值接在模組加成後面（TODO 定的順序）
-                (SettingPage.Items, "ShowStolenHeat,ShowUseCount,ShowItemsLeft,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowDnaTrait,ShowBerryQuality,ShowWineValue"),
+                // 1.6.0：還剩幾個在使用次數後面；DNA 資料碟的特性、螢光莓的品質、酒的價值接在模組加成後面（TODO 定的順序）；
+                // 顯示特殊模組名稱排在模組加成正下面
+                (SettingPage.Items, "ShowStolenHeat,ShowUseCount,ShowItemsLeft,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDnaTrait,ShowBerryQuality,ShowWineValue"),
                 // 動物（1.6.0 第 ② 段）：物品頁後面、特殊前面，性別、年齡和體重、狀態、健康值；第 ④ 段在最後加顯示飼料，
                 // 測完在最上面加在箱子上顯示動物圖示
                 (SettingPage.Animals, "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowAnimalStatus,ShowAnimalHealth,ShowFeed"),
@@ -4270,7 +4478,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 (SettingPage.Special, "IgnoreFridgesWithoutBattery"),
             };
             var all = SettingDefs.All;
-            Eq(all.Count, 56, "設定共 56 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示）");
+            Eq(all.Count, 57, "設定共 57 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱）");
             Eq(SettingDefs.PageCount, 10, "10 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠）");
             Eq(Enum.GetNames(typeof(SettingPage)).Length, SettingDefs.PageCount, "PageCount 和 SettingPage 的個數一樣");
             Eq(all[all.Count - 1].Key, "IgnoreFridgesWithoutBattery", "忽略沒裝電池的冰箱排最後（特殊頁是最後一頁）");
@@ -4279,7 +4487,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (page, keys) in expected)
                 Eq(string.Join(",", all.Where(d => d.Page == page).Select(d => d.Key)), keys, $"{page} 頁裡的順序");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的 Index");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 56, "key 不重複");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 57, "key 不重複");
 
             // 預設值：開關
             // WrapLongNames 1.4.0 起預設開；忽略沒裝電池的冰箱預設關（更新後畫面不變）
@@ -4314,8 +4522,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("RatGeneValue", "Average,Best,Worst", "Average"),
                 // 1.6.0 第 ④ 段：顯示飼料三選一
                 ("ShowFeed", "Off,WarningOnly,All", "All"),
+                // 決定 426：顯示模組加成從開關改成三選一（key 照舊）
+                ("ShowModuleBonus", "Off,Values,ValuesAndEffects", "ValuesAndEffects"),
             };
-            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 19 個");
+            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 20 個（加顯示模組加成）");
             foreach (var (key, names, def) in choices)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4330,7 +4540,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var percents = new (string key, SettingPage page, string def)[] { ("InfoBoxOpacity", SettingPage.General, "90"), ("StatusIconOpacity", SettingPage.Icons, "80") };
             Eq(string.Join(",", all.Where(d => d.IsPercent).Select(d => d.Key)), "InfoBoxOpacity,StatusIconOpacity", "百分比的設定兩個");
             Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "RatGenesShown", "勾選列一個（顯示哪些基因）");
-            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 56, "每個設定都是開關、下拉、百分比、勾選列其中一種");
+            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 57, "每個設定都是開關、下拉、百分比、勾選列其中一種");
             foreach (var (key, page, def) in percents)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4417,8 +4627,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(name, value.ToString(), $"{key} 的名稱就是數字");
                 }
             }
-            Eq(written.Count, 56, "寫出 56 個");
-            Eq(toggles, 34, "開關 34 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個）");
+            Eq(written.Count, 57, "寫出 57 個");
+            Eq(toggles, 34, "開關 34 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一）");
             Eq(percentCount, 2, "百分比 2 個");
             Eq(written["InfoBoxOpacity"], "45", "百分比寫數字");
             Eq(written["KeyMode"], "Toggle", "寫出去的是名稱（照 enum 的大小寫）");
@@ -6558,8 +6768,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!ModuleRules.BonusLine(EnL, 0, 0, 0).HasValue, "三項都是 0：沒有那一行");
             Eq(Join(ModuleRules.Lines(EnL, All, 36, -44, 0)), "Perf +36%", "Lines：一行");
             Check(ModuleRules.Lines(EnL, All, 0, 0, 0) == null, "Lines：三項都是 0 回 null（不是要畫的那一種）");
-            Check(ModuleRules.Lines(EnL, new Display { ModuleBonus = false }, 16, 0, 0) == null, "Lines：「顯示模組加成」關著回 null");
-            Check(new Display().ModuleBonus && !Display.AllOff().ModuleBonus, "Display：預設開、全關的那份是關");
+            Check(ModuleRules.Lines(EnL, new Display { ModuleBonus = ModuleBonusMode.Off }, 16, 0, 0) == null, "Lines：「顯示模組加成」是不顯示時回 null");
+            Eq(Join(ModuleRules.Lines(EnL, new Display { ModuleBonus = ModuleBonusMode.Values }, 16, 0, 0)), "Perf +16%", "Lines：「數值」也是加成那一行");
+            Check(new Display().ModuleBonus == ModuleBonusMode.ValuesAndEffects && Display.AllOff().ModuleBonus == ModuleBonusMode.Off,
+                "Display：預設數值＋效果、全關的那份是不顯示");
             // 名稱與任何物品都有的行照舊接（取了名的神經核心、贓物的熱度）
             var named = Rules.WithName("Core", true, ModuleRules.Lines(EnL, All, 200, -100, 100));
             Eq(Join(Rules.WithExtras(named, EnL, new ItemExtras { Stolen = true, Heat = 45 }, All)), "Core / Perf +200% / Heat 45%", "取了名、贓物的神經核心：名稱、加成、熱度");
@@ -6688,39 +6900,28 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Near(ModuleRules.BlockWidth(48f, new ModuleBlock(0, 0, 0, 2, 3, 3)), 16f), "一格寬的那一塊：物品寬的 1/3");
 
             // ── 設定──
+            // 決定 426 起是三選一（1.6.1 以前是開關）：讀寫、舊值的搬法在 ModuleEffects426 另外測
             var def = SettingDefs.ShowModuleBonus;
-            Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Items && def.Key == "ShowModuleBonus", "顯示模組加成：開關、預設開、物品頁、key 定了不改");
-            var items = SettingDefs.All.Where(d => d.Page == SettingPage.Items).ToList();
+            Check(def.IsChoice && (ModuleBonusMode)def.Default == ModuleBonusMode.ValuesAndEffects && def.Page == SettingPage.Items && def.Key == "ShowModuleBonus",
+                "顯示模組加成：三選一、預設數值＋效果、物品頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowDrugPurity.Index + 1, "排在藥品純度後面（1.6.0 起後面接 DNA 資料碟的特性）");
             var problems = new List<string>();
-            Check(!SettingValues.Parse(new Dictionary<string, string> { ["ShowModuleBonus"] = "false" }, problems).On(def) && problems.Count == 0, "讀 false：關");
-            Check(SettingValues.Parse(new Dictionary<string, string> { ["ShowModuleBonus"] = "True" }, problems).On(def) && problems.Count == 0, "讀 True：開");
-            Check(SettingValues.Parse(new Dictionary<string, string> { ["KeyMode"] = "Hold" }, problems).On(def) && problems.Count == 0, "沒有這個 key（1.4.0 的檔）：預設開、不記 log");
-            var bad = SettingValues.Parse(new Dictionary<string, string> { ["ShowModuleBonus"] = "maybe" }, problems);
-            Check(bad.On(def), "讀不懂：預設開");
-            Eq(string.Join("、", problems), "ShowModuleBonus＝maybe", "讀不懂：記一行");
-            foreach (bool value in new[] { false, true })
-            {
-                var v = new SettingValues();
-                v.Set(def, value ? 1 : 0);
-                var written = v.Entries().First(e => e.key == def.Key);
-                Check(written.kind == SettingKind.Toggle && written.name == (value ? "true" : "false"), $"寫出 {value}：開關寫 bool");
-                problems.Clear();
-                var back = SettingValues.Parse(new Dictionary<string, string> { [def.Key] = written.value != 0 ? "true" : "false" }, problems);
-                Check(back.On(def) == value && problems.Count == 0, $"寫出 {value} 再讀回來一樣");
-            }
+            Check((ModuleBonusMode)SettingValues.Parse(new Dictionary<string, string> { ["KeyMode"] = "Hold" }, problems).Get(def) == ModuleBonusMode.ValuesAndEffects && problems.Count == 0,
+                "沒有這個 key（1.4.0 的檔）：預設數值＋效果、不記 log");
             var sv = new SettingValues();
-            sv.Set(def, 0);
-            Check(!sv.PageIsDefault(SettingPage.Items) && sv.PageIsDefault(SettingPage.Special), "關掉它：物品頁不是預設、特殊頁是");
+            sv.Set(def, (int)ModuleBonusMode.Off);
+            Check(!sv.PageIsDefault(SettingPage.Items) && sv.PageIsDefault(SettingPage.Special), "改成不顯示：物品頁不是預設、特殊頁是");
             Eq(sv.ResetPage(SettingPage.Items), 1, "物品頁恢復了 1 個");
-            Check(sv.On(def), "物品頁回到預設（開）");
+            Check((ModuleBonusMode)sv.Get(def) == ModuleBonusMode.ValuesAndEffects, "物品頁回到預設（數值＋效果）");
             var old = new Dictionary<string, string>();
             foreach (var d in SettingDefs.All) old[d.Key] = "";
             var notes = new List<string>();
             problems.Clear();
-            Check(SettingValues.FromOldConfig(old, problems, notes).On(def) && problems.Count == 0 && notes.Count == 0, "從舊 ModConfig 搬（探測到 \"\"）：預設開、不記 log");
+            Check((ModuleBonusMode)SettingValues.FromOldConfig(old, problems, notes).Get(def) == ModuleBonusMode.ValuesAndEffects && problems.Count == 0 && notes.Count == 0,
+                "從舊 ModConfig 搬（探測到 \"\"）：預設、不記 log");
             old.Remove(def.Key);
-            Check(SettingValues.FromOldConfig(old, problems, notes).On(def) && problems.Count == 0 && notes.Count == 0, "從舊 ModConfig 搬（沒有這個 key）：預設開、不記 log");
+            Check((ModuleBonusMode)SettingValues.FromOldConfig(old, problems, notes).Get(def) == ModuleBonusMode.ValuesAndEffects && problems.Count == 0 && notes.Count == 0,
+                "從舊 ModConfig 搬（沒有這個 key）：預設、不記 log");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（模組不是機器）");
 
             // ── 說明：9 種語言，{0}＝那個語言資訊框的「性能 +16%」 ──
@@ -6730,15 +6931,19 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Loc.Use(lang);
                 string example = s.ModulePerformance + " +16%";
                 string tip = Tips.ModuleBonus(s);
-                Check(tip.Contains(example) && !tip.Contains('{') && !tip.Contains('}') && !tip.Contains('\n'), $"{lang} 顯示模組加成的說明：一段、含資訊框的「{example}」、沒有殘留的佔位符");
+                Check(tip.Contains(example) && tip.Contains(s.ModuleEffects[ModuleRules.OvervoltedIndex]) && !tip.Contains('{') && !tip.Contains('}') && !tip.Contains('\n'),
+                    $"{lang} 顯示模組加成的說明：一段、含資訊框的「{example}」與過載的字、沒有殘留的佔位符");
                 Eq(def.Tip(s), tip, $"{lang} 設定的說明就是 Tips.ModuleBonus");
                 string label = def.Label();
                 Check(!string.IsNullOrWhiteSpace(label) && label != "cfg_module_bonus", $"{lang} 顯示模組加成的名稱：{label}");
             }
             Eq(Tips.ModuleBonus(LangStrings.For(Lang.En)),
-                "Show a module's highest bonus among Performance, Efficiency and Quality, for example Perf +16%. Modules made for one kind of machine aren't shown.", "en 說明填好的樣子");
-            Eq(Tips.ModuleBonus(LangStrings.For(Lang.ZhHans)), "显示模组在性能、效率、质量三项里最高的加成，例如性能 +16%。机器专用的模组不显示。", "zh 說明填好的樣子");
-            Eq(Tips.ModuleBonus(LangStrings.For(Lang.ZhHant)), "顯示模組在性能、效率、品質三項裡最高的加成，例如性能 +16%。機器專用的模組不顯示。", "zh-Hant 說明填好的樣子");
+                "Show a module's highest bonus among Performance, Efficiency and Quality, for example Perf +16%. Values + effects also shows the effects a module comes with, such as Overcharged.",
+                "en 說明填好的樣子（加的最後一句拿掉）");
+            Eq(Tips.ModuleBonus(LangStrings.For(Lang.ZhHans)), "显示模组在性能、效率、质量三项里最高的加成，例如性能 +16%。选“数值+效果”时也显示模组附带的效果，例如过载。",
+                "zh 說明填好的樣子");
+            Eq(Tips.ModuleBonus(LangStrings.For(Lang.ZhHant)), "顯示模組在性能、效率、品質三項裡最高的加成，例如性能 +16%。選「數值＋效果」時也顯示模組附帶的效果，例如過載。",
+                "zh-Hant 說明填好的樣子");
             string locDir = Loc.LocalizationDir;
             foreach (var (lang, label, p, e, q) in new[]
             {
@@ -6779,10 +6984,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "ItemReader：讀目前值 TEMP_PERCENTAGE_*_INT，不讀基礎值");
             string body = Body(reader, "static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status, out CageFacts? cage)");
             Check(body.Contains("else if (IsBonusModule(item))")
-                && body.Contains("body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag));")
+                && body.Contains("body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag),")
                 && body.IndexOf("ReactorHelper.IsReactor(item)", StringComparison.Ordinal) < body.IndexOf("IsBonusModule(item)", StringComparison.Ordinal),
                 "ReadBody：模組是和機器、液體容器、電池、充能器、反應爐同一層的另一種（else if），三項用 TagInt 讀");
-            Check(Src("Settings.cs").Contains("ModuleBonus = On(SettingDefs.ShowModuleBonus),"), "Settings.ReadDisplay：顯示模組加成");
+            Check(Src("Settings.cs").Contains("ModuleBonus = (ModuleBonusMode)Get(SettingDefs.ShowModuleBonus),"), "Settings.ReadDisplay：顯示模組加成（三選一）");
             string renderer = Src("LabelRenderer.cs");
             string put = Body(renderer, "internal static bool Put(");
             int tryAt = put.IndexOf("            try\n", StringComparison.Ordinal);
@@ -6824,7 +7029,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Water && def.Key == "ShowNoFilter", "顯示「沒濾材」：開關、預設開、液體頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowWaterPurity.Index + 1, "排在顯示純度後面");
             Eq(SettingDefs.ShowMachineWater.Index, def.Index + 1, "排在顯示機器裡的液體前面");
-            Eq(all.Count, 56, "設定共 56 個");
+            Eq(all.Count, 57, "設定共 57 個");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只少資訊框的一行，快照存的機器狀態不用重算）");
             Check(new Display().NoFilter, "Display 的 NoFilter 預設開（更新後畫面不變）");
             Check(!Display.AllOff().NoFilter, "全關的 Display 也關「沒濾材」");
@@ -7142,7 +7347,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!src.Contains("ModHelper.GetLocalized"), $"{file} 取字都經過 Loc（最長字串模式也涵蓋設定）");
             // 設定與遊戲選項那幾列的名稱都有說明（選項、分頁、視窗的字 opt_、ui_ 沒有）
             var labels = used.Where(k => (k.StartsWith("cfg_", StringComparison.Ordinal) || k.StartsWith("key_", StringComparison.Ordinal)) && !k.EndsWith("_tip")).ToList();
-            Eq(labels.Count, 59, "設定的名稱數（56 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
+            Eq(labels.Count, 60, "設定的名稱數（57 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
             foreach (var k in labels)
             {
                 Check(used.Contains(k + "_tip"), $"Settings 的 {k} 有說明");
@@ -8243,6 +8448,593 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "遮罩：每幀取走上一幀的檢查時間（只有 debug 標記時不記）");
             foreach (var f in new[] { "_allocWorks", "_tickAlloc", "_nextWindowSample", "_deferWait", "_maskMs", "_maskTargets" })
                 Check(Regex.IsMatch(perf, $@"\n        static [\w.]+ {f};") || Regex.IsMatch(perf, $@"\n        static [\w.]+ [^;=]*\b{f}\b[^;=]*;"), $"Perf：{f} 沒有初始值");
+        }
+
+        /// <summary>
+        /// 特殊模組（機器專用模組）的名稱：哪些算特殊模組（19 種的 MODULE_TYPE、泛用與神經核心、報廢、空白、節點、沒有 MODULE_TAG 的不算）、
+        /// 那一行（名稱的淡藍但不是名稱行、資訊框內容的字級、照長名稱換行、取過名與設定關掉時不寫）、新設定（物品頁、預設開、排在模組加成正下面、讀寫）、
+        /// 字（en、zh、zh-Hant 照定稿，6 種語言翻好了、DNA編輯器照遊戲字串表），和碰 Unity 那一半的原始碼。預期值自己寫，不從被測的程式算。
+        /// 和 Perf396、Perf399 一樣放在 Program.cs 最後、不另外開檔：公開 repo 的同步清單（tools/export_public.py）照檔名列。
+        /// </summary>
+        static void SpecialModules416()
+        {
+            SpecialModuleKinds();
+            SpecialModuleLine();
+            SpecialModuleSettings();
+            SpecialModuleStrings();
+            SpecialModuleSource();
+        }
+
+        /// <summary>
+        /// 正式版的 19 個特殊模組（2026-12-04 對 Rev16 查的：遊戲的 ModuleDirectory 叫 InitModuleItem 時給的種類）。
+        /// </summary>
+        static readonly (string id, string type)[] SpecialModules19 =
+        {
+            ("farm_module_nutrifruit", "MODULE_TYPE_HYDROPONIC"),
+            ("farm_module_dream_cap", "MODULE_TYPE_HYDROPONIC"),
+            ("farm_module_kotton_loom", "MODULE_TYPE_HYDROPONIC"),
+            ("farm_module_nightmare_cap", "MODULE_TYPE_HYDROPONIC"),
+            ("farm_module_fillerweed_production", "MODULE_TYPE_HYDROPONIC"),
+            ("farm_module_hydroreed_filter", "MODULE_TYPE_HYDROPONIC"),
+            ("farm_module_smuggler", "MODULE_TYPE_HYDROPONIC"),
+            ("evaporator_module_solvent_recovery", "MODULE_TYPE_EVAPORATOR"),
+            ("dna_manipulator_module_stabilizer", "MODULE_TYPE_DNA_MANIPULATOR"),
+            ("dna_manipulator_module_positive_filter", "MODULE_TYPE_DNA_MANIPULATOR"),
+            ("dna_manipulator_module_negative_filter", "MODULE_TYPE_DNA_MANIPULATOR"),
+            ("dna_manipulator_module_precision", "MODULE_TYPE_DNA_MANIPULATOR"),
+            ("printer_module_metal", "MODULE_TYPE_PRINTER"),
+            ("printer_module_cnc", "MODULE_TYPE_PRINTER"),
+            ("printer_module_melee_batch", "MODULE_TYPE_PRINTER"),
+            ("alarm_module_transmitter", "MODULE_TYPE_ALARM"),
+            ("furnace_module_blast", "MODULE_TYPE_FURNACE"),
+            ("furnace_module_junk", "MODULE_TYPE_FURNACE"),
+            ("chem_module", "MODULE_TYPE_CHEM"),
+        };
+
+        /// <summary>哪些算特殊模組：照 MODULE_TAG＋MODULE_TYPE 判斷。</summary>
+        static void SpecialModuleKinds()
+        {
+            Eq(SpecialModules19.Length, 19, "正式版 19 個特殊模組");
+            Eq(string.Join(",", SpecialModules19.GroupBy(m => m.type).Select(g => g.Key.Substring("MODULE_TYPE_".Length) + g.Count())),
+                "HYDROPONIC7,EVAPORATOR1,DNA_MANIPULATOR4,PRINTER3,ALARM1,FURNACE2,CHEM1", "水耕 7、蒸發器 1、DNA 4、印表機 3、警報 1、熔爐 2、化學 1");
+            foreach (var (id, type) in SpecialModules19)
+            {
+                Check(ModuleRules.IsSpecialModule(true, type), $"{id}（{type}）是特殊模組");
+                Check(!ModuleRules.IsBonusModule(id), $"{id} 不在畫加成的白名單（照舊不畫加成）");
+            }
+            // 泛用的（ModuleDirectory：泛用模組 8 種、神經核心 2 種、報廢、空白；節點的 InitNode 也叫 InitModuleItem、種類是泛用）
+            // 這 14 個（泛用模組 8、神經核心 2、報廢、空白、節點 2）在遊戲裡都是 MODULE_TYPE_UNIVERSAL（主線 2026-12-04 對 ModuleDirectory.cs 逐一核對過；
+            // 離線測試碰不到遊戲，判斷只吃種類字串，所以只測一次泛用的種類）
+            Check(!ModuleRules.IsSpecialModule(true, "MODULE_TYPE_UNIVERSAL"), "MODULE_TYPE_UNIVERSAL（泛用模組、神經核心、報廢、空白、節點）不是特殊模組");
+            Eq(ModuleRules.UniversalModuleType, "MODULE_TYPE_UNIVERSAL", "泛用的種類照遊戲的 ModuleHelper.MODULE_TYPE_UNIVERSAL");
+            // 沒有 MODULE_TAG 的不算：密碼解序器的晶片 crypto_module_*（不叫 InitModuleItem），就算有種類的字也一樣
+            Check(!ModuleRules.IsSpecialModule(false, ""), "沒有 MODULE_TAG、沒有種類（crypto_module_*）：不算");
+            Check(!ModuleRules.IsSpecialModule(false, "MODULE_TYPE_DNA_MANIPULATOR"), "沒有 MODULE_TAG、有種類的字：不算");
+            Check(!ModuleRules.IsSpecialModule(true, ""), "有 MODULE_TAG、種類是空的：不算（Claude 定的）");
+            Check(!ModuleRules.IsSpecialModule(true, null), "有 MODULE_TAG、種類是 null：不算");
+            // 別的 mod 用 InitModuleItem 建的機器專用模組也算（照 tag 判斷的理由）
+            Check(ModuleRules.IsSpecialModule(true, "MODULE_TYPE_SOME_MOD_MACHINE"), "別的 mod 的機器專用種類：算");
+            // 遊戲以後才有物品用的種類：照樣算，物品出現時不用改。名稱是編的：遊戲裡已經定義、但還沒有物品用的那幾個不寫出來
+            // （官方 mod 規定：不揭露未發布的內容；這份測試會同步到公開 repo）
+            Check(ModuleRules.IsSpecialModule(true, "MODULE_TYPE_FUTURE_MACHINE"), "以後才有物品用的種類：算");
+        }
+
+        /// <summary>那一行：遊戲名稱、淡藍但不是名稱行、資訊框內容的字級、換行、設定關掉時不寫；取過名的照樣寫（名稱行接在前面）。</summary>
+        static void SpecialModuleLine()
+        {
+            const string stabilizer = "基因穩定模組";
+            var line = ModuleRules.SpecialNameLine(stabilizer);
+            Check(line.HasValue, "有名稱：有那一行");
+            if (line.HasValue)
+            {
+                var l = line.Value;
+                Eq((l.Text, l.Short, l.Prefix, l.Value, l.Color, l.Kind), (stabilizer, stabilizer, (string)null, (string)null, LineColor.NameBlue, LineKind.Normal),
+                    "遊戲名稱一行：長短一樣、沒有前綴、名稱的淡藍、種類 Normal（資訊框貼物品外框的左下角）");
+                Check(l.Wraps && !l.RichText, "比物品寬時跟著「長名稱換行」換行，不打開格式標籤（名稱照字面）");
+                Check(!l.IsName, "不是名稱行：留在資訊框裡、不另外放名稱框");
+                Eq(Rules.RowSize(l, 4.5f, 8f), 4.5f, "字級是資訊框內容的，不跟「名稱文字大小」");
+                Check(ReferenceEquals(l.Text, stabilizer), "名稱字串直接拿遊戲存的那個（沒有控制字元時不配置新字串）");
+                Check(Rules.HasWrappingLine(new List<Line> { l }), "有要換行的行：LabelRenderer 會叫 WithWrappedLines");
+            }
+            Eq((int)LineColor.NameBlue, 8, "LineColor.NameBlue 加在最後（排版快取的 Key 用數字）");
+            Eq(ModuleRules.SpecialNameLine("精準提取模組 (生命力頑強)")?.Text, "精準提取模組 (生命力頑強)", "精準提取模組掃過資料碟後的名稱照寫");
+            Eq(ModuleRules.SpecialNameLine("Precision\nExtraction Module")?.Text, "Precision Extraction Module", "控制字元換成空白（和名稱行一樣 CleanName）");
+            Check(!ModuleRules.SpecialNameLine("").HasValue && !ModuleRules.SpecialNameLine(null).HasValue && !ModuleRules.SpecialNameLine("  ").HasValue,
+                "名稱是空的、null、只有空白：沒有那一行");
+
+            // SpecialLines：設定
+            Eq(Join(ModuleRules.SpecialLines(All, "Genetic Stabilizer Module")), "Genetic Stabilizer Module", "設定開：一行名稱");
+            Check(ModuleRules.SpecialLines(new Display { SpecialModuleNames = false }, "Genetic Stabilizer Module") == null, "「顯示特殊模組名稱」關著：不寫");
+            Check(ModuleRules.SpecialLines(All, "") == null, "名稱是空的：沒有行（不是空的清單）");
+            Check(ModuleRules.SpecialLines(new Display { ModuleBonus = ModuleBonusMode.Off }, "Melee Batch Module") != null, "「顯示模組加成」是不顯示時不影響名稱（兩個設定分開）");
+            // 取過名的：取過的名稱照名稱行（照「顯示其他物品名稱」）接在前面，短名照樣寫；名稱行被關掉時只剩短名
+            Eq(Join(Rules.WithName("我的提取", true, ModuleRules.SpecialLines(All, "精準"))), "我的提取 / 精準", "取過名：取過的名稱＋短名");
+            Eq(Join(Rules.WithName("我的提取", false, ModuleRules.SpecialLines(All, "精準"))), "精準", "取過名、名稱行被設定關掉：只剩短名");
+            Check(Rules.WithName("我的提取", true, ModuleRules.SpecialLines(new Display { SpecialModuleNames = false }, "精準")) is List<Line> onlyName
+                && onlyName.Count == 1 && onlyName[0].Text == "我的提取", "取過名、「顯示特殊模組名稱」關著：只剩取過的名稱");
+            // 名稱在上、短名在資訊框：取過的名稱是名稱行（IsName），短名是 NameBlue、不是名稱行；名稱位置 Top 時 SplitName 把名稱分到名稱框、短名留在資訊框
+            var namedLines = Rules.WithName("我的提取", true, ModuleRules.SpecialLines(All, "精準"));
+            Check(namedLines[0].IsName && namedLines[1].Color == LineColor.NameBlue && !namedLines[1].IsName, "取過名：第一行是名稱行、第二行是淡藍的短名（不是名稱行）");
+            var namedInfo = new List<Line>();
+            var namedTop = Rules.SplitName(namedLines, NamePlace.Top, namedInfo);
+            Check(namedTop?.Text == "我的提取" && namedInfo.Count == 1 && namedInfo[0].Text == "精準", "名稱位置 Top：「我的提取」在名稱框、「精準」在資訊框");
+            // 任何物品都有的行照舊接在後面（贓物的熱度）
+            Eq(Join(Rules.WithExtras(ModuleRules.SpecialLines(All, "Furnace Module (Blast)"), EnL, new ItemExtras { Stolen = true, Heat = 45 }, All)),
+                "Furnace Module (Blast) / Heat 45%", "贓物的特殊模組：名稱、熱度");
+
+            // 換行：照名稱的同一套規則（中日韓逐字、拉丁從空白、太長的詞從中間斷）
+            Func<string, bool, float> len = (s, rich) => s.Length;
+            var zh = new List<Line> { ModuleRules.SpecialNameLine("基因穩定模組").Value };
+            var zhWrapped = Rules.WithWrappedLines(zh, 3f, len);
+            Eq(string.Join("|", zhWrapped.Select(l => l.Text)), "基因穩|定模組", "直放一格寬（約 3 個中文字）：每 3 個字一行、往上疊");
+            Check(zhWrapped.All(l => l.Color == LineColor.NameBlue && !l.Wraps && l.Prefix == null && !l.IsName), "斷好的每一段：同一個淡藍、不再換、不是名稱行");
+            var nightmare = Rules.WithWrappedLines(new List<Line> { ModuleRules.SpecialNameLine("夢帽菇夢魘化水培模組").Value }, 3f, len);
+            Eq(string.Join("|", nightmare.Select(l => l.Text)), "夢帽菇|夢魘化|水培模|組", "1×2 的夢魘化 10 字：4 行（中字級約 22 單位高，1×2 有 32 單位，框在模組範圍內）");
+            var en = Rules.WithWrappedLines(new List<Line> { ModuleRules.SpecialNameLine("Hydroponic Smuggler Module").Value }, 7f, len);
+            Eq(string.Join("|", en.Select(l => l.Text)), "Hydropo|nic|Smuggle|r|Module", "英文：從空白斷、比一行長的詞從中間斷");
+            var flat = new List<Line> { ModuleRules.SpecialNameLine("韌棉自動織造水培模組").Value };
+            Check(ReferenceEquals(Rules.WithWrappedLines(flat, 13f, len), flat), "橫放 4 格寬放得下：一行（不配置）");
+        }
+
+        /// <summary>新設定：物品頁、預設開、排在模組加成正下面、讀寫與搬法。</summary>
+        static void SpecialModuleSettings()
+        {
+            var def = SettingDefs.ShowSpecialModuleNames;
+            Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Items && def.Key == "ShowSpecialModuleNames", "顯示特殊模組名稱：開關、預設開、物品頁、key 定了不改");
+            Eq(def.Index, SettingDefs.ShowModuleBonus.Index + 1, "排在顯示模組加成正下面");
+            Eq(SettingDefs.ShowDnaTrait.Index, def.Index + 1, "後面接 DNA 資料碟的特性");
+            Check(new Display().SpecialModuleNames && !Display.AllOff().SpecialModuleNames, "Display：預設開、全關的那份是關");
+            var problems = new List<string>();
+            Check(!SettingValues.Parse(new Dictionary<string, string> { ["ShowSpecialModuleNames"] = "false" }, problems).On(def) && problems.Count == 0, "讀 false：關");
+            Check(SettingValues.Parse(new Dictionary<string, string> { ["ShowSpecialModuleNames"] = "true" }, problems).On(def) && problems.Count == 0, "讀 true：開");
+            Check(SettingValues.Parse(new Dictionary<string, string> { ["ShowModuleBonus"] = "false" }, problems).On(def) && problems.Count == 0,
+                "沒有這個 key（1.6.1 以前的 settings.json）：預設開、不記 log；和顯示模組加成分開");
+            foreach (bool value in new[] { false, true })
+            {
+                var v = new SettingValues();
+                v.Set(def, value ? 1 : 0);
+                var written = v.Entries().First(e => e.key == def.Key);
+                Check(written.kind == SettingKind.Toggle && written.name == (value ? "true" : "false"), $"寫出 {value}：開關寫 bool");
+            }
+            var sv = new SettingValues();
+            sv.Set(def, 0);
+            Check(!sv.PageIsDefault(SettingPage.Items), "關掉它：物品頁不是預設");
+            Eq(sv.ResetPage(SettingPage.Items), 1, "物品頁恢復了 1 個");
+            Check(sv.On(def), "物品頁回到預設（開）");
+            var old = new Dictionary<string, string>();
+            foreach (var d in SettingDefs.All) old[d.Key] = "";
+            old.Remove(def.Key);
+            var notes = new List<string>();
+            problems.Clear();
+            Check(SettingValues.FromOldConfig(old, problems, notes).On(def) && problems.Count == 0 && notes.Count == 0, "從舊 ModConfig 搬（沒有這個 key）：預設開、不記 log");
+            Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（模組不是機器，只多資訊框的一行）");
+        }
+
+        /// <summary>字：en、zh、zh-Hant 照定稿，6 種語言翻好了、DNA編輯器照遊戲字串表的 item_dna_manipulator_name，9 種語言都填得出來。</summary>
+        static void SpecialModuleStrings()
+        {
+            var finals = new (string key, string en, string zh, string hant)[]
+            {
+                ("cfg_special_module_names", "Show special module names", "显示特殊模组名称", "顯示特殊模組名稱"),
+                ("cfg_special_module_names_tip", "Show the names of modules made for one kind of machine, such as the DNA Manipulator's modules.",
+                    "显示机器专用模组的名称（例如DNA编辑器的模组）。", "顯示機器專用模組的名稱（例如DNA編輯器的模組）。"),
+            };
+            string locDir = Loc.LocalizationDir;
+            var langs = new[] { "en", "zh", "zh-Hant", "ru", "de", "ja", "fr", "es", "pl" };
+            var csvs = langs.ToDictionary(l => l, l => ReadCsv(Path.Combine(locDir, l + ".csv")));
+            foreach (var (key, e, z, h) in finals)
+            {
+                Eq(csvs["en"].TryGetValue(key, out var ve) ? ve : null, e, $"en {key} 的定稿");
+                Eq(csvs["zh"].TryGetValue(key, out var vz) ? vz : null, z, $"zh {key} 的定稿");
+                Eq(csvs["zh-Hant"].TryGetValue(key, out var vh) ? vh : null, h, $"zh-Hant {key} 的定稿");
+                CheckTranslated(csvs, key, e);
+            }
+            // 說明裡的 DNA編輯器照各語言遊戲字串表的 item_dna_manipulator_name（俄、德、法、西、波蘭文照句子的格變化與大小寫）
+            foreach (var (lang, word) in new[]
+            {
+                ("en", "DNA Manipulator"), ("zh", "DNA编辑器"), ("zh-Hant", "DNA編輯器"), ("ru", "редактора ДНК"), ("de", "DNA-Manipulator"),
+                ("ja", "DNAマニピュレーター"), ("fr", "manipulateur d'ADN"), ("es", "modificador de ADN"), ("pl", "manipulatora DNA"),
+            })
+                Check(csvs[lang].TryGetValue("cfg_special_module_names_tip", out var tip) && tip.Contains(word), $"{lang} 說明裡的 DNA編輯器是遊戲的字「{word}」");
+            // 「顯示模組加成」說明的最後一句改成「機器專用模組的加成不顯示」：6 種語言也改了（不再是「機器專用的模組不顯示」）
+            foreach (var (lang, oldSentence) in new[]
+            {
+                ("ru", "Модули, сделанные для одного вида устройств, не показываются."), ("de", "Module für nur eine Art von Gerät werden nicht angezeigt."),
+                ("ja", "特定の機械専用のモジュールは表示しない。"), ("fr", "Les modules conçus pour un seul type de machine ne sont pas affichés."),
+                ("es", "Los módulos hechos para un solo tipo de máquina no se muestran."), ("pl", "Moduły przeznaczone do jednego rodzaju maszyn nie są pokazywane."),
+            })
+                Check(csvs[lang].TryGetValue("cfg_module_bonus_tip", out var tip) && !tip.Contains(oldSentence) && tip.Contains("{0}"), $"{lang} 顯示模組加成的說明改了最後一句、例子照留");
+            // 9 種語言：名稱、說明都填得出來（沒有佔位符、不是 key 本身）
+            var def = SettingDefs.ShowSpecialModuleNames;
+            foreach (var lang in langs)
+            {
+                var s = LangStrings.For(lang);
+                Loc.Use(lang);
+                string label = def.Label(), tip = def.Tip(s);
+                Check(!string.IsNullOrWhiteSpace(label) && label != "cfg_special_module_names", $"{lang} 顯示特殊模組名稱的名稱：{label}");
+                Check(!string.IsNullOrWhiteSpace(tip) && tip != "cfg_special_module_names_tip" && !tip.Contains('{') && !tip.Contains('\n'), $"{lang} 顯示特殊模組名稱的說明：一段、沒有佔位符");
+                Eq(tip, csvs[lang]["cfg_special_module_names_tip"], $"{lang} 說明就是 csv 的字");
+            }
+            Loc.Use(Lang.En);
+            LangStrings.For(Lang.En);
+        }
+
+        /// <summary>碰 Unity 那一半（原始碼）：讀法、判斷、位置，常駐那條路不畫，LabelRenderer 照淡藍畫。</summary>
+        static void SpecialModuleSource()
+        {
+            string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
+            string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
+            string Code(string raw) => Regex.Replace(Regex.Replace(raw, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", "");
+            string reader = Code(Src("ItemReader.cs"));
+            Check(reader.Contains("const string ModuleTypeTag = \"MODULE_TYPE\";")
+                && reader.Contains("static bool IsSpecialModule(GameItem item) =>\n            item.IsTag(ModuleTag) && item.IsTag(ModuleTypeTag) && ModuleRules.IsSpecialModule(true, TagString(item, ModuleTypeTag));"),
+                "IsSpecialModule：先看 MODULE_TAG、MODULE_TYPE 啟用了，才用 TagString 讀種類（Rev13 的退路不會替物品建 tag）");
+            Check(!Regex.IsMatch(reader, @"GetTagReadonly\(\s*ModuleTypeTag"), "種類不用會複製的 GetTagReadonly 讀");
+            string body = Body(reader, "static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status, out CageFacts? cage)");
+            int bonusAt = body.IndexOf("else if (IsBonusModule(item))", StringComparison.Ordinal);
+            int specialAt = body.IndexOf("else if (ctx.D.SpecialModuleNames && IsSpecialModule(item))", StringComparison.Ordinal);
+            int dnaAt = body.IndexOf("else if (item.IsTag(DnaDiskTag))", StringComparison.Ordinal);
+            Check(bonusAt > 0 && specialAt > bonusAt && dnaAt > specialAt, "ReadBody：特殊模組是模組加成後面的另一種（else if），設定關掉時連判斷都不做");
+            Check(body.Contains("body = ModuleRules.SpecialLines(ctx.D, SpecialModuleName(item, ctx.S));") && !body.Contains("customNamed"),
+                "ReadBody：名稱照 SpecialModuleName（是短名），取過名的照樣寫，取過的名稱照名稱行接在前面");
+            Check(body.Contains("return Rules.WithName(GeneralHelper.GetCustomName(item), true, body);"),
+                "ReadBody 最後照舊用 Rules.WithName 把取過的名稱接在前面");
+            string readName = Body(reader, "internal static List<Line> ReadName(GameItem item, Display d, List<Line> into)");
+            Check(readName.Length > 0 && !readName.Contains("Special"), "常駐的名稱（ReadName）不畫特殊模組的遊戲名稱（按住鍵才顯示）");
+            Check(Code(Src("Settings.cs")).Contains("SpecialModuleNames = On(SettingDefs.ShowSpecialModuleNames),"), "Settings.ReadDisplay：顯示特殊模組名稱");
+            string renderer = Code(Src("LabelRenderer.cs"));
+            Check(renderer.Contains("LineColor.NameBlue => NameColor,") && renderer.Contains("static readonly Color32 NameColor = new Color32(140, 230, 240, 255);"),
+                "LabelRenderer：NameBlue 畫成名稱的淡藍 (140,230,240)");
+            Check(renderer.Contains("if (measured && style.WrapNames && wraps) rows = WrapInfoLines(layer, rows, itemWidth - 2f * pad, style.Font, style.InfoSize);"),
+                "資訊框裡要換行的行只在「長名稱換行」開著時換、用資訊框的字級量（關著時一行伸出去）");
+        }
+
+        /// <summary>
+        /// 模組效果與特殊模組的短名：「顯示模組加成」三選一 × 有沒有效果 × 有沒有加成行、行序（效果 1、效果 2、加成）、顏色
+        /// （劣質、過載、退化橘字）、認不得的效果 id（遊戲的名稱、拿不到不畫）、特殊模組的短名（9 種語言都有 19 個、英簡繁逐字）、
+        /// 認不得的特殊模組、精準提取模組的「短名 (特性)」、設定的搬法（true／false／缺 key／舊 ModConfig／降回 1.6.1）、換行用那一塊的寬，
+        /// 和碰 Unity 那一半的原始碼。預期值自己寫，不從被測的程式算。和 SpecialModules416 一樣放在 Program.cs、不另外開檔
+        /// （公開 repo 的同步清單 tools/export_public.py 照檔名列）。
+        /// </summary>
+        static void ModuleEffects426()
+        {
+            ModuleEffectLines();
+            ModuleEffectStrings();
+            SpecialModuleShortNames();
+            ModuleBonusChoice();
+            ModuleEffectWrapWidth();
+            ModuleEffectSource();
+        }
+
+        /// <summary>效果那幾行：三選一、行序、顏色、種類、認不得的 id。</summary>
+        static void ModuleEffectLines()
+        {
+            Eq(ModuleRules.EffectIds.Length, 9, "九種模組效果（輔助節點只在節點上，不列）");
+            Eq(string.Join(",", ModuleRules.EffectIds),
+                "MODULE_EFFECT_PREMIUM,MODULE_EFFECT_INFERIOR,MODULE_EFFECT_RECEIVER,MODULE_EFFECT_TOP_MOUNT,MODULE_EFFECT_SIDE_MOUNT,MODULE_EFFECT_OVERVOLTED,"
+                + "MODULE_EFFECT_DEGRADING,MODULE_EFFECT_LEARNING_ALGORITHM,MODULE_EFFECT_NEGATIVE_FEEDBACK", "效果 id 照遊戲 ModuleEffectHelper.moduleEffects 的 key");
+            Eq(ModuleRules.EffectIds[ModuleRules.OvervoltedIndex], "MODULE_EFFECT_OVERVOLTED", "OvervoltedIndex 指著過載");
+            Eq(ModuleRules.EffectIds[ModuleRules.InferiorIndex], "MODULE_EFFECT_INFERIOR", "InferiorIndex 指著劣質");
+            Eq(ModuleRules.EffectIds[ModuleRules.DegradingIndex], "MODULE_EFFECT_DEGRADING", "DegradingIndex 指著退化");
+            Eq(ModuleRules.EffectIndex("NODE_EFFECT_SUPPORT"), -1, "輔助節點不在認得的清單（節點不畫）");
+            Eq(ModuleRules.EffectIndex(null), -1, "null：認不得");
+            Eq(ModuleRules.EffectIndex("module_effect_overvolted"), -1, "大小寫不同：認不得（遊戲的字典也分大小寫）");
+            Eq((int)LineKind.ModuleEffect, 6, "LineKind.ModuleEffect 加在最後（排版快取的 Key 用數字）");
+
+            // 顏色：劣質、過載、退化橘字，其他白字
+            var expect = new (string id, string en, LineColor color)[]
+            {
+                ("MODULE_EFFECT_PREMIUM", "Premium", LineColor.White),
+                ("MODULE_EFFECT_INFERIOR", "Inferior", LineColor.Orange),
+                ("MODULE_EFFECT_RECEIVER", "Receiver", LineColor.White),
+                ("MODULE_EFFECT_TOP_MOUNT", "Top Mount", LineColor.White),
+                ("MODULE_EFFECT_SIDE_MOUNT", "Side Mount", LineColor.White),
+                ("MODULE_EFFECT_OVERVOLTED", "Overcharged", LineColor.Orange),
+                ("MODULE_EFFECT_DEGRADING", "Degrading", LineColor.Orange),
+                ("MODULE_EFFECT_LEARNING_ALGORITHM", "Learning", LineColor.White),
+                ("MODULE_EFFECT_NEGATIVE_FEEDBACK", "N. Feedback", LineColor.White),
+            };
+            foreach (var (id, en, color) in expect)
+            {
+                var l = ModuleRules.EffectLine(EnL, id, "ignored game name");
+                Check(l.HasValue, $"{id} 有那一行");
+                if (!l.HasValue) continue;
+                var v = l.Value;
+                Eq((v.Text, v.Short, v.Prefix, v.Color, v.Kind), (en, en, (string)null, color, LineKind.ModuleEffect), $"{id}：{en}、{color}、種類 ModuleEffect、沒有前綴");
+                Check(v.Wraps && !v.RichText && !v.IsName, $"{id}：照「長文字換行」換行（那套）、不打開格式標籤、不是名稱行");
+                Check(ReferenceEquals(v.Text, EnL.ModuleEffects[ModuleRules.EffectIndex(id)]), $"{id}：直接拿 Strings 存的字（不配置新字串）");
+            }
+            // 認不得的 id（別的 mod、遊戲以後加的）：遊戲的名稱、白字；拿不到不畫
+            var unknown = ModuleRules.EffectLine(EnL, "MODULE_EFFECT_SOME_MOD", "Glitchy");
+            Eq((unknown?.Text, unknown?.Color, unknown?.Kind), ("Glitchy", (LineColor?)LineColor.White, (LineKind?)LineKind.ModuleEffect), "認不得的 id：遊戲的 displayName、白字");
+            Eq(ModuleRules.EffectLine(EnL, "NODE_EFFECT_SUPPORT", "Support Node")?.Text, "Support Node", "輔助節點萬一出現在模組上：照遊戲的名稱");
+            Eq(ModuleRules.EffectLine(EnL, "MODULE_EFFECT_SOME_MOD", "Two\nLines")?.Text, "Two Lines", "遊戲的名稱有控制字元：換成空白（CleanName）");
+            Check(!ModuleRules.EffectLine(EnL, "MODULE_EFFECT_SOME_MOD", null).HasValue && !ModuleRules.EffectLine(EnL, "MODULE_EFFECT_SOME_MOD", "  ").HasValue,
+                "認不得、遊戲也拿不到名稱（null、空白）：不畫那一行");
+            Check(!ModuleRules.EffectLine(EnL, "", "x").HasValue && !ModuleRules.EffectLine(EnL, null, "x").HasValue, "id 是空的、null：沒有那一行");
+            Eq(ModuleRules.EffectLine(HantL, "MODULE_EFFECT_LEARNING_ALGORITHM", null)?.Text, "自學習", "zh-Hant：自學習");
+            Eq(ModuleRules.EffectLine(HansL, "MODULE_EFFECT_NEGATIVE_FEEDBACK", null)?.Text, "负反馈", "zh：负反馈（照遊戲）");
+            {
+                ModuleRules.EffectLine(EnL, "MODULE_EFFECT_OVERVOLTED", null); // 先跑一次（JIT）
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++) ModuleRules.EffectLine(EnL, "MODULE_EFFECT_OVERVOLTED", null);
+                Eq(GC.GetAllocatedBytesForCurrentThread() - before, 0L, "認得的效果那一行不配置記憶體");
+            }
+
+            // 三選一 × 有沒有效果 × 有沒有加成行
+            Line? over = ModuleRules.EffectLine(EnL, "MODULE_EFFECT_OVERVOLTED", null), learn = ModuleRules.EffectLine(EnL, "MODULE_EFFECT_LEARNING_ALGORITHM", null);
+            string Lines(ModuleBonusMode mode, int p, Line? e1, Line? e2)
+            {
+                var lines = ModuleRules.Lines(EnL, new Display { ModuleBonus = mode }, p, 0, 0, e1, e2);
+                return lines == null ? "null" : string.Join(" / ", lines.Select(l => $"{l.Text}:{l.Color}:{l.Kind}"));
+            }
+            var cases = new (ModuleBonusMode mode, int perf, Line? e1, Line? e2, string expected, string what)[]
+            {
+                (ModuleBonusMode.Off, 32, over, learn, "null", "不顯示：有效果、有加成也沒有行"),
+                (ModuleBonusMode.Off, 0, over, null, "null", "不顯示：只有效果也沒有"),
+                (ModuleBonusMode.Values, 32, over, learn, "Perf +32%:White:ModuleBonus", "數值：只有加成，效果不寫"),
+                (ModuleBonusMode.Values, 0, over, null, "null", "數值：沒有加成行、有效果 → 沒有行"),
+                (ModuleBonusMode.Values, 16, null, null, "Perf +16%:White:ModuleBonus", "數值：沒有效果"),
+                (ModuleBonusMode.ValuesAndEffects, 32, over, learn,
+                    "Overcharged:Orange:ModuleEffect / Learning:White:ModuleEffect / Perf +32%:White:ModuleBonus", "數值＋效果：效果 1、效果 2、加成（加成在最下面）"),
+                (ModuleBonusMode.ValuesAndEffects, 32, over, null, "Overcharged:Orange:ModuleEffect / Perf +32%:White:ModuleBonus", "數值＋效果：一個效果"),
+                (ModuleBonusMode.ValuesAndEffects, 32, null, learn, "Learning:White:ModuleEffect / Perf +32%:White:ModuleBonus", "數值＋效果：只有效果 2（不會發生，照樣排）"),
+                (ModuleBonusMode.ValuesAndEffects, 16, null, null, "Perf +16%:White:ModuleBonus", "數值＋效果：沒有效果，和數值一樣"),
+                (ModuleBonusMode.ValuesAndEffects, 0, learn, null, "Learning:White:ModuleEffect", "數值＋效果：自學習演算法一開始三項都是 0，只有效果那行（不畫加成）"),
+                (ModuleBonusMode.ValuesAndEffects, 0, null, null, "null", "數值＋效果：沒有效果、三項都是 0 → 沒有行"),
+                (ModuleBonusMode.ValuesAndEffects, -5, over, null, "Overcharged:Orange:ModuleEffect / Perf -5%:Orange:ModuleBonus", "負的加成照舊橘字"),
+            };
+            foreach (var (mode, perf, e1, e2, expected, what) in cases) Eq(Lines(mode, perf, e1, e2), expected, what);
+            // 取過名、贓物：名稱在最上面、熱度照舊接在最後
+            var named = Rules.WithName("Core", true, ModuleRules.Lines(EnL, All, 200, -100, 100, over, null));
+            Eq(Join(Rules.WithExtras(named, EnL, new ItemExtras { Stolen = true, Heat = 45 }, All)), "Core / Overcharged / Perf +200% / Heat 45%",
+                "取了名、贓物、過載的神經核心：名稱、效果、加成、熱度");
+            Check(Display.AllOff().ModuleBonus == ModuleBonusMode.Off, "全關的那份（常駐那條路）：不顯示，不讀效果");
+            Eq(string.Join(",", Enum.GetNames(typeof(ModuleBonusMode))), "Off,Values,ValuesAndEffects", "三選一的名稱（存的名稱、下拉選單的順序）");
+        }
+
+        /// <summary>效果與特殊模組的字：9 種語言都有、英簡繁逐字。</summary>
+        static void ModuleEffectStrings()
+        {
+            string locDir = Loc.LocalizationDir;
+            var langs = new[] { "en", "zh", "zh-Hant", "ru", "de", "ja", "fr", "es", "pl" };
+            var csvs = langs.ToDictionary(l => l, l => ReadCsv(Path.Combine(locDir, l + ".csv")));
+            var effectKeys = new[] { "premium", "inferior", "receiver", "top_mount", "side_mount", "overvolted", "degrading", "learning_algorithm", "negative_feedback" };
+            var effects = new Dictionary<string, string[]>
+            {
+                ["en"] = new[] { "Premium", "Inferior", "Receiver", "Top Mount", "Side Mount", "Overcharged", "Degrading", "Learning", "N. Feedback" },
+                ["zh"] = new[] { "优质", "劣质", "接收器", "顶部挂载", "侧边挂载", "过载", "退化", "自学习", "负反馈" },
+                ["zh-Hant"] = new[] { "優質", "劣質", "接收器", "頂部掛載", "側邊掛載", "過載", "退化", "自學習", "負回饋" },
+            };
+            foreach (var lang in langs)
+            {
+                var s = LangStrings.For(lang);
+                Eq(s.ModuleEffects.Length, 9, $"{lang} 效果 9 個");
+                Eq(s.SpecialModules.Length, 19, $"{lang} 特殊模組 19 個");
+                for (int i = 0; i < effectKeys.Length; i++)
+                {
+                    string key = "info_module_effect_" + effectKeys[i];
+                    Check(csvs[lang].TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v), $"{lang}.csv 有 {key}");
+                    Eq(s.ModuleEffects[i], csvs[lang].GetValueOrDefault(key), $"{lang} Strings.ModuleEffects[{i}] 就是 {key}");
+                    if (effects.TryGetValue(lang, out var want)) Eq(s.ModuleEffects[i], want[i], $"{lang} {key} 的定稿");
+                    // 放得下的長度（兩格寬一行約 6 個中日文字、約 12 個拉丁字母；太長的會照長文字換行，這裡只擋明顯沒縮的）。
+                    // 中日文最多 9 字（日文的負回饋照遊戲的「負のフィードバック」9 字）；拉丁字母照詞換行，每個詞最多 14、整句最多 18
+                    // （波蘭文「Ujemne sprzężenie」兩個詞各一行放得下）
+                    bool cjk = lang == "ja" || lang.StartsWith("zh", StringComparison.Ordinal);
+                    string fx = s.ModuleEffects[i];
+                    Check(cjk ? fx.Length <= 9 : fx.Length <= 18 && fx.Split(' ').All(w => w.Length <= 14), $"{lang} {key}「{fx}」的長度");
+                }
+                Check(s.Short.ModuleEffects == s.ModuleEffects && s.Short.SpecialModules == s.SpecialModules, $"{lang} 長短前綴共用同一份（沒有前綴）");
+                Check(s.ModuleEffects.Distinct().Count() == 9 && s.SpecialModules.Distinct().Count() == 19, $"{lang} 效果、特殊模組的字各自不重複");
+            }
+            // 說明：決定 424 加的最後一句拿掉
+            foreach (var (lang, gone) in new[]
+            {
+                ("en", "Bonuses of modules made for one kind of machine aren't shown."), ("zh", "机器专用模组的加成不显示。"), ("zh-Hant", "機器專用模組的加成不顯示。"),
+            })
+                Check(!csvs[lang]["cfg_module_bonus_tip"].Contains(gone), $"{lang} 說明拿掉決定 424 的最後一句");
+            foreach (var lang in Translated6)
+            {
+                var tip = csvs[lang]["cfg_module_bonus_tip"];
+                Check(tip.Contains("{0}") && tip.Contains("{1}") && !tip.Contains("{2}"), $"{lang} 顯示模組加成的說明有 {{0}}（加成）、{{1}}（過載）");
+                Check(tip != csvs["en"]["cfg_module_bonus_tip"], $"{lang} 顯示模組加成的說明翻好了");
+            }
+            Eq(csvs["en"]["cfg_module_bonus"], "Show module bonuses", "en 名稱照舊");
+            Eq(csvs["zh"]["cfg_module_bonus"], "显示模组加成", "zh 名稱照舊");
+            Eq(csvs["zh-Hant"]["cfg_module_bonus"], "顯示模組加成", "zh-Hant 名稱照舊");
+            Loc.Use(Lang.En);
+            LangStrings.For(Lang.En);
+        }
+
+        /// <summary>特殊模組的短名：19 個 identifier 的順序、英簡繁逐字、認不得的照遊戲全名、精準提取模組的「短名 (特性)」。</summary>
+        static void SpecialModuleShortNames()
+        {
+            Eq(string.Join(",", ModuleRules.SpecialModuleIds), string.Join(",", SpecialModules19.Select(m => m.id)), "SpecialModuleIds 就是正式版的 19 個（順序照表）");
+            Eq(ModuleRules.SpecialModuleIds[ModuleRules.PrecisionIndex], "dna_manipulator_module_precision", "PrecisionIndex 指著精準提取模組");
+            var table = new (string id, string hant, string hans, string en)[]
+            {
+                ("farm_module_nutrifruit", "營養果", "营养果", "Nutrifruit"),
+                ("farm_module_dream_cap", "中和", "中和", "Neutralizer"),
+                ("farm_module_kotton_loom", "織造", "织造", "Loom"),
+                ("farm_module_nightmare_cap", "夢魘化", "梦魇化", "Nightmare"),
+                ("farm_module_fillerweed_production", "填料草", "填料草", "Fillerweed"),
+                ("farm_module_hydroreed_filter", "蘆葦", "芦苇", "Hydroreed"),
+                ("farm_module_smuggler", "走私", "走私", "Smuggler"),
+                ("evaporator_module_solvent_recovery", "溶劑", "溶剂", "Solvent"),
+                ("dna_manipulator_module_stabilizer", "穩定", "稳定", "Stabilizer"),
+                ("dna_manipulator_module_positive_filter", "正面", "正面", "Positive"),
+                ("dna_manipulator_module_negative_filter", "負面", "负面", "Negative"),
+                ("dna_manipulator_module_precision", "精準", "精准", "Precision"),
+                ("printer_module_metal", "金屬", "金属", "Metal"),
+                ("printer_module_cnc", "數控", "数控", "CNC"),
+                ("printer_module_melee_batch", "近戰", "近战", "Melee"),
+                ("alarm_module_transmitter", "傳輸", "传输", "Transmitter"),
+                ("furnace_module_blast", "高爐", "高炉", "Blast"),
+                ("furnace_module_junk", "垃圾", "垃圾", "Junk"),
+                ("chem_module", "化學", "化学", "Chem"),
+            };
+            Eq(table.Length, 19, "決定 431 的表 19 列");
+            var hant = LangStrings.For(Lang.ZhHant);
+            var hans = LangStrings.For(Lang.ZhHans);
+            var en = LangStrings.For(Lang.En);
+            foreach (var (id, t, h, e) in table)
+            {
+                Eq(ModuleRules.SpecialName(hant, id, "遊戲全名"), t, $"zh-Hant {id}：{t}");
+                Eq(ModuleRules.SpecialName(hans, id, "遊戲全名"), h, $"zh {id}：{h}");
+                Eq(ModuleRules.SpecialName(en, id, "game name"), e, $"en {id}：{e}");
+            }
+            Eq(ModuleRules.SpecialName(en, "farm_module_some_mod", "Some Mod Hydroponic Module"), "Some Mod Hydroponic Module", "認不得的特殊模組：遊戲的全名（GetDisplayName）");
+            Eq(ModuleRules.SpecialName(en, null, "Game Name"), "Game Name", "identifier 是 null：遊戲的全名");
+            Eq(ModuleRules.SpecialName(en, "Printer_Module_Metal", "Metal Printer Module"), "Metal Printer Module", "大小寫不同：認不得（遊戲的 IsID 分大小寫）");
+            Check(ReferenceEquals(ModuleRules.SpecialName(en, "chem_module", null), en.SpecialModules[18]), "短名直接拿 Strings 存的字（不配置）");
+            Check(ModuleRules.SpecialName(en, "farm_module_some_mod", null) == null && ModuleRules.SpecialName(en, null, null) == null,
+                "gameName 傳 null（ItemReader.SpecialModuleName 的叫法）：認不得的回 null，交給呼叫的人拿遊戲的全名");
+            // 精準提取模組掃過資料碟後：「短名 (特性)」，mod 自己組、格式照遊戲的 PlantGeneticsText.NamedWithTrait 抄（半形空白、半形括號）
+            Eq(ModuleRules.NamedWithTrait("精準", "生命力頑強"), "精準 (生命力頑強)", "zh-Hant：精準 (生命力頑強)");
+            Eq(ModuleRules.NamedWithTrait("Precision", "Hardy"), "Precision (Hardy)", "en：Precision (Hardy)");
+            var line = ModuleRules.SpecialNameLine(ModuleRules.NamedWithTrait("精準", "生命力頑強"));
+            Eq((line?.Text, line?.Color), ("精準 (生命力頑強)", (LineColor?)LineColor.NameBlue), "那一行照舊淡藍");
+            // 設定、換行照決定 420～423 不變（取過名的照樣寫短名）
+            Eq(Join(ModuleRules.SpecialLines(All, ModuleRules.SpecialName(hant, "furnace_module_blast", "熔爐模組（高爐）"))), "高爐", "短名一行");
+            Func<string, bool, float> len = (x, rich) => x.Length;
+            var wrapped = Rules.WithWrappedLines(new List<Line> { ModuleRules.SpecialNameLine("精準 (生命力頑強)").Value }, 3f, len);
+            Eq(string.Join("|", wrapped.Select(l => l.Text)), "精準|(生命|力頑強|)", "直放一格寬：短名加特性照長文字換行");
+            LangStrings.For(Lang.En);
+        }
+
+        /// <summary>「顯示模組加成」的三選一：選項、舊的 true／false、讀寫、舊 ModConfig、降回 1.6.1。</summary>
+        static void ModuleBonusChoice()
+        {
+            var def = SettingDefs.ShowModuleBonus;
+            Eq(string.Join(",", def.Choices), "Off,Values,ValuesAndEffects", "存的名稱");
+            Eq((def.OldTrue, def.OldFalse), ((int)ModuleBonusMode.ValuesAndEffects, (int)ModuleBonusMode.Off), "舊的 true → 數值＋效果、false → 不顯示");
+            var problems = new List<string>();
+            ModuleBonusMode Read(string text)
+            {
+                problems.Clear();
+                return (ModuleBonusMode)SettingValues.Parse(new Dictionary<string, string> { ["ShowModuleBonus"] = text }, problems).Get(def);
+            }
+            Eq((Read("true"), problems.Count), (ModuleBonusMode.ValuesAndEffects, 0), "1.6.1 以前存的 true：數值＋效果、不算讀不懂");
+            Eq((Read("True"), problems.Count), (ModuleBonusMode.ValuesAndEffects, 0), "True（不分大小寫）：數值＋效果");
+            Eq((Read("false"), problems.Count), (ModuleBonusMode.Off, 0), "1.6.1 以前存的 false：不顯示");
+            Eq((Read(" FALSE "), problems.Count), (ModuleBonusMode.Off, 0), "前後空白、大寫：不顯示");
+            Eq((Read("Values"), problems.Count), (ModuleBonusMode.Values, 0), "Values：數值");
+            Eq((Read("valuesandeffects"), problems.Count), (ModuleBonusMode.ValuesAndEffects, 0), "名稱不分大小寫");
+            Eq((Read("Off"), problems.Count), (ModuleBonusMode.Off, 0), "Off：不顯示");
+            Eq((Read("1"), problems.Count), (ModuleBonusMode.ValuesAndEffects, 1), "數字不收（和其他下拉一樣）：退回預設、記一行");
+            Eq((Read("maybe"), string.Join("、", problems)), (ModuleBonusMode.ValuesAndEffects, "ShowModuleBonus＝maybe"), "讀不懂：預設、記一行");
+            problems.Clear();
+            Check((ModuleBonusMode)SettingValues.Parse(new Dictionary<string, string> { ["ShowStolenHeat"] = "false" }, problems).Get(def) == ModuleBonusMode.ValuesAndEffects
+                && problems.Count == 0, "沒有這個 key（1.4.0 以前的檔）：預設數值＋效果、不記 log");
+            foreach (ModuleBonusMode mode in Enum.GetValues(typeof(ModuleBonusMode)))
+            {
+                var v = new SettingValues();
+                v.Set(def, (int)mode);
+                var written = v.Entries().First(e => e.key == def.Key);
+                Check(written.kind == SettingKind.Choice && written.name == mode.ToString(), $"寫出 {mode}：選項寫名稱（不寫 bool）");
+                Eq(Read(written.name), mode, $"寫出 {mode} 再讀回來一樣");
+            }
+            // 從 1.3.0 以前的 ModConfig 搬（FromOldConfig）：照理沒有這個 key（1.5.0 才加），萬一有也照同樣的搬法，記一行
+            foreach (var (text, want, note) in new[] { ("true", ModuleBonusMode.ValuesAndEffects, true), ("false", ModuleBonusMode.Off, true), ("", ModuleBonusMode.ValuesAndEffects, false) })
+            {
+                var old = new Dictionary<string, string>();
+                foreach (var d in SettingDefs.All) old[d.Key] = "";
+                old[def.Key] = text;
+                var notes = new List<string>();
+                problems.Clear();
+                var v = SettingValues.FromOldConfig(old, problems, notes);
+                Eq((ModuleBonusMode)v.Get(def), want, $"舊 ModConfig 的「{text}」→ {want}");
+                Check(problems.Count == 0 && notes.Count(n => n.Contains("顯示模組加成")) == (note ? 1 : 0), $"舊 ModConfig 的「{text}」：{(note ? "記一行搬法" : "不記")}");
+            }
+            // 選項的字：英、簡中、繁中逐字；9 種語言都有字
+            foreach (var (lang, labels) in new[]
+            {
+                ("en", "Off/Values/Values + effects"), ("zh", "不显示/数值/数值+效果"), ("zh-Hant", "不顯示/數值/數值＋效果"),
+            })
+            {
+                Loc.Use(lang);
+                Eq(string.Join("/", def.ChoiceLabels.Select(f => f())), labels, $"{lang} 下拉的字");
+            }
+            foreach (var lang in new[] { "en", "zh", "zh-Hant", "ru", "de", "ja", "fr", "es", "pl" })
+            {
+                Loc.Use(lang);
+                var labels = def.ChoiceLabels.Select(f => f()).ToArray();
+                Check(labels.Length == 3 && labels.All(x => !string.IsNullOrWhiteSpace(x) && !x.StartsWith("opt_", StringComparison.Ordinal)) && labels.Distinct().Count() == 3,
+                    $"{lang} 下拉三個選項都有字、不重複：{string.Join("／", labels)}");
+            }
+            Loc.Use(Lang.En);
+            // 降回 1.6.1（交辦時要查的）：1.6.1 的 ShowModuleBonus 是開關（SettingDef 的 Toggle），讀到新的名稱是 bool.TryParse 讀不懂：
+            // 那一個設定退回 1.6.1 的預設（開）、log 記一行，其他設定照讀（Parse 一個 key 一個 key 讀）；1.6.1 存檔時寫回 true，再升級讀成數值＋效果
+            var toggle161 = new SettingDef("ShowModuleBonus", SettingPage.Items, SettingKind.Toggle, null, 1, () => "", _ => "", null);
+            foreach (ModuleBonusMode mode in Enum.GetValues(typeof(ModuleBonusMode)))
+            {
+                Check(!toggle161.TryParse(mode.ToString(), out int old) && old == 1, $"1.6.1 讀到 {mode}：讀不懂、用 1.6.1 的預設（開）");
+            }
+            Check(toggle161.TryParse("true", out int t) && t == 1, "1.6.1 自己寫回的 true 照讀");
+            Eq(Read("true"), ModuleBonusMode.ValuesAndEffects, "1.6.1 寫回的 true 再升級：數值＋效果");
+        }
+
+        /// <summary>
+        /// 換行用那一塊的寬：模組的資訊框照決定 203 擺在最寬的那一塊，LabelRenderer.Put 把那一塊的寬（ModuleRules.BlockWidth）交給 FillInfo，
+        /// FillInfo 用同一個寬判斷放不放得下、做長文字換行（Rules.WithWrappedLines）。這裡用規則算一次：那一塊比物品窄時，效果照那一塊換行。
+        /// </summary>
+        static void ModuleEffectWrapWidth()
+        {
+            Func<string, bool, float> measure = (x, rich) => x.Length * 4f;
+            var over = ModuleRules.EffectLine(EnL, "MODULE_EFFECT_OVERVOLTED", null).Value; // 「Overcharged」11 字 × 4 = 44
+            var rows = new List<Line> { over, ModuleRules.BonusLine(EnL, 32, 0, 0).Value };
+            // .#./.## 這種形狀（3 格寬、物品寬 48）：選到下排右邊 2 格，那一塊寬 32
+            var g = ParseGrid(".#./.##", out int w, out int h);
+            Check(ModuleRules.LongestRow(g, w, h, out var block), "選得出那一塊");
+            float blockWidth = ModuleRules.BlockWidth(48f, block);
+            Check(Near(blockWidth, 32f), $"那一塊寬 32（實際 {blockWidth}）");
+            Eq(string.Join("|", Rules.WithWrappedLines(rows, 48f, measure).Select(l => l.Text)), "Overcharged|Perf +32%", "照整個物品的寬（48）：一行放得下");
+            Eq(string.Join("|", Rules.WithWrappedLines(rows, blockWidth, measure).Select(l => l.Text)), "Overchar|ged|Perf +32%",
+                "照那一塊的寬（32）：太長的詞從中間斷、往上疊，加成那行照舊在最下面");
+            var pieces = Rules.WithWrappedLines(rows, blockWidth, measure);
+            Check(pieces.Take(2).All(l => l.Kind == LineKind.ModuleEffect && l.Color == LineColor.Orange && !l.Wraps), "斷好的每一段：種類、顏色跟著，不再換");
+        }
+
+        /// <summary>碰 Unity 那一半（原始碼）：讀效果、認不得的 id、特殊模組的短名與精準提取模組、資訊框擺到那一塊。</summary>
+        static void ModuleEffectSource()
+        {
+            string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
+            string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
+            string Code(string raw) => Regex.Replace(Regex.Replace(raw, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", "");
+            string reader = Code(Src("ItemReader.cs"));
+            string body = Body(reader, "static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status, out CageFacts? cage)");
+            Check(body.Contains("if (ctx.D.ModuleBonus != ModuleBonusMode.Off)") && body.Contains("if (ctx.D.ModuleBonus == ModuleBonusMode.ValuesAndEffects)")
+                && body.Contains("effect1 = ReadEffect(item, ModuleEffect1Tag, ctx.S);") && body.Contains("effect2 = ReadEffect(item, ModuleEffect2Tag, ctx.S);"),
+                "ReadBody：只有「數值＋效果」才讀兩個效果");
+            Check(reader.Contains("const string ModuleEffect1Tag = \"MODULE_EFFECT1_TAG\";") && reader.Contains("const string ModuleEffect2Tag = \"MODULE_EFFECT2_TAG\";"),
+                "效果的 tag 照遊戲的 MODULE_EFFECT1_TAG、MODULE_EFFECT2_TAG");
+            string effect = Body(reader, "static Line? ReadEffect(GameItem item, string tag, Strings s)");
+            Check(effect.IndexOf("if (!item.IsTag(tag)) return null;", StringComparison.Ordinal) >= 0
+                && effect.IndexOf("if (!item.IsTag(tag)) return null;", StringComparison.Ordinal) < effect.IndexOf("TagString(item, tag)", StringComparison.Ordinal)
+                && !effect.Contains("GetTagReadonly"), "ReadEffect：先看 IsTag 才用 TagString 讀（Rev13 的退路不會替物品建 tag）");
+            Check(effect.Contains("ModuleRules.EffectIndex(id) >= 0 ? null : GameEffectName(id)"), "ReadEffect：認得的不去查遊戲的名稱");
+            string game = Body(reader, "static string GameEffectName(string id)");
+            Check(game.Contains("ModuleEffectHelper.moduleEffects") && game.Contains("TryGetValue(id, out var e)") && game.Contains("e.displayName") && game.Contains("catch"),
+                "GameEffectName：遊戲的 moduleEffects 用 TryGetValue（不像遊戲的提示框用索引子丟例外），出錯不畫");
+            string special = Body(reader, "static string SpecialModuleName(GameItem item, Strings s)");
+            Check(special.Contains("string shortName = ModuleRules.SpecialName(s, item.identifier, null);")
+                && special.Contains("if (shortName == null) return item.GetDisplayName();")
+                && special.IndexOf("ModuleRules.SpecialName(", StringComparison.Ordinal) < special.IndexOf("GetDisplayName()", StringComparison.Ordinal)
+                && special.Contains("ModuleRules.SpecialModuleIds[ModuleRules.PrecisionIndex]") && special.Contains("item.IsTag(PrecisionTraitTag)")
+                && special.Contains("PlantTraitRegistry.Get(TagString(item, PrecisionTraitTag))") && !special.Contains("GetTagReadonly"),
+                "SpecialModuleName：短名照 ModuleRules.SpecialName、認不得才叫 GetDisplayName；精準提取模組先看 IsTag 再讀特性");
+            Check(reader.Contains("const string PrecisionTraitTag = \"DNA_PRECISION_TRAIT_STRING\";"), "特性的 tag 照遊戲的 DNA_PRECISION_TRAIT_STRING");
+            string precision = Body(reader, "static string PrecisionName(string shortName, PlantTrait trait)");
+            Check(precision.Contains("ModuleRules.NamedWithTrait(shortName, TraitName(trait))") && precision.Contains("_precisionNames[trait] = name;"),
+                "PrecisionName：照 mod 自己的 NamedWithTrait 組、特性名稱照語言快取、組好的字快取");
+            Check(!reader.Contains("PlantGeneticsText."), "不叫遊戲的 PlantGeneticsText（叫不到時 JIT 丟的例外在同一個方法裡接不到）");
+            string readName = Body(reader, "internal static List<Line> ReadName(GameItem item, Display d, List<Line> into)");
+            Check(readName.Length > 0 && !readName.Contains("Effect") && !readName.Contains("Special"), "常駐的名稱（ReadName）不讀效果、不畫特殊模組");
+            string renderer = Code(Src("LabelRenderer.cs"));
+            string has = Body(renderer, "static bool HasModuleLine(List<Line> lines)");
+            Check(has.Contains("l.Kind == LineKind.ModuleBonus || l.Kind == LineKind.ModuleEffect"), "HasModuleLine：只有效果時也擺到那一塊");
+            string put = Body(renderer, "internal static bool Put(");
+            Check(put.Contains("FillInfo(layer, label.Info, _info, style, infoWidth, height, nameHeight);"), "Put：資訊框（含長文字換行）用那一塊的寬 infoWidth");
         }
     }
 }

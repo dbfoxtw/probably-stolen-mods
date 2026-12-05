@@ -102,9 +102,12 @@ cfg_ingot_purity_tip,"Affiche le niveau de pureté d'un lingot de métal, par ex
 # Pureté des médicaments (nouveau en 1.4.0). {0} = la ligne de l'encadré (« 88% »)
 cfg_drug_purity,Afficher la pureté des médicaments
 cfg_drug_purity_tip,"Affiche la pureté des médicaments, par exemple {0}."
-# Bonus des modules (nouveau en 1.5.0). {0} = la ligne de l'encadré d'un module de performance (« Perf +16% » ; info_prefix_performance plus bas)
+# Bonus des modules (nouveau en 1.5.0 ; liste déroulante après 1.6.1 : opt_dont_show, opt_module_values, opt_module_values_effects). {0} = la ligne de l'encadré d'un module de performance (« Perf +16% » ; info_prefix_performance plus bas), {1} = la ligne de l'effet Surcharge (info_module_effect_overvolted plus bas)
 cfg_module_bonus,Afficher les bonus des modules
-cfg_module_bonus_tip,"Affiche le plus élevé des bonus d'un module (performance, efficacité ou qualité), par exemple {0}. Les modules conçus pour un seul type de machine ne sont pas affichés."
+cfg_module_bonus_tip,"Affiche le plus élevé des bonus d'un module (performance, efficacité ou qualité), par exemple {0}. Avec « Valeurs + effets », affiche aussi les effets dont le module est doté, comme « {1} »."
+# Nom des modules spéciaux (sans espace réservé) : un nom court (info_special_module_* plus bas) affiché sur les modules conçus pour un seul type de machine
+cfg_special_module_names,Afficher le nom des modules spéciaux
+cfg_special_module_names_tip,"Affiche le nom des modules conçus pour un seul type de machine, comme ceux du manipulateur d'ADN."
 # Traits des disquettes de données ADN (nouveau en 1.6.0). {0} = un nom de trait du jeu dans la langue actuelle (« Robustesse »)
 cfg_dna_trait,Traits des disquettes de données ADN
 cfg_dna_trait_tip,"Affiche le trait d'une disquette de données ADN, par exemple « {0} »."
@@ -203,6 +206,9 @@ opt_genes_or_neutered,Gènes ou stérilisation
 opt_average,Moyenne
 opt_best,Meilleure
 opt_worst,Pire
+# Bonus des modules (liste déroulante après 1.6.1) : le choix « Ne pas afficher » reprend opt_dont_show ; le troisième affiche aussi les effets du module.
+opt_module_values,Valeurs
+opt_module_values_effects,Valeurs + effets
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Infos rapides sur les objets : réglages
@@ -258,6 +264,38 @@ info_prefix_integrity_long,Intégrité
 info_prefix_performance,Perf
 info_prefix_efficiency,Eff
 info_prefix_quality,Qual
+# Effets des modules (nouveau après 1.6.1) : les effets aléatoires d'un module, un par ligne au-dessus de la ligne du bonus, le nom seulement (mech_module_effect_*_name du jeu).
+# Le nom du jeu s'il tient en 12 lettres environ (deux cases) ; sinon un mot que les joueurs reconnaissent. Inférieur, Surcharge et Obsolescence sont en orange.
+info_module_effect_premium,Premium
+info_module_effect_inferior,Inférieur
+info_module_effect_receiver,Récepteur
+info_module_effect_top_mount,Magn. (haut)
+info_module_effect_side_mount,Magn. (côté)
+info_module_effect_overvolted,Surcharge
+info_module_effect_degrading,Obsolescence
+info_module_effect_learning_algorithm,Apprentissage
+info_module_effect_negative_feedback,Contact nég.
+# Modules spéciaux (nouveau après 1.6.1) : nom court des modules conçus pour un seul type de machine (item_*_module_*_name du jeu, réduit au mot qui les distingue).
+# Un module d'extraction précise qui a lu un disque ADN s'écrit « Précision (caractéristique) » avec le nom du jeu.
+info_special_module_nutrifruit,Nutrifruit
+info_special_module_dream_cap,Neutralisation
+info_special_module_kotton_loom,Tissage
+info_special_module_nightmare_cap,Cauchemar
+info_special_module_fillerweed,Pâlaitue
+info_special_module_hydroreed,Hydroseau
+info_special_module_smuggler,Contrebande
+info_special_module_solvent,Solvant
+info_special_module_stabilizer,Stabilisation
+info_special_module_positive,Positivité
+info_special_module_negative,Négativité
+info_special_module_precision,Précision
+info_special_module_metal,Métal
+info_special_module_cnc,CNC
+info_special_module_melee,Corps à corps
+info_special_module_transmitter,Transmission
+info_special_module_blast,Boost
+info_special_module_junk,Déchets
+info_special_module_chem,Chimie
 # HP des animaux (nouveau en 1.6.0) : le préfixe de la santé d'un poisson ou d'un rat sous 60 % (« HP 45% »). Un seul mot fixe, utilisé avec les préfixes courts et longs ; HP dans toutes les langues.
 info_prefix_hp,HP
 # Viande de rat (nouveau en 1.6.0) : le préfixe de la viande de rat dans un distributeur de nourriture pour animaux (« Viande de rat 1340 »). Un seul mot fixe, utilisé avec les préfixes courts et longs.

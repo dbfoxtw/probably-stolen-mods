@@ -11,9 +11,11 @@ namespace ProbablyStolenItemQuickInfo
     /// GameGreen、GameRed（1.6.0）＝遊戲提示框的 LightGreen (122,157,74)、LightRed (192,125,125)（RenderHandler.ColorPalette）：
     /// DNA 資料碟的特性照遊戲提示框的兩色（負面紅、其他綠），不是 mod 自己的警告色；老鼠的基因也用這兩色。
     /// Grey（1.6.0 第 ③ 段）＝約 (150,150,150)：絕育的老鼠取代基因那行的「絕育」，最不搶眼、和其他字色都不撞。
+    /// NameBlue＝和 Name 同一個淡藍 (140,230,240)，但不是名稱行（Line.IsName 只看 Name）：特殊模組的遊戲名稱寫在資訊框裡、
+    /// 用資訊框內容的字級、照 Line.Wraps 換行，不像名稱行另外放名稱框、跟「名稱文字大小」。
     /// 加在最後：排版快取的 Key 用的是列舉的數字，前面的不動。
     /// </summary>
-    enum LineColor { White, Red, Orange, Name, Green, GameGreen, GameRed, Grey }
+    enum LineColor { White, Red, Orange, Name, Green, GameGreen, GameRed, Grey, NameBlue }
 
     /// <summary>
     /// 排資訊框時要另外處理的行（LabelRenderer 認這個）：Normal＝一般的行；RechargerBattery＝充能器裡一顆電池的電量
@@ -28,8 +30,10 @@ namespace ProbablyStolenItemQuickInfo
     /// 不觸發 ChooseForm 的換短、拆兩行，也不換行。加在最後：排版快取的 Key 用的是列舉的數字。
     /// 有沒有格式標籤另外看 Line.RichText（1.6.0 第 ③ 段實測後）：Rich 一定有；行首畫 ♂ ♀ 的行同時有兩種顏色時
     /// （年齡體重白字＋HP 橘紅字「♀ 5天 350g HP 45%」）是 Male／Female 加上 RichText，種類與格式標籤各管各的。
+    /// ModuleEffect＝模組的隨機效果一行（ModuleRules.EffectLine）：和 ModuleBonus 一樣讓資訊框擺到模組形狀選到的那一塊
+    /// （LabelRenderer.HasModuleLine 兩種都認；沒有加成行、只有效果時也是），換行照 Line.Wraps。加在最後：排版快取的 Key 用的是列舉的數字。
     /// </summary>
-    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female }
+    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect }
 
     /// <summary>
     /// 標籤的一行。有前綴的行（成品數、熱度、使用次數、耐久度、濾材、反應爐的完好度；液量、純度、電那行沒有前綴）另外帶短的寫法與拆兩行用的前綴、數值：
@@ -276,18 +280,37 @@ namespace ProbablyStolenItemQuickInfo
         public void AddHidden() => Count++;
 
         /// <summary>
-        /// 濾材那行畫不畫：沒裝（「沒濾材」）或至少一個看得到耐久就畫；裝著的全都看不到耐久時不畫（沒有能寫的數字，也不能寫「沒濾材」）。
+        /// 這缸用不到濾材：循環水養殖系統的魚缸裡有活的，而且每一個都認得出種類、都不怕髒水（FishSpecies.ignoresWaste，
+        /// 現在只有陰溝羅非魚，含牠的魚卵、魚苗）。廢棄物只影響魚的健康，這種缸裝濾材只是白白消耗耐久。
+        /// MachineRules.Read 照 MachineRules.TankWasteOf 的結果填（一台一輪只判斷一次；判斷本身在 MachineLogic.AddStock、FiltersNotNeeded）；水罐一律 false。
+        /// 狀態圖示與資訊框都從這一個欄位來，不會一邊算 ⚠、一邊不算：
+        /// 不算 ⚠ 的理由（Warning；圖示與資訊框的行序都經過 MachineLogic.RasFilterWarning）、沒裝不寫「沒濾材」（HasLine）、裝了一律白字（Rules.FilterLine）。
+        /// 只在它會改變結果時才走魚缸填（StockMatters）；不填時是 false，結果和填了一樣。
         /// </summary>
-        public bool HasLine => Count == 0 || Shown > 0;
+        public bool NotNeeded;
+
+        /// <summary>
+        /// 濾材那行畫不畫：沒裝（「沒濾材」）或至少一個看得到耐久就畫；裝著的全都看不到耐久時不畫（沒有能寫的數字，也不能寫「沒濾材」）。
+        /// 這缸用不到濾材（NotNeeded）時沒裝也不畫：「沒濾材」不是問題，不佔一行。
+        /// </summary>
+        public bool HasLine => Count == 0 ? !NotNeeded : Shown > 0;
 
         /// <summary>看得到的耐久加總是 0（那行是紅字「濾材 0」）。裝著的全都看不到耐久時不算：不依藏起來的值警告。</summary>
         public bool UsedUp => Shown > 0 && Sum <= 0;
 
         /// <summary>
         /// 循環水養殖系統的警告（有活魚時 MachineLogic.RasIcon 看）：沒裝，或看得到的耐久加總是 0。
+        /// 這缸用不到濾材（NotNeeded）時不算。
         /// 水罐不看這個：沒裝不警告，只看 UsedUp（MachineLogic.PitcherStatus）。
         /// </summary>
-        public bool Warning => Count == 0 || UsedUp;
+        public bool Warning => !NotNeeded && (Count == 0 || UsedUp);
+
+        /// <summary>
+        /// NotNeeded 會不會改變結果（MachineRules.Read 看它決定要不要走魚缸）：沒裝（「沒濾材」與 ⚠），
+        /// 或看得到的耐久加總 ≤ 上限加總的 1/4（紅字、橘字，含加總 0 的 ⚠）。濾材正常（白字、不警告）、全都看不到耐久（沒有那行、不警告）時不會，
+        /// 不用每 0.25 秒走一遍魚缸。條件和 Rules.FilterLine 的顏色同一套。
+        /// </summary>
+        public bool StockMatters => Count == 0 || (Shown > 0 && Math.Max(0L, Sum) * 4 <= MaxSum);
     }
 
     /// <summary>
@@ -490,8 +513,16 @@ namespace ProbablyStolenItemQuickInfo
         /// 拿水罐存液體的人不想一直看到橘字，又不想連其他物品的耐久一起關掉，所以和「顯示耐久度」分開。
         /// </summary>
         public bool NoFilter = true;
-        /// <summary>模組（泛用模組與神經核心）最高的那項加成（1.5.0）。</summary>
-        public bool ModuleBonus = true;
+        /// <summary>
+        /// 模組（泛用模組與神經核心）最高的那項加成（1.5.0）與隨機效果（三選一，ValuesAndEffects 時加成上面再寫效果；
+        /// 1.6.1 以前是開關）。
+        /// </summary>
+        public ModuleBonusMode ModuleBonus = ModuleBonusMode.ValuesAndEffects;
+        /// <summary>
+        /// 特殊模組（機器專用模組）的遊戲名稱：和「顯示模組加成」分開，模組格擺很密時可以只關名稱。
+        /// 只在按住鍵的完整資訊畫，不跟著「總是顯示名稱」常駐。
+        /// </summary>
+        public bool SpecialModuleNames = true;
         /// <summary>
         /// 1.6.0：藥瓶與種子包還剩幾個、DNA 資料碟的特性、酒的價值（發酵中的天數也歸它）。
         /// DNA 資料碟的次數照「顯示使用次數」（UseCount）。
@@ -528,7 +559,7 @@ namespace ProbablyStolenItemQuickInfo
             ContainerName = false, MachineName = false, ItemName = false, WaterVolume = false, WaterPurity = PurityFormat.Off,
             BatteryCharge = false, BatteryTonightCharge = false,
             MachinePower = false, MachineTonightNet = false, MachineReason = false, MachineProgress = false, MachineOutput = false, MachineWater = false,
-            StolenHeat = false, UseCount = false, Durability = false, IngotPurity = false, DrugPurity = false, ModuleBonus = false,
+            StolenHeat = false, UseCount = false, Durability = false, IngotPurity = false, DrugPurity = false, ModuleBonus = ModuleBonusMode.Off, SpecialModuleNames = false,
             NoFilter = false, ItemsLeft = false, DnaTrait = false, WineValue = false, BerryQuality = BerryQualityMode.Off,
             AnimalSex = false, AnimalAge = false, AnimalStatus = false, AnimalHealth = false,
             RatDisease = RatAlertMode.Off, RatPrion = RatAlertMode.Off, RatGenes = RatGenesMode.Off, RatGenesShown = 0, Feed = FeedMode.Off,
@@ -1757,7 +1788,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 開關：液體容器沒裝濾材時看「顯示「沒濾材」」（d.NoFilter；拿水罐存液體的人可以單獨關掉，不用連耐久一起關），
         /// 有裝時看「顯示耐久度」；循環水養殖系統沒裝、有裝都照舊看「顯示耐久度」：它的「沒濾材」是今晚出問題的原因（⚠），
         /// 不歸新設定管。
-        /// 裝著的濾材全都看不到耐久時也沒有這行（FilterInfo.HasLine）。
+        /// 裝著的濾材全都看不到耐久時也沒有這行（FilterInfo.HasLine）；循環水養殖系統的缸用不到濾材（只養不怕髒水的魚，FilterInfo.NotNeeded）時
+        /// 沒裝也沒有這行（不寫「沒濾材」），裝了照「顯示耐久度」寫、一律白字。
         /// </summary>
         static void AddFilter(List<Line> lines, Strings s, FilterInfo f, Display d, FilterOwner owner)
         {
@@ -1771,12 +1803,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 英文 F／Filter），加總 0 紅字、加總 ≤ 上限加總的 1/4 橘字、其他白字。循環水養殖系統用加總、不看任何一個：第一格一定耗得最快，
         /// 看「任何一個剩 1/4」橘字會常常亮（使用者定的）。只裝一個濾材的水罐就是那一個的耐久，和單獨的濾材那行同一套（1/4 以下橘）。
         /// 加總、上限加總只算耐久看得到的濾材（FilterInfo.AddHidden 的不算）；全都看不到時呼叫端不畫這行（HasLine）。
+        /// 這缸用不到濾材（FilterInfo.NotNeeded）時一律白字：加總 0、剩 1/4 以下都不是問題（沒裝時 HasLine 已經擋掉，不會走到「沒濾材」）。
         /// </summary>
         internal static Line FilterLine(Strings s, FilterInfo f)
         {
             if (f.Count == 0) return new Line(s.NoFilter, LineColor.Orange);
             long sum = Math.Max(0, f.Sum);
-            var color = sum <= 0 ? LineColor.Red : sum * 4 <= f.MaxSum ? LineColor.Orange : LineColor.White;
+            var color = f.NotNeeded ? LineColor.White : sum <= 0 ? LineColor.Red : sum * 4 <= f.MaxSum ? LineColor.Orange : LineColor.White;
             return Line.Prefixed(s.Filter, s.Short.Filter, sum.ToString(CultureInfo.InvariantCulture), color);
         }
 
@@ -1801,7 +1834,7 @@ namespace ProbablyStolenItemQuickInfo
         /// （含長名稱換行的多行名稱，WithWrappedName 換掉的就是這一行名稱）下面。今晚不會動的理由先看到，不用在一堆數字裡找。
         /// 濾材只有循環水養殖系統有（m.Filters，開關「顯示耐久度」）：平常放在機器裡的水後面，它是那箱水的濾水器；
         /// 它是 ⚠ 的理由時（沒濾材、加總 0，MachineLogic.RasFilterWarning，和狀態圖示同一個條件）移到原因後面，
-        /// 只剩不到 1/4（橘字、還沒 ⚠）照舊接在水後面。
+        /// 只剩不到 1/4（橘字、還沒 ⚠）照舊接在水後面。缸用不到濾材（FilterInfo.NotNeeded）時不算 ⚠ 的理由，照舊接在水後面、白字。
         /// 原因橘色、只有一行；電池的電不夠今晚用時電那行紅色（電那行留在原位；沒有電源時沒有那行），沒有別的原因、今晚會跑時原因那行是缺電
         /// （MachineRules 填好 Reason，這裡照樣畫）；
         /// 今晚的電力收支（有容量的電池才有）正的綠字「+4kJ」、負的橘字「-8kJ (10d)」（括號是還撐幾天），
@@ -1822,7 +1855,8 @@ namespace ProbablyStolenItemQuickInfo
             if (mineral != null) lines.Add(new Line(mineral, LineColor.Orange));
             // 循環水養殖系統的飼料：今晚吃不到的原因排在機器自己的原因後面（照「顯示飼料」，不看「顯示原因」）
             if (m.FeedReason.HasValue) lines.Add(m.FeedReason.Value);
-            // ⚠ 的濾材跟著原因往上移；開關照舊是「顯示耐久度」，沒裝時也是（AddFilter 裡看）
+            // ⚠ 的濾材跟著原因往上移；開關照舊是「顯示耐久度」，沒裝時也是（AddFilter 裡看）。
+            // 缸用不到濾材時 RasFilterWarning 不成立（FilterInfo.Warning 看 NotNeeded），和狀態圖示同一個來源
             bool filterFirst = MachineLogic.RasFilterWarning(m.Filters);
             if (filterFirst) AddFilter(lines, s, m.Filters, d, FilterOwner.Machine);
             if (d.MachineWater) AddWater(lines, s, m.Water, d);

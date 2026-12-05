@@ -8,7 +8,7 @@ namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
     /// 設定（寫法照一鍵關窗的 Settings）：
-    /// - 56 個設定（SettingDefs）1.4.0 起存在 mod 自己的 ModData\dbfoxtw_item-quick-info\settings.json 的 "settings"，
+    /// - 57 個設定（SettingDefs）1.4.0 起存在 mod 自己的 ModData\dbfoxtw_item-quick-info\settings.json 的 "settings"，
     ///   在店內設定視窗（SettingsUI）改，改了馬上生效、每改一次就存檔；滑桿（兩個不透明度）拖的時候生效、放開才存檔（SetLive、CommitLive）。
     ///   主選單模組畫面的齒輪變灰（不再定義 ModConfig）。
     ///   ModData 裡還沒有 "settings" 時（第一次跑 1.4.0）從 1.3.0 以前的 ModConfigs\dbfoxtw.item-quick-info.json 搬過來（MigrateFromModConfig）。
@@ -83,7 +83,8 @@ namespace ProbablyStolenItemQuickInfo
             NoFilter = On(SettingDefs.ShowNoFilter),
             IngotPurity = On(SettingDefs.ShowIngotPurity),
             DrugPurity = On(SettingDefs.ShowDrugPurity),
-            ModuleBonus = On(SettingDefs.ShowModuleBonus),
+            ModuleBonus = (ModuleBonusMode)Get(SettingDefs.ShowModuleBonus),
+            SpecialModuleNames = On(SettingDefs.ShowSpecialModuleNames),
             ItemsLeft = On(SettingDefs.ShowItemsLeft),
             DnaTrait = On(SettingDefs.ShowDnaTrait),
             BerryQuality = (BerryQualityMode)Get(SettingDefs.ShowBerryQuality),
@@ -456,7 +457,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 整份寫回 settings.json（按鍵、設定鈕、提示、視窗、56 個設定）。讀到的檔裡不認得的欄位與 "settings" 裡不認得的 key 保留。
+        /// 整份寫回 settings.json（按鍵、設定鈕、提示、視窗、57 個設定）。讀到的檔裡不認得的欄位與 "settings" 裡不認得的 key 保留。
         /// 整份寫出去，拖滑桿還沒存的改動（_pending）也一起寫了，所以先清掉。
         /// 寫檔失敗只警告一次（這次遊戲照樣用新的值，重開遊戲後回到上次存成功的）。
         /// 這次遊戲讀不到檔（SettingsFile.CanSave）時不寫：記憶體裡是預設值，寫了會蓋掉檔裡玩家的設定（Load 已經警告過，這裡只記第一次跳過）。

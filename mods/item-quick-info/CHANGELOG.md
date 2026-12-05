@@ -1,5 +1,25 @@
 # 版本紀錄（Changelog）
 
+## v1.7.0（2026-12-05）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 模組：
+  - 「顯示模組加成」從開關改成下拉：不顯示／數值／數值＋效果。選「數值＋效果」時，模組另外寫附帶的效果，一個一行、排在加成上面，例如「過載」；劣質、過載、退化是橘字，自學習演算法寫「自學習」。1.6.1 時開著的搬成「數值＋效果」，關著的搬成「不顯示」。
+  - 新設定「顯示特殊模組名稱」（物品頁，一開始是開的）：機器專用的模組（例如DNA編輯器的模組）按住 Tab 時寫淡藍的短名，例如「穩定」；精準提取模組記住特性後寫「精準 (特性)」。取過名的兩個都寫：取的名稱在上面，短名在資訊框裡。
+- 只養陰溝羅非魚（含魚卵、魚苗）的循環水養殖系統，沒裝濾材時不畫 ⚠、不寫「沒濾材」，濾材用完或快用完也是白字。
+- 用刀殺了電鰻以後，今晚的充電（電池與機器的收支、還撐幾天）馬上更新，原本最晚要 10 秒。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- Modules:
+  - Show module bonuses is now a dropdown: Off / Values / Values + effects. With Values + effects, modules also list the effects they come with, one per line above the bonus, e.g. Overcharged; Inferior, Overcharged and Degrading are orange, and Learning Algorithm shows as Learning. If you had it on in 1.6.1, it becomes Values + effects; off becomes Off.
+  - New setting Show special module names (Items tab, on at first): modules made for one kind of machine (such as the DNA Manipulator's) show a short name in light blue while you hold Tab, e.g. Stabilizer; a Precision Extraction Module that has stored a trait shows Precision (trait). A module you named shows both: your name above, the short name in the info box.
+- A Recirculating Aquaculture System with only Gutter Tilapia (including roe and fry) no longer gets ⚠ or No filter when it has no filter, and a used-up or low filter is shown in white.
+- After you kill an Electric Eel with a knife, tonight's charge (batteries' and machines' net energy, days left) updates right away instead of up to 10 seconds later.
+
 ## v1.6.1（2026-12-04）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

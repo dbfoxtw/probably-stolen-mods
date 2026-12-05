@@ -495,7 +495,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(SettingDefs.ShowFeed.Index, defs[3].Index + 1, "顯示飼料接在健康值後面（第 ④ 段，動物頁最後）");
             Eq(SettingDefs.ShowRatDisease.Index, SettingDefs.ShowFeed.Index + 1, "老鼠頁接在動物頁後面（第 ③ 段）");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Animals), 6, "動物頁 6 個（第 ④ 段加顯示飼料、測完在最上面加在箱子上顯示動物圖示）");
-            Eq(SettingDefs.All.Count, 56, "設定共 56 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示）");
+            Eq(SettingDefs.All.Count, 57, "設定共 57 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示，加特殊模組名稱）");
             Eq(SettingDefs.PageCount, 10, "分頁 10 個（第 ③ 段加老鼠）");
             Eq(((int)SettingPage.Items, (int)SettingPage.Animals, (int)SettingPage.Rats, (int)SettingPage.Special), (6, 7, 8, 9),
                 "物品 6、動物 7、老鼠 8、特殊 9（1.5.0 存的 7 讀進來是動物頁，主線定的 7）");

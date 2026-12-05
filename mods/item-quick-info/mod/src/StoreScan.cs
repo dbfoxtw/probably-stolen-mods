@@ -36,9 +36,9 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>建好的時間（Time.unscaledTime）：快照超過 SnapshotRule.MaxAge 秒就重建，所以玩家的版本也記。</summary>
         public float BuiltAt;
         /// <summary>
-        /// 開始建的時候的計數（ItemMoves.Count；加 StoreChanges 的擁有權、反應爐）：之後計數不一樣就是有那種變化。
+        /// 開始建的時候的計數（ItemMoves.Count；加 StoreChanges 的擁有權、反應爐，加魚死亡）：之後計數不一樣就是有那種變化。
         /// </summary>
-        public int Moves, Owned, Reactor;
+        public int Moves, Owned, Reactor, Fish;
         /// <summary>
         /// 開始建的時候電力服務的解鎖與勾選（PowerKnown 是讀不讀得到）：用快照的時候和現在的比，不一樣就重建（SnapshotRule.PowerChanged）。
         /// </summary>
@@ -64,7 +64,7 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static StoreScan Build(ScanReason reason, bool boxes)
         {
-            var s = new StoreScan { Reason = reason, Moves = ItemMoves.Count, Owned = StoreChanges.Owned, Reactor = StoreChanges.Reactor };
+            var s = new StoreScan { Reason = reason, Moves = ItemMoves.Count, Owned = StoreChanges.Owned, Reactor = StoreChanges.Reactor, Fish = StoreChanges.Fish };
             s.PowerKnown = StoreSnapshot.ReadPower(out s.PowerUnlocked, out s.PowerUsing);
             bool perf = Perf.On;
             long a0 = perf ? Perf.Alloc() : 0;
@@ -351,6 +351,7 @@ namespace ProbablyStolenItemQuickInfo
                 d.EventSince = StoreSnapshot.EventSeen;
                 d.OwnedSince = StoreSnapshot.OwnedSince(snap);
                 d.ReactorSince = StoreSnapshot.ReactorSince(snap);
+                d.FishSince = StoreSnapshot.FishSince(snap);
                 d.PowerSince = StoreSnapshot.PowerChanged(snap);
                 d.SnapshotNoBoxes = !snap.HasBoxes;
                 if (snap.HasBoxes && snap.BoxesAt > snap.BuiltAt) d.BoxAge = Time.unscaledTime - snap.BoxesAt;
@@ -460,7 +461,7 @@ namespace ProbablyStolenItemQuickInfo
     /// 全店快照：全店資料存成一份（StoreScan），不再每 0.25 秒走全店。只在某一輪真的要用到時（ReadContext 第一次問
     /// RunsTonight／ChargeOf／BoxOf）才檢查要不要重建，照 SnapshotRule.RebuildReason 的順序：還沒有 → 物品進出過（Patches.cs 的 8 個攔截數的
     /// ItemMoves.Count 和建的時候不同）→ 遊戲事件來過（ModHook，Subscribe 訂閱的那幾個）→ 擁有權變過（StoreChanges.Owned）→ 電力服務的解鎖或勾選變了
-    /// （建的時候記下、用的時候比）→ 反應爐升級過（StoreChanges.Reactor）→ 超過 SnapshotRule.MaxAge（10）秒。
+    /// （建的時候記下、用的時候比）→ 反應爐升級過（StoreChanges.Reactor）→ 活魚死過（StoreChanges.Fish）→ 超過 SnapshotRule.MaxAge（10）秒。
     /// 箱子那兩段另外每 SnapshotRule.BoxMaxAge（2）秒更新一次（RefreshBoxesIfStale，只在那一輪要用箱子時）。
     /// 重建（或箱子更新）照理在要重算的前一幀單獨做（Prepare，Runner 照上一輪有沒有用到全店猜），猜錯時在重算裡當場做（Get）。
     /// 換場景（Runner.Reset）與 mod 停用時丟掉，不留遊戲物件的參照。
@@ -485,6 +486,9 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>這份建好之後反應爐升級樹選了節點、或反應爐升級過（ReactorSpendPatch、ReactorUpgradePatch 的計數）。</summary>
         internal static bool ReactorSince(StoreScan s) => s != null && s.Reactor != StoreChanges.Reactor;
+
+        /// <summary>這份建好之後有在儲存區裡的活魚變成死魚（FishDeadPatch 的計數；白天用刀殺電鰻只改標記、沒有物品進出）。</summary>
+        internal static bool FishSince(StoreScan s) => s != null && s.Fish != StoreChanges.Fish;
 
         /// <summary>電力服務的解鎖或勾選和這份建的時候不一樣（任何一邊讀不到都當作沒變，SnapshotRule.PowerChanged）。</summary>
         internal static bool PowerChanged(StoreScan s)
@@ -522,7 +526,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (cur == null) return ScanReason.First;
             float age = Time.unscaledTime - cur.BuiltAt;
-            return SnapshotRule.RebuildReason(true, MovedSince(cur), _event, OwnedSince(cur), PowerChanged(cur), ReactorSince(cur), age, SnapshotRule.MaxAge);
+            return SnapshotRule.RebuildReason(true, MovedSince(cur), _event, OwnedSince(cur), PowerChanged(cur), ReactorSince(cur), FishSince(cur), age, SnapshotRule.MaxAge);
         }
 
         /// <summary>

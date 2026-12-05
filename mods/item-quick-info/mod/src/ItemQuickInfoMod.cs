@@ -149,7 +149,7 @@ namespace ProbablyStolenItemQuickInfo
         /// StoreUIManager.TryTrashHoveredItem、ResolveEscape、CloseTopmostEscapeTarget、CustomUIManager.HandleEscape，和四個儲存區類別的
         /// UncheckedAccept、Expel，和 GeneralHelper.SetItemOwned、ReactorUpgradeGraph.Spend、ReactorHelper.Upgrade）。
         /// 設定視窗的 6 個寫在屬性上，目標不見了 PatchAll 會丟例外、整個 mod 不能啟用，所以那 6 個數到的不同只會是遊戲改了
-        /// Harmony 的行為，寫警告。物品進出的 8 個、全店快照的其他變化 3 個找不到目標時略過（Patches.cs 的 MoveTarget、SnapshotTarget），
+        /// Harmony 的行為，寫警告。物品進出的 8 個、全店快照的其他變化 4 個找不到目標時略過（Patches.cs 的 MoveTarget、SnapshotTarget），
         /// 沒掛上的各自另外寫一行、列出是哪幾個：全店快照照樣能用，只是那些變化之後要等超過上限才更新。
         /// Rev13 沒有反應爐升級樹（ReactorUpgradeGraph），那一個一定沒掛上：照樣寫，那一行看得出是預期中的。
         /// </summary>
@@ -180,7 +180,7 @@ namespace ProbablyStolenItemQuickInfo
                     Log.Warning($"物品進出儲存區的攔截有 {Missing(MoveTarget.Names(), movesPatched)}。" +
                         $"全店快照照樣能用，只是從這些地方搬東西之後最多晚 {SnapshotRule.MaxAge:0} 秒才更新");
                 if (snapPatched.Count != Patches.ExpectedSnapshot)
-                    Log.Msg($"全店快照的其他變化（擁有權、反應爐升級）的攔截有 {Missing(SnapshotTarget.Names(), snapPatched)}。" +
+                    Log.Msg($"全店快照的其他變化（擁有權、反應爐升級、魚死亡）的攔截有 {Missing(SnapshotTarget.Names(), snapPatched)}。" +
                         $"全店快照照樣能用，只是這些變化之後最多晚 {SnapshotRule.MaxAge:0} 秒才更新（Rev13 沒有反應爐升級樹，ReactorUpgradeGraph.Spend 沒掛上是預期中的）");
             }
             catch (Exception e) { Log.Warning($"列出攔截的方法失敗：{e.Message}"); }
