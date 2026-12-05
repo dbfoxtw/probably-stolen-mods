@@ -177,6 +177,12 @@ namespace ProbablyStolenTodo
             TodoList.SetDone(row.Item, !row.Item.Done, _today()); // 每日待辦記下勾在第幾天
             ApplyDone(row);
             Changed();
+            // 每日待辦勾選、取消勾選各寫一行（換日的診斷）：不寫待辦的文字。一次待辦不寫
+            if (row.Item.IsDaily)
+            {
+                var (done, total, _) = TodoList.DailyCounts(_data.Items);
+                TodoMod.Log.Msg(DayLog.Check(row.Item.Done, row.Item.DoneDay, done, total));
+            }
         }
 
         /// <summary>點 ↻：一次待辦和每日待辦互換（勾選狀態不變；勾在第幾天照 <see cref="TodoList.SetDaily"/>）。</summary>

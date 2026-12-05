@@ -1,11 +1,16 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 
 namespace ProbablyStolenTodo
 {
-    /// <summary>從遊戲記憶體讀狀態（存檔槽、這場遊戲的識別值、天數、語言、字型、Esc 選單），完全不碰存檔檔案。</summary>
+    /// <summary>
+    /// 從遊戲記憶體讀狀態（存檔槽、這場遊戲的識別值、天數、語言、字型、Esc 選單；換日診斷用的載入的 mod 與攔截），完全不碰存檔檔案。
+    /// </summary>
     static class GameState
     {
         /// <summary>店鋪畫面的場景（繁中 mod 的 log 確認；主選單是 EmporiumMenu）。</summary>
@@ -35,6 +40,7 @@ namespace ProbablyStolenTodo
         /// StoreStation.StartDay 一開頭加 1，接著遊戲才存檔。
         /// StoreStation 沒有 HasInstance，Instance 沒有實例時會建一個新的（靜態欄位 instance 是 private，Demo 時才讀得到）；
         /// 所以只在店鋪場景裡（呼叫端保證）、遊戲已經有 PlayerStore 時讀：那時遊戲自己已經用 StoreStation.Instance 讀過檔或開過局。
+        /// 回傳 false＝讀不到（沒有 PlayerStore 或 StoreStation）；讀得到時 day 照實回傳，0 或負的也是（例如開局特質讓第一週的天數是負的），要不要對照由呼叫端決定，log 才寫得出值。
         /// </summary>
         internal static bool TryGetDay(out int day)
         {
@@ -43,7 +49,64 @@ namespace ProbablyStolenTodo
             var ss = StoreStation.Instance;
             if (ss == null) return false;
             day = ss.dayCounter;
-            return day > 0;
+            return true;
+        }
+
+        /// <summary>
+        /// 這次有載入的 mod（ModLoader.Mods 裡 IsEnabled 的，照載入順序）的 ID 與版本（寫 log 用）。
+        /// 直接讀遊戲載入器的公開成員，不是反射（和 <see cref="ZhHantModLoaded"/> 一樣）。
+        /// </summary>
+        internal static List<(string id, string version)> LoadedMods()
+        {
+            var list = new List<(string, string)>();
+            foreach (var m in ModLoader.Mods)
+                if (m != null && m.IsEnabled && m.Manifest != null) list.Add((m.Manifest.ID, m.Manifest.ModVersion));
+            return list;
+        }
+
+        /// <summary>
+        /// 換日會用到的遊戲方法被誰攔了（寫 log 用；整理文字在 <see cref="DayLog.PatchSummary"/>）：
+        /// 存檔、讀檔、夜裡結算、天數加 1（PlayerStore 的 SaveGame、LoadGame、EndNight、BeginDay，StoreStation.StartDay）、
+        /// 結束這一天的按鈕與它的回呼（EndOfDayUIManager.OnEndDayButtonClick，與 EndOfDayUIManager 底下編譯器產生的巢狀型別裡
+        /// 名字帶 &lt;OnEndDayButtonClick&gt; 的方法：黑畫面中途跑的那段是個 lambda，名字像 &lt;&gt;c__DisplayClass27_0.&lt;OnEndDayButtonClick&gt;b__0，
+        /// 型別的編號會隨版本變，所以比外層型別與方法名裡的外層方法名）、
+        /// 打開早上的報告（StartOfDayUIManager.OpenUI）。用 Harmony 公開的查詢（所有被攔的方法與各自的攔截），每個攔截回傳一筆。
+        /// </summary>
+        internal static List<(string method, string owner, string kind)> DayPatches()
+        {
+            var list = new List<(string, string, string)>();
+            foreach (var m in Harmony.GetAllPatchedMethods())
+            {
+                string name = DayMethodName(m);
+                if (name == null) continue;
+                var info = Harmony.GetPatchInfo(m);
+                if (info == null) continue;
+                foreach (var p in info.Prefixes) list.Add((name, p.owner, "prefix"));
+                foreach (var p in info.Postfixes) list.Add((name, p.owner, "postfix"));
+                foreach (var p in info.Transpilers) list.Add((name, p.owner, "transpiler"));
+                foreach (var p in info.Finalizers) list.Add((name, p.owner, "finalizer"));
+            }
+            return list;
+        }
+
+        /// <summary>m 是換日會用到的遊戲方法就回傳寫進 log 的名稱（型別.方法），不是回傳 null。</summary>
+        static string DayMethodName(MethodBase m)
+        {
+            var t = m.DeclaringType;
+            if (t == null) return null;
+            string n = m.Name;
+            if (t == typeof(PlayerStore))
+                return n == nameof(PlayerStore.SaveGame) || n == nameof(PlayerStore.LoadGame) || n == nameof(PlayerStore.EndNight)
+                       || n == nameof(PlayerStore.BeginDay) ? "PlayerStore." + n : null;
+            if (t == typeof(StoreStation)) return n == nameof(StoreStation.StartDay) ? "StoreStation." + n : null;
+            if (t == typeof(EndOfDayUIManager)) return n == nameof(EndOfDayUIManager.OnEndDayButtonClick) ? "EndOfDayUIManager." + n : null;
+            // 巢狀型別裡還有和換日無關的 lambda（例如服務列勾選框的回呼）：只算 OnEndDayButtonClick 的。
+            // 編譯器產生的 lambda 名字一定帶外層方法名（<OnEndDayButtonClick>b__0），DisplayClass 的編號變了也比得到
+            if (t.DeclaringType == typeof(EndOfDayUIManager))
+                return n.IndexOf("<" + nameof(EndOfDayUIManager.OnEndDayButtonClick) + ">", StringComparison.Ordinal) >= 0
+                    ? $"EndOfDayUIManager+{t.Name}.{n}" : null;
+            if (t == typeof(StartOfDayUIManager)) return n == nameof(StartOfDayUIManager.OpenUI) ? "StartOfDayUIManager." + n : null;
+            return null;
         }
 
         /// <summary>

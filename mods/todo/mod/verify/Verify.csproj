@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- 離線測試資料檔的對應與封存、清單的規則、介面字串的 csv 與挑語言（LocPick）（不用開遊戲、不需要遊戲的組件）。執行方式見 Program.cs 開頭 -->
+  <!-- 離線測試資料檔的對應與封存、清單的規則、換日的診斷 log、介面字串的 csv 與挑語言（LocPick）（不用開遊戲、不需要遊戲的組件）。執行方式見 Program.cs 開頭 -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -12,6 +12,8 @@
   <ItemGroup>
     <Compile Include="..\src\TodoStore.cs" Link="TodoStore.cs" />
     <Compile Include="..\src\TodoList.cs" Link="TodoList.cs" />
+    <Compile Include="..\src\DayLog.cs" Link="DayLog.cs" />
+    <Compile Include="..\src\DayTracker.cs" Link="DayTracker.cs" />
     <Compile Include="..\src\IconShapes.cs" Link="IconShapes.cs" />
     <Compile Include="..\src\MathUtil.cs" Link="MathUtil.cs" />
     <Compile Include="..\src\SaveGate.cs" Link="SaveGate.cs" />

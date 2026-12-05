@@ -2,11 +2,11 @@
 
 *Probably Stolen* 的 mod：在店裡顯示一張懸浮單，記待辦和筆記，每個存檔各一份。2.0.0 以前叫「待辦清單」（To-Do List）。
 
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV15）
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836877281)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/488)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Simple To-Do 的最新版，標記 `todo-v…`；Demo 版 1.0.x 的標題是 To-Do List）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/488?tab=bugs)的 Bugs 分頁）。
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/488?tab=bugs)的 Bugs 分頁）。回報時（例如每日待辦沒有取消勾選），請在遊戲的 log（存檔資料夾裡的 `Player.log`）搜 `[Simple To-Do]`，把那幾行附上；裡面不會有待辦的內容。
 
 > A mod for *Probably Stolen*: a floating list in your store for to-dos and notes, with a separate list for each save. See [English](#english) below.
 
@@ -110,9 +110,9 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用。
 
 ## English
 
-A mod for *Probably Stolen*: a floating list in your store for to-dos and notes, with a separate list for each save. Called To-Do List before 2.0.0. Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV15 beta). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836877281), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/488) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Simple To-Do, tagged `todo-v…`; the Demo versions 1.0.x are titled To-Do List).
+A mod for *Probably Stolen*: a floating list in your store for to-dos and notes, with a separate list for each save. Called To-Do List before 2.0.0. Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836877281), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/488) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Simple To-Do, tagged `todo-v…`; the Demo versions 1.0.x are titled To-Do List).
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/488?tab=bugs).
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/488?tab=bugs). When reporting a problem (for example, daily to-dos not unchecking), search the game's log (`Player.log`, in the same folder as your saves) for `[Simple To-Do]` and include those lines. They don't include your to-do text.
 
 **Features**
 

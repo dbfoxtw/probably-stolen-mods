@@ -12,8 +12,9 @@ namespace ProbablyStolenTodo
     /// 官方格式的 mod（manifest.xml 與 IMod，照一鍵關窗）：遊戲的 mod 載入器先用自己的 Harmony PatchAll（攔截都在 Patches.cs），
     /// 再呼叫 Init、OnEnable；結束遊戲時呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
     /// 每幀的工作交給不隨場景銷毀的 TodoRunner（官方的 IMod 沒有每幀的回呼），場景用 SceneManager 的事件。
+    /// 每日待辦對照天數（換日）與它的診斷 log 在 TodoMod.Day.cs。
     /// </summary>
-    public sealed class TodoMod : IMod
+    public sealed partial class TodoMod : IMod
     {
         /// <summary>manifest.xml 的 ID（也是 Mods\ 底下的資料夾名稱）；ModHelper 用它找這個 mod。</summary>
         internal const string ModId = "dbfoxtw.todo";
@@ -39,20 +40,11 @@ namespace ProbablyStolenTodo
         string _localeCode;
         bool _inStore;
         float _nextPoll, _nextReport = 60f;
-        /// <summary>
-        /// 遊戲的天數可以信了：這次進店鋪後遊戲讀過檔或存過檔（StoreStation 已經是這場遊戲的）。
-        /// 剛切換存檔的那一下，StoreStation 可能還是上一場的，拿它的天數會誤把每日待辦取消勾選。
-        /// </summary>
-        bool _dayTrusted;
-        /// <summary>
-        /// 這次讀檔後上次對照到的遊戲天數；null＝綁定、遊戲讀檔或回主選單之後還沒對照過，下次對照走讀檔的規則
-        /// （<see cref="TodoList.ApplyLoadedDay"/>），之後天數變大才算玩到下一天（<see cref="TodoList.AdvanceDay"/>）。
-        /// 面板勾選每日待辦時也用它當「今天」：還沒對照過就記 null，對照時補。
-        /// </summary>
-        int? _seenDay;
         /// <summary>遊戲剛讀完存檔：下次輪詢時重新打開這一槽的待辦（即使槽位與 runID 沒變）。</summary>
         bool _reload;
         float _bindTime;
+        /// <summary>這次進店鋪後寫過「還沒收到讀檔或存檔的通知」的警告了（<see cref="WarnUntrusted"/>，一次進店只寫一次）。</summary>
+        bool _untrustedWarned;
         /// <summary>存檔點：改動什麼時候寫進資料檔（馬上，或等遊戲存檔）。</summary>
         SaveGate _gate;
         bool _followWarned;
@@ -71,8 +63,17 @@ namespace ProbablyStolenTodo
             InputBlocker.PointerProbe = () => _panel != null && _panel.PointerOver();
             GameHooks.Saved = OnGameSaved;
             GameHooks.Loaded = OnGameLoaded;
+            GameHooks.Slept = OnSleep;
+            GameHooks.NightDone = OnNightDone;
+            GameHooks.Woke = OnWake;
             GameHooks.SlotDeleted = OnSlotDeleted;
             GameHooks.SlotDuplicated = OnSlotDuplicated;
+            // 遊戲官方的時機（照一鍵關窗，Init 訂閱、OnDisable 退訂）：讀檔的最後一步（攔 LoadGame 的備援）、
+            // 睡覺、夜裡結算跑完、起床。處理函式在 GameHooks，先看 Ready、自己接住例外
+            ModHook.OnGameLoadedLate += GameHooks.OnLoadedOfficial;
+            ModHook.OnGoingSleepEarly += GameHooks.OnSleepEarly;
+            ModHook.OnGoingSleepLate += GameHooks.OnSleepLate;
+            ModHook.OnWakingUpEarly += GameHooks.OnWakeEarly;
             // 每幀的工作交給一個不隨場景銷毀的物件：官方的 IMod 沒有每幀的回呼
             var go = new GameObject("ProbablyStolenTodo");
             UnityEngine.Object.DontDestroyOnLoad(go);
@@ -103,6 +104,10 @@ namespace ProbablyStolenTodo
             Ready = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            ModHook.OnGameLoadedLate -= GameHooks.OnLoadedOfficial;
+            ModHook.OnGoingSleepEarly -= GameHooks.OnSleepEarly;
+            ModHook.OnGoingSleepLate -= GameHooks.OnSleepLate;
+            ModHook.OnWakingUpEarly -= GameHooks.OnWakeEarly;
             try { ModHelper.RemoveGameOptions(ModId); }
             catch (Exception e) { Log.Warning($"拿掉按鍵綁定失敗：{e.Message}"); }
         }
@@ -165,6 +170,7 @@ namespace ProbablyStolenTodo
             try
             {
                 EnsureDebugFlag();
+                if (scene.name == GameState.StoreScene) _storeHandle = scene.handle;
                 OnStoreLoaded(scene.name);
             }
             catch (Exception e) { Log.Error($"場景 {scene.name} 載入後的處理出錯：{e}"); }
@@ -172,27 +178,40 @@ namespace ProbablyStolenTodo
 
         void OnSceneUnloaded(Scene scene)
         {
-            try { OnStoreUnloaded(scene.name); }
+            try
+            {
+                // 卸載的店鋪場景不是最後一次載入的那個：舊的比新的晚卸載（在店裡直接重新載入店鋪場景的 mod）。
+                // 行為照舊（底下照樣當成離開店鋪），只寫警告
+                if (scene.name == GameState.StoreScene && _storeHandle != null && scene.handle != _storeHandle.Value)
+                    Log.Warning(DayLog.UnloadOrder());
+                OnStoreUnloaded(scene.name);
+            }
             catch (Exception e) { Log.Error($"場景 {scene.name} 卸載時的處理出錯：{e}"); }
         }
+
+        /// <summary>最後一次載入的店鋪場景（Scene.handle）：卸載時比對順序。</summary>
+        int? _storeHandle;
 
         void OnStoreLoaded(string sceneName)
         {
             if (sceneName != GameState.StoreScene) return;
             _inStore = true;
             _nextPoll = 0;
-            // 不在這裡把 _dayTrusted 設回 false（回主選單時已經設了）：sceneLoaded 在場景物件的 Start 之前、遊戲在 Start 才讀檔，
+            // 不在這裡把天數設回不能信（回主選單時已經設了）：sceneLoaded 在場景物件的 Start 之前、遊戲在 Start 才讀檔，
             // 但 Demo 的 MelonLoader 通知可能比讀檔晚，留著同樣的寫法比較保險。
             // 攔截失敗時的退路（過 3 秒才信天數）從進店鋪重新起算：回主選單再讀同一場時不會重新綁定
             _bindTime = Time.unscaledTime;
+            _untrustedWarned = false;
         }
 
         void OnStoreUnloaded(string sceneName)
         {
             if (sceneName != GameState.StoreScene) return;
             _inStore = false;
-            _dayTrusted = false; // 回主選單：下次進來可能是另一場遊戲，等遊戲讀完檔再信天數
-            _seenDay = null; // 下次進店鋪是讀了某個存檔（同一場的備份也可能），天數照讀檔的規則對照
+            // 回主選單：下次進來可能是另一場遊戲，等遊戲讀完檔再信天數；下次進店鋪是讀了某個存檔（同一場的備份也可能），
+            // 天數照讀檔的規則對照。讀檔通知的紀錄先檢查（一次輪詢都還沒跑就離開時，只到一個的警告在這裡寫）
+            var loadWarning = _day.LeftStore(GameHooks.LoadHooked);
+            if (loadWarning != null) Log.Warning(loadWarning);
             // 「跟著遊戲存檔」：回主選單後遊戲會從存檔重來，下次進店鋪重新讀資料檔、丟掉還沒存的改動
             // （平常靠 LoadGame 的通知；攔截失敗時靠這裡）
             if (_settings.FollowGame) _reload = true;
@@ -201,30 +220,6 @@ namespace ProbablyStolenTodo
                 _panel.SetVisible(false);
                 _panel.ExitEditMode(); // 編輯模式不留到下一次（Esc 選單只是藏起來，不關）
             }
-        }
-
-        /// <summary>遊戲剛讀完存檔：天數可以信了；下次輪詢重新打開這一槽的待辦。</summary>
-        void OnGameLoaded()
-        {
-            _dayTrusted = true;
-            _reload = true;
-            _seenDay = null; // 讀了存檔：天數的變化不是玩到下一天
-            _nextPoll = 0;
-        }
-
-        /// <summary>
-        /// 遊戲剛寫完存檔（開新遊戲，或按「結束這一天」後；這時天數已經加 1）：馬上對照天數，
-        /// 每日待辦在同一刻重置，不用等下一次輪詢。
-        /// 遊戲的存檔只有這兩個時機，開新遊戲那次被 IsCurrentRun 擋掉，走到 ApplyDay 的一定是結束這一天
-        /// （dayEnded：讀檔的通知沒到、這次還沒對照過天數時，照樣算玩到下一天）。
-        /// </summary>
-        void OnGameSaved()
-        {
-            _dayTrusted = true;
-            if (!IsCurrentRun()) return; // 開新遊戲的那次存檔：綁定的還是上一場（或還沒綁定），不動
-            if (_settings.FollowGame) _panel?.FlushEdits(); // 打到一半的字也算進這次存檔
-            ApplyDay(dayEnded: true);
-            if (_gate.GameSaved(_data)) Log.Msg($"跟著遊戲存檔：寫入第 {_data.Slot} 槽的待辦（{_data.Items.Count} 項）");
         }
 
         /// <summary>
@@ -251,35 +246,6 @@ namespace ProbablyStolenTodo
         /// 複製的是資料檔（「跟著遊戲存檔」還沒寫的改動不算，和遊戲複製存檔檔案一致）。
         /// </summary>
         void OnSlotDuplicated(int from, int to) => _store.CopySlot(from, to);
-
-        /// <summary>綁定中的待辦是不是遊戲目前這一場（切換存檔的途中可能還是上一場的）。</summary>
-        bool IsCurrentRun() =>
-            _data != null && GameState.TryGetRun(out int slot, out string runId) && slot == _data.Slot && runId == _data.RunId;
-
-        /// <summary>
-        /// 每日待辦對照遊戲天數（選哪條規則見 <see cref="TodoList.ApplyDay"/>）：
-        /// 這次讀檔後第一次對照走讀檔的規則；天數比上次對照的大才是玩到下一天；同一天不動。
-        /// dayEnded：遊戲剛存完「結束這一天」的檔（<see cref="OnGameSaved"/>），這次還沒對照過天數也算玩到下一天。
-        /// 攔截不到遊戲讀檔或存檔時，退而求其次：綁定或進店鋪後過 3 秒才信天數。
-        /// </summary>
-        void ApplyDay(bool dayEnded = false)
-        {
-            if (_data == null || !_inStore) return; // 天數只在店鋪場景裡讀（GameState.TryGetDay）
-            bool hooks = GameHooks.SaveHooked && GameHooks.LoadHooked;
-            if (!_dayTrusted && (hooks || Time.unscaledTime - _bindTime < 3f)) return;
-            if (!GameState.TryGetDay(out int day)) return;
-            var seen = _seenDay;
-            _seenDay = day;
-            bool changed = TodoList.ApplyDay(_data, seen, day, dayEnded, out bool advanced, out int cleared, out int restored);
-            if (advanced)
-            {
-                if (cleared > 0) Log.Msg($"第 {day} 天：每日待辦取消勾選 {cleared} 項");
-            }
-            else if (cleared > 0 || restored > 0) Log.Msg($"第 {day} 天（讀檔）：每日待辦取消勾選 {cleared} 項、恢復勾選 {restored} 項");
-            if (!changed) return;
-            _panel?.RefreshChecks();
-            _gate.Changed(_data);
-        }
 
         /// <summary>設定頁改了設定：存設定檔；從「跟著遊戲存檔」切回「馬上存」時，把還沒存的改動寫進去。</summary>
         void OnSettingsChanged()
@@ -351,19 +317,27 @@ namespace ProbablyStolenTodo
                     _localeCode = code;
                     RebuildPanel();
                 }
+                // 同一次讀檔的兩個通知只到一個：寫在這次讀檔的對照那行之前
+                var loadWarning = _day.CheckLoads(GameHooks.LoadHooked);
+                if (loadWarning != null) Log.Warning(loadWarning);
+                if (!_modsLogged)
+                {
+                    _modsLogged = true;
+                    LogOtherMods();
+                }
                 if (GameState.TryGetRun(out int slot, out string runId) && (_reload || _data == null || _data.Slot != slot || _data.RunId != runId))
                 {
                     _reload = false;
                     Bind(slot, runId);
                 }
-                if (IsCurrentRun()) ApplyDay();
+                if (IsCurrentRun()) PollDay();
                 if (_data != null && !_noEventSystemLogged && UnityEngine.EventSystems.EventSystem.current == null)
                 {
                     _noEventSystemLogged = true;
                     Log.Warning("店鋪畫面沒有 EventSystem，懸浮單的按鈕與輸入框會沒有反應");
                 }
             }
-            catch (Exception e) { LogOnce("更新狀態失敗", e); }
+            catch (Exception e) { LogOnce("更新狀態（換存檔、每日待辦換日）失敗", e); }
         }
 
         bool _noEventSystemLogged;
@@ -393,7 +367,7 @@ namespace ProbablyStolenTodo
             _panel?.FlushEdits();
             _panel?.Destroy();
             var font = GameState.FindFont();
-            _panel = new TodoPanel(font, _settings, _gate.Changed, OnSettingsChanged, () => _seenDay);
+            _panel = new TodoPanel(font, _settings, _gate.Changed, OnSettingsChanged, () => _day.SeenDay);
             if (_data != null) _panel.SetData(_data);
             if (restyle) _panel.RestoreView(editMode, listScroll);
             if (settingsOpen) _panel.OpenSettings(scroll);
@@ -407,7 +381,7 @@ namespace ProbablyStolenTodo
             _panel?.StopDragging(); // 正在拖的話，搬過的順序也存回原本那份
             if (_gate.Discard()) Log.Msg("跟著遊戲存檔：讀檔或換了存檔，丟掉還沒存的改動");
             _data = _store.Open(slot, runId);
-            _seenDay = null; // 剛打開（或重新打開）這一槽：下次對照天數走讀檔的規則
+            _day.Bound(); // 剛打開（或重新打開）這一槽：下次對照天數走讀檔的規則；開新遊戲那次的存檔通知不算這一晚的
             _bindTime = Time.unscaledTime;
             _panel?.SetData(_data);
             Log.Msg($"存檔槽 {slot}（runID {runId}）：{_data.Items.Count} 項");

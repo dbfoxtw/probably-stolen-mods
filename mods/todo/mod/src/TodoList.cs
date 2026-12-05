@@ -19,7 +19,7 @@ namespace ProbablyStolenTodo
         // 下次存檔會一起寫進去，沒寫到的話下次打開再對照一次，結果相同。
 
         /// <summary>
-        /// 對照一次遊戲天數，選走哪條規則（TodoMod 與離線測試共用這個入口，免得兩邊各寫一份、改得不一樣）：
+        /// 對照一次遊戲天數，選走哪條規則（DayTracker 與離線測試共用這個入口，免得兩邊各寫一份、改得不一樣）：
         /// - seenDay == day：什麼都不動。就算 dayEnded 也一樣：天數沒變就不是換日（例如別的 mod 在白天呼叫遊戲的存檔）。
         /// - 玩到下一天（<see cref="AdvanceDay"/>）：這次讀檔後對照過、天數變大；或還沒對照過但這次是「結束這一天」的存檔
         ///   （遊戲的存檔只在天數加 1 之後與開新遊戲時呼叫，開新遊戲那次呼叫端已經擋掉）。
@@ -88,6 +88,79 @@ namespace ProbablyStolenTodo
                 i.DoneDay = null;
                 changed = true;
             }
+            return changed;
+        }
+
+        /// <summary>
+        /// 每日待辦的數量（log 用）：done＝勾著的、total＝全部、undated＝勾著但不知道勾在第幾天（DoneDay 是 null）。
+        /// undated 正常只會出現在讀檔後第一次對照天數之前（0.5 秒內）勾的；讀檔時還有，表示前一段時間 mod 一直沒對照到天數。
+        /// </summary>
+        public static (int done, int total, int undated) DailyCounts(IEnumerable<TodoItem> items)
+        {
+            int done = 0, total = 0, undated = 0;
+            foreach (var i in items)
+            {
+                if (!i.IsDaily) continue;
+                total++;
+                if (!i.Done) continue;
+                done++;
+                if (i.DoneDay == null) undated++;
+            }
+            return (done, total, undated);
+        }
+
+        /// <summary>
+        /// 對照一次天數之後寫進 log 的那一行；null＝不寫。
+        /// 診斷用：結束這一天的存檔、起床才換日、每次讀檔後第一次對照都寫一行，0 項也寫，看玩家的 log 就知道 mod 有沒有看到換日、走了哪條規則
+        /// （之前只在真的有勾選被取消或恢復時才寫，玩家回報「過夜後沒取消勾選」時 log 裡什麼都看不出來）。
+        /// 輪詢看到天數沒變不寫（每 0.5 秒一次）；起床時天數沒變也不寫（原版遊戲先存檔、後起床，存檔那時已經換過日，起床那行已經交代了）。
+        /// 每一行都有「每日待辦」，請玩家搜這四個字（log 是繁體字）。
+        /// 參數照 <see cref="ApplyDay"/>：seenDay、day 是傳進去的，trigger 是誰觸發的（存檔、起床＝dayEnded），
+        /// advanced、cleared、restored 是它回報的；undated 是對照之前的 <see cref="DailyCounts"/>，done、total 是對照之後的。
+        /// </summary>
+        public static string DescribeDay(int? seenDay, int day, DayTrigger trigger, bool advanced, int cleared, int restored, int undated, int done, int total)
+        {
+            string now = $"現在勾著 {done}／{total} 項";
+            if (advanced)
+            {
+                // 輪詢看到換日：原版遊戲的天數加 1 和存檔是同一刻，走到這裡表示結束這一天的存檔通知沒到（沒存檔，或排在前面的攔截丟了例外）。
+                // 起床才換日也一樣：存檔通知到了的話，那時已經換過日，起床時天數和上次對照的一樣
+                string last = seenDay == null ? "這次讀檔後還沒對照過天數" : $"上次對照是第 {seenDay} 天";
+                string why = trigger == DayTrigger.Poll ? $"天數從第 {seenDay} 天變成第 {day} 天，沒收到結束這一天的存檔通知、輪詢才看到"
+                    : trigger == DayTrigger.Woke ? $"起床時才換日，沒收到結束這一天的存檔通知；{last}"
+                    : $"結束這一天，{last}";
+                return $"第 {day} 天：每日待辦取消勾選 {cleared} 項（{why}；{now}）";
+            }
+            if (seenDay == day)
+                return trigger == DayTrigger.Saved
+                    ? $"第 {day} 天：遊戲存檔了，但天數和上次對照的一樣，每日待辦不動（白天別的 mod 呼叫了遊戲的存檔，或結束這一天時天數沒有加；{now}）"
+                    : null;
+            // 天數變小照讀檔的規則：讀檔本身會先清掉 seenDay，原版遊戲不會在同一次讀檔裡變小，只有別的 mod 改天數時才會
+            string seenBy = trigger == DayTrigger.Saved ? "存檔時" : trigger == DayTrigger.Woke ? "起床時" : "輪詢";
+            string source = seenDay == null ? "讀檔" : $"天數從第 {seenDay} 天變回第 {day} 天、{seenBy}看到，照讀檔的規則";
+            string filled = undated > 0 ? $"、補記成今天 {undated} 項（勾的時候還不知道是第幾天）" : "";
+            return $"第 {day} 天（{source}）：每日待辦取消勾選 {cleared} 項、恢復勾選 {restored} 項{filled}（{now}）";
+        }
+
+        /// <summary>
+        /// 對照一次天數（<see cref="ApplyDay"/>）並產生 log 那一行（<see cref="DescribeDay"/>，null＝不寫）：DayTracker 與離線測試共用。
+        /// 存檔、起床照「結束這一天」的規則（dayEnded），輪詢照一般的規則。
+        /// undated 要在對照之前算（讀檔規則會把它們補成今天），done、total 在對照之後算，順序收在這裡，呼叫端不用記。
+        /// 回傳值照 ApplyDay（Done 或 DoneDay 有沒有變）。天數沒變、又不是存檔（輪詢每 0.5 秒一次最常見；起床在原版也是）直接回傳，不數也不建字串。
+        /// </summary>
+        public static bool ApplyDayWithLog(SlotData d, int? seenDay, int day, DayTrigger trigger, out string line) =>
+            ApplyDayWithLog(d, seenDay, day, trigger, out line, out _);
+
+        /// <summary>同上，另外回報有沒有走玩到下一天（advanced；DayTracker 記「這一晚換過日了」用）。</summary>
+        public static bool ApplyDayWithLog(SlotData d, int? seenDay, int day, DayTrigger trigger, out string line, out bool advanced)
+        {
+            line = null;
+            advanced = false;
+            if (seenDay == day && trigger != DayTrigger.Saved) return false;
+            int undated = DailyCounts(d.Items).undated;
+            bool changed = ApplyDay(d, seenDay, day, trigger != DayTrigger.Poll, out advanced, out int cleared, out int restored);
+            var (done, total, _) = DailyCounts(d.Items);
+            line = DescribeDay(seenDay, day, trigger, advanced, cleared, restored, undated, done, total);
             return changed;
         }
 

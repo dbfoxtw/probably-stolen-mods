@@ -248,6 +248,8 @@ namespace ProbablyStolenTodo.Verify
             DeleteSlot(Path.Combine(dir, "delete"));
             Duplicate(Path.Combine(dir, "duplicate"));
             DailyReset();
+            NightLog();
+            DayScenarios();
             Sections();
             FollowGame(Path.Combine(dir, "gate"));
             SettingsPage(Path.Combine(dir, "settings"));
@@ -861,6 +863,433 @@ namespace ProbablyStolenTodo.Verify
             };
             var (done, total) = TodoList.Progress(p);
             Check(done == 1 && total == 3, "進度：筆記不算、每日和一次合計");
+
+            // 換日的診斷 log：每日待辦的數量
+            p[3].Done = true;
+            p[3].DoneDay = 12;
+            Check(TodoList.DailyCounts(p) == (2, 2, 1), "每日待辦的數量：一次待辦、筆記不算，勾著沒記天數的算 undated");
+            // 結束這一天、取消勾選 0 項也寫一行，寫出上次對照的天數
+            var dl = TodoList.DescribeDay(11, 12, DayTrigger.Saved, true, 0, 0, 0, 0, 3);
+            Check(dl == "第 12 天：每日待辦取消勾選 0 項（結束這一天，上次對照是第 11 天；現在勾著 0／3 項）", "log：結束這一天，0 項也寫");
+            Check(TodoList.DescribeDay(null, 12, DayTrigger.Saved, true, 2, 0, 2, 0, 3).Contains("這次讀檔後還沒對照過天數"), "log：結束這一天、還沒對照過");
+            Check(TodoList.DescribeDay(11, 13, DayTrigger.Poll, true, 1, 0, 0, 0, 3).Contains("天數從第 11 天變成第 13 天"), "log：輪詢看到天數變大");
+            // 讀檔：0 項也寫；有勾著沒記天數的寫補記幾項
+            Check(TodoList.DescribeDay(null, 12, DayTrigger.Poll, false, 0, 0, 0, 1, 3) == "第 12 天（讀檔）：每日待辦取消勾選 0 項、恢復勾選 0 項（現在勾著 1／3 項）",
+                  "log：讀檔，0 項也寫");
+            Check(TodoList.DescribeDay(null, 12, DayTrigger.Poll, false, 1, 2, 3, 4, 5).Contains("、補記成今天 3 項"), "log：讀檔時補記的項數");
+            Check(TodoList.DescribeDay(14, 12, DayTrigger.Poll, false, 1, 0, 0, 0, 3).Contains("天數從第 14 天變回第 12 天"), "log：天數變小照讀檔");
+            // 天數沒變：輪詢不寫；存檔時寫（看得出別的 mod 白天呼叫存檔，或天數沒加）
+            Check(TodoList.DescribeDay(12, 12, DayTrigger.Poll, false, 0, 0, 0, 1, 3) == null, "log：輪詢天數沒變不寫");
+            Check(TodoList.DescribeDay(12, 12, DayTrigger.Saved, false, 0, 0, 0, 1, 3).Contains("天數和上次對照的一樣"), "log：存檔時天數沒變也寫");
+            // 對照加 log 的實際組合（ApplyDayWithLog，TodoMod 用的就是它）：undated 在對照之前數、done／total 在之後數
+            var w = new SlotData { Items = new List<TodoItem> { Item(TodoItem.KindDaily, "w1", true), Item(TodoItem.KindDaily, "w2", true), Item(TodoItem.KindDaily, "w3") } };
+            w.Items[1].DoneDay = 20;
+            bool wc = TodoList.ApplyDayWithLog(w, null, 21, DayTrigger.Poll, out string wl);
+            Check(wc && w.Items[0].Done && w.Items[0].DoneDay == 21 && !w.Items[1].Done
+                  && wl == "第 21 天（讀檔）：每日待辦取消勾選 1 項、恢復勾選 0 項、補記成今天 1 項（勾的時候還不知道是第幾天）（現在勾著 1／3 項）",
+                  "對照加 log：讀檔時補記的項數照對照之前數、現在勾著照之後數");
+            TodoList.SetDone(w.Items[2], true, null); // 這次讀檔還沒對照過天數時勾的
+            Check(TodoList.ApplyDayWithLog(w, null, 22, DayTrigger.Saved, out wl) && w.Items.All(i => !i.Done && i.DoneDay == null)
+                  && wl == "第 22 天：每日待辦取消勾選 2 項（結束這一天，這次讀檔後還沒對照過天數；現在勾著 0／3 項）",
+                  "對照加 log：結束這一天、還沒對照過");
+            Check(!TodoList.ApplyDayWithLog(w, 22, 22, DayTrigger.Poll, out wl) && wl == null, "對照加 log：輪詢天數沒變，不動也不寫");
+            Check(!TodoList.ApplyDayWithLog(w, 22, 22, DayTrigger.Saved, out wl) && wl != null && wl.Contains("結束這一天時天數沒有加"), "對照加 log：存檔時天數沒變，寫兩種可能");
+            Check(TodoList.DescribeDay(21, 22, DayTrigger.Poll, true, 0, 0, 0, 0, 1).Contains("沒收到結束這一天的存檔通知"), "log：輪詢看到換日，點出沒收到存檔通知");
+            Check(TodoList.DescribeDay(22, 20, DayTrigger.Saved, false, 0, 0, 0, 0, 1).Contains("存檔時看到"), "log：存檔時天數變小");
+            // 每一行都有「每日待辦」（請玩家搜這四個字）
+            Check(new[] { TodoList.DescribeDay(11, 12, DayTrigger.Saved, true, 0, 0, 0, 0, 1), TodoList.DescribeDay(null, 12, DayTrigger.Poll, false, 0, 0, 0, 0, 1),
+                          TodoList.DescribeDay(12, 12, DayTrigger.Saved, false, 0, 0, 0, 0, 1) }.All(s => s.Contains("每日待辦")), "log：每一行都有「每日待辦」");
+        }
+
+        /// <summary>
+        /// 起床時機與更多 log：起床換日的那一行、每晚的狀態（NightState）、睡覺與起床兩行、天數沒變的警告、
+        /// 讀檔的兩個通知（LoadNotices）、天數 ≤ 0、勾選每日待辦、載入的 mod 與攔截的摘要（用合成的資料）。
+        /// TodoMod 的 OnSleep、OnWake 只是把遊戲的狀態接到這些純函式上，這裡測判斷與文字。
+        /// </summary>
+        static void NightLog()
+        {
+            // ── 起床換日：存檔通知沒到，起床時照「結束這一天」的規則對照 ──
+            var w = new SlotData { Items = new List<TodoItem> { Item(TodoItem.KindDaily, "w1", true), Item(TodoItem.KindDaily, "w2") } };
+            w.Items[0].DoneDay = 47;
+            Check(TodoList.ApplyDayWithLog(w, 47, 48, DayTrigger.Woke, out string wl) && !w.Items[0].Done && w.Items[0].DoneDay == null
+                  && wl == "第 48 天：每日待辦取消勾選 1 項（起床時才換日，沒收到結束這一天的存檔通知；上次對照是第 47 天；現在勾著 0／2 項）",
+                  "起床才換日：取消勾選、寫出上次對照的天數");
+            // 這次讀檔後還沒對照過（讀檔的通知沒到）：起床照樣算換日，這天勾的（DoneDay 是 null）取消掉，不會被讀檔規則補成新的一天
+            TodoList.SetDone(w.Items[1], true, null);
+            Check(TodoList.ApplyDayWithLog(w, null, 49, DayTrigger.Woke, out wl) && !w.Items[1].Done && w.Items[1].DoneDay == null
+                  && wl == "第 49 天：每日待辦取消勾選 1 項（起床時才換日，沒收到結束這一天的存檔通知；這次讀檔後還沒對照過天數；現在勾著 0／2 項）",
+                  "起床才換日、這次讀檔後還沒對照過：照樣取消勾選");
+            // 原版：存檔的通知先換日，起床時天數和剛對照的一樣，不動也不寫（起床那行已經交代了）
+            TodoList.SetDone(w.Items[0], true, 49);
+            Check(TodoList.ApplyDayWithLog(w, 49, 50, DayTrigger.Saved, out wl) && wl != null && wl.Contains("結束這一天，上次對照是第 49 天"), "原版：存檔時換日");
+            Check(!TodoList.ApplyDayWithLog(w, 50, 50, DayTrigger.Woke, out wl) && wl == null, "原版：存檔後起床不重複寫");
+            Check(TodoList.DescribeDay(50, 50, DayTrigger.Woke, false, 0, 0, 0, 0, 2) == null, "起床時天數和上次對照的一樣：不寫");
+            Check(TodoList.DescribeDay(52, 50, DayTrigger.Woke, false, 0, 0, 0, 0, 2).Contains("天數從第 52 天變回第 50 天、起床時看到"), "起床時天數變小：照讀檔、寫起床時看到");
+
+            // ── 每晚的狀態──
+            var n = new NightState();
+            n.Saved = true; // 前一晚（或開新遊戲）留下的
+            n.Sleep(47);
+            Check(n.Slept && n.SleepDay == 47 && !n.NightDone && !n.Saved, "睡覺：新的一晚，前一晚的存檔通知清掉");
+            Check(n.DayUnchanged(47, null) && !n.DayUnchanged(48, 47) && !n.DayUnchanged(null, 47), "起床時天數沒變：和睡覺時的天數比");
+            Check(n.DayUnchanged(47, 46), "睡覺時讀到天數：不看上次對照的");
+            n.Reset();
+            Check(!n.Slept && n.SleepDay == null && !n.NightDone && !n.Saved, "清掉這晚的狀態");
+            Check(n.DayUnchanged(47, 47) && !n.DayUnchanged(48, 47) && !n.DayUnchanged(47, null), "沒收到睡覺：和這次讀檔後上次對照的天數比，不知道就不判斷");
+            n.Sleep(null);
+            Check(n.DayUnchanged(47, 47) && !n.DayUnchanged(47, null), "睡覺時讀不到天數：改和上次對照的比");
+            n.Sleep(-5);
+            Check(n.DayUnchanged(-5, null), "天數是負的也比得出沒變");
+            n.Reset();
+            n.DayAdvanced = true;
+            Check(!n.DayUnchanged(48, 48), "這一晚換過日：一律不算沒變（沒收到睡覺時上次對照的天數已經是新的一天）");
+            n.Sleep(47);
+            Check(!n.DayAdvanced, "睡覺：換過日的紀錄清掉");
+
+            // 睡覺那一行
+            Check(DayLog.Sleep(47, true, 3, 7) == "睡覺：第 47 天（每日待辦勾著 3／7 項）", "睡覺那行");
+            Check(DayLog.Sleep(47, false, 0, 0) == "睡覺：第 47 天（還沒打開這一場的待辦，不知道每日待辦勾了幾項）", "睡覺：還沒打開這一場");
+            Check(DayLog.Sleep(null, true, 3, 7) == "睡覺：讀不到遊戲的天數（每日待辦勾著 3／7 項）", "睡覺：讀不到天數");
+            Check(DayLog.Sleep(-5, true, 0, 7) == "睡覺：天數 -5（每日待辦勾著 0／7 項）", "睡覺：天數是負的照實寫");
+
+            // 起床那一行
+            n.Sleep(47);
+            n.NightDone = true;
+            n.Saved = true;
+            Check(DayLog.Wake(48, n, true, 0, 7) == "起床：第 48 天（夜裡結算跑完了；遊戲存檔的通知：有；每日待辦勾著 0／7 項）", "起床那行（原版）");
+            n.Saved = false;
+            Check(DayLog.Wake(48, n, true, 3, 7) == "起床：第 48 天（夜裡結算跑完了；遊戲存檔的通知：沒有；每日待辦勾著 3／7 項）", "起床：存檔通知沒到");
+            n.NightDone = false;
+            Check(DayLog.Wake(47, n, true, 3, 7) == "起床：第 47 天（夜裡結算沒跑完；遊戲存檔的通知：沒有；每日待辦勾著 3／7 項）", "起床：夜裡結算沒跑完");
+            n.Reset();
+            Check(DayLog.Wake(47, n, true, 3, 7) == "起床：第 47 天（沒收到睡覺的通知；遊戲存檔的通知：沒有；每日待辦勾著 3／7 項）",
+                  "起床：沒收到睡覺");
+            Check(DayLog.Wake(null, n, false, 0, 0) == "起床：讀不到遊戲的天數（沒收到睡覺的通知；遊戲存檔的通知：沒有；還沒打開這一場的待辦，每日待辦不對照）",
+                  "起床：讀不到天數、還沒打開這一場");
+
+            // 起床了但天數沒變的警告：寫出斷在哪一段
+            n.Sleep(47);
+            n.NightDone = true;
+            Check(DayLog.WakeSameDay(47, n) == "起床了但天數沒變（還是第 47 天；夜裡結算跑完了，出錯在那之後、天數加 1 之前）："
+                  + "夜裡結算中途出錯，遊戲沒換日也沒存檔，每日待辦不動；請在遊戲的 log 搜 actionDuringBlack 看是哪裡出錯", "天數沒變：夜裡結算跑完了");
+            n.NightDone = false;
+            Check(DayLog.WakeSameDay(47, n).StartsWith("起床了但天數沒變（還是第 47 天；夜裡結算沒跑完，在夜裡結算中途出錯）："), "天數沒變：夜裡結算沒跑完");
+            n.Reset();
+            Check(DayLog.WakeSameDay(47, n).StartsWith("打開了早上的報告但天數沒變（還是第 47 天），也沒收到睡覺的通知：如果剛剛是睡覺，夜裡結算可能一開始就出錯"),
+                  "天數沒變：沒收到睡覺只寫「可能」");
+            Check(DayLog.WakeSameDay(-5, n).StartsWith("打開了早上的報告但天數沒變（還是天數 -5）"), "天數沒變：負的天數照實寫");
+
+            // ── 讀檔的兩個通知──
+            var ln = new LoadNotices();
+            Check(ln.Check(true) == null, "讀檔通知：沒有讀檔不寫");
+            ln.Got(true);
+            ln.Got(false);
+            Check(ln.Check(true) == null, "讀檔通知：兩個都到不寫");
+            ln.Got(true);
+            var lw = ln.Check(true);
+            Check(lw != null && lw.Contains("攔截 PlayerStore.LoadGame 的通知沒到") && lw.Contains("排在前面的別的 mod 的攔截丟了例外"), "讀檔通知：攔截沒到，寫警告");
+            Check(ln.Check(true) == null, "讀檔通知：檢查後清掉，下次輪詢不重複寫");
+            ln.Got(true);
+            Check(ln.Check(false) == null, "讀檔通知：攔截本來就沒掛上時只到官方的不重複警告");
+            ln.Got(false);
+            lw = ln.Check(true);
+            Check(lw != null && lw.Contains("遊戲官方的讀檔時機（OnGameLoadedLate）沒到"), "讀檔通知：官方時機沒到，寫警告");
+
+            // ── 天數是 0 或負的、存檔或起床時沒對照的原因 ──
+            Check(DayLog.NonPositive(-5, DayTrigger.Poll) == "天數是 -5（0 或負的天數不對照），每日待辦先不對照", "天數 ≤ 0：輪詢");
+            Check(DayLog.NonPositive(-5, DayTrigger.Saved) == "遊戲存檔時天數是 -5（0 或負的天數不對照），每日待辦沒有對照", "天數 ≤ 0：存檔時");
+            Check(DayLog.NonPositive(0, DayTrigger.Woke) == "起床時天數是 0（0 或負的天數不對照），每日待辦沒有對照", "天數 ≤ 0：起床時");
+            Check(DayLog.NotInStore(DayTrigger.Saved) == "遊戲存檔時不在店鋪畫面，每日待辦沒有對照天數"
+                  && DayLog.NotInStore(DayTrigger.Woke) == "起床時不在店鋪畫面，每日待辦沒有對照天數", "不在店鋪畫面：存檔時、起床時");
+            Check(DayLog.NoDay(DayTrigger.Saved) == "遊戲存檔時讀不到遊戲的天數，每日待辦沒有對照"
+                  && DayLog.NoDay(DayTrigger.Woke) == "起床時讀不到遊戲的天數，每日待辦沒有對照", "讀不到天數：存檔時、起床時");
+
+            // ── 勾選、取消勾選每日待辦：不寫待辦的文字 ──
+            Check(DayLog.Check(true, 47, 3, 7) == "勾選 1 條每日待辦（記在第 47 天；現在勾著 3／7 項）", "勾選每日待辦：記在第幾天");
+            Check(DayLog.Check(true, null, 1, 7) == "勾選 1 條每日待辦（還不知道今天是第幾天，之後對照時補記；現在勾著 1／7 項）", "勾選每日待辦：還不知道第幾天");
+            Check(DayLog.Check(false, null, 2, 7) == "取消勾選 1 條每日待辦（現在勾著 2／7 項）", "取消勾選每日待辦");
+
+            // ── 載入的 mod 與攔截的摘要（合成的資料）──
+            Check(DayLog.ModList(new List<(string, string)> { ("dbfoxtw.todo", "2.2.0"), ("someone.save-optimizer", "1.3"), ("no.version", "") })
+                  == "載入的 mod（3 個，每日待辦的診斷用）：dbfoxtw.todo 2.2.0、someone.save-optimizer 1.3、no.version", "載入的 mod：照順序、沒有版本只寫 ID");
+            Check(DayLog.ModList(new List<(string, string)>()) == "載入的 mod（0 個，每日待辦的診斷用）：（無）", "載入的 mod：沒有");
+            var patches = new List<(string, string, string)>
+            {
+                ("PlayerStore.SaveGame", "mod.dbfoxtw.todo", "postfix"), // 我們自己：排除
+                ("PlayerStore.SaveGame", "mod.b", "postfix"),
+                ("PlayerStore.SaveGame", "mod.a", "finalizer"),
+                ("PlayerStore.SaveGame", "mod.a", "prefix"),
+                ("EndOfDayUIManager+<>c__DisplayClass27_0.<OnEndDayButtonClick>b__0", "mod.c", "transpiler"),
+                ("PlayerStore.LoadGame", "mod.dbfoxtw.todo", "postfix"), // 只有我們自己的方法不列
+            };
+            Check(DayLog.PatchSummary(patches, "mod.dbfoxtw.todo")
+                  == "別的 mod 也攔了每日待辦換日用到的遊戲方法：EndOfDayUIManager+<>c__DisplayClass27_0.<OnEndDayButtonClick>b__0 ← mod.c（transpiler）；"
+                     + "PlayerStore.SaveGame ← mod.a（prefix、finalizer）、mod.b（postfix）",
+                  "攔截的摘要：排除自己、方法與 owner 照字母、攔法照執行順序");
+            var none = DayLog.PatchSummary(new List<(string, string, string)> { ("PlayerStore.LoadGame", "mod.dbfoxtw.todo", "postfix") }, "mod.dbfoxtw.todo");
+            Check(none.StartsWith("別的 mod 都沒有攔每日待辦換日用到的遊戲方法"), "攔截的摘要：只有自己時寫沒有");
+            Check(DayLog.PatchSummary(new List<(string, string, string)> { ("StoreStation.StartDay", "mod.x", "prefix"), ("StoreStation.StartDay", "mod.x", "prefix") }, "mod.dbfoxtw.todo")
+                  == "別的 mod 也攔了每日待辦換日用到的遊戲方法：StoreStation.StartDay ← mod.x（prefix）", "攔截的摘要：同一種攔法只寫一次");
+
+            // 每一行都有「每日待辦」（請玩家搜這四個字）
+            n.Sleep(47);
+            Check(new[]
+            {
+                DayLog.Sleep(47, true, 0, 1), DayLog.Sleep(47, false, 0, 0), DayLog.Wake(48, n, true, 0, 1), DayLog.Wake(48, n, false, 0, 0),
+                DayLog.WakeSameDay(47, n), DayLog.NonPositive(-1, DayTrigger.Poll), DayLog.NotInStore(DayTrigger.Woke), DayLog.NoDay(DayTrigger.Woke),
+                DayLog.Check(true, 1, 1, 1), DayLog.Check(false, null, 0, 1), DayLog.ModList(new List<(string, string)>()), none, DayLog.UnloadOrder(),
+                TodoList.DescribeDay(1, 2, DayTrigger.Woke, true, 0, 0, 0, 0, 1),
+            }.All(s => s.Contains("每日待辦")), "新的 log 每一行都有「每日待辦」");
+        }
+
+        /// <summary>
+        /// 換日的狀態照遊戲的順序一步一步跑（DayTracker）：模擬 TodoMod 接遊戲的方式
+        /// （輪詢先檢查讀檔的兩個通知；存檔先記「有」、是這一場才對照；睡覺、起床讀天數），每步之後看寫了哪些 log、勾選對不對。
+        /// </summary>
+        sealed class DaySim
+        {
+            public readonly DayTracker T = new DayTracker();
+            public SlotData D = new SlotData { Slot = 1, RunId = "r" };
+            public int Day = 47;
+            /// <summary>讀不到天數（StoreStation 不在）。</summary>
+            public bool NoDay;
+            public bool InStore = true, Current = true;
+            /// <summary>攔 LoadGame 的有沒有掛上（GameHooks.LoadHooked）；fallback＝攔截失敗時綁定後已經過 3 秒。</summary>
+            public bool PatchHooked = true, Fallback;
+            public readonly List<string> Log = new List<string>();
+            public int Untrusted;
+
+            SlotData Data => Current ? D : null;
+            int? Read() => InStore && !NoDay ? Day : (int?)null;
+            void Take(DayResult r)
+            {
+                if (r.Untrusted) Untrusted++;
+                foreach (var (warning, text) in r.Lines) Log.Add((warning ? "[警告] " : "") + text);
+            }
+            void Take(string warning)
+            {
+                if (warning != null) Log.Add("[警告] " + warning);
+            }
+
+            /// <summary>遊戲讀檔：預設兩個通知都到（官方的先、攔截後）；接著綁定這一槽（TodoMod 下一次輪詢時 Bind）。</summary>
+            public void Load(bool official = true, bool patch = true)
+            {
+                if (official) T.Loaded(true);
+                if (patch) T.Loaded(false);
+            }
+            public void Bind() => T.Bound();
+            public void Poll()
+            {
+                Take(T.CheckLoads(PatchHooked));
+                if (Current) Take(T.Compare(DayTrigger.Poll, D, InStore, Read, Fallback));
+            }
+            public void Sleep() => Take(T.Sleep(Read(), Data));
+            public void NightDone() => T.NightDone();
+            public void Save()
+            {
+                T.Saved();
+                if (Current) Take(T.Compare(DayTrigger.Saved, D, InStore, Read));
+            }
+            public void Wake() => Take(T.Wake(Read(), InStore, Data));
+            public void Leave() => Take(T.LeftStore(PatchHooked));
+            public void Tick(TodoItem i, bool done) => TodoList.SetDone(i, done, T.SeenDay);
+            /// <summary>從第 from 行起寫的 log。</summary>
+            public List<string> Since(int from) => Log.GetRange(from, Log.Count - from);
+        }
+
+        static void DayScenarios()
+        {
+            // ── 原版：讀檔 → 輪詢 → 勾選 → 睡覺 → 夜裡結算跑完 → 天數加 1 → 存檔（換日）→ 輪詢 → 起床 ──
+            var s = new DaySim();
+            var a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.D.Items.Add(Item(TodoItem.KindDaily, "b"));
+            s.Load(); s.Bind(); s.Poll();
+            Check(s.Log.Count == 1 && s.Log[0].StartsWith("第 47 天（讀檔）") && s.T.SeenDay == 47, "原版：讀檔後第一次對照寫一行");
+            s.Tick(a, true);
+            Check(a.DoneDay == 47, "原版：勾選記在第 47 天");
+            int from = s.Log.Count;
+            s.Sleep(); s.NightDone(); s.Day = 48; s.Save(); s.Poll(); s.Wake();
+            var lines = s.Since(from);
+            Check(lines.Count == 3 && lines[0] == "睡覺：第 47 天（每日待辦勾著 1／2 項）"
+                  && lines[1] == "第 48 天：每日待辦取消勾選 1 項（結束這一天，上次對照是第 47 天；現在勾著 0／2 項）"
+                  && lines[2] == "起床：第 48 天（夜裡結算跑完了；遊戲存檔的通知：有；每日待辦勾著 0／2 項）" && !a.Done,
+                  "原版：睡覺、存檔換日、起床三行，起床不重複對照");
+            Check(!s.T.Night.Slept && !s.T.Night.Saved && !s.T.Night.DayAdvanced, "原版：起床後清掉這一晚的狀態");
+
+            // ── 存檔被跳過：睡覺 → 天數加 1 →（沒有存檔）→ 輪詢換日 → 起床 ──
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            from = s.Log.Count;
+            s.Sleep(); s.NightDone(); s.Day = 48; s.Poll(); s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 3 && lines[1] == "第 48 天：每日待辦取消勾選 1 項（天數從第 47 天變成第 48 天，沒收到結束這一天的存檔通知、輪詢才看到；現在勾著 0／1 項）"
+                  && lines[2] == "起床：第 48 天（夜裡結算跑完了；遊戲存檔的通知：沒有；每日待辦勾著 0／1 項）" && !a.Done,
+                  "存檔被跳過：輪詢先換日，起床不重複對照、不誤報天數沒變");
+
+            // 存檔被跳過、輪詢沒插進來：起床換日
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            from = s.Log.Count;
+            s.Sleep(); s.NightDone(); s.Day = 48; s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 3 && lines[2] == "第 48 天：每日待辦取消勾選 1 項（起床時才換日，沒收到結束這一天的存檔通知；上次對照是第 47 天；現在勾著 0／1 項）"
+                  && !a.Done, "存檔被跳過、輪詢沒插進來：起床換日");
+
+            // 存檔被跳過、讀檔的通知也都沒到（輪詢不對照）：起床換日，這天勾的（還不知道第幾天）取消掉
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Bind(); s.Poll(); // 沒有讀檔通知：天數不能信
+            Check(s.Untrusted == 1 && s.T.SeenDay == null && s.Log.Count == 0, "讀檔通知都沒到：輪詢不對照");
+            s.Tick(a, true);
+            Check(a.Done && a.DoneDay == null, "讀檔通知都沒到：勾選時還不知道第幾天");
+            from = s.Log.Count;
+            s.Sleep(); s.NightDone(); s.Day = 48; s.Poll(); s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 3 && lines[2] == "第 48 天：每日待辦取消勾選 1 項（起床時才換日，沒收到結束這一天的存檔通知；這次讀檔後還沒對照過天數；現在勾著 0／1 項）"
+                  && !a.Done && a.DoneDay == null, "存檔被跳過、讀檔通知都沒到：起床換日、取消勾選");
+
+            // ── 睡覺後、天數加 1 前出錯：起床天數沒變，警告、不對照 ──
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            from = s.Log.Count;
+            s.Sleep(); s.NightDone(); s.Wake(); // 天數沒加、沒存檔
+            lines = s.Since(from);
+            Check(lines.Count == 3 && lines[2] == "[警告] 起床了但天數沒變（還是第 47 天；夜裡結算跑完了，出錯在那之後、天數加 1 之前）："
+                  + "夜裡結算中途出錯，遊戲沒換日也沒存檔，每日待辦不動；請在遊戲的 log 搜 actionDuringBlack 看是哪裡出錯" && a.Done && a.DoneDay == 47,
+                  "夜裡出錯（結算跑完了）：警告、勾選不動");
+            from = s.Log.Count;
+            s.Sleep(); s.Wake(); // 夜裡結算中途出錯
+            lines = s.Since(from);
+            Check(lines.Count == 3 && lines[2].Contains("夜裡結算沒跑完，在夜裡結算中途出錯") && a.Done, "夜裡出錯（結算沒跑完）：警告、勾選不動");
+
+            // 這次讀檔後還沒對照過（讀檔通知都沒到）時夜裡出錯：照「結束這一天」對照的話會誤取消，起床要擋下來
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Bind(); s.Poll(); s.Tick(a, true);
+            s.Sleep(); s.Wake();
+            Check(a.Done && a.DoneDay == null && s.Log.Last().StartsWith("[警告] 起床了但天數沒變"), "夜裡出錯、還沒對照過：不誤取消");
+            s.Poll(); // 起床後天數可以信了：照讀檔的規則補記成今天
+            Check(a.Done && a.DoneDay == 47 && s.Log.Last().StartsWith("第 47 天（讀檔）"), "夜裡出錯後的輪詢：補記成今天、維持勾著");
+
+            // ── 沒收到睡覺就起床（夜裡結算一開始就出錯，或別的 mod 白天打開早上的報告）──
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            from = s.Log.Count;
+            s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 2 && lines[0] == "起床：第 47 天（沒收到睡覺的通知；遊戲存檔的通知：沒有；每日待辦勾著 1／1 項）"
+                  && lines[1] == "[警告] 打開了早上的報告但天數沒變（還是第 47 天），也沒收到睡覺的通知：如果剛剛是睡覺，夜裡結算可能一開始就出錯，"
+                     + "遊戲沒換日也沒存檔，請在遊戲的 log 搜 actionDuringBlack 看是哪裡出錯；每日待辦不動" && a.Done,
+                  "沒收到睡覺、天數沒變：寫「可能」的警告、勾選不動");
+
+            // ── 第 2 點的誤報：沒收到睡覺（別的 mod 整個跳過夜裡結算），存檔的通知或黑畫面的輪詢已經換過日 ──
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            from = s.Log.Count;
+            s.Day = 48; s.Save(); s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 2 && lines[1] == "起床：第 48 天（沒收到睡覺的通知；遊戲存檔的通知：有；每日待辦勾著 0／1 項）" && !a.Done,
+                  "沒收到睡覺、存檔已經換過日：起床不誤報天數沒變");
+            from = s.Log.Count;
+            s.Day = 49; s.Poll(); s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 2 && !lines.Any(l => l.StartsWith("[警告]")), "沒收到睡覺、輪詢已經換過日：起床不誤報天數沒變");
+            // 前一晚換過日，不能留到下一晚：下一晚沒收到睡覺、天數沒變照樣警告
+            from = s.Log.Count;
+            s.Wake();
+            Check(s.Since(from).Count == 2 && s.Log.Last().StartsWith("[警告] 打開了早上的報告但天數沒變"), "換過日的紀錄起床後清掉，下一晚照樣判斷");
+            // 起床時才換的日也一樣清掉
+            s = new DaySim();
+            s.Load(); s.Bind(); s.Poll();
+            s.Sleep(); s.Day = 48; s.Wake();
+            Check(!s.T.Night.DayAdvanced && s.T.SeenDay == 48, "起床換日後清掉這一晚的狀態");
+
+            // ── 天數 0 → 1：0 不對照、每次讀檔只寫一次值；第 1 天的存檔照「結束這一天」取消第 0 天勾的 ──
+            s = new DaySim { Day = 0 };
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Poll();
+            Check(s.Log.Count == 1 && s.Log[0] == "[警告] 天數是 0（0 或負的天數不對照），每日待辦先不對照" && s.T.SeenDay == null, "天數 0：輪詢只寫一次");
+            s.Tick(a, true);
+            from = s.Log.Count;
+            s.Sleep(); s.NightDone(); s.Day = 1; s.Save(); s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 3 && lines[0] == "睡覺：天數 0（每日待辦勾著 1／1 項）"
+                  && lines[1] == "第 1 天：每日待辦取消勾選 1 項（結束這一天，這次讀檔後還沒對照過天數；現在勾著 0／1 項）" && !a.Done,
+                  "天數 0 → 1：存檔時換日、取消勾選");
+
+            // 負的天數：存檔、起床、輪詢共用「這次讀檔寫過了」，每晚不重複寫；重新讀檔後再寫一次
+            s = new DaySim { Day = -5 };
+            s.Load(); s.Bind(); s.Poll();
+            from = s.Log.Count;
+            s.Sleep(); s.Day = -4; s.Save(); s.Poll(); s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 2 && lines[0] == "睡覺：天數 -5（每日待辦勾著 0／0 項）" && lines[1].StartsWith("起床：天數 -4（"),
+                  "負的天數：每次讀檔只寫一次，睡覺、起床那兩行寫出值");
+            s.Load(); s.Bind(); s.Save();
+            Check(s.Log.Last() == "[警告] 遊戲存檔時天數是 -4（0 或負的天數不對照），每日待辦沒有對照", "負的天數：重新讀檔後再寫一次（存檔時的寫法）");
+            s = new DaySim { Day = -5 };
+            s.Load(); s.Bind(); s.Wake();
+            Check(s.Log.Last() == "[警告] 起床時天數是 -5（0 或負的天數不對照），每日待辦沒有對照" && s.Log.Count == 2, "負的天數：起床時的寫法");
+
+            // ── 讀檔的通知只到一個──
+            s = new DaySim();
+            s.Load(official: true, patch: false); s.Bind(); s.Poll();
+            Check(s.Log.Count == 2 && s.Log[0].Contains("攔截 PlayerStore.LoadGame 的通知沒到") && s.Log[1].StartsWith("第 47 天（讀檔）"),
+                  "只到官方的：警告寫在讀檔那行之前，照常對照");
+            s.Poll();
+            Check(s.Log.Count == 2, "讀檔通知的警告只寫一次");
+            s.Load(official: false, patch: true); s.Bind(); s.Poll();
+            Check(s.Log[2].Contains("遊戲官方的讀檔時機（OnGameLoadedLate）沒到"), "只到攔截的：警告");
+            s = new DaySim { PatchHooked = false };
+            s.Load(official: true, patch: false); s.Bind(); s.Poll();
+            Check(s.Log.Count == 1 && s.Log[0].StartsWith("第 47 天（讀檔）"), "攔截本來就沒掛上：只到官方的不警告");
+            // 一次輪詢都還沒跑就離開店鋪：離開時先檢查，不會遮住下一次讀檔
+            s = new DaySim();
+            s.Load(official: true, patch: false); s.Leave();
+            Check(s.Log.Count == 1 && s.Log[0].Contains("攔截 PlayerStore.LoadGame 的通知沒到"), "離開店鋪時先檢查讀檔通知");
+            s.Load(official: true, patch: false); s.Bind(); s.Poll();
+            Check(s.Log.Count == 3 && s.Log[1].Contains("攔截 PlayerStore.LoadGame 的通知沒到"), "離開後下一次讀檔照樣警告");
+
+            // ── 回主選單後清掉：天數不能信、上次對照的天數、這一晚的狀態、天數 ≤ 0 寫過了 ──
+            s = new DaySim();
+            s.Load(); s.Bind(); s.Poll();
+            s.Sleep(); s.Save();
+            s.Leave();
+            Check(!s.T.Trusted && s.T.SeenDay == null && !s.T.Night.Slept && !s.T.Night.Saved, "回主選單：清掉天數、信任與這一晚的狀態");
+            s.Poll();
+            Check(s.Untrusted == 1, "回主選單後再進店：等讀檔的通知才信天數");
+            s.Fallback = true; // 攔截失敗時綁定後過了 3 秒
+            s.Poll();
+            Check(s.T.SeenDay == 47 && s.Log.Last().StartsWith("第 47 天（讀檔）"), "攔截失敗的退路：過 3 秒照讀檔的規則對照");
+            s = new DaySim { Day = -1 };
+            s.Load(); s.Bind(); s.Poll(); s.Leave(); s.Load(); s.Bind(); s.Poll();
+            Check(s.Log.Count(l => l.Contains("天數是 -1")) == 2, "回主選單再讀檔：天數 ≤ 0 再寫一次");
+
+            // ── 不是這一場、不在店鋪、讀不到天數 ──
+            s = new DaySim { Current = false };
+            s.Load(); s.Sleep(); s.Day = 48; s.Save(); s.Wake();
+            Check(s.Log.Count == 2 && s.Log[0] == "睡覺：第 47 天（還沒打開這一場的待辦，不知道每日待辦勾了幾項）"
+                  && s.Log[1].EndsWith("還沒打開這一場的待辦，每日待辦不對照）"), "不是這一場：睡覺、起床照寫，不對照");
+            s = new DaySim();
+            s.Load(); s.Bind(); s.Poll(); s.InStore = false; s.Wake();
+            Check(s.Log.Last() == "[警告] 起床時不在店鋪畫面，每日待辦沒有對照天數", "起床時不在店鋪畫面");
+            s = new DaySim();
+            s.Load(); s.Bind(); s.Poll(); s.NoDay = true; s.Save();
+            Check(s.Log.Last() == "[警告] 遊戲存檔時讀不到遊戲的天數，每日待辦沒有對照", "存檔時讀不到天數");
         }
 
         static string Names(List<TodoItem> items) => string.Join(",", items.Select(i => i.Text));

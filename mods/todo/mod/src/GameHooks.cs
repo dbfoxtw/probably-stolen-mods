@@ -10,6 +10,9 @@ namespace ProbablyStolenTodo
     /// - 晚上按「結束這一天」，過場跑完後（EndNight → BeginDay（天數先加 1）→ SaveGame）。
     /// 回主選單、關遊戲都不存；沒有手動存檔。讀檔是進店鋪場景時的 PlayerStore.LoadGame（正式版讀前幾天的備份也走它）。
     ///
+    /// 另外收遊戲官方的時機（ModHook）：讀檔的最後一步（和攔 LoadGame 的通知互為備援）、
+    /// 睡覺與夜裡結算跑完（只寫診斷 log）、起床（打開早上的報告；存檔的通知沒到時在這裡換日）。
+    ///
     /// 刪存檔、複製存檔掛讀檔畫面：遊戲 12-10 的安全更新起，呼叫或攔截遊戲管存檔檔案的那個類別都算檔案權限（files），
     /// 不宣告就不能載入，所以完全不碰它（連型別都不引用），改掛讀檔畫面的按鈕（暫存狀態在 <see cref="SlotOps"/>）：
     /// - 玩家刪除：LoadGameUI.OnDeleteClicked → ShowDialog 的確認委派，玩家按確認才通知。
@@ -24,8 +27,10 @@ namespace ProbablyStolenTodo
     {
         /// <summary>遊戲剛寫完存檔（這時天數已經是新的一天）。</summary>
         internal static Action Saved;
-        /// <summary>遊戲剛讀完存檔。</summary>
-        internal static Action Loaded;
+        /// <summary>遊戲剛讀完存檔（參數：true＝遊戲官方的 ModHook.OnGameLoadedLate，false＝攔 PlayerStore.LoadGame 的 postfix）。</summary>
+        internal static Action<bool> Loaded;
+        /// <summary>睡覺（ModHook.OnGoingSleepEarly，夜裡結算一開始）、夜裡結算跑完（OnGoingSleepLate）、起床（OnWakingUpEarly）；決定 70、72。</summary>
+        internal static Action Slept, NightDone, Woke;
         /// <summary>玩家剛在遊戲裡刪掉第 N 槽的存檔。</summary>
         internal static Action<int> SlotDeleted;
         /// <summary>遊戲剛把第 from 槽的存檔複製成第 to 槽。</summary>
@@ -37,8 +42,15 @@ namespace ProbablyStolenTodo
         static readonly SlotOps _ops = new SlotOps();
 
         // 由遊戲那邊呼叫（Patches.cs 的 prefix／postfix／finalizer），例外不能丟回去
-        internal static void OnSaved() => Fire(Saved, "遊戲存檔後");
-        internal static void OnLoaded() => Fire(Loaded, "遊戲讀檔後");
+        internal static void OnSaved() => Fire(Saved, "遊戲存檔後（每日待辦換日）"); // 出錯時那行也有「每日待辦」，玩家搜得到
+        internal static void OnLoaded() => Fire(() => Loaded?.Invoke(false), "遊戲讀檔後（攔截）");
+
+        // 遊戲官方的時機（ModHook 的靜態事件，TodoMod 在 Init 訂閱、OnDisable 退訂）。ModHook 自己也會接住每個訂閱的例外，
+        // 但那樣寫的是遊戲的錯誤格式、沒有我們的前綴，所以照樣自己接住（出錯那行也有「每日待辦」，玩家搜得到）
+        internal static void OnLoadedOfficial() => Fire(() => Loaded?.Invoke(true), "遊戲讀檔後（官方時機）");
+        internal static void OnSleepEarly() => Fire(Slept, "睡覺時（每日待辦換日的診斷）");
+        internal static void OnSleepLate() => Fire(NightDone, "夜裡結算跑完時（每日待辦換日的診斷）");
+        internal static void OnWakeEarly() => Fire(Woke, "起床時（每日待辦換日）");
 
         /// <summary>LoadGameUI.OnDeleteClicked 開始。Init 之前不記（那時也還沒有讀檔畫面）。</summary>
         internal static void BeginDelete(int slot)

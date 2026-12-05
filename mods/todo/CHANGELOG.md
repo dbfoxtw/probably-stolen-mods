@@ -1,5 +1,29 @@
 # 版本紀錄（Changelog）
 
+## v2.2.1（2026-12-05）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 換日多一個判斷的時機：除了睡覺結束今日後遊戲的存檔，睡醒時也會對照天數；讀檔也多一個遊戲官方的時機當備援。裝了會跳過或改動這些步驟的 mod 時，每日待辦比較不會漏掉取消勾選。
+- 遊戲的 log（存檔資料夾的 `Player.log`，開頭是 `[Simple To-Do]:`）多寫換日的經過，方便回報問題：
+  - 每晚睡覺、睡醒各一行（第幾天、每日待辦勾著幾項、夜裡有沒有跑完、遊戲有沒有存檔）；每次換日或讀檔後對照天數各一行。
+  - 勾選、取消勾選每日待辦各一行（不寫待辦的內容）。
+  - 第一次進店時，列出載入的 mod，以及哪些 mod 也攔了換日用到的遊戲方法。
+  - 看起來不對時寫警告：睡醒了但天數沒變（夜裡中途出錯）、讀檔的兩個通知只到一個、天數是 0 或負的、別的 mod 在店裡直接重新載入店鋪讓懸浮單停住。
+- 對應遊戲版本改成 VERSION 100-REV13，也支援 beta 分支的 100-REV16。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- One more check for a new day: besides the game's save after you sleep, the list now also compares days when you wake up, and loading a save has an extra hook from the game's official mod API as a backup. With mods that skip or change these steps, daily to-dos are less likely to stay checked.
+- The game's log (`Player.log` in the save folder; lines start with `[Simple To-Do]:`, in Chinese) now records each new day, to help with bug reports:
+  - One line when you sleep and one when you wake up (the day, how many daily to-dos are checked, whether the night finished, whether the game saved); one line each time the days are compared after a new day or a load.
+  - One line when you check or uncheck a daily to-do (your to-do text isn't included).
+  - The first time you enter the store: the loaded mods, and which mods also patch the game methods used for the day change.
+  - Warnings when something looks wrong: you woke up but the day didn't change (an error during the night), only one of the two load notices arrived, the day is 0 or negative, or another mod reloaded the store directly and the list stopped.
+- Supported game version is now VERSION 100-REV13 (also the 100-REV16 beta).
+
 ## v2.2.0（2026-11-18）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV15）
