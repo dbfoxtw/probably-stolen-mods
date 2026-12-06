@@ -19,6 +19,13 @@ namespace ProbablyStolenWindowGroups
 
         static GroupStore _store;
         static GroupRecord _rec;
+        /// <summary>
+        /// 群組檔讀不了的那一槽（Rules.RunKey；2.6.1 起）：連續失敗只警告一次，讀得到時記一行恢復；換了一槽就重新算。
+        /// null＝沒在失敗。離開店鋪畫面不清（回來再讀不了也不重複警告）。
+        /// </summary>
+        static string _loadFailKey;
+        /// <summary>讀檔後還沒丟掉的失效編號（2.6.1 起；讀檔那一刻群組檔讀不了時，留到下次讀成功再整理，見 PendingPrune）。</summary>
+        static readonly PendingPrune _prune = new PendingPrune();
 
         /// <summary>
         /// 上次叫出各組後，視窗實際擺到的位置（群組編號 → 物品編號 → 位置）。「沒動才關」比的是這份，不是存的位置
@@ -49,6 +56,7 @@ namespace ProbablyStolenWindowGroups
             ForgetRecalls();
             _markers.Clear();
             _dragRefreshFrame = 0;
+            _prune.Clear(); // 讀檔那一刻記下的計數器只對那一次讀檔有效，下次讀檔事件會重記（照視窗分頁 2.8.1）
         }
 
         /// <summary>
@@ -126,7 +134,9 @@ namespace ProbablyStolenWindowGroups
 
         /// <summary>
         /// 遊戲讀完存檔（ModHook.OnGameLoadedLate，在 PlayerStore.LoadGame 結尾）：重讀這場遊戲的群組，丟掉編號大於
-        /// 物品編號計數器的（Rules.IsStale）。只在這裡丟：讀檔完成前計數器可能還是上一場遊戲的值。
+        /// 物品編號計數器的（Rules.IsStale）。只在讀檔事件記：讀檔完成前計數器可能還是上一場遊戲的值。
+        /// 2.6.1 起先記下「要整理」、這一刻的計數器與這是哪一份（PendingPrune），整理在 Record 讀進來時做（PrunePending）：
+        /// 群組檔這一刻剛好讀不了的話，之後第一次讀成功時用這一刻的計數器整理。
         /// </summary>
         internal static void OnGameLoaded()
         {
@@ -136,39 +146,83 @@ namespace ProbablyStolenWindowGroups
                 GroupList.Close("讀檔"); // 清單列的是上一份的群組
                 _rec = null;
                 ForgetRecalls();
-                var r = Record();
-                if (r == null || !GameState.TryGetUniqueIdCounter(out int counter)) return;
-                int n = r.PruneStale(counter);
-                if (n == 0) return;
-                WindowGroupsMod.DebugLog($"讀檔：丟掉群組裡 {n} 個存檔裡還沒有的編號（計數器 {counter}）");
-                Persist(r);
+                _prune.Arm(GameState.TryGetRun(out int slot, out string runId) ? Rules.RunKey(slot, runId) : null,
+                           GameState.TryGetUniqueIdCounter(out int counter) ? counter : (int?)null);
+                Record(); // 讀得到就在裡面整理；讀不了時待整理留著，下次按鍵讀成功時再整理
             }
             catch (Exception e) { WindowGroupsMod.Log.Error($"讀檔後整理群組出錯：{e}"); }
         }
 
-        /// <summary>目前這場遊戲的群組（群組清單讀列用；遊戲還沒載入時回傳 null）。</summary>
+        /// <summary>
+        /// 讀檔後丟掉失效的編號（PendingPrune）：剛讀進來的這一份 r 是讀檔時那一份才整理，用讀檔那一刻的計數器；丟了就寫回。
+        /// 2.3.0 起一組因此變空時連名字一起刪（GroupRecord.PruneStale）。
+        /// </summary>
+        static void PrunePending(GroupRecord r)
+        {
+            if (!_prune.Pending) return;
+            int? now = GameState.TryGetUniqueIdCounter(out int c) ? c : (int?)null;
+            var counter = _prune.Take(Rules.RunKey(r.Slot, r.RunId), now, out var skip);
+            if (skip != null) WindowGroupsMod.DebugLog($"讀檔：{skip}");
+            if (!counter.HasValue) return;
+            int n = r.PruneStale(counter.Value);
+            if (n == 0) return;
+            WindowGroupsMod.DebugLog($"讀檔：丟掉群組裡 {n} 個存檔裡還沒有的編號（計數器 {counter.Value}）");
+            Persist(r);
+        }
+
+        /// <summary>目前這場遊戲的群組（群組清單讀列用；遊戲還沒載入或群組檔讀不了時回傳 null）。</summary>
         internal static GroupRecord Current() => Record();
 
-        /// <summary>目前這場遊戲的群組（槽位或 runID 變了就換一份）。遊戲還沒載入時回傳 null。</summary>
+        /// <summary>
+        /// 目前這場遊戲的群組（槽位或 runID 變了就換一份）。遊戲還沒載入時回傳 null。
+        /// 群組檔讀不了（GroupStore.Load 回傳 null，2.6.1 起）時也回傳 null、不快取：呼叫的地方（儲存、叫出、清單的開、重畫、刪除、改名、
+        /// 讀檔後整理）拿到 null 都不動作，就不會寫檔把原本的群組蓋掉；下次呼叫時再讀。只在按鍵、清單的操作與讀檔事件時呼叫，不是每幀，
+        /// 所以不用像視窗分頁那樣隔幾秒才重試。連續失敗只警告一次（照槽位＋runID 分），讀得到時記一行恢復。不加玩家看得到的提示。
+        /// 新讀進來的一份順手整理讀檔後的失效編號（PrunePending）。
+        /// </summary>
         static GroupRecord Record()
         {
             if (!GameState.TryGetRun(out int slot, out string runId)) return null;
             if (_rec != null && _rec.Slot == slot && _rec.RunId == runId) return _rec;
-            _rec = _store.Load(slot, runId);
+            string key = Rules.RunKey(slot, runId);
+            var rec = _store.Load(slot, runId, out var readError);
+            if (rec == null)
+            {
+                if (_rec != null) ForgetRecalls(); // 換了一場遊戲：舊的叫出紀錄不算數
+                _rec = null;
+                if (_loadFailKey != key)
+                {
+                    _loadFailKey = key;
+                    WindowGroupsMod.Log.Warning($"讀不了 {WindowGroupsMod.DataFolder}\\{GroupStore.FileName(slot)}（第 {slot} 槽；{readError}）：" +
+                                                "群組先不動作（不存、不叫出、清單不開），免得寫檔把原本的群組蓋掉；下次按鍵時再讀");
+                }
+                return null;
+            }
+            if (_loadFailKey != null)
+            {
+                // 換了一槽而讀得到的不算恢復，不記 log；那一槽再讀不了時重新警告一次
+                if (_loadFailKey == key) WindowGroupsMod.Log.Msg($"第 {slot} 槽的群組檔讀得到了，群組恢復動作");
+                _loadFailKey = null;
+            }
+            _rec = rec;
             ForgetRecalls(); // 換了一場遊戲：編號都不是同一批物品
             if (WindowGroupsMod.Debug)
             {
                 var groups = string.Join("、", _rec.Groups.Where(kv => kv.Value != null && kv.Value.Count > 0).Select(kv => $"{kv.Key}（{kv.Value.Count} 個）"));
                 WindowGroupsMod.DebugLog($"第 {slot} 槽的群組：{(groups.Length == 0 ? "沒有" : groups)}");
             }
+            PrunePending(_rec);
             return _rec;
         }
 
-        /// <summary>寫回；寫檔失敗只警告（這次遊戲裡的群組照樣在記憶體裡）。</summary>
+        /// <summary>
+        /// 寫回；寫檔失敗只警告（這次遊戲裡的群組照樣在記憶體裡，之後任何一次成功的寫入整份補上）。
+        /// 警告裡的例外訊息先去掉玩家的路徑（GroupStore.Hide，2.6.1 起）。
+        /// </summary>
         static void Persist(GroupRecord r)
         {
             try { _store.Save(r); }
-            catch (Exception e) { WindowGroupsMod.Log.Warning($"寫入 {WindowGroupsMod.DataFolder}\\{GroupStore.FileName(r.Slot)} 失敗：{e.Message}"); }
+            catch (Exception e) { WindowGroupsMod.Log.Warning($"寫入 {WindowGroupsMod.DataFolder}\\{GroupStore.FileName(r.Slot)} 失敗：{_store.Hide(e.Message)}"); }
         }
 
         static string Title(PixelWindow w)
@@ -185,7 +239,7 @@ namespace ProbablyStolenWindowGroups
         internal static void Save(int group)
         {
             var r = Record();
-            if (r == null) { WindowGroupsMod.DebugLog($"儲存群組 {group}：遊戲還沒載入，不動作"); return; }
+            if (r == null) { WindowGroupsMod.DebugLog($"儲存群組 {group}：遊戲還沒載入或群組檔讀不了，不動作"); return; }
             var windows = GameWindows.VisibleWindows().Where(GameWindows.IsGroupWindow).OrderBy(w => w.focusStamp).ToList();
             var own = windows.Count > 0 ? GameWindows.StoreItems() : null; // null＝不篩選
             var entries = new List<WindowEntry>();
@@ -245,7 +299,7 @@ namespace ProbablyStolenWindowGroups
         internal static void ClearFromList(int group)
         {
             var r = Record();
-            if (r == null) { WindowGroupsMod.DebugLog($"清單刪除群組 {group}：遊戲還沒載入，不動作"); return; }
+            if (r == null) { WindowGroupsMod.DebugLog($"清單刪除群組 {group}：遊戲還沒載入或群組檔讀不了，不動作"); return; }
             ClearGroup(r, group, $"清單刪除群組 {group}：清空 {r.Get(group).Count} 個視窗");
         }
 
@@ -256,7 +310,7 @@ namespace ProbablyStolenWindowGroups
         internal static string Rename(int group, string raw)
         {
             var r = Record();
-            if (r == null) { WindowGroupsMod.DebugLog($"改名群組 {group}：遊戲還沒載入，不動作"); return null; }
+            if (r == null) { WindowGroupsMod.DebugLog($"改名群組 {group}：遊戲還沒載入或群組檔讀不了，不動作"); return null; }
             var old = r.GetName(group);
             var now = r.SetName(group, raw);
             if (old == now) { WindowGroupsMod.DebugLog($"改名群組 {group}：沒變（{Quote(old)}）"); return now; }
@@ -310,12 +364,13 @@ namespace ProbablyStolenWindowGroups
         /// 一個都開不了時什麼都不動（不然等於全部關掉）。
         /// 2.1.0 起先看設定「再按一次」：全開就關／沒動才關的條件成立時改成關掉這組（CloseGroup），不叫出。
         /// 2.6.0 起設定「關掉其他視窗」關著時不關不在這組的，其他照舊。
+        /// 2.6.1 起擺好之後可移動的視窗超過遊戲的上限時，先關不在這組、最早打開的（CloseOverflow）。
         /// 拖著物品時也可以叫出（拖到另一組的視窗裡放下）：正在被拖的箱子跳過，不開、不算進提示。
         /// </summary>
         internal static void Recall(int group)
         {
             var r = Record();
-            if (r == null) { WindowGroupsMod.DebugLog($"叫出群組 {group}：遊戲還沒載入，不動作"); return; }
+            if (r == null) { WindowGroupsMod.DebugLog($"叫出群組 {group}：遊戲還沒載入或群組檔讀不了，不動作"); return; }
             var entries = r.Get(group);
             if (entries.Count == 0)
             {
@@ -400,7 +455,7 @@ namespace ProbablyStolenWindowGroups
                         closedOthers++;
                         log?.Add($"關「{Title(w)}」#{id}");
                     }
-                    catch (Exception ex) { WindowGroupsMod.Log.Warning($"關視窗「{Title(w)}」失敗：{ex.Message}"); }
+                    catch (Exception ex) { WindowGroupsMod.Log.Warning($"關視窗「{Title(w)}」失敗：{_store.Hide(ex.Message)}"); }
                 }
             }
 
@@ -457,6 +512,10 @@ namespace ProbablyStolenWindowGroups
                 }
                 catch (Exception ex) { WindowGroupsMod.Log.Warning($"打開「{e.Title}」#{e.Id} 失敗：{ex.Message}"); }
             }
+
+            // 3. 超過遊戲的可移動視窗上限時，先關不在這組、最早打開的（2.6.1 起）。「關掉其他視窗」開不開都做
+            int closedOverflow = CloseOverflow(found, log);
+
             if (!string.IsNullOrEmpty(sound))
             {
                 try
@@ -469,7 +528,7 @@ namespace ProbablyStolenWindowGroups
             if (missing > 0 || lockedOut > 0) Toast.Show(Strings.Skipped(group, missing, lockedOut, r.GetName(group)));
             if (log != null) WindowGroupsMod.DebugLog($"叫出群組 {group}：{string.Join("；", log)}");
             // 拖著單一物品時：關掉、打開、移動過視窗，滑鼠底下可能換了東西，讓遊戲重算放下的目標
-            if (closedOthers > 0 || placed.Count > 0) RefreshDragAfterWindowsChanged();
+            if (closedOthers > 0 || placed.Count > 0 || closedOverflow > 0) RefreshDragAfterWindowsChanged();
 
             // 下一幀記下實際擺到的位置（Tick）；記好之前這組沒有紀錄，再按也是照常叫出
             _recalled.Remove(group);
@@ -477,6 +536,78 @@ namespace ProbablyStolenWindowGroups
             _pendingFrame = Time.frameCount;
             _pendingWindows.Clear();
             _pendingWindows.AddRange(placed);
+        }
+
+        /// <summary>
+        /// 叫出後可移動的視窗超過遊戲的上限（WindowsHandler._maxVisibleFloatingWindows，25）時，照打開的先後（visibleWindows 的順序）
+        /// 關掉不在這組、沒被一鍵關窗鎖住的（走訪與停在哪裡在 Rules.CloseUntilWithin）。不然遊戲每幀關清單裡第一個可移動的，
+        /// 可能是剛叫出、原本就開著的組員（ToFront 不會移動開著的視窗在清單裡的位置）。這組的視窗看這組找到的物品、現在開著的視窗本身，不只看編號：
+        /// 不只看這次擺好的（placed），開起來之後擺位置時丟了例外、沒進 placed 的組員也照樣不關（只讀審查提的）。
+        /// 一鍵關窗的鎖只在真的超過時才讀；沒有所屬物品的視窗不能鎖，算候選。關法和「關掉其他視窗」一樣（WindowsHandler.CloseWindow）。
+        /// 關失敗（關窗回呼丟例外、關完還開著）就試下一個（2.6.1 起，GPT 發布審查 #2）。
+        /// 只剩這組、鎖住的與關不掉的還是超過時不再動作，交給遊戲（遊戲關清單裡第一個可移動的：組員排在前面就是這組裡最早打開的那個，
+        /// 關不掉的別的視窗排在前面時遊戲也先碰到它、多半一樣關不掉）。
+        /// 不改 visibleWindows 的順序（沒選的 A：會改到快速轉移的目標）。回傳關了幾個。
+        /// </summary>
+        static int CloseOverflow(List<(WindowEntry entry, GameItem item)> found, List<string> log)
+        {
+            var wh = WindowsHandler.current;
+            if (wh == null) return 0;
+            int max = wh._maxVisibleFloatingWindows;
+            var windows = GameWindows.VisibleWindows(); // 複本：關的時候遊戲的清單會變
+            int movable = windows.Count(w => w.canMove);
+            if (movable <= max) return 0;
+            var members = new HashSet<PixelWindow>();
+            foreach (var (_, item) in found)
+            {
+                var cw = item != null ? item.contentWindow : null;
+                if (IsOpen(cw)) members.Add(cw);
+            }
+            var locked = CloseAllWindowsLocked(log);
+            var flags = new List<(bool movable, bool open, bool member, bool locked)>();
+            foreach (var w in windows)
+            {
+                var owner = GameWindows.OwnerItem(w);
+                int id = owner != null ? owner.uniqueId : 0;
+                flags.Add((w.canMove, IsOpen(w), members.Contains(w), id != 0 && locked.Contains(id)));
+            }
+            // 關一個試一個（Rules.CloseUntilWithin，GPT 發布審查 #2）：遊戲的 CloseWindow 先呼叫視窗的關窗回呼、再 Hide，
+            // 回呼丟例外就不會藏起來（卡帶機的回呼會存音量設定，寫檔出錯時會丟）。先算好「關幾個就夠」的話第一個關不掉就少關一個，
+            // 有組員排在它前面時下一幀遊戲照樣關掉那個組員；所以關完看視窗還開不開著，還開著就試下一個，數量每次從遊戲的清單重數（Hide 會把視窗拿掉）
+            bool TryClose(int i)
+            {
+                var w = windows[i];
+                var owner = GameWindows.OwnerItem(w);
+                string name = $"「{Title(w)}」{(owner != null ? $"#{owner.uniqueId}" : "（沒有所屬物品）")}";
+                // 走到這個候選時先確認還開著（第二次 GPT 發布審查 #1、只讀審查也提過）：開著與否是走訪前一次算好的，
+                // 前一個視窗的關窗回呼可能順手把它關了。已經關了就不再 CloseWindow（遊戲會再跑一次它的關窗回呼），當成這個沒關、試下一個
+                if (!IsOpen(w))
+                {
+                    log?.Add($"超過上限 {max} 個，{name}已經關了，試下一個");
+                    return false;
+                }
+                try { WindowsHandler.CloseWindow(w); }
+                catch (Exception ex) { WindowGroupsMod.Log.Warning($"關視窗「{Title(w)}」失敗：{_store.Hide(ex.Message)}"); }
+                if (IsOpen(w))
+                {
+                    log?.Add($"超過上限 {max} 個，{name}關不掉，試下一個");
+                    return false;
+                }
+                log?.Add($"超過上限 {max} 個，關最早打開的{name}");
+                return true;
+            }
+            int CountMovable() => GameWindows.VisibleWindows().Count(w => w.canMove);
+            int closed = Rules.CloseUntilWithin(flags, max, TryClose, CountMovable).Count;
+            int left = CountMovable();
+            if (left > max) log?.Add($"可移動的視窗還有 {left} 個、超過上限 {max}，剩下的是這組、一鍵關窗鎖住的或關不掉的，交給遊戲（會關最早打開的那個）");
+            return closed;
+        }
+
+        /// <summary>視窗開著（handler 已銷毀時 IsVisible 會丟例外，當成沒開）。</summary>
+        static bool IsOpen(PixelWindow w)
+        {
+            try { return w != null && w.handler != null && w.IsVisible(); }
+            catch { return false; }
         }
 
         /// <summary>
@@ -503,7 +634,7 @@ namespace ProbablyStolenWindowGroups
                     closed++;
                     log?.Add($"關「{Title(w)}」#{e.Id}");
                 }
-                catch (Exception ex) { WindowGroupsMod.Log.Warning($"關視窗「{Title(w)}」失敗：{ex.Message}"); }
+                catch (Exception ex) { WindowGroupsMod.Log.Warning($"關視窗「{Title(w)}」失敗：{_store.Hide(ex.Message)}"); }
             }
             _recalled.Remove(group);
             if (log != null) WindowGroupsMod.DebugLog($"再按一次（{mode}，也關鎖住的={closeLocked}）：關掉群組 {group} 的 {closed} 個視窗；{string.Join("；", log)}");
@@ -528,6 +659,10 @@ namespace ProbablyStolenWindowGroups
                 if (parent == null) return;
                 if (!_markers.TryGetValue(w, out var go) || go == null || go.transform.parent != parent)
                 {
+                    // 加新的一筆時順手拿掉視窗已經銷毀的（2.6.1 起，GPT 整個審查 #8）：物品賣掉、拆掉時遊戲銷毀它的視窗（PixelWindow.Destroy），
+                    // 記號跟著銷毀，這一筆不拿掉的話要等離開店鋪畫面（Reset）才清。PixelWindow 不是 Unity 物件，看底下的 handler（Unity 的 null 用 ==）
+                    foreach (var dead in _markers.Where(kv => kv.Key == null || kv.Key.handler == null || kv.Value == null).Select(kv => kv.Key).ToList())
+                        _markers.Remove(dead);
                     go = new GameObject(Rules.RecallMarkerName(Time.frameCount));
                     go.SetActive(false);
                     go.transform.SetParent(parent, false);

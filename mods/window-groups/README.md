@@ -35,7 +35,7 @@
   - 拖著物品、固定模式、儲物協調器或料斗正在挑選物品時開不了。清單開著時進入這些模式，清單留著，但點名字不會叫出（和按叫出鍵一樣）。
 - **找不到、打不開的**：賣掉、丟掉或帶出門的箱子這次跳過，但留在群組裡，之後帶回店裡下次叫出又會出現；暫時打不開的（例如上鎖的）也會跳過。提示「視窗群組 1：1 個找不到」或「1 個打不開」。全部都開不了時什麼都不動，開著的視窗不會被關掉。
 - **空的群組**（沒存過或清空了）：只提示「視窗群組 3 是空的」，什麼都不動。
-- **什麼時候不動作**：不在店裡（出門時）、在輸入框打字時（遊戲的或其他 mod 的）、拖著面板、拉框選取物品時、暫停選單或選項開著、在選項裡設定按鍵時、結算畫面、固定模式、儲物協調器或料斗正在挑選物品時。
+- **什麼時候不動作**：不在店裡（交通地圖開著、出門時）、在輸入框打字時（遊戲的或其他 mod 的）、拖著面板、拉框選取物品時、暫停選單或選項開著、在選項裡設定按鍵時、結算畫面、固定模式、儲物協調器或料斗正在挑選物品時。
   - 拖著物品或一組物品時只能叫出，不能儲存。
   - 選好一組物品、放開滑鼠以後，叫出與儲存照常；被選的物品所在的視窗被關掉時，選取照樣留著。
 - **數字鍵**：遊戲的數字鍵 1～9 是工具箱的快捷鍵（拿起工具箱第 N 格的工具），O 是顯示或隱藏操作提示，這兩個都不看 Ctrl、Shift。群組的鍵按下時這兩個會讓開（在遊戲選項改過鍵也一樣），按 Ctrl+1 不會同時拿起工具；Shift+1、Ctrl+Alt+1 這類沒設的組合照原版。
@@ -147,7 +147,7 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用。
 - 只記位置，不記視窗大小。
 - 視窗裡的分頁（例如儲藏區擴建套件加的儲物分頁）只有設定「也記儲物分頁」開著時存的群組才記；沒記的叫出時開在那個箱子上次關掉時的分頁，和雙擊打開一樣。這個設定 2.5.0 起新裝的預設開，以前就裝了的照原本的設定（原本預設關）。
 - 「沒動才關」比的位置只記在這次開遊戲的記憶體裡：重開遊戲、讀檔之後，第一次再按會先照常叫出，再按一次才關。
-- 遊戲同時最多開 25 個可以移動的視窗，超過時會關掉最舊的，沒有提示。「關掉其他視窗」開著時，群組本身不會超過（叫出時先關掉不在群組的），但加上一鍵關窗鎖住、留著的視窗就可能超過，這時群組裡最下面的那個會被遊戲關掉；沒開時其他開著的視窗都算進去，被關掉的是比較舊的別的視窗。
+- 遊戲同時最多開 25 個可以移動的視窗，超過時會關掉最舊的，沒有提示。叫出一組後超過的話，mod 先關掉不在這組、最早打開的視窗（一鍵關窗鎖住的不關），這組的視窗都留著。「關掉其他視窗」開著時，群組本身不會超過（叫出時先關掉不在群組的），但加上一鍵關窗鎖住、留著的視窗還是超過的話，遊戲會關掉這組裡最早打開的那個。
 - 拖著視窗的標題列時按鍵沒有擋：拖到一半的視窗可能被移回去或關掉，不會壞東西。
 - 拖著物品的途中把物品原本所在的視窗關掉再打開（例如「關掉其他視窗」開著時拖著按第 2 組、再按回第 1 組），拖著的物品圖案會消失、只剩選取的框，照樣放得下。遊戲的儲物協調器也是這樣。
 - 群組清單：
@@ -215,7 +215,7 @@ The code was written by AI (Claude); the feature design and in-game testing were
   - It can't be opened while dragging items, in Pin mode, or while the Storage Coordinator or a hopper is picking items. If you enter one of these with the list open, it stays open, but clicking a name doesn't recall (just like the keys).
 - **Not found / can't be opened**: a box you sold, threw away or took out of the shop is skipped this time but stays in the group, so it comes back once it's in the shop again. Ones that can't be opened right now (e.g. locked) are skipped too. You'll see "Window group 1: 1 not found" or "1 can't be opened". If nothing in the group can be opened, nothing changes and your open windows stay.
 - **Empty group** (never saved, or cleared): just shows "Window group 3 is empty"; nothing changes.
-- **When the keys do nothing**: away from the shop, while typing in a text box (the game's or another mod's), while dragging a panel, while drawing a selection box around items, with the pause menu or options open, while setting a key in the options, on the run summary, in Pin mode, or while the Storage Coordinator or a hopper is picking items.
+- **When the keys do nothing**: away from the shop (including while the transit map is open), while typing in a text box (the game's or another mod's), while dragging a panel, while drawing a selection box around items, with the pause menu or options open, while setting a key in the options, on the run summary, in Pin mode, or while the Storage Coordinator or a hopper is picking items.
   - While dragging an item or a group of items, the keys can recall but not save.
   - With a group of items selected (after you release the mouse), recalling and saving work as usual, and the selection stays when the window holding the selected items closes.
 - **Number keys**: in the game, 1–9 pick up a tool from your Toolbox and O toggles the control hints, both regardless of Ctrl and Shift. When a group key fires, those stay quiet (even if you rebound them in the options), so Ctrl+1 doesn't also pick up a tool. Combinations you haven't set, like Shift+1 or Ctrl+Alt+1, work as usual.
@@ -313,7 +313,7 @@ To update: close the game, delete the old `Mods\dbfoxtw.window-groups` folder, a
 - Only positions are saved, not window sizes.
 - Tabs inside a window (e.g. the storage tabs added by the Storage Bay Expansion Kit) are only saved for groups saved while "Remember storage tabs" is on; otherwise a recalled window opens on the tab it was last closed on, just like a double-click. Since 2.5.0 this setting is on by default for new installs; if you installed earlier, it stays as you had it (it used to be off by default).
 - The positions Close if unmoved compares with are only kept in memory: after restarting the game or loading a save, the first press recalls it as usual and the next one closes it.
-- The game keeps at most 25 movable windows open and closes the oldest beyond that, without a message. With "Close other windows" on, a group alone never goes over (recalling closes the others first), but windows kept open by Close All Windows' padlock can push it over; then the game closes the bottom window of the group. With it off, every other open window counts too, and the ones closed are older windows outside the group.
+- The game keeps at most 25 movable windows open and closes the oldest beyond that, without a message. If recalling a group goes over, the mod first closes the oldest windows outside the group (not ones locked by Close All Windows), so the group's windows stay. With "Close other windows" on, a group alone never goes over (recalling closes the others first), but if windows kept open by Close All Windows' padlock still push it over, the game closes the group's window that was opened earliest.
 - Keys aren't blocked while you drag a window by its title bar: that window may jump back or close. Nothing breaks.
 - If the window a dragged item came from is closed and reopened mid-drag (e.g. with "Close other windows" on, pressing group 2, then group 1 again), the dragged item's image disappears and only the selection highlight remains; you can still drop it. The game's Storage Coordinator does the same.
 - Group list:

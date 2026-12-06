@@ -135,7 +135,7 @@ namespace ProbablyStolenWindowGroups
                 return;
             }
             var rec = Groups.Current();
-            if (rec == null) { WindowGroupsMod.DebugLog("群組清單：遊戲還沒載入，不開"); return; }
+            if (rec == null) { WindowGroupsMod.DebugLog("群組清單：遊戲還沒載入或群組檔讀不了，不開"); return; }
             // 字在用到時才從 Loc 取（Strings）：清單開著時換語言不會發生（選項打開時清單就關掉了，Rules.ListCloseReason），每次取都是同一個語言
             // paper 層：畫在箱子視窗與紙張面板上面、點了不會穿到底下的物品（類別說明）。沒有這一層時框架自己會退回 overlay 並警告，這裡先看
             string layer = CustomUIManager.HasLayer(CustomUIManager.LAYER_PAPER) ? CustomUIManager.LAYER_PAPER : CustomUIManager.LAYER_OVERLAY;
@@ -321,7 +321,7 @@ namespace ProbablyStolenWindowGroups
         static void Refresh()
         {
             var rec = Groups.Current();
-            if (rec == null) { Close("遊戲的資料不見了"); return; }
+            if (rec == null) { Close("遊戲的資料不見了或群組檔讀不了"); return; }
             if (_editing != null) EndEdit(true, "清單要重畫");
             // 捲動區重建後回到原本捲到的位置（存了、刪了，清單重畫但不跳回最上面）
             var oldScroll = _window.ContentRoot.GetComponentInChildren<ScrollRect>(true);
@@ -846,10 +846,14 @@ namespace ProbablyStolenWindowGroups
 
         // 清單要直接關的狀態（Tick → Rules.ListCloseReason），判斷寫法照 GameWindows.CanAct
 
+        /// <summary>
+        /// 外出：2.6.1 起交通地圖開著（TransitUI.IsOpen）、移動中（IsInTransit）也算：isOutside 要選了目的地才是 true，
+        /// 但地圖一打開店裡的視窗就藏起來了（GameWindows.CanAct 的註解）。
+        /// </summary>
         static bool Outside()
         {
             var map = MapUIManager.Instance;
-            return map != null && map.isOutside;
+            return (map != null && (map.isOutside || map.IsInTransit)) || TransitUI.IsOpen;
         }
 
         static bool PauseMenuOpen()

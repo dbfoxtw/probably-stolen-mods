@@ -39,9 +39,14 @@ namespace ProbablyStolenWindowGroups
         {
             Log.Attach(new ModLog(manifest));
             Settings.Init();
+            // 列檔名的委派一定要給（2.6.1 起）：ReadModDataFileText 讀回 null 時用它確認檔案真的不在，
+            // 不然讀不到檔案屬性（File.Exists 是 false）會被當成沒有檔案、之後寫檔蓋掉原本的群組。
+            // 存檔資料夾給 GroupStore 把例外訊息裡的完整路徑換成代稱（玩家會貼 Player.log 回報問題）
             Groups.Init(new GroupStore(name => ModHelper.ReadModDataFileText(ModId, name),
                                        (name, text) => ModHelper.WriteModDataFileText(ModId, name, text),
-                                       w => Log.Warning(w)));
+                                       w => Log.Warning(w),
+                                       () => ModHelper.ListModDataFiles(ModId),
+                                       Application.persistentDataPath));
             // 每幀的工作（讀按鍵、提示淡出）交給一個不隨場景銷毀的物件：官方的 IMod 沒有每幀的回呼
             var go = new GameObject("WindowGroups");
             UnityEngine.Object.DontDestroyOnLoad(go);

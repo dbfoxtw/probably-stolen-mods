@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace ProbablyStolenWindowGroups
 {
     /// <summary>
     /// 不碰 Unity 的規則：群組數量、預設按鍵、遊戲也用的鍵、操作提示要不要讓開、叫出時關哪些、讀檔後丟哪些編號、多選與拖物品時能不能動作；
-    /// 2.3.0 起群組清單的按鍵、名字的整理、清單的列與位置；2.6.0 起按鍵名稱能不能交給 Enum.TryParse。離線測試（mod\verify）直接測。
+    /// 2.3.0 起群組清單的按鍵、名字的整理、清單的列與位置；2.6.0 起按鍵名稱能不能交給 Enum.TryParse；
+    /// 2.6.1 起群組檔讀寫失敗的訊息去掉玩家的路徑、讀檔後待整理的失效編號（PendingPrune）、叫出後超過 25 個時先關哪些。離線測試（mod\verify）直接測。
     /// </summary>
     static class Rules
     {
@@ -125,6 +128,95 @@ namespace ProbablyStolenWindowGroups
         /// 計數器退回去，之後那個編號會發給別的物品，叫出時就會打開不相干的箱子。固定設施是負數編號，不受影響。
         /// </summary>
         internal static bool IsStale(int id, int currentUniqueId) => id > currentUniqueId;
+
+        /// <summary>這一份群組是哪一場遊戲（槽位|runID）：讀不了只警告一次、讀檔後待整理都照它分。</summary>
+        internal static string RunKey(int slot, string runId) => $"{slot}|{runId}";
+
+        // ---------------- 群組檔讀寫失敗的訊息（2.6.1 起） ----------------
+
+        /// <summary>例外訊息裡存檔資料夾換成的代稱（HidePaths）。</summary>
+        internal const string SaveFolderAlias = "<存檔資料夾>";
+
+        /// <summary>例外訊息裡使用者資料夾（X:\Users\名稱）換成的代稱（HidePaths）。</summary>
+        internal const string UserFolderAlias = "<使用者資料夾>";
+
+        /// <summary>
+        /// X:\Users\名稱、X:/Users/名稱（不分大小寫）。名稱到下一個斜線、引號或換行為止（路徑停在使用者資料夾本身時，
+        /// 例外訊息通常用引號把路徑括起來）。不用 RegexOptions.Compiled：那會在執行時產生程式碼，只在讀寫失敗時用，不在意速度。
+        /// 已知的限制（照視窗分頁 2.8.1，只影響存檔資料夾以外的路徑；群組檔的路徑都在存檔資料夾底下，HidePaths 先換掉了）：
+        /// 名稱裡有 ' 時只換到 ' 前面（C:\Users\O'Brien → 代稱'Brien）；同一行第一個路徑停在使用者資料夾本身、後面沒有斜線時，
+        /// 名稱一路吃到下一個斜線，第二個路徑的名稱會露出來。之後拿到別處用要知道。
+        /// </summary>
+        static readonly Regex UserFolder = new Regex(@"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'""\r\n]+",
+                                                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// 群組檔讀寫失敗的例外訊息去掉玩家的路徑（2.6.1 起，GPT 整個審查 #6，照視窗分頁 2.8.1）：Mono 的 IO 例外訊息含完整路徑
+        /// （「Sharing violation on path C:\Users\名稱\AppData\LocalLow\…\slot_132.json」），玩家回報問題時會貼 Player.log，
+        /// 遊戲自己不寫使用者路徑。saveRoot 是存檔資料夾（Application.persistentDataPath，由碰 Unity 的呼叫端給；null 或空的就只換使用者資料夾）：
+        /// Unity 給的是正斜線、例外訊息是反斜線（Path.Combine 接出來的還可能混著），所以每個分隔符兩種都認，也不分大小寫（Windows 的路徑不分）。
+        /// 先換存檔資料夾（比較具體，換完剩下的是 ModData\… 這種看得出是哪個檔的相對路徑），再用正規式把其他路徑裡的使用者資料夾換掉。
+        /// 不用 System.Environment 找使用者資料夾：官方掃描可能把它算成要宣告的權限或可疑的呼叫。
+        /// null 或空的訊息回傳「沒有訊息」（警告裡還看得出有這回事）。
+        /// </summary>
+        internal static string HidePaths(string message, string saveRoot)
+        {
+            if (string.IsNullOrEmpty(message)) return "沒有訊息";
+            var s = message;
+            var parts = (saveRoot ?? "").Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length > 0)
+            {
+                var lead = saveRoot.StartsWith("\\", StringComparison.Ordinal) || saveRoot.StartsWith("/", StringComparison.Ordinal) ? @"[\\/]+" : "";
+                // 結尾要接斜線、引號或訊息結束：不然「…\Probably Stolen Demo\x」會被換成「代稱 Demo\x」，看起來像別的資料夾
+                var pattern = lead + string.Join(@"[\\/]+", parts.Select(Regex.Escape)) + @"(?=[\\/'""]|$)";
+                // 代稱裡沒有 $，不用另外跳脫取代字串
+                s = Regex.Replace(s, pattern, SaveFolderAlias, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            }
+            return UserFolder.Replace(s, UserFolderAlias);
+        }
+
+        // ---------------- 叫出後超過遊戲的視窗上限（2.6.1 起） ----------------
+
+        /// <summary>
+        /// 叫出後可移動的視窗超過遊戲的上限（WindowsHandler._maxVisibleFloatingWindows，25）時，mod 先關哪些。
+        /// 遊戲每幀數 visibleWindows 裡 canMove 的有幾個（不看開沒開），超過就關清單裡第一個 canMove 的（CloseFirstClosableWindows）；
+        /// visibleWindows 是打開的先後順序，ToFront 不會移動開著的視窗在裡面的位置，
+        /// 所以剛叫出、原本就開著的組員可能被遊戲關掉。這裡照同一個順序（最早打開的先），挑不在這組的關到不超過為止：
+        /// windows 照 visibleWindows 的順序，每個視窗：movable＝canMove（算進數量）、open＝開著、member＝這次叫出後開著的組員、
+        /// locked＝一鍵關窗鎖住（一鍵關窗攔了 CloseFirstClosableWindows、跳過鎖住的，這裡也不關）。
+        /// 候選是可移動、開著、不是組員、沒鎖住的；候選不夠時能關的都關，剩下的交給遊戲（會關這組裡最早打開的那個）。
+        /// 回傳要關的索引（由小到大）；沒超過（等於上限也算沒超過）回傳空的。
+        /// 離線測試用：這是「每個都關得掉」的模擬（CloseUntilWithin 的關一律成功、數量每關一個減一），實際關的路在 Groups.CloseOverflow。
+        /// </summary>
+        internal static List<int> OverflowToClose(IReadOnlyList<(bool movable, bool open, bool member, bool locked)> windows, int max)
+        {
+            if (windows == null) return new List<int>();
+            int count = windows.Count(w => w.movable);
+            return CloseUntilWithin(windows, max, _ => { count--; return true; }, () => count);
+        }
+
+        /// <summary>
+        /// 照 windows 的順序（visibleWindows，最早打開的先）一個一個試關候選，直到可移動的不超過 max（2.6.1 起，GPT 發布審查 #2）。
+        /// 不先算好「關幾個就夠」：遊戲的 WindowsHandler.CloseWindow 先呼叫視窗的關窗回呼、再 Hide，回呼丟例外就不會藏起來
+        /// （例如卡帶機的回呼會存音量設定，寫檔出錯時會丟），先算好的話第一個關不掉就少關一個；清單裡有組員排在那個關不掉的視窗前面時，下一幀遊戲照樣關掉那個組員。
+        /// 所以每走到一個視窗先問 countMovable()（現在實際可移動的有幾個），不超過就停；候選（可移動、開著、不是組員、沒鎖住）
+        /// 就 tryClose(i)：回傳 true＝真的關掉了，記進回傳的清單；false＝關不掉，接著試下一個。不是候選的跳過，不呼叫 tryClose。
+        /// 候選都試過還是超過時就停，剩下的交給遊戲。tryClose 自己要接住例外（這裡不接）。回傳實際關掉的索引（由小到大）。
+        /// </summary>
+        internal static List<int> CloseUntilWithin(IReadOnlyList<(bool movable, bool open, bool member, bool locked)> windows, int max,
+                                                   Func<int, bool> tryClose, Func<int> countMovable)
+        {
+            var closed = new List<int>();
+            if (windows == null || tryClose == null || countMovable == null) return closed;
+            for (int i = 0; i < windows.Count; i++)
+            {
+                if (countMovable() <= max) break;
+                var w = windows[i];
+                if (!w.movable || !w.open || w.member || w.locked) continue;
+                if (tryClose(i)) closed.Add(i);
+            }
+            return closed;
+        }
 
         // ---------------- 多選與拖物品時能不能動作 ----------------
 
@@ -441,4 +533,64 @@ namespace ProbablyStolenWindowGroups
 
     /// <summary>按鍵或清單要做的事：叫出、儲存、打開群組清單（分別判斷多選與拖物品時能不能做）。</summary>
     enum KeyAction { Recall, Save, List }
+
+    /// <summary>
+    /// 讀檔後還沒丟掉的失效編號（2.6.1 起，照視窗分頁 2.8.1 的 _prunePending）。讀檔事件（Groups.OnGameLoaded）時記下
+    /// 「要整理」、那一刻的物品編號計數器與這是哪一份（Rules.RunKey）；群組檔那一刻剛好讀不了（Groups.Record 回傳 null）時留著，
+    /// 之後第一次讀成功再整理。不然「今天才發、沒睡覺就讀檔」的編號留在群組裡，之後發給別的物品，叫出時就開錯箱子（Rules.IsStale）。
+    /// 晚一點整理要用讀檔那一刻的計數器，不能用整理當下的：等重讀的這段時間遊戲照常發編號，失效的編號落在（讀檔時的計數器, 現在的計數器]
+    /// 之間就不會被丟，而且已經發給新物品。讀檔那一刻的計數器一定對：讀成功前群組沒讀進來、也沒被寫過，檔案裡的編號都是讀檔前寫的。
+    /// 讀到的不是讀檔時那一份（換了一槽）就不整理、清掉：那一槽的讀檔事件會自己再記一次。離開店鋪畫面（Groups.Reset）時清掉，
+    /// 下次讀檔事件會重記（照視窗分頁；等重讀時回主選單、之後直接讀同一槽的話，那次讀檔事件照常整理）。不碰 Unity，離線測試直接測。
+    /// </summary>
+    sealed class PendingPrune
+    {
+        bool _pending;
+        int? _counter;
+        string _key;
+
+        /// <summary>有沒有待整理的。</summary>
+        public bool Pending => _pending;
+
+        /// <summary>讀檔事件：key 是那一刻的這一份（拿不到是 null，之後不比對），counter 是那一刻的計數器（拿不到是 null，之後用整理當下的）。</summary>
+        public void Arm(string key, int? counter)
+        {
+            _pending = true;
+            _key = key;
+            _counter = counter;
+        }
+
+        /// <summary>不用再整理了（整理完、換了一槽、離開店鋪畫面）。</summary>
+        public void Clear()
+        {
+            _pending = false;
+            _key = null;
+            _counter = null;
+        }
+
+        /// <summary>
+        /// 讀進來一份 recordKey 的群組時要不要整理：要的話回傳用哪個計數器並清掉待整理；不用回傳 null。
+        /// 沒有待整理的回傳 null（skip 是 null）。不是讀檔時那一份：清掉、回傳 null，skip 寫原因。
+        /// 讀檔那一刻沒拿到計數器時用 currentCounter，也拿不到（null）就留著、回傳 null，skip 寫原因。
+        /// </summary>
+        public int? Take(string recordKey, int? currentCounter, out string skip)
+        {
+            skip = null;
+            if (!_pending) return null;
+            if (_key != null && recordKey != _key)
+            {
+                skip = $"讀到的是 {recordKey}，不是讀檔時那一份（{_key}），不整理失效的編號";
+                Clear();
+                return null;
+            }
+            int? counter = _counter ?? currentCounter;
+            if (!counter.HasValue)
+            {
+                skip = "拿不到物品編號計數器，失效的編號留到下次再整理";
+                return null;
+            }
+            Clear();
+            return counter;
+        }
+    }
 }

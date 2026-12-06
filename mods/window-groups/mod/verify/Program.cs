@@ -40,6 +40,11 @@ namespace ProbablyStolenWindowGroups.Verify
             Marker();
             Texts();
             Store();
+            StoreReadErrors();
+            HidePathsTest();
+            PruneLater();
+            Overflow();
+            OverflowTry();
             StoreTabs();
             ListKeys();
             Names();
@@ -567,10 +572,13 @@ namespace ProbablyStolenWindowGroups.Verify
             var text = files["slot_2.json"];
             Check(text.Contains("future") && text.Contains("size"), "不認得的欄位（最外層與視窗裡）寫回去還在");
 
-            // 讀檔丟例外（ModHelper 讀不了）：重來、警告，不寫 .bad
+            // 讀檔丟例外（ModHelper 讀不了）：2.6.1 起回傳 null（不改用新的一份）、Load 自己不警告（Groups.Record 記）、不寫任何檔
             var throwing = new GroupStore(_ => throw new System.IO.IOException("鎖住了"), (n, t) => files[n] = t, warnings.Add);
             warnings.Clear();
-            Check(throwing.Load(8, "r").Groups.Count == 0 && warnings.Count == 1 && !files.ContainsKey("slot_8.json.bad"), "讀不了：重來、警告");
+            int before = files.Count;
+            Check(throwing.Load(8, "r", out var throwErr) == null && throwErr == "鎖住了", "讀不了：回傳 null、readError 是例外的訊息");
+            Check(throwing.Load(8, "r") == null, "讀不了：兩個參數的 Load 也是 null");
+            Check(warnings.Count == 0 && files.Count == before && !files.ContainsKey("slot_8.json.bad"), "讀不了：Load 自己不警告、不寫任何檔");
 
             // 壞掉的檔：改用新的、原內容備份成 .bad、警告；原檔不動（下次存的時候才蓋掉）
             const string broken = "{ not json";
@@ -583,6 +591,266 @@ namespace ProbablyStolenWindowGroups.Verify
             Eq(warnings.Count, 1, "壞掉時警告一次");
             files["slot_2.json"] = "null";
             Eq(store.Load(2, "run-a").Groups.Count, 0, "內容是 null 也改用新的一份");
+        }
+
+        /// <summary>
+        /// 2.6.1 起群組檔讀不了時不動作、不寫回（GPT 整個審查 #2、#6；照視窗分頁 2.8.1）：讀檔丟例外、讀回 null 但檔案其實在
+        /// （或列不出清單）、內容壞了而 .bad 寫不進去，都回傳 null、readError 寫原因（去掉路徑），不寫任何檔；之後讀得到時原本的群組還在。
+        /// </summary>
+        static void StoreReadErrors()
+        {
+            const string root = "C:/Users/Bob/AppData/LocalLow/Questing Goose Studio/Probably Stolen";
+            const string full = @"C:\Users\Bob\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\dbfoxtw_window-groups\";
+            var files = new Dictionary<string, string>();
+            var warnings = new List<string>();
+            const string original = "{\"version\":1,\"slot\":3,\"runId\":\"run-a\",\"groups\":{\"2\":[{\"id\":40,\"x\":1,\"y\":2}]},\"names\":{\"2\":\"倉庫\"}}";
+            files["slot_3.json"] = original;
+
+            // 讀不了 → 之後讀得到：原本的組還在。讀不了的時候檔案沒被動過
+            bool locked = true;
+            var listed = new List<string> { "other.json", "slot_3.json" };
+            var store = new GroupStore(n => locked ? throw new System.IO.IOException($"Sharing violation on path {full}{n}") : files.TryGetValue(n, out var t) ? t : null,
+                                       (n, t) => files[n] = t, warnings.Add, () => listed, root);
+            var r = store.Load(3, "run-a", out var err);
+            Check(r == null, "讀檔丟例外：回傳 null");
+            Eq(err, $@"Sharing violation on path {Rules.SaveFolderAlias}\ModData\dbfoxtw_window-groups\slot_3.json", "讀檔丟例外：readError 去掉路徑、相對的部分留著");
+            Check(files["slot_3.json"] == original && files.Count == 1 && warnings.Count == 0, "讀檔丟例外：檔案沒動、沒有別的檔、Load 自己不警告");
+            locked = false;
+            r = store.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Get(2).Count == 1 && r.Get(2)[0].Id == 40 && r.GetName(2) == "倉庫", "之後讀得到：原本的組與名字都在");
+
+            // 讀回 null（遊戲的 File.Exists 是 false）但清單列得到這個檔（不分大小寫）：讀不了、不用新的一份
+            bool hidden = true;
+            int listCalls = 0;
+            listed = new List<string> { "other.json", "SLOT_3.JSON" };
+            var hiding = new GroupStore(n => hidden ? null : files.TryGetValue(n, out var t) ? t : null, (n, t) => files[n] = t, warnings.Add,
+                                        () => { listCalls++; return listed; }, root);
+            r = hiding.Load(3, "run-a", out err);
+            Check(r == null && err != null && err.Contains("檔案在") && err.Contains("讀不到內容"), $"讀回 null、清單列得到：回傳 null、readError 寫檔案在（實際「{err}」）");
+            Eq(listCalls, 1, "讀回 null 時列一次清單");
+            hidden = false;
+            r = hiding.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Get(2).Count == 1, "第二次讀得到：照常讀進來");
+            Eq(listCalls, 1, "讀得到時不列清單");
+            hidden = true;
+            listed = new List<string> { "sub/slot_3.json", "slot_3.json.bad" };
+            r = hiding.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Groups.Count == 0 && r.Slot == 3 && r.RunId == "run-a", "清單只有子資料夾的同名檔、.bad：真的沒有，新的一份");
+            listed = new List<string>();
+            Check(hiding.Load(3, "run-a", out err) != null && err == null, "清單是空的（第一次玩）：新的一份");
+
+            // 列舉丟例外、清單是 null：確認不了，當成讀不了
+            var listThrows = new GroupStore(_ => null, (n, t) => files[n] = t, warnings.Add,
+                                            () => throw new UnauthorizedAccessException($"Access to the path \"{full.TrimEnd('\\')}\" is denied."), root);
+            r = listThrows.Load(3, "run-a", out err);
+            Check(r == null && err != null && err.Contains("列出資料夾裡的檔案也失敗") && err.Contains(Rules.SaveFolderAlias) && !err.Contains("Bob"),
+                $"讀回 null、列舉丟例外：回傳 null、readError 不含路徑（實際「{err}」）");
+            IEnumerable<string> Lazy() { yield return "a.json"; throw new System.IO.IOException(@"disk error C:\Users\Bob\x"); }
+            r = new GroupStore(_ => null, (n, t) => files[n] = t, warnings.Add, Lazy, root).Load(3, "run-a", out err);
+            Check(r == null && err != null && !err.Contains("Bob") && err.Contains(Rules.UserFolderAlias), "列舉到一半才丟例外：照樣讀不了、不含路徑");
+            Check(new GroupStore(_ => null, (n, t) => files[n] = t, warnings.Add, () => null, root).Load(3, "run-a", out err) == null && err != null,
+                "清單是 null：當成讀不了");
+            Check(new GroupStore(_ => null, (n, t) => files[n] = t, warnings.Add).Load(3, "run-a", out err) != null && err == null,
+                "沒給列檔名的委派（只有離線測試）：讀回 null 當成沒有檔案");
+            Eq(warnings.Count, 0, "讀回 null 的幾條 Load 自己都不警告");
+
+            // 內容壞了、.bad 寫不進去：讀不了（下一次寫檔會把原內容蓋掉、沒有備份）；之後寫得進去就照舊備份、用新的一份
+            const string broken = "{ not json";
+            files["slot_3.json"] = broken;
+            bool badWritable = false;
+            var badFails = new GroupStore(n => files.TryGetValue(n, out var t) ? t : null, (n, t) =>
+            {
+                if (!badWritable && n.EndsWith(".bad", StringComparison.Ordinal)) throw new System.IO.IOException($"Disk full on path {full}{n}");
+                files[n] = t;
+            }, warnings.Add, () => listed, root);
+            r = badFails.Load(3, "run-a", out err);
+            Check(r == null && err != null && err.Contains("內容壞了") && err.Contains("slot_3.json.bad") && err.Contains(Rules.SaveFolderAlias) && !err.Contains("Bob"),
+                $".bad 寫不進去：回傳 null、readError 寫原因與檔名、不含路徑（實際「{err}」）");
+            Check(!files.ContainsKey("slot_3.json.bad") && files["slot_3.json"] == broken && warnings.Count == 0, ".bad 寫不進去：沒有備份檔、原檔不動、Load 自己不警告");
+            badWritable = true;
+            r = badFails.Load(3, "run-a", out err);
+            Check(r != null && err == null && r.Groups.Count == 0, "之後 .bad 寫得進去：改用新的一份");
+            Check(files.TryGetValue("slot_3.json.bad", out var backup) && backup == broken, "之後 .bad 寫得進去：原內容備份成 .bad");
+            Check(warnings.Count == 1 && warnings[0].Contains("備份成 slot_3.json.bad"), "備份成功時警告寫「備份成」與檔名");
+
+            // 壞檔、備份成功的警告：JSON 的例外訊息也過一次（Newtonsoft 轉不了型別時會把欄位的值寫進訊息，手改的檔可能放了路徑）
+            warnings.Clear();
+            var jsonPath = new GroupStore(n => n == "slot_3.json" ? $"{{ \"slot\": \"{full.Replace("\\", "\\\\")}\" }}" : null, (n, t) => files[n] = t, warnings.Add, () => listed, root);
+            r = jsonPath.Load(3, "run-a", out err);
+            Check(r != null && err == null && warnings.Count == 1 && !warnings[0].Contains("Bob") && warnings[0].Contains(Rules.SaveFolderAlias),
+                $"壞檔的警告不含路徑、換成代稱（實際「{(warnings.Count > 0 ? warnings[0] : "")}」）");
+
+            // runID 不同、真的沒有檔：照舊新的一份
+            files["slot_3.json"] = original;
+            r = store.Load(3, "run-b", out err);
+            Check(r != null && err == null && r.Groups.Count == 0 && r.RunId == "run-b", "runID 不同：新的一份、不算讀不了");
+
+            // Hide 用建構子給的存檔資料夾（Groups.Persist 的寫入警告用它）
+            Eq(store.Hide($"Sharing violation on path {full}slot_3.json"), $@"Sharing violation on path {Rules.SaveFolderAlias}\ModData\dbfoxtw_window-groups\slot_3.json",
+               "GroupStore.Hide：用建構子給的存檔資料夾");
+            Eq(new GroupStore(_ => null, (n, t) => { }, null).Hide(@"on path C:\Users\Bob\x"), $@"on path {Rules.UserFolderAlias}\x", "GroupStore.Hide：沒給存檔資料夾時照樣換使用者資料夾");
+        }
+
+        /// <summary>群組檔讀寫失敗的訊息去掉玩家的路徑（Rules.HidePaths，2.6.1 起，照視窗分頁 2.8.1 的測試）。</summary>
+        static void HidePathsTest()
+        {
+            const string root = "C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen";
+            const string save = Rules.SaveFolderAlias, user = Rules.UserFolderAlias;
+            Eq(Rules.HidePaths(@"Sharing violation on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\dbfoxtw_window-groups\slot_132.json", root),
+               $@"Sharing violation on path {save}\ModData\dbfoxtw_window-groups\slot_132.json", "存檔資料夾：例外訊息是反斜線、Unity 給的是正斜線");
+            Eq(Rules.HidePaths("Could not find C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen/ModData/x.json", root),
+               $"Could not find {save}/ModData/x.json", "存檔資料夾：正斜線");
+            Eq(Rules.HidePaths(@"path c:\USERS\bob lee\appdata\locallow\questing goose studio\PROBABLY STOLEN\ModData\a", root),
+               $@"path {save}\ModData\a", "存檔資料夾：大小寫不同");
+            Eq(Rules.HidePaths(@"Access to the path ""C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen\ModData\dbfoxtw_window-groups"" is denied.", root),
+               $@"Access to the path ""{save}\ModData\dbfoxtw_window-groups"" is denied.", "存檔資料夾：混著兩種斜線");
+            Eq(Rules.HidePaths(@"Sharing violation on path C:\Users\Bob Lee\Desktop\x.json", root),
+               $@"Sharing violation on path {user}\Desktop\x.json", "存檔資料夾以外：使用者資料夾換成代稱");
+            Eq(Rules.HidePaths(@"Access to the path 'd:/users/Alice/x' is denied.", null),
+               $"Access to the path '{user}/x' is denied.", "沒給存檔資料夾：照樣換使用者資料夾（正斜線、小寫）");
+            Eq(Rules.HidePaths(@"Access to the path ""C:\Users\Alice"" is denied.", null),
+               $@"Access to the path ""{user}"" is denied.", "路徑停在使用者資料夾本身：名稱到引號為止");
+            Eq(Rules.HidePaths("Unexpected character encountered while parsing value: n. Path '', line 1, position 2.", root),
+               "Unexpected character encountered while parsing value: n. Path '', line 1, position 2.", "沒有路徑的訊息原樣");
+            Eq(Rules.HidePaths(null, root), "沒有訊息", "null 的訊息");
+            Eq(Rules.HidePaths("", root), "沒有訊息", "空的訊息");
+            Eq(Rules.HidePaths("x", ""), "x", "存檔資料夾是空字串：不換");
+            Eq(Rules.HidePaths(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\a", root + "/"),
+               $@"on path {save}\ModData\a", "存檔資料夾結尾多一條斜線也認得");
+            Check(!Rules.HidePaths(@"on path C:\Users\BobXLee\AppData\LocalLow\Q\P\ModData\a", "C:/Users/Bob.Lee/AppData/LocalLow/Q/P").Contains(save),
+                "存檔資料夾的 . 不當成任意字元");
+            Eq(Rules.HidePaths(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen Demo\x.json", root),
+               $@"on path {user}\AppData\LocalLow\Questing Goose Studio\Probably Stolen Demo\x.json", "存檔資料夾後面接著別的字（Probably Stolen Demo）：只換使用者資料夾");
+            Eq(Rules.HidePaths(@"Access to the path 'C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen' is denied.", root),
+               $"Access to the path '{save}' is denied.", "存檔資料夾後面接引號");
+            Eq(Rules.HidePaths(@"on path \\srv\home\bob\Probably Stolen\ModData\a", "//srv/home/bob/Probably Stolen"),
+               $@"on path {save}\ModData\a", "UNC 路徑的存檔資料夾（開頭兩條斜線）");
+        }
+
+        /// <summary>
+        /// 讀檔後待整理的失效編號（PendingPrune，2.6.1 起）：讀檔那一刻群組檔讀不了時留著，之後第一次讀成功時用讀檔那一刻的計數器整理；
+        /// 讀到的不是那一份就清掉；計數器拿不到時用整理當下的，也拿不到就留著。整理本身是 GroupRecord.PruneStale（變空的組連名字一起刪）。
+        /// </summary>
+        static void PruneLater()
+        {
+            var p = new PendingPrune();
+            Check(!p.Pending && p.Take("3|a", 100, out var skip) == null && skip == null, "沒有待整理的：不整理、沒有原因");
+            p.Arm(Rules.RunKey(3, "a"), 100);
+            Eq(Rules.RunKey(3, "a"), "3|a", "RunKey 是 槽位|runID");
+            Check(p.Pending, "讀檔事件後有待整理的");
+            Eq(p.Take("3|a", 250, out skip), (int?)100, "讀成功時用讀檔那一刻的計數器（不用現在的 250）");
+            Check(!p.Pending && skip == null, "整理後清掉待整理");
+            Check(p.Take("3|a", 250, out skip) == null, "整理過一次就不再整理");
+
+            p.Arm("3|a", 100);
+            Check(p.Take("4|b", 250, out skip) == null && skip != null && !p.Pending, "讀到的不是讀檔時那一份：不整理、清掉、寫原因");
+
+            p.Arm(null, null);
+            Eq(p.Take("5|c", 120, out skip), (int?)120, "讀檔那一刻拿不到槽與計數器：不比對、用現在的計數器");
+            p.Arm("3|a", null);
+            Check(p.Take("3|a", null, out skip) == null && skip != null && p.Pending, "計數器都拿不到：留著、寫原因");
+            Eq(p.Take("3|a", 90, out skip), (int?)90, "之後拿得到：整理");
+            p.Arm("3|a", 100);
+            p.Clear();
+            Check(!p.Pending && p.Take("3|a", 100, out skip) == null, "離開店鋪畫面（Clear）：不整理");
+
+            // 讀檔那一刻讀不了、之後讀得到：用讀檔那一刻的計數器整理，中間新發的編號（101～150）不會留在群組裡
+            var store = new GroupStore(_ => null, (n, t) => { }, null);
+            var r = store.Load(3, "a");
+            r.Set(1, new[] { new WindowEntry { Id = 50 }, new WindowEntry { Id = 130 } });
+            r.Set(2, new[] { new WindowEntry { Id = 120 } });
+            r.SetName(2, "今天的");
+            p.Arm("3|a", 100);
+            var c = p.Take(Rules.RunKey(r.Slot, r.RunId), 150, out skip);
+            Eq(c, (int?)100, "讀得到時拿讀檔那一刻的計數器");
+            Eq(r.PruneStale(c.Value), 2, "丟掉 130、120（讀檔那一刻還沒發過）");
+            Check(r.Get(1).Select(e => e.Id).SequenceEqual(new[] { 50 }) && r.Get(2).Count == 0 && r.GetName(2) == null, "留下 50；變空的組連名字一起刪");
+        }
+
+        /// <summary>
+        /// 叫出後超過遊戲的可移動視窗上限時先關哪些（Rules.OverflowToClose，2.6.1 起）：照打開的先後，跳過這組的、鎖住的、沒開的，
+        /// 不能移動的不算數也不關；沒超過、剛好等於上限都不關；候選不夠時能關的都關，剩下的交給遊戲。
+        /// </summary>
+        static void Overflow()
+        {
+            // (movable, open, member, locked)
+            (bool, bool, bool, bool) Other() => (true, true, false, false);
+            (bool, bool, bool, bool) Member() => (true, true, true, false);
+            (bool, bool, bool, bool) Locked() => (true, true, false, true);
+            (bool, bool, bool, bool) Fixed() => (false, true, false, false);
+            List<(bool movable, bool open, bool member, bool locked)> Of(params (bool, bool, bool, bool)[] ws) =>
+                ws.Select(w => (w.Item1, w.Item2, w.Item3, w.Item4)).ToList();
+
+            Check(Rules.OverflowToClose(Of(Other(), Member(), Other()), 3).Count == 0, "沒超過：不關");
+            Check(Rules.OverflowToClose(Of(Other(), Member(), Other(), Fixed()), 3).Count == 0, "剛好等於上限（不能移動的不算）：不關");
+            Check(Rules.OverflowToClose(Of(Member(), Other(), Locked(), Other(), Member()), 3).SequenceEqual(new[] { 1, 3 }),
+                "超過 2 個：從最早的開始，跳過組員與鎖住的，關索引 1、3");
+            Check(Rules.OverflowToClose(Of(Fixed(), Fixed(), Other(), Member(), Other()), 2).SequenceEqual(new[] { 2 }),
+                "不能移動的不算數也不關：只超過 1 個，關最早的別的視窗");
+            Check(Rules.OverflowToClose(Of(Member(), Locked(), Other(), Member(), Member()), 2).SequenceEqual(new[] { 2 }),
+                "候選不夠：能關的都關（只有一個），剩下的交給遊戲");
+            Check(Rules.OverflowToClose(Of(Member(), Locked(), Member()), 1).Count == 0, "只剩組員與鎖住的：不關");
+            Check(Rules.OverflowToClose(Of((true, false, false, false), Other(), Member()), 2).SequenceEqual(new[] { 1 }),
+                "沒開著的（清單裡不該有）算數但不關");
+            Check(Rules.OverflowToClose(null, 25).Count == 0, "null：不關");
+            var many = Enumerable.Range(0, 30).Select(i => i % 3 == 0 ? Member() : Other()).ToArray();
+            var picked = Rules.OverflowToClose(Of(many), 25);
+            Check(picked.Count == 5 && picked.SequenceEqual(new[] { 1, 2, 4, 5, 7 }), $"30 個、上限 25：關最早的 5 個別的視窗（實際 {string.Join(",", picked)}）");
+        }
+
+        /// <summary>
+        /// 超過上限時一個一個試關（Rules.CloseUntilWithin，2.6.1 起，GPT 發布審查 #2）：遊戲的關窗回呼丟例外時視窗關不掉，要接著試下一個；
+        /// 每個之前重數可移動的數量（照實際，不是預先算好的）。假的 tryClose 照索引決定成敗、記下試過哪些；假的計數從可移動的數量開始，
+        /// 關掉一個減 drop 個（預設 1）。
+        /// </summary>
+        static void OverflowTry()
+        {
+            (bool, bool, bool, bool) Other() => (true, true, false, false);
+            (bool, bool, bool, bool) Member() => (true, true, true, false);
+            (bool, bool, bool, bool) Locked() => (true, true, false, true);
+            (bool, bool, bool, bool) Fixed() => (false, true, false, false);
+            (bool, bool, bool, bool) Closed() => (true, false, false, false);
+            List<(bool movable, bool open, bool member, bool locked)> Of(params (bool, bool, bool, bool)[] ws) =>
+                ws.Select(w => (w.Item1, w.Item2, w.Item3, w.Item4)).ToList();
+            (List<int> closed, List<int> tried, int left) Run(List<(bool movable, bool open, bool member, bool locked)> ws, int max,
+                                                             Func<int, bool> ok, int drop = 1)
+            {
+                int count = ws.Count(w => w.movable);
+                var tried = new List<int>();
+                var closed = Rules.CloseUntilWithin(ws, max, i => { tried.Add(i); if (!ok(i)) return false; count -= drop; return true; }, () => count);
+                return (closed, tried, count);
+            }
+            string Show(List<int> l) => string.Join(",", l);
+
+            var r = Run(Of(Other(), Member(), Other(), Other()), 3, i => i != 0);
+            Check(r.closed.SequenceEqual(new[] { 2 }) && r.tried.SequenceEqual(new[] { 0, 2 }) && r.left == 3,
+                $"第一個候選關不掉、第二個關掉：只關了 2、數量照實際減到 3，後面的不試（關了 {Show(r.closed)}、試了 {Show(r.tried)}、剩 {r.left}）");
+
+            r = Run(Of(Other(), Member(), Locked(), Fixed(), Other(), Other()), 2, _ => false);
+            Check(r.closed.Count == 0 && r.tried.SequenceEqual(new[] { 0, 4, 5 }) && r.left == 5,
+                $"全部關不掉：一個都沒關、每個候選都試過，組員、鎖住的、不能移動的不試（試了 {Show(r.tried)}、剩 {r.left}）");
+
+            r = Run(Of(Other(), Other(), Other(), Other()), 2, _ => true);
+            Check(r.closed.SequenceEqual(new[] { 0, 1 }) && r.tried.SequenceEqual(new[] { 0, 1 }) && r.left == 2,
+                $"關到不超過就停：關 0、1，2、3 不試（試了 {Show(r.tried)}）");
+
+            r = Run(Of(Other(), Other(), Other(), Other(), Other()), 3, i => i != 0);
+            Check(r.closed.SequenceEqual(new[] { 1, 2 }) && r.tried.SequenceEqual(new[] { 0, 1, 2 }) && r.left == 3,
+                $"超過 2 個、第一個關不掉：接著關 1、2，3、4 不試（關了 {Show(r.closed)}、試了 {Show(r.tried)}）");
+
+            r = Run(Of(Member(), Locked(), Fixed(), Closed(), Other()), 1, _ => true);
+            Check(r.closed.SequenceEqual(new[] { 4 }) && r.tried.SequenceEqual(new[] { 4 }) && r.left == 3,
+                $"組員、鎖住的、不能移動的、沒開著的都不試，只試別的視窗；候選用完就停、剩下交給遊戲（試了 {Show(r.tried)}、剩 {r.left}）");
+
+            r = Run(Of(Other(), Other(), Other(), Other()), 2, _ => true, drop: 2);
+            Check(r.closed.SequenceEqual(new[] { 0 }) && r.tried.SequenceEqual(new[] { 0 }),
+                $"數量每次重數、照實際的停：關一個後實際少了兩個（假的計數一次減 2）就不再關（試了 {Show(r.tried)}）");
+
+            r = Run(Of(Other(), Other()), 2, _ => true);
+            Check(r.closed.Count == 0 && r.tried.Count == 0, "沒超過（等於上限）：一個都不試");
+
+            Check(Rules.CloseUntilWithin(null, 1, _ => true, () => 5).Count == 0, "null 的清單：不關");
+            Check(Rules.CloseUntilWithin(Of(Other(), Other()), 1, null, () => 5).Count == 0, "沒有 tryClose：不關");
         }
 
         /// <summary>

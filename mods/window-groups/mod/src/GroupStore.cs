@@ -129,31 +129,67 @@ namespace ProbablyStolenWindowGroups
         readonly Func<string, string> _read;
         readonly Action<string, string> _write;
         readonly Action<string> _warn;
+        readonly Func<IEnumerable<string>> _list;
+        readonly string _saveRoot;
 
         /// <param name="read">讀檔：檔名 → 內容，沒有這個檔回傳 null。</param>
         /// <param name="write">寫檔：檔名、內容。</param>
-        public GroupStore(Func<string, string> read, Action<string, string> write, Action<string> warn)
+        /// <param name="list">
+        /// 列出資料夾裡的檔名（2.6.1 起，GPT 整個審查 #2，遊戲裡是 ModHelper.ListModDataFiles：相對路徑、正斜線、連子資料夾）。
+        /// read 回傳 null 時用它確認檔案是不是真的不在（Load）。<b>正式版一定要給</b>（WindowGroupsMod.Init）；null 時照 2.6.0 以前把 null 當成沒有檔案，
+        /// 只給不在意這件事的離線測試用。
+        /// </param>
+        /// <param name="saveRoot">存檔資料夾（Application.persistentDataPath）：例外訊息裡的這段換成代稱（Rules.HidePaths）。null＝只換使用者資料夾。</param>
+        public GroupStore(Func<string, string> read, Action<string, string> write, Action<string> warn,
+                          Func<IEnumerable<string>> list = null, string saveRoot = null)
         {
             _read = read;
             _write = write;
             _warn = warn ?? (_ => { });
+            _list = list;
+            _saveRoot = saveRoot;
         }
 
         public static string FileName(int slot) => $"slot_{slot}.json";
 
-        /// <summary>讀第 slot 槽；沒有檔案、壞掉（內容另存成 .bad 保留）或是別場遊戲的，回傳一份新的。</summary>
-        public GroupRecord Load(int slot, string runId)
+        /// <summary>
+        /// 讀寫群組檔失敗的例外訊息去掉玩家的路徑（Rules.HidePaths，2.6.1 起）。這裡的警告、readError 與 Groups.Persist 的寫入警告都經過它：
+        /// 玩家回報問題時會貼 Player.log。
+        /// </summary>
+        public string Hide(string message) => Rules.HidePaths(message, _saveRoot);
+
+        /// <summary>
+        /// 讀第 slot 槽；沒有檔案、壞掉（內容另存成 .bad 保留，記警告）或是別場遊戲的，回傳一份新的。
+        /// 讀檔本身丟例外（ModHelper 讀不了，例如檔案被別的程式占著）時回傳 null（2.6.1 起）：檔案可能好好的，當成空的一份的話，
+        /// 之後一存、清空、改名就整份寫回，把原本的群組蓋掉。內容壞掉、備份 .bad 又寫不進去時也一樣回傳 null：用新的一份的話，
+        /// 下一次寫檔就把原內容蓋掉、再也拿不回來。讀回 null（遊戲說沒有這個檔）但檔案清單列得到它、或列不出清單時也一樣回傳 null
+        /// （ConfirmMissing）。這幾條不記警告、不寫任何檔，由呼叫的人記（Groups.Record：連續失敗只記一次，下次按鍵時再讀；
+        /// 重讀時備份寫得進去，就照壞掉的那條改用新的一份）。例外的訊息都先去掉玩家的路徑（Hide）。
+        /// </summary>
+        public GroupRecord Load(int slot, string runId) => Load(slot, runId, out _);
+
+        /// <param name="readError">
+        /// 回傳 null 時是原因（讀檔丟例外的訊息、內容壞了而備份也寫不進去的說明、讀回 null 而檔案在或列不出清單的說明；都去掉了路徑）；其他時候是 null。
+        /// </param>
+        public GroupRecord Load(int slot, string runId, out string readError)
         {
+            readError = null;
             var name = FileName(slot);
             var fresh = new GroupRecord { Slot = slot, RunId = runId ?? "" };
             string text;
             try { text = _read(name); }
             catch (Exception e)
             {
-                _warn($"{name} 讀不了（{e.Message}），改用新的一份");
-                return fresh;
+                readError = Hide(e.Message);
+                return null;
             }
-            if (text == null) return fresh;
+            if (text == null)
+            {
+                // 讀回 null 不一定是沒有檔案（2.6.1 起）：遊戲的 ReadModDataFileText 先看 File.Exists，
+                // File.Exists 讀不到檔案屬性（沒有權限、磁碟錯誤）時也是 false、不丟例外。當成沒有檔案的話，之後一寫檔就把原本的群組蓋掉
+                readError = ConfirmMissing(name);
+                return readError == null ? fresh : null;
+            }
             try
             {
                 var r = JsonConvert.DeserializeObject<GroupRecord>(text, Json);
@@ -166,15 +202,47 @@ namespace ProbablyStolenWindowGroups
             catch (Exception e)
             {
                 var bad = name + ".bad";
-                try { _write(bad, text); } catch { /* 備份失敗也照樣重來 */ }
-                _warn($"{name} 讀不了（{e.Message}），改用新的一份；原內容備份成 {bad}");
+                try { _write(bad, text); }
+                catch (Exception be)
+                {
+                    // 備份寫不進去：當成讀不了（2.6.1 起）。改用新的一份的話，下一次寫檔就用空的資料蓋掉原檔，原內容沒有任何備份
+                    readError = $"內容壞了（{Hide(e.Message)}），備份 {bad} 也寫不進去（{Hide(be.Message)}）";
+                    return null;
+                }
+                _warn($"{name} 讀不了（{Hide(e.Message)}），改用新的一份；原內容備份成 {bad}");
                 return fresh;
             }
         }
 
         /// <summary>
+        /// 讀檔回傳 null 之後，用檔案清單確認 name 真的不在（2.6.1 起，照視窗分頁 2.8.1）：真的不在回傳 null（照舊用新的一份）；
+        /// 列得到這個檔（比對不分大小寫，Windows 的檔案系統不分）、列舉丟例外，或清單是 null（ModHelper 不會這樣，保險起見）時，
+        /// 回傳讀不了的原因，Load 當成讀不了、回傳 null。
+        /// 第一次玩、還沒有資料夾時 ListModDataFiles 會先建資料夾（GetModDataFolder），列出空的，不會被當成讀不了。
+        /// 沒給列檔名的委派（_list 是 null）時不確認、回傳 null：只有離線測試會這樣。
+        /// </summary>
+        string ConfirmMissing(string name)
+        {
+            if (_list == null) return null;
+            try
+            {
+                var files = _list();
+                if (files == null) return "讀回空的，也列不出資料夾裡的檔案";
+                // 清單是相對於 ModData 資料夾的路徑（子資料夾用 / 分隔），群組檔在最上層，所以直接比整個名字
+                foreach (var f in files)
+                    if (string.Equals(f, name, StringComparison.OrdinalIgnoreCase))
+                        return "檔案在，但讀不到內容（可能沒有權限或磁碟出錯）";
+                return null;
+            }
+            catch (Exception e)
+            {
+                return $"讀回空的，列出資料夾裡的檔案也失敗（{Hide(e.Message)}）";
+            }
+        }
+
+        /// <summary>
         /// 整份寫回。ModHelper 只有整檔寫入（沒有先寫暫存檔再換名的做法），寫到一半當掉的話下次讀到壞檔，
-        /// Load 會備份成 .bad 再重來：丟的只是群組，重新存一次就好，不影響遊戲。
+        /// Load 會備份成 .bad 再重來（備份寫不進去時當成讀不了，不重來）：丟的只是群組，重新存一次就好，不影響遊戲。
         /// </summary>
         public void Save(GroupRecord r) => _write(FileName(r.Slot), JsonConvert.SerializeObject(r, Json));
     }

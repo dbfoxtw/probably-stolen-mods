@@ -1,5 +1,27 @@
 # 版本紀錄（Changelog）
 
+## v2.6.1（2026-12-06）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 修正：打開太空站快速交通系統（出門的地圖）、還沒出門時按儲存鍵，會把那一組清空（連名字）；按叫出鍵會把箱子開在地圖上面。現在地圖開著、移動中按鍵都不動作。
+- 修正：開著的可移動視窗超過 25 個時，遊戲會關掉最早打開的那個，可能剛好是剛叫出的這組裡原本就開著的視窗。現在叫出後超過的話，先關掉不在這組、最早打開的視窗（一鍵關窗 mod 鎖住的不關）。
+- 群組檔一時讀不到（例如被防毒或同步軟體占著）時，不再用空的一份把原本的群組蓋掉：讀得到之前先不動作，log 寫一行警告。
+- log 裡讀寫群組檔失敗的訊息不再含玩家的資料夾路徑。
+- 叫出過、後來賣掉或拆掉的箱子，留下的一點記憶體會釋放。
+- 公開的原始碼補上離線測試要用的兩個檔（從原始碼建置才用得到）。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- Fixed: pressing a save key while the Station Rapid Transit System map was open, before leaving, cleared that group (and its name); a recall key opened containers over the map. The keys now do nothing while the map is open or while traveling.
+- Fixed: with more than 25 movable windows open, the game closes the one opened earliest, which could be a window of the group you just recalled. Now, if a recall goes over 25, the mod first closes the earliest-opened windows outside the group (not ones locked by the Close All Windows mod).
+- If the group file can't be read for a moment (for example, held by antivirus or sync software), the mod no longer overwrites your groups with an empty set: it waits until the file can be read, with a warning in the log.
+- Log messages about failing to read or write the group file no longer include your folder path.
+- Frees a little memory left by recalled containers that were later sold or dismantled.
+- The public source now includes two files the offline tests need (only matters when building from source).
+
 ## v2.6.0（2026-11-28）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

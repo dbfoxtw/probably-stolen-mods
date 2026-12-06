@@ -124,9 +124,14 @@ namespace ProbablyStolenWindowGroups
             if (ui == null) { reason = "不在店鋪畫面"; return false; }
             try
             {
-                // 外出（地圖、拾荒、夜市）時場景不變，遊戲把店裡的視窗都關掉了；這時開箱子視窗會蓋在外面的畫面上
+                // 外出（地圖、拾荒、夜市）時場景不變，遊戲把店裡的視窗都關掉了；這時開箱子視窗會蓋在外面的畫面上。
+                // 2.6.1 起（GPT 整個審查 #1）交通地圖開著、移動中也算：isOutside 是 Current != null，要選了目的地（Travel）才是 true，
+                // 但打開地圖時（MapUIManager.OpenUI 的黑幕裡 EmporiumEntry.OnLeaveStore）店裡的視窗已經全藏起來了。
+                // 這時按儲存會走「沒開視窗＝清空」，把那一組連名字一起刪掉；按叫出會把箱子開在地圖上面
                 var map = MapUIManager.Instance;
                 if (map != null && map.isOutside) { reason = "外出中"; return false; }
+                if (TransitUI.IsOpen) { reason = "交通地圖開著"; return false; }
+                if (map != null && map.IsInTransit) { reason = "移動中"; return false; }
                 if (RunSummaryUI.IsOpen) { reason = "結算畫面開著"; return false; }
                 if (KeyBindHelper.IsCapturing) { reason = "選項正在設定按鍵"; return false; }
                 // 正式版的 IsTyping 已經包含任何 TMP／舊版輸入框有焦點（Demo 時 mod 自己補的那段拿掉了）

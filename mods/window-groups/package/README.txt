@@ -48,7 +48,7 @@ ModConfigs\dbfoxtw.window-groups.json 與 ModData\dbfoxtw_window-groups 資料�
   拖著物品、固定模式、儲物協調器或料斗正在挑選物品時開不了；清單開著時進入這些模式，清單留著但點名字不叫出。
 - 找不到的（賣掉、丟掉、帶出門）、暫時打不開的（例如上鎖的）這次跳過，留在群組裡，並提示幾個找不到、
   幾個打不開；全部都開不了時什麼都不動。空的群組只提示「是空的」。
-- 不在店裡、在輸入框打字、拖著面板、拉框選取物品、暫停選單或選項開著、在選項裡設定按鍵、結算畫面、
+- 不在店裡（交通地圖開著、出門時）、在輸入框打字、拖著面板、拉框選取物品、暫停選單或選項開著、在選項裡設定按鍵、結算畫面、
   固定模式、儲物協調器或料斗正在挑選物品時，按鍵不動作。拖著物品或一組物品時只能叫出、不能儲存；
   選好一組物品、放開滑鼠以後照常（被選的物品所在的視窗被關掉時，選取照樣留著）。
 - 群組的鍵按下時，遊戲的工具箱快捷鍵（數字鍵）與操作提示（O）不會一起動作（在遊戲選項改過鍵也一樣）。
@@ -124,8 +124,9 @@ ModConfigs\dbfoxtw.window-groups.json 與 ModData\dbfoxtw_window-groups 資料�
 - 已知限制：只記位置，不記視窗大小；視窗裡的分頁只有設定「也記儲物分頁」開著時存的才記
   （沒記的開在那個箱子上次關掉時的分頁；這個設定 2.5.0 起新裝的預設開，以前就裝了的照原本的設定）；
   「沒動才關」比的位置只記在記憶體裡，重開遊戲、讀檔後第一次按會先照常叫出；
-  遊戲最多同時開 25 個可移動的視窗，超過時遊戲會關掉最舊的（「關掉其他視窗」開著時，加上一鍵關窗鎖住的
-  視窗超過時，群組裡最下面的那個會被關掉；沒開時其他開著的視窗也算進去）；
+  遊戲最多同時開 25 個可移動的視窗，超過時遊戲會關掉最舊的（叫出一組後超過的話，mod 先關掉不在這組、
+  最早打開的視窗，一鍵關窗鎖住的不關；「關掉其他視窗」開著時，加上一鍵關窗鎖住的視窗還是超過的話，
+  遊戲會關掉這組裡最早打開的那個）；
   拖著物品的途中把物品原本所在的視窗關掉再打開，拖著的物品圖案會消失、只剩選取的框，照樣放得下
   （遊戲的儲物協調器也是這樣）；
   群組清單：Esc 看的是誰最後被打開或點到（和遊戲一樣），不是畫面上誰在上面；固定模式中按 Esc 退出時，
@@ -209,7 +210,7 @@ Features
 - Windows that can't be found (sold, thrown away, taken out) or can't be opened right now (e.g. locked)
   are skipped but stay in the group, with a message saying how many; if nothing can be opened, nothing changes.
   An empty group just says it's empty.
-- The keys do nothing away from the shop, while typing in a text box, while dragging a panel,
+- The keys do nothing away from the shop (including while the transit map is open), while typing in a text box, while dragging a panel,
   while drawing a selection box, with the pause menu or options open, while setting a key in the options,
   on the run summary, in Pin mode, or while the Storage Coordinator or a hopper is picking items.
   While dragging an item or a group of items, they recall but don't save; with a group of items selected
@@ -301,8 +302,9 @@ Notes
   it's on by default for new installs, earlier installs keep their setting);
   the positions Close if unmoved compares with are only kept in memory, so after restarting or loading,
   the first press recalls the group as usual; the game keeps at most 25 movable windows open and closes the
-  oldest beyond that (with "Close other windows" on, windows kept open by Close All Windows' padlock can make
-  it close the bottom window of the group; with it off, every other open window counts too);
+  oldest beyond that (if recalling a group goes over, the mod first closes the oldest windows outside the group,
+  not ones locked by Close All Windows; with "Close other windows" on, if windows kept open by Close All Windows'
+  padlock still push it over, the game closes the group's window that was opened earliest);
   if the window a dragged item came from is closed and reopened mid-drag, the dragged item's image
   disappears and only the selection highlight remains, but you can still drop it (the game's Storage
   Coordinator does the same); group list: Esc goes by which window was opened or clicked last (like the game),
