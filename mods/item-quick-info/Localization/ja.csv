@@ -43,9 +43,9 @@ cfg_battery_tonight_charge,今夜の充電量を表示
 cfg_battery_tonight_charge_tip,バッテリーが今夜どれだけ充電されるかを緑色で表示する（例：+4kJ）。満タンのときや充電されないときは表示しない。
 cfg_machine_power,機械の電力を表示
 # {0} = a machine's battery line as drawn on the info box ("41kJ"; the power line has no prefix), {1} = with a Current Converter, tonight's bill ("-6" and the credit icon), {2} = the price of one use ("-6/8/14" and the credit icon)
-cfg_machine_power_tip,機械のバッテリーに残っているエネルギーを表示する（例：{0}）。今夜の分に足りないときは赤色になる。電流コンバーターにつないでいるときは、代わりに電気代を表示する。夜に動く機械は今夜の料金（例：{1}）、昼に使う機械は1回使うときの料金（例：{2}）。
+cfg_machine_power_tip,機械のバッテリーに残っているエネルギーを表示する（例：{0}）。今夜の分に足りないときは赤色になる。電流コンバーターにつないでいるときは、代わりに電気代を表示する。夜に動く機械は今夜の料金（例：{1}）、昼に使う機械は1回使うときの料金（例：{2}）。バッテリースロットの電流コンバーターにも同じ電気代を表示する。
 cfg_machine_tonight_net,今夜のエネルギー収支を表示
-cfg_machine_tonight_net_tip,機械のバッテリーが今夜どれだけ増減するか（充電される量から使う量を引いたもの）を、電力の行の下に表示する。\n増える：緑色（例：+4kJ）\n減る：オレンジ色（例：-8kJ (10日)。かっこ内は、このペースでバッテリーがあと何日もつか）\n変わらないときや、電力の行が赤色のときは表示しない。
+cfg_machine_tonight_net_tip,機械のバッテリーが今夜どれだけ増減するか（充電される量から使う量を引いたもの）を、電力の行の上に表示する。\n増える：緑色（例：+4kJ）\n減る：オレンジ色（例：-8kJ (10日)。かっこ内は、このペースでバッテリーがあと何日もつか）\n変わらないときや、電力の行が赤色のときは表示しない。
 cfg_machine_reason,機械が今夜動かない理由を表示
 # {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full)
 cfg_machine_reason_tip,機械が今夜動かないとき、短い理由をオレンジ色で表示する（例：「{0}」「{1}」「{2}」）。
@@ -116,6 +116,19 @@ cfg_berry_quality_tip,"ブルームベリーそれぞれの品質を表示する
 # Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
 cfg_wine_value,ワインの価値を表示
 cfg_wine_value_tip,"完成したワインの推定価値（例：{0}）と、発酵中のワインが完成まであと何日かかるかを表示する。"
+# Food calories (new in 1.8.0). {0} = the calories line on the info box ("1200kcal": the same unit as the feed lines)
+cfg_calories,カロリーを表示
+cfg_calories_tip,食べ物とエサのカロリーを表示する（例：{0}）。
+# Music Cassettes (new in 1.8.0). In cfg_cassette_tracks_tip, {0} = one track name from the game in the current language (Perseverance),
+# {1} = one of the condition words below (info_cassette_damaged). In cfg_cassette_have_one_tip, {0} = info_cassette_have_one below;
+# the choices are opt_dont_show, opt_same_or_better, opt_same_condition, and the label's quoted text should match info_cassette_have_one.
+cfg_cassette_tracks,音楽カセットの曲名を表示
+cfg_cassette_tracks_tip,音楽カセットの曲名と状態を表示する（例：「{0}」「{1}」）。
+cfg_cassette_have_one,音楽カセットの「同曲あり」を表示
+cfg_cassette_have_one_tip,客が売っている音楽カセットに、店に同じ曲がもうあるとき「{0}」と表示する。\n表示しない＝何も表示しない\n同じかそれ以上＝状態が同じかより良いものがあれば数える\n同じ状態＝状態が同じものだけ数える（すべての状態を集めたいとき向け）
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
+cfg_mind_reprogrammer,マインド・リプログラマーを表示
+cfg_mind_reprogrammer_tip,マインド・リプログラマーのチャージ（例：「{0}」）と、クールダウンの残り日数（例：「{1}」）を表示する。クールダウンが終わり、チャージも足りているときはチェックマークを表示する。
 # Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
 # {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
 # (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
@@ -133,6 +146,9 @@ cfg_animal_health_tip,"魚やネズミのHPが60%未満のとき、HPを表示�
 # Show feed (new in 1.6.0, last row of the Animals tab). {0} in cfg_show_feed_tip = the calories line as drawn on the info box ("12000kcal (15d)": the number, the game's unit from mech_food_calories with no space, and info_days_short); the choices are opt_dont_show, opt_warning_only, opt_all.
 cfg_show_feed,エサを表示
 cfg_show_feed_tip,"家畜用エサやり器、循環式養殖システム、動物の檻に、動物が食べられるカロリーと、それで何晩もつかを表示する（例：{0}）。\n表示しない＝何も表示しない\n警告のみ＝今夜食べられない動物がいるときだけ、警告と理由を表示する\nすべて＝カロリーも表示する"
+# Feed line shows (new in 1.8.0, below Show feed; greyed out unless Show feed is All). In cfg_feed_line_shows_tip, {0}~{2} = the feed line as drawn for each choice with 12000 calories and 15 nights ("12000kcal (15d)", "12000kcal", "Feed 15d": info_prefix_feed and info_days_short).
+cfg_feed_line_shows,エサの行の表示内容
+cfg_feed_line_shows_tip,「エサを表示」が「すべて」のとき、エサの行に何を表示するか。\nカロリーと日数＝例：{0}\nカロリー＝例：{1}\n日数＝例：{2}（食べる動物がいないときは表示しない）
 # Rats tab (new in 1.6.0). {0} in cfg_rat_disease_tip = the game's Diseased; in cfg_rat_prion_tip, {0} = info_status_prion below (the word written on the rat),
 # {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
 # {1} = info_status_neutered below (the word written on the rat).
@@ -148,9 +164,11 @@ cfg_rat_gene_value,遺伝子の値
 cfg_rat_gene_value_tip,"遺伝子ごとに表示する値。\n平均＝ツールチップの数値\n最良＝遺伝子スキャナーの2つの数値のうち良いほう\n最悪＝遺伝子スキャナーの2つの数値のうち悪いほう"
 cfg_rat_genes_shown,表示する遺伝子
 cfg_rat_genes_shown_tip,"成＝成長速度、産＝予想出産数、免＝免疫力、体＝最大HP、寿＝寿命、腹＝空腹速度、繁＝繁殖力。たくさん選ぶと、小さいネズミには収まらない。"
-# Special tab (new in 1.5.0). {0} = one of the reasons below (info_reason_no_power)
+# Last rows of the Machines tab (1.8.0; the Fridge one was on the Special tab in 1.5.0-1.7.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,バッテリーのない冷蔵庫を無視
 cfg_ignore_fridges_without_battery_tip,バッテリーのない冷蔵庫には、状態アイコンも「{0}」などの理由も表示しない。冷蔵庫を倉庫として使うときに便利。
+cfg_moisture_farm_full_only,モイスチャーファームは満タン時のみチェック
+cfg_moisture_farm_full_only_tip,オンにすると、モイスチャーファームは容器が満タンになったときだけチェックマークを表示する。オフにすると、回収できる水があればすぐに表示する。
 cfg_key_mode,キーモード
 cfg_key_mode_tip,「アイテム情報を表示」キーを押している間だけ表示するか、押すたびに切り替えるかを選ぶ。\n長押し＝押している間は表示し、離すと消える\n切り替え＝1回押すと表示、もう1回押すと消える。セーブデータをロードしたときや、メインメニューに戻ったときはオフになる
 cfg_text_size,文字サイズ
@@ -208,6 +226,13 @@ opt_worst,最悪
 # Module bonuses (a dropdown after 1.6.1): the Off choice reuses opt_dont_show; the third choice also shows the module's effects.
 opt_module_values,数値
 opt_module_values_effects,数値＋効果
+# Music Cassettes "Have one" (new in 1.8.0): the Off choice reuses opt_dont_show.
+opt_same_or_better,同じかそれ以上
+opt_same_condition,同じ状態
+# Feed line shows (new in 1.8.0).
+opt_calories_and_days,カロリーと日数
+opt_calories,カロリー
+opt_days,日数
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,アイテム早見の設定
@@ -220,7 +245,6 @@ ui_tab_icons,状態アイコン
 ui_tab_items,アイテム
 ui_tab_animals,動物
 ui_tab_rats,ネズミ
-ui_tab_special,特殊
 ui_reset,このタブを初期化
 ui_reset_sure,本当に？
 ui_reset_tip,このタブの設定をすべて初期値に戻す。もう一度クリックすると戻る。
@@ -302,6 +326,7 @@ info_prefix_rat_meat,ネズミ肉
 # Meat (new in 1.6.0): the prefix of a calories line that counts only meat ("Meat 300kcal (8d)": a fish tank with only carnivorous fish, or the first line of a tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes.
 info_prefix_meat,肉
 # Feed (new in 1.6.0): the prefix of a calories line that counts only food other than meat ("Feed 4700kcal (40d)": the second line of a fish tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes; it shares the narrow Livestock Feed Dispenser with Meat.
+# Since 1.8.0, the "Days" choice of Feed line shows also puts this word before every feed line that has no prefix of its own ("Feed 15d" on cages and dispensers), so it should read as feed in general.
 info_prefix_feed,エサ
 
 # Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
@@ -389,3 +414,11 @@ info_berry_normal,通常
 info_berry_underripe,熟していない
 info_berry_overripe,熟しすぎた
 info_berry_moldy,カビあり
+
+# Music Cassette conditions (new in 1.8.0), from best to worst: the game's item_cassette_pristine, _damaged, _corrupted without the brackets.
+# A two-slot cassette fits about 12 Latin letters per line: shorten only what doesn't fit. info_cassette_have_one is drawn in grey when the store
+# already has another copy; avoid the game's word for owned (Not Owned means a customer's item).
+info_cassette_pristine,使用感なし
+info_cassette_damaged,破損
+info_cassette_corrupted,損傷
+info_cassette_have_one,同曲あり

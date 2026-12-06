@@ -114,6 +114,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             _dataFailed = false;
             _visible.Clear();
+            MindReader.Reset();
         }
 
         /// <summary>
@@ -413,7 +414,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 這個物品要畫的行；沒有要畫的回 null 或空的清單（水容器、電池、機器；取過名的物品的名稱；
         /// 開關全關時沒有行）。
-        /// - 機器（有電池槽、沒壞）：名稱、原因、水、質、濾材、剩幾天、成品、電、今晚的電力收支（Rules.MachineLines；名稱照「顯示機器名稱」；
+        /// - 機器（有電池槽、沒壞）：名稱、原因、濾材、比例、液量、剩幾天、成品、今晚的電力收支、電（Rules.MachineLines；名稱照「顯示機器名稱」；
         ///   原因排在名稱後面、其他行前面，循環水養殖系統的濾材是 ⚠ 的理由時接在原因後面）。
         /// - 充能器：裡面每顆電池的電量一行（Rules.RechargerLines，跟著「顯示電池電量」），取過名的前面照「顯示箱子名稱」加名稱。
         /// - 其他物品：水容器、電池的行（機器電池槽裡的電池今晚那行寫機器的收支），取過名的前面再加名稱：有自己視窗的（contentWindow 不是 null：背包、箱子、倉庫、沒有電池槽的機器、
@@ -421,13 +422,18 @@ namespace ProbablyStolenItemQuickInfo
         /// 名稱只有玩家取過的（GeneralHelper.GetCustomName：CUSTOM_NAME_TAG 啟用的字串；藍色標籤印表機取的，料斗自動編的 #1 也算；
         /// 常駐的名稱不畫料斗的號碼，見 ReadName），
         /// 客人的物品也照樣顯示（遊戲的提示框看得到）。
-        /// 上面的行之後，任何物品（含機器、箱子、櫃檯上客人的東西）再接耐久度、金屬錠純度、使用次數、熱度（ReadExtras），
-        /// 熱度永遠是最後一行。
+        /// 上面的行之後，任何物品（含機器、箱子、櫃檯上客人的東西）再接耐久度、金屬錠純度、使用次數（ReadExtras）；
+        /// 熱度移到資訊框最上面（名稱與原因行下面，Rules.WithExtras）。
         /// - 自製反應爐：今晚爆炸、完好度、存的電（Rules.ReactorLines，跟著「顯示反應爐」），取過名的前面照「顯示其他物品名稱」加名稱。
         /// - 模組：泛用模組與神經核心三項加成裡最高的那項（ModuleRules.Lines，跟著「顯示模組加成」的三選一），
         ///   「數值＋效果」時上面再接隨機效果一個一行，取過名的前面照「顯示其他物品名稱」加名稱；資訊框貼在形狀最長的那一橫排（LabelRenderer）。
+        /// - 節點：模組加成那一行（ModuleRules.NodeLines，跟著「顯示模組加成」），效果永遠不寫；名稱照「顯示其他物品名稱」。
+        /// - 機器電池槽裡的電流轉換器：和那台機器電那行一樣的電費（Rules.SlotConverterLines，跟著「顯示電量」）。
         /// - 特殊模組（機器專用模組）：短名一行（ModuleRules.SpecialLines，跟著「顯示特殊模組名稱」）；
         ///   取過名的照樣寫短名，前面照「顯示其他物品名稱」加名稱。
+        /// - 音樂卡帶：「已有」（只有客人賣的）、狀態、曲名（CassetteRules.Lines），取過名的前面照「顯示其他物品名稱」加名稱。
+        /// - 心智重編程器：充能、冷卻還剩幾天（Rules.MindLines，跟著「顯示心智重編程器」），用得上時 ✓。
+        /// - 有熱量的物品：本來的行後面加熱量那行（FeedRules.CalorieLine，跟著「顯示熱量」；走魚那條路的不加），在 Read 裡、耐久這些前面。
         /// status：狀態圖示（ctx.Icons 時才算，不然是什麼都沒有）：機器照 MachineLogic.Status，水罐看濾材，
         /// 箱子（有自己視窗、不是機器、不是水容器）照裡面的機器換算（BoxStatus），反應爐今晚會爆炸時 ⚠，其他物品沒有。
         /// 行全被關掉時照樣算（圖示和資訊框的開關各自獨立）。
@@ -435,8 +441,19 @@ namespace ProbablyStolenItemQuickInfo
         internal static List<Line> Read(GameItem item, ReadContext ctx, out ItemStatus status)
         {
             var body = ReadBody(item, ctx, out status, out var cage);
+            // 熱量（1.8.0 第 ② 段）：有 CALORIE_VALUE_TAG 的都畫（不看物品種類 FOOD：飼料粒、工業魚飼料、夢帽菇、魚類邊角料也畫），
+            // 接在那個物品本來的資訊後面（螢光莓的品質、取過的名稱這些），耐久這些（ReadExtras）前面；熱度照決定 490 在最上面。讀當下的 tag（收成的特性、分包的飼料會變）。
+            // 走魚那條路的（魚、魚卵、魚苗：FishReader.SpeciesOf 認得的）不加。先看開關與 tag，大部分的物品到這裡就跳過
+            if (ctx.D.Calories && item.IsTag(CalorieTag) && FishReader.SpeciesOf(item) == null)
+            {
+                body ??= new List<Line>(1);
+                body.Add(FeedRules.CalorieLine(TagInt(item, CalorieTag), FeedReader.UnitText()));
+            }
             return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx.D, cage), ctx.D);
         }
+
+        /// <summary>食物的熱量（FoodItemHelper.CALORIE_VALUE_TAG，int、kcal；遊戲提示框有這個 tag 就寫熱量那行）。</summary>
+        const string CalorieTag = "CALORIE_VALUE_TAG";
 
         /// <summary>
         /// 本來的那幾種（機器、水容器、電池、箱子的名稱）的行；不是這幾種回 null。說明見 Read。
@@ -464,7 +481,7 @@ namespace ProbablyStolenItemQuickInfo
             var w = ReadWater(item);
             if (w != null)
             {
-                // 水罐：液量、純度下面加濾材那行（有裝看「顯示耐久度」、沒裝看「顯示「沒濾材」」，
+                // 水罐：比例、液量上面加濾材那行（有裝看「顯示耐久度」、沒裝看「顯示「沒濾材」」，
                 // 客人的、沒裝的照樣寫），自己的水罐裝了濾材、耐久 0 才畫警告圖示（不看這兩個開關）。
                 // 「顯示耐久度」關、「顯示「沒濾材」」開時也要讀濾材，才知道是不是沒裝
                 var filters = ctx.D.Durability || ctx.D.NoFilter || ctx.Icons ? PitcherFilters(item) : null;
@@ -474,7 +491,7 @@ namespace ProbablyStolenItemQuickInfo
             else if (item.IsTag(PowerSourceTag))
             {
                 int max = item.GetTagReadonly(MaxEnergyTag).GetInt();
-                // 容量 0 的（電流轉換器、超科技電池）遊戲的提示框也不顯示電量，不畫
+                // 容量 0 的（電流轉換器、超科技電池）遊戲的提示框也不顯示電量，不畫電量；機器電池槽裡的電流轉換器另外寫電費（下面）
                 if (max > 0)
                 {
                     int energy = item.GetTagReadonly(EnergyTag).GetInt();
@@ -488,6 +505,16 @@ namespace ProbablyStolenItemQuickInfo
                         int tonight = ctx.D.BatteryTonightCharge ? Rules.TonightGain(energy, max, ctx.ChargeOf(item).Total) : 0;
                         body = Rules.BatteryLines(energy, ctx.D, tonight);
                     }
+                }
+                else if (ctx.D.MachinePower && CurrentConverterHelper.IsCurrentConverter(item))
+                {
+                    // 機器電池槽裡的電流轉換器：寫和那台機器電那行一模一樣的字（Rules.SlotConverterLines → AddPower，同一個 PowerCost），
+                    // 跟著「顯示電量」（關著時 MachineRules 也不組錢的字，連那台機器都不用讀）。範圍和槽裡的電池一樣（SlotMachine：電池槽、
+                    // 有電池槽、沒壞的機器）：販賣機、售水機本身不畫資訊框，它們的電費只有這裡看得到；壞機器、販賣機庫存格裡的不畫。
+                    // 機器那行不寫的（轉換器關著、服務今晚不啟用、停電、沒有能寫的價錢）這裡也不寫。超科技電池照舊不畫
+                    var machine = SlotMachine(item);
+                    var m = machine != null ? MachineRules.Read(machine, ctx) : null;
+                    if (m != null) body = Rules.SlotConverterLines(ctx.D, m);
                 }
             }
             else if (item.IsID(RechargerId))
@@ -518,6 +545,14 @@ namespace ProbablyStolenItemQuickInfo
                         effect1, effect2);
                 }
             }
+            else if (IsNode(item))
+            {
+                // 節點：模組那支的加成那行（取最大的那項，全部負的寫最不負的那項，0 不算；三項都 0 不畫：箱子、背包裡的節點一定是 0），
+                // 跟著「顯示模組加成」，選「數值」「數值＋效果」都一樣只寫數值。效果永遠不讀（不然認不得的「輔助節點」會用遊戲的名稱寫出來）。
+                // 資訊框擺在形狀最寬的那一塊（LineKind.ModuleBonus）。沒有視窗，名稱照「顯示其他物品名稱」（分類不變）
+                if (ctx.D.ModuleBonus != ModuleBonusMode.Off)
+                    body = ModuleRules.NodeLines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag));
+            }
             else if (ctx.D.SpecialModuleNames && IsSpecialModule(item))
             {
                 // 特殊模組：名稱一行（認得的寫短名、精準提取模組掃過資料碟後「短名 (特性)」、認不得的照遊戲的全名 GetDisplayName），
@@ -544,6 +579,20 @@ namespace ProbablyStolenItemQuickInfo
             {
                 // 藥瓶與種子包：還剩幾個「5/9」，客人的也畫。有自己的視窗，名稱照「顯示箱子名稱」
                 if (ctx.D.ItemsLeft && ItemsLeft(item, out int left, out int capacity)) body = OneLine(Rules.ItemsLeftLine(left, capacity));
+            }
+            else if (CassetteReader.TryRead(item, out int cassetteTrack, out var cassetteCondition))
+            {
+                // 音樂卡帶（1.8.0 第 ② 段）：由上往下「已有」（灰字，跟著三選一）、狀態、曲名（跟著「顯示音樂卡帶的曲名」）。
+                // 「已有」只畫在客人賣的卡帶上（CassetteRules.AsksHaveOne；自己的一律不寫），比全店自己的卡帶（全店快照，ReadContext.HaveCassette）。
+                // 認不得的卡帶不走這裡（不猜）。沒有視窗，名稱照「顯示其他物品名稱」（只畫玩家取的名稱）
+                var haveMode = ctx.D.CassetteHave;
+                if (ctx.D.CassetteTracks || haveMode != CassetteHaveMode.Off)
+                {
+                    // 三選一是不顯示時不問擁有權（先看設定）；自己的不問店裡，連快照都不用建
+                    bool have = haveMode != CassetteHaveMode.Off && CassetteRules.AsksHaveOne(GeneralHelper.IsItemOwned(item), haveMode)
+                        && ctx.HaveCassette(cassetteTrack, cassetteCondition, haveMode);
+                    body = CassetteRules.Lines(ctx.S, ctx.D, ctx.D.CassetteTracks ? CassetteReader.TrackName(cassetteTrack) : null, cassetteCondition, have);
+                }
             }
             else if (FishReader.SpeciesOf(item) is FishSpecies species)
             {
@@ -576,6 +625,13 @@ namespace ProbablyStolenItemQuickInfo
                     if (ctx.D.Durability) body = OneLine(RatRules.CageReason(ctx.S, cage.Value, ctx.D));
                     // 飼料（1.6.0 第 ④ 段）：今晚吃不到的原因、熱量那行、鼠肉，接在「耐久低」後面（耐久那行在 ReadExtras，排在它們後面）
                     if (ctx.D.Feed != FeedMode.Off) body = FeedReader.CageLines(body, item, ctx);
+                }
+                else if (other == OtherKind.MindReprogrammer)
+                {
+                    // 心智重編程器（1.8.0 第 ② 段）：充能、冷卻還剩幾天（Rules.MindLines），用得上時 ✓（非機器的圖示路線）。
+                    // 「顯示心智重編程器」關著時行與 ✓ 都沒有（ctx.MindReprogrammer，照「顯示反應爐」）。沒有視窗，名稱照「顯示其他物品名稱」；客人的行照寫
+                    if (ctx.MindReprogrammer) body = Rules.MindLines(ctx.S, MindReader.ChargeText(MindReader.Charge(item)), MindReader.Cooldown(item));
+                    status = OtherStatus(item, other, ctx);
                 }
                 else if (other != OtherKind.None) status = OtherStatus(item, other, ctx);
             }
@@ -632,10 +688,11 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 非機器的物品的狀態圖示（1.6.0 的非機器路線；判斷在 MachineLogic.OtherStatus，不碰 Unity）：這裡只讀判斷要的事實（OtherFacts）。
         /// 狀態圖示整個關著（ctx.Icons）時不讀。完整資訊（ReadBody）、常駐的圖示（ReadStatus）走這裡；全店快照算箱子時（StoreScan.Build）
-        /// 用同一個 Facts 的讀法（Facts）。
+        /// 用同一個 Facts 的讀法（Facts）。心智重編程器（1.8.0）在「顯示心智重編程器」關著時（ctx.MindReprogrammer）不讀：✓ 跟著那個開關，
+        /// 畫的時候 IconSettings.Visible 照樣會拿掉，這裡省得白叫遊戲的 CanApply。
         /// </summary>
         static ItemStatus OtherStatus(GameItem item, OtherKind kind, ReadContext ctx) =>
-            ctx.Icons ? MachineLogic.OtherStatus(kind, Facts(item, kind, ctx)) : default;
+            ctx.Icons && (kind != OtherKind.MindReprogrammer || ctx.MindReprogrammer) ? MachineLogic.OtherStatus(kind, Facts(item, kind, ctx)) : default;
 
         /// <summary>
         /// 非機器的物品判斷狀態圖示要的事實（OtherStatus、StoreScan.Build 共用）：擁有權；魚另外讀它自己與那缸的事實、
@@ -657,6 +714,10 @@ namespace ProbablyStolenItemQuickInfo
                 case OtherKind.Cage: return RatReader.Facts(RatReader.Cage(item));
                 // 捕鼠夾：格槽裡是老鼠
                 case OtherKind.MouseTrap: return new OtherFacts { Owned = GeneralHelper.IsItemOwned(item), TrapCaught = RatReader.TrapCaught(item) };
+                // 心智重編程器：自己的才看按不按得下去（客人的不畫 ✓，全店快照的箱子也走這裡）
+                case OtherKind.MindReprogrammer:
+                    bool mindOwned = GeneralHelper.IsItemOwned(item);
+                    return new OtherFacts { Owned = mindOwned, MindUsable = mindOwned && MindReader.Usable(item) };
             }
             return new OtherFacts { Owned = GeneralHelper.IsItemOwned(item) };
         }
@@ -675,6 +736,7 @@ namespace ProbablyStolenItemQuickInfo
                 case OtherKind.Rat: return RatReader.IsRat(item) ? kind : OtherKind.None;
                 case OtherKind.Cage: return RatReader.IsCage(item) ? kind : OtherKind.None;
                 case OtherKind.MouseTrap: return RatReader.IsMouseTrap(item) ? kind : OtherKind.None;
+                case OtherKind.MindReprogrammer: return MindReader.IsMindReprogrammer(item) ? kind : OtherKind.None;
                 default: return kind;
             }
         }
@@ -765,9 +827,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 只算直接裝著的那一層（快照建表時就只記那一層）。
         /// 狀態圖示整個關著（ctx.Icons）、沒給設定（ctx.IconSet，全店快照自己讀機器時）、照設定兩邊都一定畫不出圖示時（ShowsContainers、ShowsAnimals）不查：
         /// 只有這種物品會讓那一輪去拿快照，畫面上沒有機器、電池、箱子的那一輪照舊不碰全店。
-        /// 不是自己的箱子也不查（和「客人的東西不畫圖示」一致）：表裡只會有自己的箱子（機器區、超科技儲藏區、走私者暗格、
-        /// 一般儲藏區收東西的條件都要求箱子本身是自己的，機器又只有自己的在全店清單裡），客人的、戰利品、店外的箱子查了也一定沒有，
-        /// 卻會讓那一輪去拿快照。表裡沒有（沒裝機器、裝的都不在全店清單裡）是什麼都沒有。
+        /// 不是自己的箱子也不查（和「客人的東西不畫圖示」一致）：表裡幾乎只有自己的箱子（機器區、超科技儲藏區、走私者暗格、
+        /// 一般儲藏區收東西的條件都要求箱子本身是自己的，機器又只有自己的在全店清單裡），客人的、店外的箱子查了也幾乎都沒有，
+        /// 卻會讓那一輪去拿快照（客人在櫃台上賣的戰利品箱裡的東西照遊戲預設是自己的，但鎖著、建表時跳過）。
+        /// 表裡沒有（沒裝機器、裝的都不在全店清單裡或都鎖在箱子裡）是什麼都沒有。
         /// 名稱閃開圖示、位置、底色、不透明度、什麼時候畫都和機器一樣，Runner 照同一條路畫。
         /// </summary>
         static ItemStatus BoxStatus(GameItem item, ReadContext ctx)
@@ -780,7 +843,7 @@ namespace ProbablyStolenItemQuickInfo
             return cfg.ContainerStatus(box);
         }
 
-        /// <summary>模組的 tag（ModuleHelper.MODULE_TAG；節點也有，所以另外看 identifier 的白名單）。</summary>
+        /// <summary>模組的 tag（ModuleHelper.MODULE_TAG；節點也有，所以加成另外看 identifier 的白名單、節點另外看物品種類）。</summary>
         const string ModuleTag = "MODULE_TAG";
         /// <summary>
         /// 模組三項加成的目前值（ModuleHelper.TEMP_PERCENTAGE_*_INT；裝在模組格時算進相鄰效果，拿出來重設成基礎值，和遊戲提示框的主數字一樣）。
@@ -792,9 +855,19 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 要畫加成的模組：遊戲提示框畫加成的條件（ModuleHelper.CreateModuleTooltip：有 MODULE_TAG），而且 identifier 在白名單裡
-        /// （ModuleRules.IsBonusModule：泛用模組與神經核心；機器專用的、報廢、空白、節點不算）。隨機形狀的（random_*_module）identifier 照舊是 system_module_*。
+        /// （ModuleRules.IsBonusModule：泛用模組與神經核心；機器專用的、報廢、空白、節點不算，節點另外走 IsNode）。隨機形狀的（random_*_module）identifier 照舊是 system_module_*。
         /// </summary>
         static bool IsBonusModule(GameItem item) => ModuleRules.IsBonusModule(item.identifier) && item.IsTag(ModuleTag);
+
+        /// <summary>節點的物品種類（ModuleEffectHelper.InitNode 設的 SetGameItemType("NODE")；遊戲的 ModuleHelper 算總加成時也這樣認節點）。</summary>
+        const string NodeItemType = "NODE";
+
+        /// <summary>
+        /// 節點：物品種類 NODE（node_small、node_medium，拿得到的 random_node 也是 node_medium）。InitNode 也叫 InitModuleItem，
+        /// 所以節點一定有 MODULE_TAG：先看它（一個 IsTag，大部分的物品到這裡就結束），再看物品種類（itemTypes 是清單，線性找）。
+        /// 不照 identifier：別的 mod 用 InitNode 建的節點也算。
+        /// </summary>
+        static bool IsNode(GameItem item) => item.IsTag(ModuleTag) && item.IsGameItemType(NodeItemType);
 
         /// <summary>模組的種類（ModuleHelper.MODULE_TYPE：InitModuleItem 存的字串，例如 MODULE_TYPE_DNA_MANIPULATOR；泛用的是 MODULE_TYPE_UNIVERSAL）。</summary>
         const string ModuleTypeTag = "MODULE_TYPE";
@@ -967,7 +1040,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 這顆電池放在哪台機器的電池槽裡；不是就 null。照遊戲 MachineHelper.IsModuleBay 的找法：所在的格子（電池槽是單格的
+        /// 這顆電池（或電流轉換器）放在哪台機器的電池槽裡；不是就 null。照遊戲 MachineHelper.IsModuleBay 的找法：所在的格子（電池槽是單格的
         /// GameSlotInventory，大部分的電池先在這裡就不是）往上找到的第一個物品（GameInventory.GetParentItem），是有電池槽、沒壞的機器
         /// （和 ReadBody 畫機器標籤的條件一樣），而且它的電池槽（MachineHelper.GetBatterySlot）就是這一格。
         /// </summary>
@@ -1089,7 +1162,7 @@ namespace ProbablyStolenItemQuickInfo
                 catch (System.MissingMethodException)
                 {
                     _noReadTagInt = true;
-                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagInt（Rev14 以前），液量、水耕機的水、老鼠的年齡與動物籠的耐久改用 GetTagReadonly 讀");
+                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagInt（Rev14 以前），液量、水耕機的水、老鼠的年齡、動物籠的耐久、食物的熱量與心智重編程器改用 GetTagReadonly 讀");
                 }
             }
             return item.GetTagReadonly(tag).GetInt();
@@ -1367,10 +1440,21 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public bool Reactor;
         /// <summary>
+        /// 「顯示心智重編程器」（1.8.0 第 ② 段）：管心智重編程器的行（充能、剩幾天）和用得上時的 ✓。常駐的圖示那條路的 Display 是全關的一份，
+        /// 所以和 Reactor 一樣另外給（完整資訊、常駐的圖示都照 Settings）。全店快照（StoreScan.Build）不給：箱子存的是原始的台數，
+        /// 畫的時候由 IconSettings.MindReprogrammer 套（StoreScan 直接叫 Facts，不經過 ItemReader.OtherStatus）。
+        /// </summary>
+        public bool MindReprogrammer;
+        /// <summary>
         /// 「忽略沒裝電池的冰箱」：開著時電池槽空著的冰箱沒有原因、沒有狀態圖示（MachineLogic.Judge）。和 MineralWarning 一樣，
         /// 完整資訊、常駐的圖示、全店快照讀全店機器的狀態（StoreScan.Build，全店核對也是它）都照 Settings 給，箱子上的圖示才會跟著。
         /// </summary>
         public bool IgnoreFridgesWithoutBattery;
+        /// <summary>
+        /// 「水分收集器裝滿才打勾」（1.8.0）：開著時水分收集器只在容器滿了才 ✓（MachineLogic.Status）。和 IgnoreFridgesWithoutBattery 一樣，
+        /// 完整資訊、常駐的圖示、全店快照（StoreScan.Build）三個建 ReadContext 的地方都照 Settings 給，箱子上的 ✓ 才會跟著。
+        /// </summary>
+        public bool MoistureFarmFullOnly;
         /// <summary>
         /// 「顯示生病的老鼠」「顯示朊病毒病」（1.6.0 第 ③ 段）：生病、朊病毒病當不當 ⚠（Warning 才畫）。常駐的圖示那條路的 Display 是全關的一份，
         /// 所以和 IgnoreFridgesWithoutBattery 一樣，完整資訊、常駐的圖示、全店快照（StoreScan.Build）三個建 ReadContext 的地方都照 Settings 給：
@@ -1566,7 +1650,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>這一輪問箱子時當場更新了箱子那兩段（Runner 把那份的時間交給 Perf）。</summary>
         internal bool BoxesUpdated;
 
-        /// <summary>這一輪用到了全店（問過 RunsTonight、ChargeOf、BoxOf、SeedOf 或電流轉換器）：Runner 照它猜下一輪要不要在前一幀先重建。</summary>
+        /// <summary>這一輪用到了全店（問過 RunsTonight、ChargeOf、BoxOf、SeedOf、電流轉換器或卡帶的「已有」HaveCassette）：Runner 照它猜下一輪要不要在前一幀先重建。</summary>
         internal bool UsedStore => Scan != null;
 
         /// <summary>
@@ -1574,6 +1658,14 @@ namespace ProbablyStolenItemQuickInfo
         /// StoreScan.Build 讀全店機器時 Scan 就是正在建的那份，用它自己的表。
         /// </summary>
         internal SeedStats SeedOf(GameItem seed) => Snapshot().SeedOf(seed);
+
+        /// <summary>
+        /// 店裡有沒有同一首算「已有」（1.8.0 第 ② 段，StoreScan.HasCassette：全店自己的卡帶第一次問到才數、存在快照裡）：
+        /// 只有客人賣的卡帶才問（CassetteRules.AsksHaveOne）。和 RunsTonight、ChargeOf 同一份快照，一輪最多重建一次。
+        /// 播放器兩格的放進拿出、買下客人的卡帶會讓快照重建（物品進出、擁有權的攔截）。
+        /// </summary>
+        internal bool HaveCassette(int track, CassetteCondition condition, CassetteHaveMode mode) =>
+            Snapshot().HasCassette(track, condition, mode);
 
         /// <summary>
         /// 電流轉換器的服務今晚會不會啟用（判斷在 Rules.ConverterServiceTonight，照打烊時遊戲 UpdateServiceCost 的結果）：

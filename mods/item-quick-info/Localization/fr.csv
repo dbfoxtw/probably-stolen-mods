@@ -43,9 +43,9 @@ cfg_battery_tonight_charge,Afficher la recharge de cette nuit
 cfg_battery_tonight_charge_tip,"Affiche en vert de combien une batterie sera rechargée cette nuit, par exemple +4kJ. Masqué quand elle est pleine ou ne sera pas rechargée."
 cfg_machine_power,Afficher l'énergie des machines
 # {0} = la ligne de la batterie d'une machine telle qu'affichée (« 41kJ » ; la ligne de l'énergie n'a pas de préfixe), {1} = avec un Convertisseur de courant, la facture de cette nuit (« -6 » et l'icône de crédit), {2} = le prix d'une utilisation (« -6/8/14 » et l'icône de crédit)
-cfg_machine_power_tip,"Affiche l'énergie qu'il reste dans la batterie d'une machine, par exemple {0}. La ligne passe au rouge quand l'énergie ne suffit pas pour cette nuit. Avec un convertisseur de courant, affiche plutôt le coût de l'électricité : la facture de cette nuit pour les machines qui tournent la nuit, par exemple {1}, ou le prix d'une utilisation pour les machines utilisées en journée, par exemple {2}."
+cfg_machine_power_tip,"Affiche l'énergie qu'il reste dans la batterie d'une machine, par exemple {0}. La ligne passe au rouge quand l'énergie ne suffit pas pour cette nuit. Avec un convertisseur de courant, affiche plutôt le coût de l'électricité : la facture de cette nuit pour les machines qui tournent la nuit, par exemple {1}, ou le prix d'une utilisation pour les machines utilisées en journée, par exemple {2}. Le convertisseur de courant dans l'emplacement de batterie affiche le même coût."
 cfg_machine_tonight_net,Afficher le bilan d'énergie de cette nuit
-cfg_machine_tonight_net_tip,"Affiche de combien la batterie d'une machine va changer cette nuit (recharge moins consommation), sous la ligne d'énergie.\nHausse : en vert, par exemple +4kJ\nBaisse : en orange, par exemple -8kJ (10j), le nombre entre parenthèses indiquant combien de jours la batterie tiendra à ce rythme\nMasqué quand rien ne change ou que la ligne d'énergie est rouge."
+cfg_machine_tonight_net_tip,"Affiche de combien la batterie d'une machine va changer cette nuit (recharge moins consommation), au-dessus de la ligne d'énergie.\nHausse : en vert, par exemple +4kJ\nBaisse : en orange, par exemple -8kJ (10j), le nombre entre parenthèses indiquant combien de jours la batterie tiendra à ce rythme\nMasqué quand rien ne change ou que la ligne d'énergie est rouge."
 cfg_machine_reason,Afficher pourquoi une machine ne tournera pas
 # {0}, {1}, {2} = trois des raisons ci-dessous (info_reason_no_input, info_reason_no_power, info_reason_output_full)
 cfg_machine_reason_tip,"Affiche une courte raison en orange quand une machine ne tournera pas cette nuit, par exemple « {0} », « {1} » ou « {2} »."
@@ -117,6 +117,19 @@ cfg_berry_quality_tip,"Affiche la qualité de chaque floraisin.\nNe pas afficher
 # Valeur du vin (nouveau en 1.6.0). {0} = la ligne sur un vin prêt (« 175 » suivi de l'icône de crédit du jeu)
 cfg_wine_value,Afficher la valeur du vin
 cfg_wine_value_tip,"Affiche la valeur estimée du vin prêt, par exemple {0}, et combien de jours il faut encore à un vin en fermentation."
+# Food calories (new in 1.8.0). {0} = the calories line on the info box ("1200kcal": the same unit as the feed lines)
+cfg_calories,Afficher les calories
+cfg_calories_tip,"Affiche les calories de la nourriture et des aliments pour animaux, par exemple {0}."
+# Music Cassettes (new in 1.8.0). In cfg_cassette_tracks_tip, {0} = one track name from the game in the current language (Perseverance),
+# {1} = one of the condition words below (info_cassette_damaged). In cfg_cassette_have_one_tip, {0} = info_cassette_have_one below;
+# the choices are opt_dont_show, opt_same_or_better, opt_same_condition, and the label's quoted text should match info_cassette_have_one.
+cfg_cassette_tracks,Afficher les titres des cassettes audio
+cfg_cassette_tracks_tip,"Affiche le titre et l'état d'une cassette audio, par exemple « {0} » et « {1} »."
+cfg_cassette_have_one,Afficher « Déjà en stock » sur les cassettes audio
+cfg_cassette_have_one_tip,"Marque avec « {0} » une cassette audio qu'un client vend quand votre boutique a déjà le même titre.\nNe pas afficher = pas de marque\nIdentique ou meilleur = un exemplaire dans le même état ou en meilleur état compte\nMême état = seul un exemplaire dans le même état compte, pour collectionner tous les états"
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
+cfg_mind_reprogrammer,Afficher le reprogrammeur mental
+cfg_mind_reprogrammer_tip,"Affiche la charge d'un reprogrammeur mental, par exemple « {0} », et combien de jours de temps de recharge il reste, par exemple « {1} ». Une coche s'affiche quand le temps de recharge est terminé et qu'il a assez de charge pour être utilisé."
 # Onglet Animaux (nouveau en 1.6.0) : poissons et rats. Les symboles de sexe sont dessinés par le mod : ne pas mettre les caractères des symboles mâle et femelle dans ces textes.
 # {0} dans cfg_animal_age_tip = la ligne de l'âge et du poids (« 13j 480g » : info_days_short et grammes) ; dans cfg_animal_status_tip, {0} et {1} = deux états du jeu
 # (« Animal affamé », « Suffocation »), {2} = « Animal gestant » du jeu suivi de « 2/3 » ; {0} dans cfg_animal_health_tip = la ligne des HP (« HP 45% », info_prefix_hp).
@@ -134,6 +147,9 @@ cfg_animal_health_tip,"Affiche la santé d'un poisson ou d'un rat quand elle est
 # Afficher la nourriture (nouveau en 1.6.0, dernière ligne de l'onglet Animaux). {0} dans cfg_show_feed_tip = la ligne des calories telle qu'elle est affichée (« 12000cal (15j) » : le nombre, l'unité du jeu tirée de mech_food_calories sans espace, et info_days_short) ; les choix sont opt_dont_show, opt_warning_only, opt_all.
 cfg_show_feed,Afficher la nourriture
 cfg_show_feed_tip,"Sur les distributeurs de nourriture pour animaux, les systèmes de circuit recirculé et les cages à animaux, affiche les calories que les animaux peuvent manger et combien de nuits elles durent, par exemple {0}.\nNe pas afficher = rien\nAvertissement seul = seulement le panneau d'avertissement et la raison quand des animaux ne peuvent pas manger cette nuit\nToutes = les calories aussi"
+# Contenu de la ligne de nourriture (nouveau en 1.8.0, sous Afficher la nourriture ; grisé sauf si Afficher la nourriture est sur Toutes). Dans cfg_feed_line_shows_tip, {0}~{2} = la ligne de nourriture telle qu'elle est affichée pour chaque choix avec 12000 calories et 15 nuits (« 12000cal (15j) », « 12000cal », « Aliments 15j » : info_prefix_feed et info_days_short).
+cfg_feed_line_shows,Contenu de la ligne de nourriture
+cfg_feed_line_shows_tip,Ce qu'affiche la ligne de nourriture quand « Afficher la nourriture » est réglé sur « Toutes ».\nCalories et jours = par exemple {0}\nCalories = par exemple {1}\nJours = par exemple {2} ; pas affichée quand aucun animal n'en mange
 # Onglet Rats (nouveau en 1.6.0). {0} dans cfg_rat_disease_tip = « Animal malade » du jeu ; dans cfg_rat_prion_tip, {0} = info_status_prion ci-dessous (le mot écrit sur le rat),
 # {1} = la ligne de la viande de rat (« Viande de rat 1340 », info_prefix_rat_meat) ; {0} dans cfg_rat_genes_tip = un exemple de ligne de gènes (« C1.12 P3.2 I33 », info_gene_*),
 # {1} = info_status_neutered ci-dessous (le mot écrit sur le rat).
@@ -149,9 +165,11 @@ cfg_rat_gene_value,Valeur des gènes
 cfg_rat_gene_value_tip,"La valeur affichée pour chaque gène.\nMoyenne = le nombre de l'infobulle\nMeilleure = le meilleur des deux nombres du scanner génétique\nPire = le moins bon des deux nombres du scanner génétique"
 cfg_rat_genes_shown,Gènes à afficher
 cfg_rat_genes_shown_tip,"C = Taux de croissance, P = Petits par portée (estimation), I = Système immunitaire, S = Santé max, L = Longévité, A = Taux d'appétit, F = Fertilité. Si vous en choisissez beaucoup, ils ne tiendront pas tous sur les petits rats."
-# Onglet Spécial (nouveau en 1.5.0). {0} = une des raisons ci-dessous (info_reason_no_power)
+# Dernières lignes de l'onglet Machines (1.8.0 ; celle des réfrigérateurs était dans l'onglet Spécial en 1.5.0-1.7.0). {0} = une des raisons ci-dessous (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Ignorer les réfrigérateurs sans batterie
 cfg_ignore_fridges_without_battery_tip,Un réfrigérateur sans batterie n'affiche ni icônes d'état ni raison comme « {0} ». Pratique si vous utilisez des réfrigérateurs comme rangement.
+cfg_moisture_farm_full_only,Coche du récupérateur hydrique seulement si plein
+cfg_moisture_farm_full_only_tip,Activé : un récupérateur hydrique n'affiche la coche que lorsque son récipient est plein. Désactivé : elle s'affiche dès qu'il y a de l'eau à récupérer.
 cfg_key_mode,Mode de la touche
 cfg_key_mode_tip,"Choisissez s'il faut maintenir la touche « Afficher les infos des objets » ou appuyer dessus pour basculer.\nMaintenir = affiche tant qu'elle est maintenue, masque quand vous la relâchez\nBasculer = appuyez une fois pour afficher, encore une fois pour masquer ; se désactive quand vous chargez une sauvegarde ou revenez au menu principal"
 cfg_text_size,Taille du texte
@@ -209,6 +227,13 @@ opt_worst,Pire
 # Bonus des modules (liste déroulante après 1.6.1) : le choix « Ne pas afficher » reprend opt_dont_show ; le troisième affiche aussi les effets du module.
 opt_module_values,Valeurs
 opt_module_values_effects,Valeurs + effets
+# Music Cassettes "Have one" (new in 1.8.0): the Off choice reuses opt_dont_show.
+opt_same_or_better,Identique ou meilleur
+opt_same_condition,Même état
+# Contenu de la ligne de nourriture (nouveau en 1.8.0).
+opt_calories_and_days,Calories et jours
+opt_calories,Calories
+opt_days,Jours
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Infos rapides sur les objets : réglages
@@ -221,7 +246,6 @@ ui_tab_icons,Icônes d'état
 ui_tab_items,Objets
 ui_tab_animals,Animaux
 ui_tab_rats,Rats
-ui_tab_special,Spécial
 ui_reset,Réinitialiser l'onglet
 ui_reset_sure,Sûr ?
 ui_reset_tip,Remet tous les réglages de cet onglet à leur valeur par défaut. Cliquez à nouveau pour confirmer.
@@ -303,6 +327,7 @@ info_prefix_rat_meat,Viande de rat
 # Viande (nouveau en 1.6.0) : le préfixe d'une ligne de calories qui ne compte que la viande (« Viande 300cal (8j) » : un bassin avec seulement des poissons carnivores, ou la première ligne d'un bassin avec des poissons carnivores et d'autres). Un seul mot fixe, utilisé avec les préfixes courts et longs.
 info_prefix_meat,Viande
 # Aliments (nouveau en 1.6.0) : le préfixe d'une ligne de calories qui ne compte que les aliments autres que la viande (« Aliments 4700cal (40j) » : la deuxième ligne d'un bassin avec des poissons carnivores et d'autres, ou la seule ligne d'un bassin avec seulement des poissons herbivores d'autres mods ; le jeu dit « Autres aliments »). Un seul mot fixe, utilisé avec les préfixes courts et longs ; il partage l'étroit distributeur de nourriture pour animaux avec « Viande ».
+# Since 1.8.0, the "Days" choice of Feed line shows also puts this word before every feed line that has no prefix of its own ("Feed 15d" on cages and dispensers), so it should read as feed in general.
 info_prefix_feed,Aliments
 
 # Gènes des rats (nouveau en 1.6.0), dans cet ordre : Taux de croissance, Petits par portée (estimation), Système immunitaire, Santé max, Longévité, Taux d'appétit, Fertilité
@@ -385,3 +410,11 @@ info_berry_normal,Normale
 info_berry_underripe,Cueillie trop tôt
 info_berry_overripe,Trop mûre
 info_berry_moldy,Partiellement moisie
+
+# Music Cassette conditions (new in 1.8.0), from best to worst: the game's item_cassette_pristine, _damaged, _corrupted without the brackets.
+# A two-slot cassette fits about 12 Latin letters per line: shorten only what doesn't fit. info_cassette_have_one is drawn in grey when the store
+# already has another copy; avoid the game's word for owned (Not Owned means a customer's item).
+info_cassette_pristine,Comme neuve
+info_cassette_damaged,Abîmée
+info_cassette_corrupted,Corrompue
+info_cassette_have_one,Déjà en stock

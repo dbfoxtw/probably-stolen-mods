@@ -42,7 +42,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 模組顯示最高的加成。不碰 Unity、不碰遊戲的型別（離線測試也編這個檔）：
+    /// 模組顯示最高的加成（節點也畫加成、不寫效果）。不碰 Unity、不碰遊戲的型別（離線測試也編這個檔）：
     /// 哪些模組要畫（identifier 的白名單）、三項裡取哪一項、那一行的字與顏色、形狀裡選哪一塊、那一塊換成圖層座標。
     /// 模組的隨機效果：認得的效果、顏色、那一行。
     /// 特殊模組（機器專用模組）的名稱：哪些算特殊模組、短名、名稱那一行。
@@ -54,7 +54,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 要畫的模組：泛用模組 8 種裡有加成的 7 種（性能、效率（id 本身拼成 efficiancy）、品質、超頻、環保、精煉、優化、損壞）
         /// 和兩種神經核心（ModuleDirectory.InitDirectory）。傑克遜博士的店、客人帶來的 random_*_module（PreBuiltItemHelper.RandomPerformanceModule 這幾個）
         /// 是用 DirectoryMaster.Item 建同一個 identifier 的模組再換形狀，identifier 照舊是這幾個，不用另外認。
-        /// 不畫的：報廢 system_module_ruined、空白 blank_module（三項都是 0）、節點 node_small／node_medium（random_node 也是 node_medium），
+        /// 不在這裡的：報廢 system_module_ruined、空白 blank_module（三項都是 0，不畫）、節點 node_small／node_medium（random_node 也是 node_medium；
+        /// 照物品種類 NODE 另外走 NodeLines，ItemReader.IsNode），
         /// 機器專用的模組（farm_、furnace_、printer_、dna_manipulator_、alarm_、evaporator_ 這些；買來用特殊功能的，多半只有負值；
         /// 改寫名稱，IsSpecialModule），密碼解序器的晶片 crypto_（不是模組）。
         /// 比對分大小寫（遊戲的 GameItem.IsID 也是 string.Equals）。
@@ -147,12 +148,22 @@ namespace ProbablyStolenItemQuickInfo
             return lines;
         }
 
+        /// <summary>
+        /// 節點的行（ItemReader.ReadBody 的「節點」那種）：和泛用模組同一個加成那行（Lines／BonusLine：決定 201 取最大的那項，
+        /// 全部負的寫最不負的那項（相鄰是負的模組時節點也跟著變負，真的會扣機器的加成），0 不算、三項都 0 不畫；決定 202 的目前值；決定 206 的寫法；
+        /// LineKind.ModuleBonus，資訊框擺在決定 203 的那一塊）。「數值」「數值＋效果」都只寫數值，效果永遠不寫（節點的效果一定是
+        /// 輔助節點 NODE_EFFECT_SUPPORT，不在 EffectIds，寫出來會是遊戲的名稱「輔助節點」）。節點只有裝在機器模組格裡才有值
+        /// （遊戲在模組格有進出、機器運作時重算，移出時重設回 0），箱子、背包裡的回 null。
+        /// </summary>
+        internal static List<Line> NodeLines(Strings s, Display d, int performance, int efficiency, int quality) =>
+            Lines(s, d, performance, efficiency, quality);
+
         // ── 模組的隨機效果──
 
         /// <summary>
         /// 遊戲的九種模組效果（ModuleEffectHelper.moduleEffects 裡不是只給節點的那九個，存在模組的字串 tag MODULE_EFFECT1_TAG、MODULE_EFFECT2_TAG）：
         /// 優質、劣質、接收器、頂部掛載、側邊掛載、過載（id 是 OVERVOLTED，遊戲名稱是 Overcharged）、退化、自學習演算法、負回饋。
-        /// 順序就是 Strings.ModuleEffects 的順序（csv 的 info_module_effect_*）。輔助節點 NODE_EFFECT_SUPPORT 只會在節點上，節點不畫，不列。
+        /// 順序就是 Strings.ModuleEffects 的順序（csv 的 info_module_effect_*）。輔助節點 NODE_EFFECT_SUPPORT 只會在節點上，節點不寫效果，不列。
         /// 比對分大小寫（遊戲的字典也是）。
         /// </summary>
         internal static readonly string[] EffectIds =
@@ -204,7 +215,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 這個物品是特殊模組（機器專用模組）嗎：遊戲的 ModuleHelper.InitModuleItem 建的模組都有 MODULE_TAG，種類存在 MODULE_TYPE 這個字串 tag；
         /// 種類不是 MODULE_TYPE_UNIVERSAL 的就是（正式版 19 個：水耕 7、蒸發器 1、DNA 4、印表機 3、警報 1、熔爐 2、化學 1）。
         /// 照 tag 判斷、不照 identifier 的名單：別的 mod 用 InitModuleItem 建的機器專用模組也算，遊戲以後加的也不用改名單。
-        /// 泛用模組、神經核心、報廢、空白、節點（InitNode 也叫 InitModuleItem，種類是泛用）都是泛用，不算；
+        /// 泛用模組、神經核心、報廢、空白、節點（InitNode 也叫 InitModuleItem，種類是泛用；畫加成，NodeLines）都是泛用，不算；
         /// 密碼解序器的晶片（crypto_module_*）不叫 InitModuleItem、沒有 MODULE_TAG，不算。
         /// moduleType 是空的（有 MODULE_TAG 卻沒有種類，照理只有別的 mod 自己拼的東西）不算（Claude 定的：說不出是哪台機器專用的）。
         /// 比對分大小寫（遊戲的模組格看的是以種類為名的 tag：SetupModuleBay → ContainerHelper.AllowOnlyTaggedItemsOr 逐個 IsTag，也分大小寫）。

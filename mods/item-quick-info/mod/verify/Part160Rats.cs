@@ -269,15 +269,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "♀ 5天 322g HP 45%：第一行、兩種顏色（行首照舊畫 ♀、打開格式標籤）");
             Eq(RatRows(L(EnL, WithRat(ok, f => { f.Health = 10f; return f; }))), "<color=#F0F0F0>5d 322g</color> <color=#FF6E64>HP 10%</color>[Male+Rich,White]", "HP 10%：紅字");
             var hungry = WithRat(ok, f => { f.Starving = true; f.Health = 45f; return f; });
-            Eq(RatRows(L(EnL, hungry, RatStatus.Starving, "Starving")), "<color=#F0F0F0>5d 322g</color> <color=#FFAA50>HP 45%</color>[Male+Rich,White] / Starving[Normal,Orange]",
+            Eq(RatRows(L(EnL, hungry, RatStatus.Starving, "Starving")), "Starving[Normal,Orange] / <color=#F0F0F0>5d 322g</color> <color=#FFAA50>HP 45%</color>[Male+Rich,White]",
                 "挨餓＋HP 45%：HP 在第一行、狀態自己一行");
             // 第二行：狀態＋懷孕
             var preg = WithRat(female, f => { f.Pregnant = true; f.PregnancyDays = 2; f.GestationDays = 3; return f; });
             Eq(RatRows(L(HansL, WithRat(preg, f => { f.Diseased = true; return f; }), RatStatus.Diseased, "患病", "怀孕")),
-                "5天 322g[Female,White] / <color=#FF6E64>患病</color> <color=#AAEBAA>怀孕 2/3</color>[Rich,Red]", "生病又懷孕：「患病 怀孕 2/3」各自的顏色");
-            Eq(RatRows(L(EnL, preg, RatStatus.None, null, "Pregnant")), "5d 322g[Female,White] / Pregnant 2/3[Normal,Green]", "只有懷孕：一般的行、綠字");
-            Eq(RatRows(L(EnL, ok, RatStatus.Overcrowding, "Overcrowding 1")), "5d 322g[Male,White] / Overcrowding 1[Normal,Red]", "擁擠 1 級：紅字");
-            Eq(RatRows(L(EnL, ok, RatStatus.Immunocompromised, "Low immunity")), "5d 322g[Male,White] / Low immunity[Normal,Orange]", "免疫力低下：橘字");
+                "<color=#FF6E64>患病</color> <color=#AAEBAA>怀孕 2/3</color>[Rich,Red] / 5天 322g[Female,White]", "生病又懷孕：「患病 怀孕 2/3」各自的顏色");
+            Eq(RatRows(L(EnL, preg, RatStatus.None, null, "Pregnant")), "Pregnant 2/3[Normal,Green] / 5d 322g[Female,White]", "只有懷孕：一般的行、綠字");
+            Eq(RatRows(L(EnL, ok, RatStatus.Overcrowding, "Overcrowding 1")), "Overcrowding 1[Normal,Red] / 5d 322g[Male,White]", "擁擠 1 級：紅字");
+            Eq(RatRows(L(EnL, ok, RatStatus.Immunocompromised, "Low immunity")), "Low immunity[Normal,Orange] / 5d 322g[Male,White]", "免疫力低下：橘字");
             Eq(RatRows(L(EnL, ok, RatStatus.Starving, null)), "5d 322g[Male,White]", "狀態字拿不到（null）時不寫狀態");
             Eq(RatRows(L(EnL, preg, RatStatus.None, null, null)), "5d 322g[Female,White]", "懷孕的字拿不到（null）時不寫懷孕");
             Eq(RatRows(L(EnL, ok, RatStatus.None, null, "Pregnant")), "5d 322g[Male,White]", "沒懷孕：給了字也不寫");
@@ -292,7 +292,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     var lines = L(EnL, f, status, st ? "Prion Disease" : null, pg ? "Pregnant" : null);
                     string want = st && pg ? "<color=#FF6E64>Prion Disease</color> <color=#AAEBAA>Pregnant 1/3</color>[Rich,Red]" : st ? "Prion Disease[Normal,Red]" : pg ? "Pregnant 1/3[Normal,Green]" : null;
                     Eq(lines.Count, want == null ? 1 : 2, $"狀態 {st}、懷孕 {pg}：行數");
-                    if (want != null) Eq(RatRows(lines.Skip(1).ToList()), want, $"狀態 {st}、懷孕 {pg}：第二行");
+                    if (want != null) Eq(RatRows(lines.Take(1).ToList()), want, $"狀態 {st}、懷孕 {pg}：狀態＋懷孕那行在最上面");
                 }
             // 沒有第一行（性別、年齡和體重都關）：HP 接在狀態那行的最後，「狀態 懷孕 2/3 HP 45%」的順序（主線定的）
             var noFirst = new Display { AnimalSex = false, AnimalAge = false, RatGenes = RatGenesMode.Off };
@@ -342,11 +342,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Eq(lines.Count, (first ? 1 : 0) + (second ? 1 : 0), $"老鼠 {what}：行數");
                 if (first)
                 {
-                    Eq(lines[0].Kind, sex ? LineKind.Male : age && health ? LineKind.Rich : LineKind.Normal, $"老鼠 {what}：第一行有沒有符號");
-                    Eq(lines[0].Text, age && health ? "<color=#F0F0F0>5d 322g</color> " + HpTag : age ? "5d 322g" : health ? Hp : "", $"老鼠 {what}：第一行的字");
+                    Eq(lines[lines.Count - 1].Kind, sex ? LineKind.Male : age && health ? LineKind.Rich : LineKind.Normal, $"老鼠 {what}：第一行有沒有符號");
+                    Eq(lines[lines.Count - 1].Text, age && health ? "<color=#F0F0F0>5d 322g</color> " + HpTag : age ? "5d 322g" : health ? Hp : "", $"老鼠 {what}：第一行的字（基因關時是最下面一行）");
                 }
                 if (second)
-                    Eq(lines[lines.Count - 1].Text, status && health && !first ? "<color=#FFAA50>Starving</color> " + HpTag : status ? "Starving" : Hp, $"老鼠 {what}：狀態那行");
+                    Eq(lines[0].Text, status && health && !first ? "<color=#FFAA50>Starving</color> " + HpTag : status ? "Starving" : Hp, $"老鼠 {what}：狀態那行（最上面一行）");
                 Eq(RatRules.Icons(rat, RatAlertMode.Text, RatAlertMode.Text).ToString(), "警告", $"老鼠 {what}：⚠ 照舊");
             }
             var off = Display.AllOff();
@@ -824,8 +824,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", SettingDefs.ShowRatGenes.Choices), "Off,NeuteredOnly,GenesOrNeutered", "基因和絕育的選項");
             Eq(string.Join(",", SettingDefs.RatGeneValue.Choices), "Average,Best,Worst", "基因的值的選項");
             Eq(string.Join(",", SettingDefs.RatGenesShown.Choices), "Growth,Litter,Immunity,MaxHealth,Longevity,Hunger,Fertility", "勾選列每一項存的名稱");
-            Eq(defs[0].Index, SettingDefs.ShowFeed.Index + 1, "老鼠頁接在動物頁（第 ④ 段起最後是顯示飼料）後面");
-            Eq(SettingDefs.IgnoreFridgesWithoutBattery.Index, defs[4].Index + 1, "特殊頁照舊最後");
+            Eq(defs[0].Index, SettingDefs.FeedLineShows.Index + 1, "老鼠頁接在動物頁（1.8.0 起最後是飼料那行顯示）後面");
+            Eq(defs[4].Index, SettingDefs.All.Count - 1, "老鼠頁是最後一頁（1.8.0 拿掉特殊頁）");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Rats), 5, "老鼠頁 5 個");
             Check(SettingDefs.AffectsSnapshot(SettingDefs.ShowRatDisease) && SettingDefs.AffectsSnapshot(SettingDefs.ShowRatPrion)
                 && !SettingDefs.AffectsSnapshot(SettingDefs.ShowRatGenes) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGeneValue) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGenesShown),
@@ -884,8 +884,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Eq(SettingDefs.PageLabel(SettingPage.Rats), tab, $"{lang} 老鼠頁的名稱");
             }
             Loc.Use(Lang.En);
-            Eq(((int)SettingPage.Animals, (int)SettingPage.Rats, (int)SettingPage.Special, SettingDefs.PageCount), (7, 8, 9, 10), "動物 7、老鼠 8、特殊 9、共 10 頁");
-            Check(Enumerable.Range(0, 10).All(SettingDefs.IsValidTab) && !SettingDefs.IsValidTab(10), "window.tab 0～9 收、10 不收（開發中存的 8 讀進來是老鼠頁，主線定的）");
+            Eq(((int)SettingPage.Animals, (int)SettingPage.Rats, SettingDefs.PageCount), (7, 8, 9), "動物 7、老鼠 8、共 9 頁（1.8.0 拿掉特殊頁）");
+            Check(Enumerable.Range(0, 9).All(SettingDefs.IsValidTab) && !SettingDefs.IsValidTab(9), "window.tab 0～8 收、9 不直接收（開發中存的 8 讀進來是老鼠頁，主線定的；9 由 TryReadTab 換成機器頁）");
         }
 
         /// <summary>勾選列（SettingKind.Flags）的存法：None、大小寫、空白、認不得的名稱。</summary>

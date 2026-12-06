@@ -42,9 +42,9 @@ cfg_battery_tonight_charge,Show tonight's charge
 cfg_battery_tonight_charge_tip,"Show in green how much a battery will be charged tonight, for example +4kJ. Hidden when it is full or won't be charged."
 cfg_machine_power,Show machine power
 # {0} = a machine's battery line as drawn on the info box ("41kJ"; the power line has no prefix), {1} = with a Current Converter, tonight's bill ("-6" and the credit icon), {2} = the price of one use ("-6/8/14" and the credit icon)
-cfg_machine_power_tip,"Show the energy left in a machine's battery, for example {0}. It turns red when it's not enough for tonight. With a Current Converter, it shows the power cost instead: tonight's bill for machines that run at night, for example {1}, or the price of one use for machines used during the day, for example {2}."
+cfg_machine_power_tip,"Show the energy left in a machine's battery, for example {0}. It turns red when it's not enough for tonight. With a Current Converter, it shows the power cost instead: tonight's bill for machines that run at night, for example {1}, or the price of one use for machines used during the day, for example {2}. The Current Converter in the battery slot shows the same cost."
 cfg_machine_tonight_net,Show tonight's net energy
-cfg_machine_tonight_net_tip,"Show how much a machine's battery will change tonight (charged minus used), under the power line.\nUp: green, for example +4kJ\nDown: orange, for example -8kJ (10d), where the number in brackets is how many days the battery lasts at this rate\nHidden when it won't change or the power line is red."
+cfg_machine_tonight_net_tip,"Show how much a machine's battery will change tonight (charged minus used), above the power line.\nUp: green, for example +4kJ\nDown: orange, for example -8kJ (10d), where the number in brackets is how many days the battery lasts at this rate\nHidden when it won't change or the power line is red."
 cfg_machine_reason,Show why a machine won't run tonight
 # {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full)
 cfg_machine_reason_tip,"Show a short reason in orange when a machine won't run tonight, for example {0}, {1} or {2}."
@@ -117,6 +117,19 @@ cfg_berry_quality_tip,"Show each BloomBerry's quality.\nOff = don't show\nQualit
 # Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
 cfg_wine_value,Show wine value
 cfg_wine_value_tip,"Show the estimated value of finished wine, for example {0}, and how many days a fermenting wine still needs."
+# Food calories (new in 1.8.0). {0} = the calories line on the info box ("1200kcal": the same unit as the feed lines)
+cfg_calories,Show calories
+cfg_calories_tip,"Show how many calories food and animal feed have, for example {0}."
+# Music Cassettes (new in 1.8.0). In cfg_cassette_tracks_tip, {0} = one track name from the game in the current language (Perseverance),
+# {1} = one of the condition words below (info_cassette_damaged). In cfg_cassette_have_one_tip, {0} = info_cassette_have_one below;
+# the choices are opt_dont_show, opt_same_or_better, opt_same_condition, and the label's quoted text should match info_cassette_have_one.
+cfg_cassette_tracks,Show Music Cassette tracks
+cfg_cassette_tracks_tip,"Show the track and condition of a Music Cassette, for example {0} and {1}."
+cfg_cassette_have_one,Show "Have one" on Music Cassettes
+cfg_cassette_have_one_tip,"Mark a Music Cassette a customer is selling with {0} when your store already has the same track.\nOff = don't show\nSame or better = a copy in the same or better condition counts\nSame condition = only a copy in the same condition counts, for collecting every condition"
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
+cfg_mind_reprogrammer,Show Mind Reprogrammer
+cfg_mind_reprogrammer_tip,"Show a Mind Reprogrammer's charge, for example {0}, and how many days of cooldown are left, for example {1}. Shows a check mark when the cooldown is over and it has enough charge to use."
 # Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
 # {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
 # (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
@@ -134,6 +147,9 @@ cfg_animal_health_tip,"Show a fish's or rat's HP when it's below 60%, for exampl
 # Show feed (new in 1.6.0, last row of the Animals tab). {0} in cfg_show_feed_tip = the calories line as drawn on the info box ("12000kcal (15d)": the number, the game's unit from mech_food_calories with no space, and info_days_short); the choices are opt_dont_show, opt_warning_only, opt_all.
 cfg_show_feed,Show feed
 cfg_show_feed_tip,"On Livestock Feed Dispensers, Recirculating Aquaculture Systems and Animal Cages, show the calories the animals can eat and how many nights they last, for example {0}.\nOff = don't show\nWarning only = only the warning sign and the reason when some animals can't eat tonight\nAll = the calories too"
+# Feed line shows (new in 1.8.0, below Show feed; greyed out unless Show feed is All). In cfg_feed_line_shows_tip, {0}~{2} = the feed line as drawn for each choice with 12000 calories and 15 nights ("12000kcal (15d)", "12000kcal", "Feed 15d": info_prefix_feed and info_days_short).
+cfg_feed_line_shows,Feed line shows
+cfg_feed_line_shows_tip,What the feed line shows when Show feed is set to All.\nCalories and days = for example {0}\nCalories = for example {1}\nDays = for example {2}; not shown when no animals eat from it
 # Rats tab (new in 1.6.0). {0} in cfg_rat_disease_tip = the game's Diseased; in cfg_rat_prion_tip, {0} = info_status_prion below (the word written on the rat),
 # {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
 # {1} = info_status_neutered below (the word written on the rat).
@@ -149,9 +165,11 @@ cfg_rat_gene_value,Gene value
 cfg_rat_gene_value_tip,"The value shown for each gene.\nAverage = the number in the tooltip\nBest = the better of the Gene Scanner's two numbers\nWorst = the worse of the Gene Scanner's two numbers"
 cfg_rat_genes_shown,Genes to show
 cfg_rat_genes_shown_tip,"G = Growth Rate, L = Expected Litter Size, I = Immunity, MH = Max Health, Lg = Longevity, Hu = Hunger Rate, F = Fertility. Picking many won't fit on small rats."
-# Special tab (new in 1.5.0). {0} = one of the reasons below (info_reason_no_power)
+# Last rows of the Machines tab (1.8.0; the Fridge one was on the Special tab in 1.5.0-1.7.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Ignore Fridges without a battery
 cfg_ignore_fridges_without_battery_tip,A Fridge with no battery shows no status icons and no reason such as {0}. Useful when you keep Fridges as storage.
+cfg_moisture_farm_full_only,Moisture Farm check mark only when full
+cfg_moisture_farm_full_only_tip,"When on, a Moisture Farm shows the check mark only when its container is full. When off, it shows as soon as there's water to collect."
 cfg_key_mode,Key mode
 cfg_key_mode_tip,"Choose whether to hold the Show item info key or press it to switch.\nHold = show while held, hide on release\nToggle = press once to show, press again to hide; turns off when you load a save or go back to the main menu"
 cfg_text_size,Text size
@@ -212,9 +230,16 @@ opt_worst,Worst
 # Module bonuses (a dropdown after 1.6.1): the Off choice reuses opt_dont_show; the third choice also shows the module's effects.
 opt_module_values,Values
 opt_module_values_effects,Values + effects
+# Music Cassettes "Have one" (new in 1.8.0): the Off choice reuses opt_dont_show.
+opt_same_or_better,Same or better
+opt_same_condition,Same condition
+# Feed line shows (new in 1.8.0).
+opt_calories_and_days,Calories and days
+opt_calories,Calories
+opt_days,Days
 
 # ---- Settings window in the store (new in 1.4.0) ----
-# ui_tab_* = the 10 tabs in one row (arrows appear when they don't fit). ui_reset = bottom-right button; one click turns it into ui_reset_sure,
+# ui_tab_* = the 9 tabs in one row (arrows appear when they don't fit). ui_reset = bottom-right button; one click turns it into ui_reset_sure,
 # a second click within a few seconds resets the tab. ui_button = the button on screen that opens the window (a gear is drawn before it):
 # use the mod's name in your language. ui_hint = shown in the store until ui_hint_ok is clicked: {0} = the key bound to Show item info
 # (the game's key name), {1} = one of ui_hint_top_right ... (the corner the button is in).
@@ -228,7 +253,6 @@ ui_tab_icons,Status icons
 ui_tab_items,Items
 ui_tab_animals,Animals
 ui_tab_rats,Rats
-ui_tab_special,Special
 ui_reset,Reset tab
 ui_reset_sure,Sure?
 ui_reset_tip,Set every setting on this tab back to its default. Click again to confirm.
@@ -314,6 +338,7 @@ info_prefix_rat_meat,Rat meat
 # Meat (new in 1.6.0): the prefix of a calories line that counts only meat ("Meat 300kcal (8d)": a fish tank with only carnivorous fish, or the first line of a tank with both carnivorous and other fish). One fixed word, used with both short and long prefixes.
 info_prefix_meat,Meat
 # Feed (new in 1.6.0): the prefix of a calories line that counts only food other than meat ("Feed 4700kcal (40d)": the second line of a fish tank with both carnivorous and other fish, or the only line of a tank with only herbivorous fish from other mods). One fixed word, used with both short and long prefixes; it shares the narrow Livestock Feed Dispenser with Meat.
+# Since 1.8.0, the "Days" choice of Feed line shows also puts this word before every feed line that has no prefix of its own ("Feed 15d" on cages and dispensers), so it should read as feed in general.
 info_prefix_feed,Feed
 
 # Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
@@ -410,3 +435,11 @@ info_berry_normal,Normal
 info_berry_underripe,Underripe
 info_berry_overripe,Overripe
 info_berry_moldy,Moldy
+
+# Music Cassette conditions (new in 1.8.0), from best to worst: the game's item_cassette_pristine, _damaged, _corrupted without the brackets.
+# A two-slot cassette fits about 12 Latin letters per line: shorten only what doesn't fit. info_cassette_have_one is drawn in grey when the store
+# already has another copy; avoid the game's word for owned (Not Owned means a customer's item).
+info_cassette_pristine,Pristine
+info_cassette_damaged,Damaged
+info_cassette_corrupted,Corrupted
+info_cassette_have_one,Have one

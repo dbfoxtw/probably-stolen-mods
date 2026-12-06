@@ -38,12 +38,12 @@ cfg_machine_water_tip,显示机器里面的液体。这两行另外按“显示�
 cfg_battery_charge,显示电池电量
 cfg_battery_charge_tip,显示电池剩下的能量，例如 8kJ。充能器上也显示里面每颗电池的电量。
 cfg_battery_tonight_charge,显示今晚会充多少电
-cfg_battery_tonight_charge_tip,电池今晚会充电时，在下面用绿字显示会充多少，例如 +4kJ。充满或今晚不会充时不显示。
+cfg_battery_tonight_charge_tip,电池今晚会充电时，用绿字显示会充多少，例如 +4kJ。充满或今晚不会充时不显示。
 cfg_machine_power,显示电量
 # {0}＝信息框上电池的那行（41kJ，电量那行没有前缀），{1}＝接电流转换器时今晚的电费（-6 加信用点图标），{2}＝用一次的价钱（-6/8/14 加信用点图标）
-cfg_machine_power_tip,显示机器里电池剩下的能量，例如{0}，不够今晚用时变红。接电流转换器时改成显示要付的电费：晚上运作的机器写今晚的电费，例如{1}；白天按一下用一次的机器写用一次的价钱，例如{2}。
+cfg_machine_power_tip,显示机器里电池剩下的能量，例如{0}，不够今晚用时变红。接电流转换器时改成显示要付的电费：晚上运作的机器写今晚的电费，例如{1}；白天按一下用一次的机器写用一次的价钱，例如{2}。电池槽里的电流转换器也显示同样的电费。
 cfg_machine_tonight_net,显示今晚的电力收支
-cfg_machine_tonight_net_tip,显示机器今晚的电量会变多少（会充进来的减掉会用掉的），在电量那行下面。\n增加：绿字，例如 +4kJ\n减少：橙字，例如 -8kJ (10天)，括号里是照这样下去电还能撑几天\n不变或电量那行变红时不显示。
+cfg_machine_tonight_net_tip,显示机器今晚的电量会变多少（会充进来的减掉会用掉的），在电量那行上面。\n增加：绿字，例如 +4kJ\n减少：橙字，例如 -8kJ (10天)，括号里是照这样下去电还能撑几天\n不变或电量那行变红时不显示。
 cfg_machine_reason,显示今晚不会运作的原因
 # {0}、{1}、{2}＝下面的三个原因（info_reason_no_input、info_reason_no_power、info_reason_output_full）
 cfg_machine_reason_tip,机器今晚不会运作时，用橙色显示简短的原因，例如{0}、{1}、{2}。
@@ -114,6 +114,18 @@ cfg_berry_quality_tip,显示每颗荧光莓的品质。\n不显示＝不显示\n
 # 酒的价值（1.6.0 加）。{0}＝酿好的酒那行（175 后面接游戏的信用点图标）
 cfg_wine_value,显示酒的价值
 cfg_wine_value_tip,显示酿好的酒的预估价值，例如{0}；发酵中的酒显示还要几天。
+# 食物的热量（1.8.0 加）。{0}＝信息框的热量那行（1200kcal：和饲料那行同一个单位）
+cfg_calories,显示热量
+cfg_calories_tip,显示食物和饲料的热量，例如{0}。
+# 音乐磁带（1.8.0 加）。cfg_cassette_tracks_tip 的 {0}＝游戏里目前语言的一首曲名（毅力），{1}＝下面的状态字（info_cassette_damaged）。
+# cfg_cassette_have_one_tip 的 {0}＝下面的 info_cassette_have_one；选项是 opt_dont_show、opt_same_or_better、opt_same_condition，名称引号里的字和 info_cassette_have_one 一样。
+cfg_cassette_tracks,显示音乐磁带的曲名
+cfg_cassette_tracks_tip,显示音乐磁带的曲名和状态，例如{0}、{1}。
+cfg_cassette_have_one,显示音乐磁带的“已有”
+cfg_cassette_have_one_tip,客人卖的音乐磁带，店里已经有同一首时标出{0}。\n不显示＝不显示\n一样或更好＝有状态一样或更好的就算\n同一状态＝要状态一样才算，适合三种状态都要收集的时候
+# 心智重编程器（1.8.0 加，机器分页“显示涡轮增压器就绪图标”下面）。{0}＝游戏的充能那行（充能：3），{1}＝还剩几天的长写法（剩5天）
+cfg_mind_reprogrammer,显示心智重编程器
+cfg_mind_reprogrammer_tip,显示心智重编程器的充能，例如{0}，和冷却还剩几天，例如{1}。冷却结束、充能也够用时显示对勾。
 # 动物分页（1.6.0 加）：现在是鱼，之后加老鼠。性别符号由模组自己画，这些文字里不要放雄性、雌性的符号。
 # cfg_animal_age_tip 的 {0}＝年龄和体重那行（13天 480g：info_days_short 加克数）；cfg_animal_status_tip 的 {0}、{1}＝游戏的两个状态
 #（挨饿、窒息中），{2}＝游戏的“怀孕”后面接“ 2/3”；cfg_animal_health_tip 的 {0}＝健康值那行（HP 45%，info_prefix_hp）。
@@ -131,6 +143,9 @@ cfg_animal_health_tip,鱼和老鼠的健康值低于 60% 时显示，例如{0}�
 # 显示饲料（1.6.0 加，动物页最后一列）。cfg_show_feed_tip 的 {0}＝信息框上热量那行实际画的字（12000kcal (15天)：数字、单位 kcal（中文不用游戏的“千卡”）、不空格，再接 info_days_short）；选项的字是 opt_dont_show、opt_warning_only、opt_all。
 cfg_show_feed,显示饲料
 cfg_show_feed_tip,在牲畜饲料分配器、循环水养殖系统、动物笼上显示动物吃得到的热量和还能撑几晚，例如{0}。\n不显示＝不显示\n只有警告＝今晚有动物吃不到时才显示警告和原因\n全部＝也显示热量
+# 饲料那行显示（1.8.0 加，“显示饲料”下面；“显示饲料”不是“全部”时变灰）。cfg_feed_line_shows_tip 的 {0}～{2}＝12000 千卡、15 晚时三个选项在信息框上实际画的字（12000kcal (15天)、12000kcal、饲料 15天：info_prefix_feed、info_days_short）。
+cfg_feed_line_shows,饲料那行显示
+cfg_feed_line_shows_tip,“显示饲料”选“全部”时，饲料那行显示什么。\n热量和天数＝例如{0}\n热量＝例如{1}\n天数＝例如{2}，没有动物吃时不显示
 # 老鼠页（1.6.0 新增）。cfg_rat_disease_tip 的 {0}＝游戏的“患病”；cfg_rat_prion_tip 的 {0}＝下面的 info_status_prion（老鼠上写的字）、{1}＝鼠肉那行（鼠肉 1340，info_prefix_rat_meat）；
 # cfg_rat_genes_tip 的 {0}＝基因那行的例子（长1.12 仔3.2 免33，info_gene_*）、{1}＝下面的 info_status_neutered（老鼠上写的字）。“显示哪些基因”是一行七个小按钮，按钮上的字是下面的 info_gene_*。
 cfg_rat_disease,显示患病的老鼠
@@ -143,9 +158,11 @@ cfg_rat_gene_value,基因显示哪个值
 cfg_rat_gene_value_tip,基因那行显示的数值。\n平均＝提示框的数字\n最佳＝基因扫描仪两个数字中较好的\n最差＝基因扫描仪两个数字中较差的
 cfg_rat_genes_shown,显示哪些基因
 cfg_rat_genes_shown_tip,长＝生长速度、仔＝预期产仔数、免＝免疫力、健＝最大健康值、寿＝寿命、饿＝饥饿速度、繁＝繁殖力。勾太多时小只的老鼠放不下。
-# 特殊分页（1.5.0 加）。{0}＝下面的一个原因（info_reason_no_power）
+# 机器页最后几列（1.8.0；冰箱那个 1.5.0～1.7.0 在特殊分页）。{0}＝下面的一个原因（info_reason_no_power）
 cfg_ignore_fridges_without_battery,忽略没装电池的冰箱
 cfg_ignore_fridges_without_battery_tip,没装电池的冰箱不显示状态图标，也不显示{0}这类原因。适合把冰箱当仓库用的时候。
+cfg_moisture_farm_full_only,水分收集器装满才打勾
+cfg_moisture_farm_full_only_tip,打开时，水分收集器的容器装满了才显示对勾；关掉时有水就显示。
 cfg_key_mode,按键方式
 cfg_key_mode_tip,选择“显示物品信息”这个键要按住，还是按一下切换。\n按住＝按住时显示，放开就消失\n切换＝按一下显示，再按一下消失；读档、回主菜单时自动关闭
 cfg_text_size,文字大小
@@ -202,6 +219,13 @@ opt_worst,最差
 # 模组加成（1.6.1 之后的下拉）：不显示用 opt_dont_show；第三个选项连效果一起显示。
 opt_module_values,数值
 opt_module_values_effects,数值+效果
+# 音乐磁带的“已有”（1.8.0 加）：不显示用 opt_dont_show。
+opt_same_or_better,一样或更好
+opt_same_condition,同一状态
+# 饲料那行显示（1.8.0 加）。
+opt_calories_and_days,热量和天数
+opt_calories,热量
+opt_days,天数
 
 # ---- 店里的设置窗口（1.4.0 加的）。ui_hint 的 {0}＝“显示物品信息”现在的键（游戏的键名），{1}＝设置按钮在哪个角（ui_hint_top_right 这些） ----
 ui_title,物品速览设置
@@ -214,7 +238,6 @@ ui_tab_icons,状态图标
 ui_tab_items,物品
 ui_tab_animals,动物
 ui_tab_rats,老鼠
-ui_tab_special,特殊
 ui_reset,恢复默认
 ui_reset_sure,确定？
 ui_reset_tip,把这一页的设置全部恢复成默认值。按一下后再按一次才会恢复。
@@ -295,6 +318,7 @@ info_prefix_rat_meat,鼠肉
 # 肉（1.6.0 加）：只算肉的热量那行前面的字（肉 300kcal (8天)：只有肉食鱼的鱼缸，或混养鱼缸的第一行）。固定一份，长短前缀都用它。
 info_prefix_meat,肉
 # 饲料（1.6.0 加）：只算肉以外的热量那行前面的字（饲料 4700kcal (40天)：混养鱼缸的第二行，或只有植食鱼（别的 mod 才有）的鱼缸）。固定一份，长短前缀都用它。
+# 1.8.0 起「饲料那行显示」选“天数”时，没有自己前缀的饲料那行也都用它（笼子、分配器上的“饲料 15天”），所以要是一般的“饲料”意思。
 info_prefix_feed,饲料
 
 # 老鼠的基因（1.6.0 新增），顺序：生长速度、预期产仔数、免疫力、最大健康值、寿命、饥饿速度、繁殖力。紧接数字（长1.12 仔3.2 免33），
@@ -368,3 +392,10 @@ info_berry_normal,正常
 info_berry_underripe,未熟
 info_berry_overripe,过熟
 info_berry_moldy,发霉
+
+# 音乐磁带的状态（1.8.0 加），从好到差：游戏的 item_cassette_pristine、_damaged、_corrupted 去掉括号。
+# info_cassette_have_one＝店里已经有另一卷时的灰字；避开游戏的“拥有”（未拥有指客人的东西）。
+info_cassette_pristine,完好
+info_cassette_damaged,受损
+info_cassette_corrupted,损坏
+info_cassette_have_one,已有

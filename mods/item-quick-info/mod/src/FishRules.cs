@@ -222,8 +222,8 @@ namespace ProbablyStolenItemQuickInfo
         ///   ＋`HP 45%`（「顯示動物的健康值」，低於 60% 才寫、低於 25% 紅字、其他橘字；從狀態那行搬上來）：「♂ 13天 480g HP 45%」。
         ///   只開性別時只有符號（有 HP 時「♂ HP 45%」）。
         /// - 魚苗第一行：還要幾天長成幼魚（剩幾天的字，照「前綴長短」：長 `剩2天`、短 `2天`；跟著「顯示動物的年齡和體重」）＋HP。「6尾」不寫。
-        /// - 第二行：狀態（「顯示動物的狀態」；魚卵的受精也是）。沒有第一行時（魚卵；魚苗關掉年齡和體重；成魚的性別、年齡和體重都關）HP 照舊接在
-        ///   這一行的最後（主線定的）。
+        /// - 狀態那行（「顯示動物的狀態」；魚卵的受精也是）放在第一行上面（取代「第二行是狀態」：有條件才出現的狀態疊在上面，
+        ///   同一缸並排的魚第一行才對齊）。沒有第一行時（魚卵；魚苗關掉年齡和體重；成魚的性別、年齡和體重都關）HP 照舊接在這一行的最後（主線定的）。
         /// 一行有兩種顏色時是有格式標籤的行（Segments：顏色用 &lt;color&gt;）；只有一種時是一般的行。
         /// 年齡、體重的行沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（魚苗的天數照剩幾天只會換短）。整行沒東西就沒有那行；全沒有是空的清單。
         /// statusText＝狀態字（FishReader 照遊戲語言與性別取好的；status 是 None 時不用）。
@@ -233,26 +233,23 @@ namespace ProbablyStolenItemQuickInfo
             if (f.Dead) return null;
             var lines = new List<Line>(2);
             string hp = HpSegment(s, f.Health, f.MaxHealth, d, out var hpColor);
-            bool first = false;
+            Line? first = null;
             if (f.Form == FishForm.Fish)
             {
                 bool sex = d.AnimalSex && f.Sex != AnimalSex.None;
                 string age = d.AnimalAge ? AgeWeightText(s, f.Age, f.WeightGrams) : null;
-                first = sex || age != null;
-                if (first)
+                if (sex || age != null)
                 {
                     var kind = !sex ? LineKind.Normal : f.Sex == AnimalSex.Female ? LineKind.Female : LineKind.Male;
-                    lines.Add(Segments(kind, age, LineColor.White, hp, hpColor).Value);
+                    first = Segments(kind, age, LineColor.White, hp, hpColor).Value;
                 }
             }
-            else if (f.Form == FishForm.Fry && d.AnimalAge)
-            {
-                first = true;
-                lines.Add(FryLine(s, f.FryDays, hp, hpColor));
-            }
+            else if (f.Form == FishForm.Fry && d.AnimalAge) first = FryLine(s, f.FryDays, hp, hpColor);
             bool st = d.AnimalStatus && status != FishStatus.None && !string.IsNullOrEmpty(statusText);
-            var second = Segments(LineKind.Normal, st ? statusText : null, StatusColor(status), first ? null : hp, hpColor);
-            if (second.HasValue) lines.Add(second.Value);
+            // 狀態那行在第一行上面；沒有第一行時 HP 接在狀態那行
+            var state = Segments(LineKind.Normal, st ? statusText : null, StatusColor(status), first.HasValue ? null : hp, hpColor);
+            if (state.HasValue) lines.Add(state.Value);
+            if (first.HasValue) lines.Add(first.Value);
             return lines;
         }
 
@@ -336,7 +333,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (warnings <= 0 && done <= 0) return ras;
             var icon = warnings > 0 ? StatusIcon.Warning : ras.Icon;
-            return new ItemStatus(icon, ras.Done || done > 0, icon == StatusIcon.Idle && ras.EmptyIdle, ras.Ready);
+            return new ItemStatus(icon, ras.Done || done > 0, icon == StatusIcon.Idle && ras.EmptyIdle, ras.Ready, ras.Mind);
         }
     }
 }

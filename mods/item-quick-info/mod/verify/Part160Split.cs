@@ -302,19 +302,19 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var a = FeedRules.Summarize(Group(true, false, new[] { FishEater(FeedDiet.Omnivore, 525f, 50f, 700f), FishEater(FeedDiet.Carnivore, 600f, 100f, 800f) },
                 new[] { Bin(other: 1000, meat: 150) }), true);
             Check(a.Mixed && a.HasCarnivore && a.MeatNights == 1 && a.FeedNights == 20 && a.Nights == 1 && a.Tonight == FeedReason.None, "例一：混養、肉 1 晚、飼料 20 晚、整體 1 晚、今晚吃得到");
-            var (a1, a2) = FeedRules.HostLines(EnL, "kcal", a);
+            var (a1, a2) = HostAll(EnL, "kcal", a);
             Check(a1.Text == "Meat 150kcal (1d)" && a1.Color == LineColor.Orange, "例一第一行：Meat 150kcal (1d)、橘字（1～3 晚）");
             Check(a2.HasValue && a2.Value.Text == "Feed 1000kcal (20d)" && a2.Value.Color == LineColor.White, "例一第二行：Feed 1000kcal (20d)、白字");
-            var (h1, h2) = FeedRules.HostLines(HantL, "kcal", a);
+            var (h1, h2) = HostAll(HantL, "kcal", a);
             Eq((h1.Text, h2.Value.Text), ("肉 150kcal (1天)", "飼料 1000kcal (20天)"), "例一繁中");
-            var (s1, s2) = FeedRules.HostLines(HansL, "kcal", a);
+            var (s1, s2) = HostAll(HansL, "kcal", a);
             Eq((s1.Text, s2.Value.Text), ("肉 150kcal (1天)", "饲料 1000kcal (20天)"), "例一簡中");
             Check(!FeedRules.ReasonLine(EnL, a.Tonight).HasValue, "例一：今晚吃得到、沒有原因行");
             // 例二：羅非魚先吃不到（鰻排前面抽光 100 的肉、雜食同一晚沒得吃；鰻第二晚才吃不到）
             var b = FeedRules.Summarize(Group(true, false, new[] { FishEater(FeedDiet.Carnivore, 600f, 100f, 800f), FishEater(FeedDiet.Omnivore, 525f, 50f, 700f) },
                 new[] { Bin(meat: 100) }), true);
             Check(b.Mixed && b.MeatNights == 1 && b.FeedNights == 0 && b.Nights == 0 && b.Tonight == FeedReason.NoFeed, "例二：肉 1 晚、飼料 0 晚、今晚缺飼料");
-            var (b1, b2) = FeedRules.HostLines(EnL, "kcal", b);
+            var (b1, b2) = HostAll(EnL, "kcal", b);
             Check(b1.Text == "Meat 100kcal (1d)" && b1.Color == LineColor.Orange && b2.Value.Text == "Feed 0kcal (0d)" && b2.Value.Color == LineColor.Red,
                 "例二：Meat 100kcal (1d) 橘、Feed 0kcal (0d) 紅（每行各自上色）");
             Eq(FeedRules.ReasonLine(EnL, b.Tonight).Value.Text, "No feed", "例二：原因照舊（今晚有一隻吃不到）");
@@ -323,36 +323,36 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 new[] { Bin(other: 1000, meat: 2000, feed: 3000) }, new[] { Food(500, bag: true), Food(200, meat: true), Food(100) }), true);
             Check(c.MeatKcal == 2200 && c.NonMeatKcal == 4600 && c.Kcal == 6800 && c.MeatKcal + c.NonMeatKcal == c.Kcal, "混養缸：肉 2200（桶＋肉類食物）＋飼料 4600（其他、魚飼料、袋子、不是肉的食物）＝6800");
             // 插在混養缸的分配器：它自己的肉、它自己的其他＋魚飼料，天數照那一缸
-            var (d1, d2) = FeedRules.BinLines(EnL, "kcal", Bin(other: 1000, meat: 150, feed: 300), a);
+            var (d1, d2) = BinAll(EnL, "kcal", Bin(other: 1000, meat: 150, feed: 300), a);
             Eq((d1.Text, d2.HasValue ? d2.Value.Text : null), ("Meat 150kcal (1d)", "Feed 1300kcal (20d)"), "分配器在混養缸：兩行、熱量是它自己的");
             // 只有肉食魚：一行、「肉」
             var carn = FeedRules.Summarize(Group(true, false, new[] { FishEater(FeedDiet.Carnivore, 600f, 100f, 800f) }, new[] { Bin(other: 10000, meat: 150) }), true);
-            var (c1, c2) = FeedRules.HostLines(EnL, "kcal", carn);
+            var (c1, c2) = HostAll(EnL, "kcal", carn);
             Check(c1.Text == "Meat 150kcal (1d)" && !c2.HasValue && !carn.Mixed, "只有肉食魚：一行 Meat 150kcal (1d)");
-            Eq(FeedRules.HostLines(HantL, "kcal", carn).first.Text, "肉 150kcal (1天)", "只有肉食魚（繁中）");
-            var (cb, cb2) = FeedRules.BinLines(EnL, "kcal", Bin(other: 10000, meat: 150), carn);
+            Eq(HostAll(HantL, "kcal", carn).first.Text, "肉 150kcal (1天)", "只有肉食魚（繁中）");
+            var (cb, cb2) = BinAll(EnL, "kcal", Bin(other: 10000, meat: 150), carn);
             Check(cb.Text == "Meat 150kcal (1d)" && !cb2.HasValue, "只有肉食魚的分配器：一行、肉、它自己的肉");
             // 只有植食魚（別的 mod 才有）：一行、「飼料」
             var herb = FeedRules.Summarize(Group(true, false, new[] { FishEater(FeedDiet.Herbivore, 450f, 50f, 700f) }, new[] { Bin(other: 1000, meat: 500) }), true);
             Check(herb.Nights == 19 && !herb.Mixed && herb.Kcal == 1000, "只有植食魚：熱量不算肉 1000、撐 19 晚");
-            Eq(FeedRules.AmountLine(EnL, "kcal", herb.Kcal, herb).Text, "Feed 1000kcal (19d)", "只有植食魚：加「飼料」");
-            Eq(FeedRules.AmountLine(HantL, "kcal", herb.Kcal, herb).Text, "飼料 1000kcal (19天)", "只有植食魚（繁中）");
+            Eq(AmountAll(EnL, "kcal", herb.Kcal, herb).Text, "Feed 1000kcal (19d)", "只有植食魚：加「飼料」");
+            Eq(AmountAll(HantL, "kcal", herb.Kcal, herb).Text, "飼料 1000kcal (19天)", "只有植食魚（繁中）");
             // 只有雜食、雜食＋植食：一行、不加前綴
             var omni = FeedRules.Summarize(Group(true, false, new[] { FishEater(FeedDiet.Omnivore, 600f, 50f, 700f) }, new[] { Bin(other: 1000, meat: 500) }), true);
-            Check(!omni.Mixed && FeedRules.SinglePrefix(EnL, omni) == null && FeedRules.AmountLine(EnL, "kcal", omni.Kcal, omni).Text.StartsWith("1500kcal ("), "只有雜食魚：不加前綴、熱量含肉");
+            Check(!omni.Mixed && FeedRules.SinglePrefix(EnL, omni) == null && AmountAll(EnL, "kcal", omni.Kcal, omni).Text.StartsWith("1500kcal ("), "只有雜食魚：不加前綴、熱量含肉");
             var omniHerb = FeedRules.Summarize(Group(true, false, new[] { FishEater(FeedDiet.Omnivore, 600f, 50f, 700f), FishEater(FeedDiet.Herbivore, 600f, 50f, 700f) },
                 new[] { Bin(other: 1000, meat: 500) }), true);
-            Check(!omniHerb.Mixed && FeedRules.SinglePrefix(EnL, omniHerb) == null && !FeedRules.HostLines(EnL, "kcal", omniHerb).second.HasValue, "雜食＋植食（沒有肉食）：一行、不加前綴");
+            Check(!omniHerb.Mixed && FeedRules.SinglePrefix(EnL, omniHerb) == null && !HostAll(EnL, "kcal", omniHerb).second.HasValue, "雜食＋植食（沒有肉食）：一行、不加前綴");
             var carnHerb = FeedRules.Summarize(Group(true, false, new[] { FishEater(FeedDiet.Carnivore, 700f, 50f, 800f), FishEater(FeedDiet.Herbivore, 600f, 50f, 700f) },
                 new[] { Bin(other: 1000, meat: 500) }), true);
-            Check(carnHerb.Mixed && FeedRules.HostLines(EnL, "kcal", carnHerb).second.HasValue, "肉食＋植食也是混養：兩行");
+            Check(carnHerb.Mixed && HostAll(EnL, "kcal", carnHerb).second.HasValue, "肉食＋植食也是混養：兩行");
             // 老鼠、沒有會吃的動物：照舊
             var rats = FeedRules.Summarize(Group(false, true, new[] { RatEater(425f) }, new[] { Bin(other: 40000, feed: 500) }), true);
             Check(!rats.Mixed && !rats.HasCarnivore && FeedRules.SinglePrefix(EnL, rats) == null, "老鼠：不是混養、不加前綴");
-            Eq(FeedRules.HostLines(EnL, "kcal", rats).first.Text, "40000kcal (99+d)", "老鼠：總數 − 魚飼料、一行");
-            Eq(FeedRules.BinLines(EnL, "kcal", Bin(other: 40000, feed: 500), rats).first.Text, "40000kcal (99+d)", "老鼠的分配器：一行、不加前綴");
+            Eq(HostAll(EnL, "kcal", rats).first.Text, "40000kcal (99+d)", "老鼠：總數 − 魚飼料、一行");
+            Eq(BinAll(EnL, "kcal", Bin(other: 40000, feed: 500), rats).first.Text, "40000kcal (99+d)", "老鼠的分配器：一行、不加前綴");
             var empty = FeedRules.Summarize(Group(true, false, new FeedEater[0], new[] { Bin(other: 1000, meat: 300) }), true);
-            var (e1, e2) = FeedRules.HostLines(EnL, "kcal", empty);
+            var (e1, e2) = HostAll(EnL, "kcal", empty);
             Check(e1.Text == "1300kcal" && !e2.HasValue && !empty.Mixed, "沒有會吃的動物：只寫熱量、不加前綴、不寫天數");
             // 沒有動物的那一群的晚數是 NightsCap
             Check(carn.FeedNights == FeedRules.NightsCap && rats.MeatNights == FeedRules.NightsCap && empty.MeatNights == FeedRules.NightsCap && empty.FeedNights == FeedRules.NightsCap,
@@ -369,7 +369,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Power = PowerKind.Battery, Energy = 41, Filters = filter, Water = Water(4000000, 9852), OutputCount = 2,
                 FeedLine = a1, FeedLine2 = a2,
             };
-            Eq(Join(Rules.MachineLines(EnL, m, All)), "4000ml / 98.5% / Filter 400 / Meat 150kcal (1d) / Feed 1000kcal (20d) / Output 2 / 41kJ", "養殖系統：肉那行在前、飼料那行接著，在濾材後、成品與電前");
+            Eq(Join(Rules.MachineLines(EnL, m, All)), "Filter 400 / 98.5% / 4000ml / Meat 150kcal (1d) / Feed 1000kcal (20d) / Output 2 / 41kJ", "養殖系統：肉那行在前、飼料那行接著，在濾材後、成品與電前");
         }
 
         /// <summary>
@@ -389,37 +389,37 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Sim2(Raw(300, 400)), (4, FeedReason.None, 4, 8), "肉食＋植食、肉先用完：肉食 4 晚、植食 8 晚（植食不碰肉）");
             var meatFirst = Tank(300, 400);
             Check(meatFirst.Mixed && meatFirst.MeatKcal == 400 && meatFirst.NonMeatKcal == 300 && meatFirst.Kcal == 700, "肉食＋植食、肉先用完：肉 400＋飼料 300＝全部 700");
-            Eq(Lines(FeedRules.HostLines(EnL, "kcal", meatFirst)), "Meat 400kcal (4d)｜White｜Feed 300kcal (8d)｜White", "肉食＋植食、肉先用完：兩行各自的天數");
+            Eq(Lines(HostAll(EnL, "kcal", meatFirst)), "Meat 400kcal (4d)｜White｜Feed 300kcal (8d)｜White", "肉食＋植食、肉先用完：兩行各自的天數");
             // 反過來：肉以外的先用完（植食 105 撐到第 4 晚），肉 1000 撐到第 10 晚（肉食不碰肉以外的）
             Eq(Sim2(Raw(105, 1000)), (4, FeedReason.None, 10, 4), "肉食＋植食、飼料先用完：肉食 10 晚、植食 4 晚（肉食不碰飼料）");
             var feedFirst = Tank(105, 1000);
             Check(feedFirst.MeatKcal + feedFirst.NonMeatKcal == feedFirst.Kcal && feedFirst.Kcal == 1105, "肉食＋植食、飼料先用完：肉 1000＋飼料 105＝全部 1105");
-            Eq(Lines(FeedRules.HostLines(EnL, "kcal", feedFirst)), "Meat 1000kcal (10d)｜White｜Feed 105kcal (4d)｜White", "肉食＋植食、飼料先用完：兩行各自的天數");
+            Eq(Lines(HostAll(EnL, "kcal", feedFirst)), "Meat 1000kcal (10d)｜White｜Feed 105kcal (4d)｜White", "肉食＋植食、飼料先用完：兩行各自的天數");
             // 兩行都到上限
             var both = Tank(100000, 100000);
             Check(both.MeatNights == FeedRules.NightsCap && both.FeedNights == FeedRules.NightsCap && both.Nights == FeedRules.NightsCap && both.Tonight == FeedReason.None,
                 "兩群都撐超過 99 晚：兩個晚數都是 NightsCap");
-            Eq(Lines(FeedRules.HostLines(EnL, "kcal", both)), "Meat 100000kcal (99+d)｜White｜Feed 100000kcal (99+d)｜White", "兩行都到上限：99+、白字");
-            var (bh1, bh2) = FeedRules.HostLines(HantL, "kcal", both);
+            Eq(Lines(HostAll(EnL, "kcal", both)), "Meat 100000kcal (99+d)｜White｜Feed 100000kcal (99+d)｜White", "兩行都到上限：99+、白字");
+            var (bh1, bh2) = HostAll(HantL, "kcal", both);
             Eq((bh1.Text, bh2.Value.Text), ("肉 100000kcal (99+天)", "飼料 100000kcal (99+天)"), "兩行都到上限（繁中）");
-            var (bs1, bs2) = FeedRules.HostLines(HansL, "kcal", both);
+            var (bs1, bs2) = HostAll(HansL, "kcal", both);
             Eq((bs1.Text, bs2.Value.Text), ("肉 100000kcal (99+天)", "饲料 100000kcal (99+天)"), "兩行都到上限（簡中）");
-            Eq(Lines(FeedRules.BinLines(EnL, "kcal", Bin(other: 2000, meat: 3000, feed: 500), both)), "Meat 3000kcal (99+d)｜White｜Feed 2500kcal (99+d)｜White",
+            Eq(Lines(BinAll(EnL, "kcal", Bin(other: 2000, meat: 3000, feed: 500), both)), "Meat 3000kcal (99+d)｜White｜Feed 2500kcal (99+d)｜White",
                 "兩行都到上限的分配器：熱量是它自己的、天數 99+、白字");
             // 只有飼料那行到上限（肉 150 只撐 1 晚）
             var onlyFeed = Tank(100000, 150);
             Check(onlyFeed.MeatNights == 1 && onlyFeed.FeedNights == FeedRules.NightsCap && onlyFeed.Nights == 1, "只有植食撐超過 99 晚：肉 1 晚、飼料 NightsCap、整體 1 晚");
-            Eq(Lines(FeedRules.HostLines(EnL, "kcal", onlyFeed)), "Meat 150kcal (1d)｜Orange｜Feed 100000kcal (99+d)｜White", "只有飼料那行到上限：肉那行橘、飼料那行 99+ 白字");
+            Eq(Lines(HostAll(EnL, "kcal", onlyFeed)), "Meat 150kcal (1d)｜Orange｜Feed 100000kcal (99+d)｜White", "只有飼料那行到上限：肉那行橘、飼料那行 99+ 白字");
             Check(onlyFeed.MeatKcal + onlyFeed.NonMeatKcal == onlyFeed.Kcal && onlyFeed.Kcal == 100150, "只有飼料那行到上限：兩行加起來＝全部 100150");
             // 只有肉那行到上限（肉以外的 100 只撐 4 晚）
             var onlyMeat = Tank(100, 100000);
             Check(onlyMeat.MeatNights == FeedRules.NightsCap && onlyMeat.FeedNights == 4 && onlyMeat.Nights == 4, "只有肉食撐超過 99 晚：肉 NightsCap、飼料 4 晚、整體 4 晚");
-            Eq(Lines(FeedRules.HostLines(EnL, "kcal", onlyMeat)), "Meat 100000kcal (99+d)｜White｜Feed 100kcal (4d)｜White", "只有肉那行到上限：肉那行 99+ 白字");
-            Eq(FeedRules.HostLines(HantL, "kcal", onlyMeat).first.Text, "肉 100000kcal (99+天)", "只有肉那行到上限（繁中）");
+            Eq(Lines(HostAll(EnL, "kcal", onlyMeat)), "Meat 100000kcal (99+d)｜White｜Feed 100kcal (4d)｜White", "只有肉那行到上限：肉那行 99+ 白字");
+            Eq(HostAll(HantL, "kcal", onlyMeat).first.Text, "肉 100000kcal (99+天)", "只有肉那行到上限（繁中）");
             // 兩行加起來＝全部（分配器三桶＋缸裡的袋子、肉、其他食物；植食與肉食的聯集就是全部）
             var withFood = Tank(300, 400, 200, new[] { Food(50, bag: true), Food(30, meat: true), Food(20) });
             Check(withFood.MeatKcal == 430 && withFood.NonMeatKcal == 570 && withFood.Kcal == 1000, "肉食＋植食、缸裡有食物：肉 430（桶＋肉類食物）＋飼料 570（其他、魚飼料、袋子、不是肉的食物）＝1000");
-            var (w1, w2) = FeedRules.HostLines(EnL, "kcal", withFood);
+            var (w1, w2) = HostAll(EnL, "kcal", withFood);
             Check(w1.Text.StartsWith("Meat 430kcal (") && w2.Value.Text.StartsWith("Feed 570kcal ("), "肉食＋植食、缸裡有食物：兩行的熱量");
         }
 
@@ -456,18 +456,19 @@ namespace ProbablyStolenItemQuickInfo.Verify
             }
         }
 
-        /// <summary>設定：57 個（加特殊模組名稱）、狀態圖示頁 7 列、機器頁前兩列、動物頁第一列、新設定的預設與讀寫、跨頁變灰、恢復預設。</summary>
+        /// <summary>設定：63 個（加特殊模組名稱、1.8.0 加水分收集器裝滿才打勾、物品頁四個與飼料那行顯示）、狀態圖示頁 7 列、機器頁第一列與渦輪增壓器、動物頁第一列、新設定的預設與讀寫、跨頁變灰、恢復預設。</summary>
         static void SplitSettings()
         {
             var all = SettingDefs.All;
-            Eq(all.Count, 57, "設定共 57 個");
+            Eq(all.Count, 63, "設定共 63 個");
             Eq(string.Join(",", all.Where(d => d.Page == SettingPage.Icons).Select(d => d.Key)),
                 "StatusIcons,StatusIconPosition,StatusIconBackground,StatusIconOpacity,ShowWarningIcon,ShowIdleIcon,ShowDoneIcon", "狀態圖示頁 7 列與順序");
             var machines = all.Where(d => d.Page == SettingPage.Machines).Select(d => d.Key).ToList();
-            Eq(machines.Count, 9, "機器頁 9 列");
-            Eq(string.Join(",", machines.Take(2)), "ContainerIcons,ShowTurboReadyIcon", "機器頁前兩列：在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示");
+            Eq(machines.Count, 12, "機器頁 12 列（1.8.0 加冰箱、水分收集器，心智重編程器從物品頁搬來）");
+            Eq(machines[0], "ContainerIcons", "機器頁第一列：在箱子上顯示機器圖示");
+            Eq(machines.IndexOf("ShowTurboReadyIcon"), machines.IndexOf("ShowReactor") + 1, "顯示渦輪增壓器就緒圖示在「顯示反應爐」下面");
             var animals = all.Where(d => d.Page == SettingPage.Animals).Select(d => d.Key).ToList();
-            Eq(animals.Count, 6, "動物頁 6 列");
+            Eq(animals.Count, 7, "動物頁 7 列（加飼料那行顯示）");
             Eq(animals[0], "AnimalContainerIcons", "動物頁第一列：在箱子上顯示動物圖示");
             var d0 = SettingDefs.AnimalContainerIcons;
             Check(d0.IsChoice && d0.Key == "AnimalContainerIcons" && d0.Page == SettingPage.Animals && d0.Default == (int)AnimalIconMode.All, "新設定：三選一、key AnimalContainerIcons、動物頁、預設全部");
@@ -520,8 +521,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 v.Set(SettingDefs.StatusIcons, (int)mode);
                 foreach (var d in new[] { SettingDefs.ContainerIcons, SettingDefs.ShowTurboReadyIcon, SettingDefs.AnimalContainerIcons })
                     Eq(SettingDeps.IsEnabled(d, v.Get), enabled, $"狀態圖示＝{mode}：{d.Key}（在{d.Page}頁）{(enabled ? "能用" : "變灰")}");
+                // 水分收集器裝滿才打勾（1.8.0）另外跟著「狀態圖示」與「顯示完成圖示」（Part160Window.GreyOutRules 測）
+                Eq(SettingDeps.IsEnabled(SettingDefs.MoistureFarmFullOnly, v.Get), enabled, $"狀態圖示＝{mode}：MoistureFarmFullOnly {(enabled ? "能用" : "變灰")}");
                 foreach (var d in all.Where(x => x.Page != SettingPage.Icons && x.Page != SettingPage.Rats && x.Page != SettingPage.Names && x.Page != SettingPage.Water
-                    && x != SettingDefs.ContainerIcons && x != SettingDefs.ShowTurboReadyIcon && x != SettingDefs.AnimalContainerIcons))
+                    && x != SettingDefs.ContainerIcons && x != SettingDefs.ShowTurboReadyIcon && x != SettingDefs.AnimalContainerIcons && x != SettingDefs.MoistureFarmFullOnly))
                     Check(SettingDeps.IsEnabled(d, v.Get), $"狀態圖示＝{mode}：{d.Key} 不受影響");
             }
             Eq(SettingDeps.IconDependents.Length, 9, "IconDependents：狀態圖示頁 6 列＋別頁 3 列");

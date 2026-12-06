@@ -107,6 +107,18 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public string Meat, Feed;
         /// <summary>
+        /// 音樂卡帶的狀態（1.8.0 第 ② 段），順序照 CassetteCondition（完好、受損、損壞）：遊戲的 item_cassette_pristine／_damaged／_corrupted
+        /// 去掉前面的空白與括號（全形、半形）抄進 csv 的 info_cassette_*（繁中是繁中 mod 的譯文）；兩格寬一行約 12 個字母放不下的只有俄文的完好
+        /// （в безупречном состоянии），照決定 429 的原則縮成短字。和免疫力低下一樣放 csv、不在執行時取遊戲的字：
+        /// 要蓋過的那一個才放得進來，離線測試照遊戲的字串表比其他的。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] CassetteConditions;
+        /// <summary>
+        /// 卡帶的「已有」（1.8.0 第 ② 段，Have one｜已有｜已有）：店裡有另一卷時寫的灰字。避開 owned／擁有（遊戲的「（未擁有）」指客人的東西）。
+        /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string HaveOne;
+        /// <summary>
         /// 金屬錠純度的等級名稱，順序同 Rules.IngotPurityConstants（完美、極高、高、中等、低、極低）。
         /// 以遊戲字串表的 mech_condition_*_purity（遊戲提示框「[標籤] 金屬純度：高純度」那個名稱）為基礎，不加前綴，長短一樣。
         /// 西文只寫等級（High，不寫 High Purity）：框畫在金屬錠上，整句會伸出物品欄邊框。中文、日文照遊戲的字。
@@ -264,6 +276,13 @@ namespace ProbablyStolenItemQuickInfo
                 FeedZero = Loc.Get("info_reason_feed_zero"),
                 Meat = Loc.Get("info_prefix_meat"),
                 Feed = Loc.Get("info_prefix_feed"),
+                CassetteConditions = new[]
+                {
+                    Loc.Get("info_cassette_pristine"),
+                    Loc.Get("info_cassette_damaged"),
+                    Loc.Get("info_cassette_corrupted"),
+                },
+                HaveOne = Loc.Get("info_cassette_have_one"),
                 IngotPurities = new[]
                 {
                     Loc.Get("info_ingot_perfect"),

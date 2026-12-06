@@ -82,14 +82,14 @@ namespace ProbablyStolenItemQuickInfo
             // 被忽略的冰箱不讀格子：Judge 反正把原因與圖示清掉（冰箱的 Fill 會讀兩個格子、配置清單）
             if (facts.RunsTonight && !MachineLogic.IgnoresFridge(kind, facts, ctx.IgnoreFridgesWithoutBattery)) Fill(kind, m, facts, ctx);
             // 事實 → 原因（Decide＋缺電的 WithPower）與狀態圖示：不碰 Unity 的那一步在 MachineLogic.Judge（離線測試直接叫它）
-            var progress = MachineLogic.Judge(info, kind, facts, icons, ctx.IgnoreFridgesWithoutBattery);
+            var progress = MachineLogic.Judge(info, kind, facts, icons, ctx.IgnoreFridgesWithoutBattery, ctx.MoistureFarmFullOnly);
             // 空機器：只有 💤 要不要帶「空機器」的記號用得到，所以判出 💤 才去看輸入區（今晚會跑的每台機器每 0.25 秒都判斷一次，
             // 讀格子會配置記憶體），看完照同一個原因重算圖示（Status 照 facts.InputsEmpty 帶記號）。💤 只會出在今晚會跑的機器上（Status）。
             // 常駐的圖示、全店快照（箱子上的圖示、全店核對）都走這裡，結果一樣
             if (icons && info.Status.Icon == StatusIcon.Idle && InputsEmpty(kind, m))
             {
                 facts.InputsEmpty = true;
-                info.Status = MachineLogic.Status(kind, facts, info.Reason);
+                info.Status = MachineLogic.Status(kind, facts, info.Reason, ctx.MoistureFarmFullOnly);
             }
             // 循環水養殖系統裡動物的部分：缸裡的魚的 ⚠ ✓ 另外存在 AnimalStatus（原始的），info.Status 只有機器自己的部分；
             // 畫的時候照「在箱子上顯示動物圖示」換算再合併（IconSettings.WithAnimals），全店快照算進箱子表的動物台數（機器區跟著）。今晚不會跑的照舊不畫

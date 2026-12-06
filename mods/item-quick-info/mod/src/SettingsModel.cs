@@ -4,14 +4,17 @@ using System.Collections.Generic;
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 店內設定視窗的 10 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
-    /// Machines、Status icons、Items），1.5.0 在最後加 Special（特殊，特殊用法的設定），1.6.0 在 Items 後面、Special 前面加 Animals
-    /// （動物）、Rats（老鼠，第 ③ 段，特殊照舊最後）。分頁名稱的字在 csv（ui_tab_*）。Water 這頁決定 179 改名「液體」（Liquids），enum 名稱與 key 照舊。
+    /// 店內設定視窗的 9 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
+    /// Machines、Status icons、Items），1.6.0 在 Items 後面加 Animals（動物）、Rats（老鼠，第 ③ 段）。
+    /// 分頁名稱的字在 csv（ui_tab_*）。Water 這頁決定 179 改名「液體」（Liquids），enum 名稱與 key 照舊。
+    /// 1.5.0～1.7.0 最後還有一頁 Special（特殊），裡面只有「忽略沒裝電池的冰箱」；1.8.0 搬到機器頁、拿掉這頁，
+    /// 拿掉的是最後一頁，前面的號碼不變。
     /// 數字存進 settings.json 的 window.tab：1.6.0 插了 Animals、Rats，1.5.0 存的 7（特殊）讀進來會打開動物頁（主線定的 7：接受、不另外搬）；
-    /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來打開老鼠頁（主線定的：1.6.0 還沒發布，接受、不搬）。
+    /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來打開老鼠頁（主線定的：1.6.0 還沒發布，接受、不搬）；1.6.0～1.7.0 存的 9（特殊）讀進來打開機器頁
+    /// （SettingDefs.TryReadTab，冰箱的設定搬去的那頁）。
     /// 之後別再插在中間，往後加。
     /// </summary>
-    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Animals, Rats, Special }
+    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Animals, Rats }
 
     /// <summary>
     /// 設定鈕放在畫面的哪個角（遊戲「選項 → 按鍵綁定」的下拉）：Hidden＝不顯示。存名稱，不要改；
@@ -188,9 +191,10 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 57 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 63 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
-    /// 在箱子上顯示動物圖示）與分頁的字。
+    /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
+    /// 動物頁的飼料那行顯示）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -298,34 +302,50 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowBatteryTonightCharge = Toggle("ShowBatteryTonightCharge", SettingPage.Batteries, true,
             () => Loc.Get("cfg_battery_tonight_charge"), _ => Loc.Get("cfg_battery_tonight_charge_tip"));
 
-        // Machines：在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示（這兩列 1.6.0 第 ④ 段測完從狀態圖示頁搬來）、
-        // 電量、今晚的電力收支、原因、水培礦物質範圍警告、進度、成品數、顯示反應爐。
+        // Machines：在箱子上顯示機器圖示（1.6.0 第 ④ 段測完從狀態圖示頁搬來）、
+        // 電量、今晚的電力收支、原因、進度、成品數這些共用的，接著顯示反應爐、顯示渦輪增壓器就緒圖示、顯示心智重編程器（只管某一種物品的
+        // 顯示開關，共用的設定放在上面），最後三列是只管某一種機器的（水培礦物質範圍警告從「顯示原因」下面搬來、
+        // 忽略沒裝電池的冰箱從拿掉的特殊頁搬來、水分收集器裝滿才打勾是 1.8.0 新的，照搬來的先後）。
         // 在箱子上顯示機器圖示（1.6.0 第 ④ 段測完以前叫「箱子上的圖示」、在狀態圖示頁最後、也管動物）：機器頁最上面，預設全部。
         // key 照舊 ContainerIcons（玩家的值留著），「恢復預設」跟著它所在的頁。「不顯示」和狀態圖示的 Off 共用一個字
         internal static readonly SettingDef ContainerIcons = Choice("ContainerIcons", SettingPage.Machines, ContainerIconMode.All,
             () => Loc.Get("cfg_container_icons"), _ => Loc.Get("cfg_container_icons_tip"),
             () => Loc.Get("opt_icons_off"), () => Loc.Get("opt_warning_only"), () => Loc.Get("opt_warning_and_idle"), () => Loc.Get("opt_all"));
-        // 顯示渦輪增壓器就緒圖示（1.6.0）：機器頁第二列（第 ④ 段測完以前在狀態圖示頁「顯示完成圖示」下面），預設開。
+        // 顯示渦輪增壓器就緒圖示（1.6.0）：「顯示反應爐」下面（1.7.0 以前是機器頁第二列，
+        // 第 ④ 段測完以前在狀態圖示頁「顯示完成圖示」下面），預設開。key 照舊（玩家的值留著）。
         // 可以用的增壓器的 ✓ 跟著它、不跟「顯示完成圖示」。舊的 ModConfig 與 1.5.0 的 settings.json 沒有這個 key，用預設
         internal static readonly SettingDef ShowTurboReadyIcon = Toggle("ShowTurboReadyIcon", SettingPage.Machines, true,
             () => Loc.Get("cfg_turbo_ready_icon"), _ => Loc.Get("cfg_turbo_ready_icon_tip"));
+        // 顯示心智重編程器：充能、冷卻還剩幾天與用得上時的 ✓（含箱子上的 ✓），預設開。照「顯示反應爐」一個開關管行與圖示
+        // （Settings.ShowMindReprogrammer 給 ReadContext、ReadIcons 給 IconSettings.MindReprogrammer）。
+        // 決定 486 從物品頁最後搬到機器頁「顯示渦輪增壓器就緒圖示」下面（渦輪增壓器在機器頁，心智重編程器放在一起），key 不變
+        internal static readonly SettingDef ShowMindReprogrammer = Toggle("ShowMindReprogrammer", SettingPage.Machines, true,
+            () => Loc.Get("cfg_mind_reprogrammer"), Tips.MindReprogrammer);
         internal static readonly SettingDef ShowMachinePower = Toggle("ShowMachinePower", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_power"), Tips.MachinePower);
         internal static readonly SettingDef ShowMachineTonightNet = Toggle("ShowMachineTonightNet", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_tonight_net"), _ => Loc.Get("cfg_machine_tonight_net_tip"));
         internal static readonly SettingDef ShowMachineReason = Toggle("ShowMachineReason", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_reason"), Tips.MachineReason);
-        // 水培礦物質範圍警告（1.4.0 第⑦段叫「礦物質超出範圍算警告」、在狀態圖示頁）：「顯示原因」下面，預設開。
-        // 舊的 ModConfig 沒有這個 key，搬的時候用預設
-        internal static readonly SettingDef MineralWarning = Toggle("MineralWarning", SettingPage.Machines, true,
-            () => Loc.Get("cfg_mineral_warning"), Tips.MineralWarning);
         internal static readonly SettingDef ShowMachineProgress = Toggle("ShowMachineProgress", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_progress"), Tips.MachineProgress);
         internal static readonly SettingDef ShowMachineOutput = Toggle("ShowMachineOutput", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_output"), Tips.MachineOutput);
-        // 顯示反應爐：機器頁最後，預設開。舊的 ModConfig 沒有這個 key，搬的時候用預設
+        // 顯示反應爐：成品數下面、顯示渦輪增壓器就緒圖示上面，預設開（1.7.0 以前是機器頁最後）。舊的 ModConfig 沒有這個 key，搬的時候用預設
         internal static readonly SettingDef ShowReactor = Toggle("ShowReactor", SettingPage.Machines, true,
             () => Loc.Get("cfg_reactor"), Tips.Reactor);
+        // 水培礦物質範圍警告（1.4.0 第⑦段叫「礦物質超出範圍算警告」、在狀態圖示頁；1.7.0 以前在「顯示原因」下面）：
+        // 「顯示心智重編程器」下面（時是「顯示反應爐」下面，在中間插了兩列），預設開。舊的 ModConfig 沒有這個 key，搬的時候用預設
+        internal static readonly SettingDef MineralWarning = Toggle("MineralWarning", SettingPage.Machines, true,
+            () => Loc.Get("cfg_mineral_warning"), Tips.MineralWarning);
+        // 忽略沒裝電池的冰箱：預設關（更新後畫面不變）。1.5.0～1.7.0 在特殊頁（只有它一列），1.8.0 搬到機器頁、key 照舊（玩家的值留著），
+        // 「恢復預設」跟著機器頁。舊的 ModConfig 沒有這個 key，搬的時候用預設
+        internal static readonly SettingDef IgnoreFridgesWithoutBattery = Toggle("IgnoreFridgesWithoutBattery", SettingPage.Machines, false,
+            () => Loc.Get("cfg_ignore_fridges_without_battery"), Tips.IgnoreFridges);
+        // 水分收集器裝滿才打勾（1.8.0）：機器頁最後，預設關（更新後畫面不變）。開著時水分收集器只在容器滿了才 ✓
+        // （MachineLogic.Status 的 moistureFullOnly）。說明沒有例子，直接寫在 csv。舊的 ModConfig 與 1.7.0 以前的 settings.json 沒有這個 key，用預設
+        internal static readonly SettingDef MoistureFarmFullOnly = Toggle("MoistureFarmFullOnly", SettingPage.Machines, false,
+            () => Loc.Get("cfg_moisture_farm_full_only"), _ => Loc.Get("cfg_moisture_farm_full_only_tip"));
 
         // Status icons：狀態圖示、圖示位置、圖示底色、圖示底色不透明度、三個開關（閒置是三選一）。
         // 1.6.0 第 ④ 段測完起只剩共用的 7 列：渦輪增壓器就緒圖示與箱子上的圖示搬到機器頁、動物的箱子上的圖示在動物頁
@@ -386,6 +406,21 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_berry_quality"), () => Loc.Get("opt_berry_wine_score"));
         internal static readonly SettingDef ShowWineValue = Toggle("ShowWineValue", SettingPage.Items, true,
             () => Loc.Get("cfg_wine_value"), Tips.WineValue);
+        // 1.8.0 第 ② 段：酒的價值後面依序是顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（物品頁最後），
+        // 位置是主線定的（顯示心智重編程器原本接在最後，搬到機器頁）。舊的 ModConfig 與 1.7.0 以前的 settings.json 沒有這三個 key，用預設（不記 log，照之前新加的設定）。
+        // key 是 Claude 照現有 key 的命名風格定的（Show＋遊戲的名詞：Calories、Cassette）。
+        // 都不在 AffectsSnapshot：快照存的是原始的（卡帶照每首、每種狀態的卷數存，三選一在畫的時候才套）
+        // 顯示熱量：預設開
+        internal static readonly SettingDef ShowCalories = Toggle("ShowCalories", SettingPage.Items, true,
+            () => Loc.Get("cfg_calories"), Tips.Calories);
+        // 顯示音樂卡帶的曲名：曲名與狀態兩行，預設開
+        internal static readonly SettingDef ShowCassetteTracks = Toggle("ShowCassetteTracks", SettingPage.Items, true,
+            () => Loc.Get("cfg_cassette_tracks"), Tips.CassetteTracks);
+        // 顯示音樂卡帶的「已有」：不顯示／一樣或更好（預設）／同一狀態，只畫在客人賣的卡帶上。
+        // 「不顯示」用 opt_dont_show（和其他下拉一樣）
+        internal static readonly SettingDef ShowCassetteHaveOne = Choice("ShowCassetteHaveOne", SettingPage.Items, CassetteHaveMode.SameOrBetter,
+            () => Loc.Get("cfg_cassette_have_one"), Tips.CassetteHaveOne,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_same_or_better"), () => Loc.Get("opt_same_condition"));
 
         // 動物（1.6.0 第 ② 段）：在箱子上顯示動物圖示（第 ④ 段測完加的，最上面）、
         // 魚（第 ③ 段的老鼠共用）的性別、年齡和體重、狀態、健康值，都預設開（全部）。
@@ -409,6 +444,12 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowFeed = Choice("ShowFeed", SettingPage.Animals, FeedMode.All,
             () => Loc.Get("cfg_show_feed"), Tips.ShowFeed,
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_warning_only"), () => Loc.Get("opt_all"));
+        // 飼料那行顯示（1.8.0）：熱量和天數（預設，升級後畫面不變）／熱量／天數，放在「顯示飼料」下面（動物頁最後）；
+        // 「顯示飼料」不是「全部」時變灰（SettingDeps）。舊的 ModConfig 與 1.7.0 以前的 settings.json 沒有這個 key，用預設、不記 log。
+        // 只管資訊框的字（⚠ 與原因照舊），不在 AffectsSnapshot。key 是 Claude 照現有 key 的命名風格定的（英文名稱 Feed line shows）
+        internal static readonly SettingDef FeedLineShows = Choice("FeedLineShows", SettingPage.Animals, FeedLineMode.CaloriesAndDays,
+            () => Loc.Get("cfg_feed_line_shows"), Tips.FeedLineShows,
+            () => Loc.Get("opt_calories_and_days"), () => Loc.Get("opt_calories"), () => Loc.Get("opt_days"));
 
         // 老鼠（1.6.0 第 ③ 段）：顯示生病的老鼠、顯示朊病毒病（三選一，預設只寫字）、
         // 顯示老鼠的基因和絕育（三選一，預設顯示基因或絕育（344 時是只顯示絕育）；key 照舊是 ShowRatGenes，開發中存的 WithScanner、Always 讀不懂、退回預設，決定 344）、
@@ -433,26 +474,26 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("info_gene_growth"), () => Loc.Get("info_gene_litter"), () => Loc.Get("info_gene_immunity"), () => Loc.Get("info_gene_max_health"),
             () => Loc.Get("info_gene_longevity"), () => Loc.Get("info_gene_hunger"), () => Loc.Get("info_gene_fertility"));
 
-        // Special：忽略沒裝電池的冰箱，預設關（更新後畫面不變）。舊的 ModConfig 沒有這個 key，搬的時候用預設
-        internal static readonly SettingDef IgnoreFridgesWithoutBattery = Toggle("IgnoreFridgesWithoutBattery", SettingPage.Special, false,
-            () => Loc.Get("cfg_ignore_fridges_without_battery"), Tips.IgnoreFridges);
-
         /// <summary>
-        /// 全部 57 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 63 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
-        /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面），照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
+        /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
+        /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
+        /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示），
+        /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
             KeyMode, Prefix, TextSize, WrapLongNames, InfoBoxOpacity,
             AlwaysShowNames, IdleNamePosition, NamePosition, NameTextSize, ShowContainerName, ShowMachineName, ShowItemName,
             ShowWaterVolume, ShowWaterPurity, ShowNoFilter, ShowMachineWater,
             ShowBatteryCharge, ShowBatteryTonightCharge,
-            ContainerIcons, ShowTurboReadyIcon, ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, MineralWarning, ShowMachineProgress, ShowMachineOutput, ShowReactor,
+            ContainerIcons, ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, ShowMachineProgress, ShowMachineOutput, ShowReactor,
+            ShowTurboReadyIcon, ShowMindReprogrammer, MineralWarning, IgnoreFridgesWithoutBattery, MoistureFarmFullOnly,
             StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
             ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowSpecialModuleNames, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
-            AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowAnimalStatus, ShowAnimalHealth, ShowFeed,
-            ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
-            IgnoreFridgesWithoutBattery);
+            ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
+            AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
+            ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown);
 
         static IReadOnlyList<SettingDef> Build(params SettingDef[] defs)
         {
@@ -460,26 +501,47 @@ namespace ProbablyStolenItemQuickInfo
             return defs;
         }
 
-        /// <summary>分頁的數量（SettingPage 的個數；1.5.0 加 Special 變 8，1.6.0 加 Animals 變 9，第 ③ 段加 Rats 變 10）。</summary>
-        internal const int PageCount = 10;
+        /// <summary>
+        /// 分頁的數量（SettingPage 的個數；1.5.0 加 Special 變 8，1.6.0 加 Animals 變 9，第 ③ 段加 Rats 變 10，
+        /// 1.8.0 拿掉 Special 變 9）。
+        /// </summary>
+        internal const int PageCount = 9;
 
         /// <summary>
-        /// settings.json 的 window.tab 讀得回來的分頁（0～PageCount-1，1.6.0 起 0～9；Settings 讀檔時照它，不收的從第一頁開）。
+        /// settings.json 的 window.tab 直接讀得回來的分頁（0～PageCount-1，1.8.0 起 0～8；Settings 讀檔時經過 TryReadTab，不收的從第一頁開）。
         /// 1.4.0 存的 0～6 照讀；1.5.0 存的 7（特殊）讀進來是動物頁（Animals 插在 Special 前面，主線定的：接受、不另外搬）；
         /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來是老鼠頁（主線定的：還沒發布，接受、不搬）。
-        /// 之後減少分頁時，超出的舊值也照這裡不收。
+        /// 之後減少分頁時，超出的舊值也照這裡不收（1.6.0～1.7.0 的特殊頁 9 由 TryReadTab 先換成機器頁）。
         /// </summary>
         internal static bool IsValidTab(int tab) => tab >= 0 && tab < PageCount;
+
+        /// <summary>
+        /// 1.6.0～1.7.0 的特殊頁存進 window.tab 的號碼（1.8.0 拿掉這頁）。以後往後加第 10 頁時，它的號碼正好是 9，
+        /// 存著 9 的玩家會被 TryReadTab 導到機器頁：加頁時要一起改這裡（離線測試擋 PageCount &lt;= OldSpecialTab）。
+        /// </summary>
+        internal const int OldSpecialTab = 9;
+
+        /// <summary>
+        /// settings.json 的 window.tab 存的號碼 → 打開哪一頁（Settings 讀檔時叫；回傳 false＝不收，從第一頁開）。
+        /// 1.6.0～1.7.0 存的 9 是特殊頁：那頁唯一的設定「忽略沒裝電池的冰箱」1.8.0 搬到機器頁，上次停在特殊頁的玩家要找的就是它，
+        /// 所以打開機器頁、不當成不收的值從第一頁開。其他號碼照 IsValidTab。
+        /// </summary>
+        internal static bool TryReadTab(int saved, out int tab)
+        {
+            tab = saved == OldSpecialTab ? (int)SettingPage.Machines : saved;
+            return IsValidTab(tab);
+        }
 
         /// <summary>
         /// 改了會讓全店快照存的機器狀態過時的設定（Settings.Set、ResetPage 改到時丟掉快照，箱子上的圖示馬上照新設定）：
         /// 「水培礦物質範圍警告」（水耕機的 ⚠）、「忽略沒裝電池的冰箱」（被忽略的冰箱在箱子表裡是沒有狀態的一台）、
         /// 1.6.0 第 ③ 段的「顯示生病的老鼠」「顯示朊病毒病」（生病、朊病毒病當不當 ⚠：箱子表存的老鼠 ⚠ 台數跟著變）、
-        /// 第 ④ 段的「顯示飼料」（不顯示時循環水養殖系統沒有飼料的 ⚠，機器區跟著）。
+        /// 第 ④ 段的「顯示飼料」（不顯示時循環水養殖系統沒有飼料的 ⚠，機器區跟著）、
+        /// 1.8.0 的「水分收集器裝滿才打勾」（水分收集器的 ✓，箱子表存的完成台數跟著變）。
         /// 其他設定只影響畫的時候怎麼換算（IconSettings.BoxStatus）或資訊框的行，快照存的原始台數不用重算。
         /// </summary>
         internal static bool AffectsSnapshot(SettingDef d) => ReferenceEquals(d, MineralWarning) || ReferenceEquals(d, IgnoreFridgesWithoutBattery)
-            || ReferenceEquals(d, ShowRatDisease) || ReferenceEquals(d, ShowRatPrion) || ReferenceEquals(d, ShowFeed);
+            || ReferenceEquals(d, ShowRatDisease) || ReferenceEquals(d, ShowRatPrion) || ReferenceEquals(d, ShowFeed) || ReferenceEquals(d, MoistureFarmFullOnly);
 
         /// <summary>分頁的名稱。</summary>
         internal static string PageLabel(SettingPage page)
@@ -494,7 +556,6 @@ namespace ProbablyStolenItemQuickInfo
                 case SettingPage.Icons: return Loc.Get("ui_tab_icons");
                 case SettingPage.Animals: return Loc.Get("ui_tab_animals");
                 case SettingPage.Rats: return Loc.Get("ui_tab_rats");
-                case SettingPage.Special: return Loc.Get("ui_tab_special");
                 default: return Loc.Get("ui_tab_items");
             }
         }
@@ -523,7 +584,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 57 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 63 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues
@@ -744,12 +805,15 @@ namespace ProbablyStolenItemQuickInfo
 
     /// <summary>
     /// 設定之間的依賴：控制它的設定在某個值時，這一列沒有作用，店內設定視窗把它變灰、點不動（值保留不改，條件回來時照舊）。
-    /// 只做使用者定的四組，控制的列都在被控制的列上面（「狀態圖示」那組有三列在別頁）：
+    /// 只做使用者定的六組，同一頁的控制的列都在被控制的列上面（「狀態圖示」那組有三列在別頁，「水分收集器裝滿才打勾」的兩個控制的列都在別頁）：
     /// - 老鼠頁：「顯示老鼠的基因和絕育」不是「顯示基因或絕育」時，「基因顯示哪個值」「顯示哪些基因」。
     /// - 狀態圖示頁：「狀態圖示」選「不顯示」時，下面 6 列（位置、底色、不透明度、警告、閒置、完成），和搬到別頁的 3 列
     ///   （機器頁的在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示，動物頁的在箱子上顯示動物圖示）。
     /// - 名稱頁：「總是顯示名稱」關著時，「名稱位置（資訊框未顯示時）」。
     /// - 液體頁：「顯示液體量」關、而且「顯示純度」是「不顯示」時，「顯示機器裡的液體」（「顯示「沒濾材」」不受影響）。
+    /// - 機器頁（1.8.0）：「狀態圖示」選「不顯示」或「顯示完成圖示」關著時，「水分收集器裝滿才打勾」（它只管 ✓ 什麼時候畫，
+    ///   ✓ 畫不出來時沒有作用）。控制的兩列在別頁（狀態圖示頁），和決定 366 搬到別頁的那 3 列一樣跨頁讀值。
+    /// - 動物頁（1.8.0）：「顯示飼料」不是「全部」時，「飼料那行顯示」（不顯示、只有警告都不寫飼料那行）。控制的列就在它上面。
     /// 不做的（使用者定）：三個名稱開關都關時名稱頁上面幾列、四個圖示開關都關時位置與底色（都是「反向」或要好幾個一起關）；
     /// 老鼠頁生病、朊病毒病的「只寫字」跟著動物頁「顯示動物的狀態」（只有一部分沒作用、又跨頁）。
     /// 只管視窗的樣子：Runner、Rules 讀值照舊（變灰的列的值本來就沒有作用）。不碰 Unity，離線測試。
@@ -778,6 +842,10 @@ namespace ProbablyStolenItemQuickInfo
                 return get(SettingDefs.AlwaysShowNames) != 0;
             if (ReferenceEquals(d, SettingDefs.ShowMachineWater))
                 return get(SettingDefs.ShowWaterVolume) != 0 || get(SettingDefs.ShowWaterPurity) != (int)PurityFormat.Off;
+            if (ReferenceEquals(d, SettingDefs.MoistureFarmFullOnly))
+                return get(SettingDefs.StatusIcons) != (int)StatusIconMode.Off && get(SettingDefs.ShowDoneIcon) != 0;
+            if (ReferenceEquals(d, SettingDefs.FeedLineShows))
+                return get(SettingDefs.ShowFeed) == (int)FeedMode.All;
             foreach (var dep in IconDependents)
                 if (ReferenceEquals(d, dep)) return get(SettingDefs.StatusIcons) != (int)StatusIconMode.Off;
             return true;

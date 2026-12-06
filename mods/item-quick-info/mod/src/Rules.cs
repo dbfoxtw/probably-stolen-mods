@@ -67,13 +67,19 @@ namespace ProbablyStolenItemQuickInfo
         /// 種類（Kind）照舊決定要另外怎麼排，看「打不打開格式標籤」一律看這個。
         /// </summary>
         public readonly bool RichText;
+        /// <summary>
+        /// 這行是原因（1.8.0）：機器今晚不會動的原因、水耕機的礦物質、循環水養殖系統濾材 ⚠ 的那行、飼料吃不到的原因、
+        /// 動物籠的「耐久低」、反應爐的今晚爆炸。熱度（Rules.WithExtras）接在名稱與連在最上面的原因行下面，其他行都在熱度下面。
+        /// 只在排行序時用（Rows 之後的行不看它）；不進排版快取的 Key（不影響怎麼畫）。
+        /// </summary>
+        public readonly bool IsReason;
 
-        public Line(string text, LineColor color = LineColor.White) : this(text, text, null, null, color, LineKind.Normal, false, false) { }
+        public Line(string text, LineColor color = LineColor.White) : this(text, text, null, null, color, LineKind.Normal, false, false, false) { }
 
         /// <summary>沒有前綴、但長短的字不同的行（剩幾天）：不拆。</summary>
-        public Line(string text, string shortText, LineColor color = LineColor.White) : this(text, shortText, null, null, color, LineKind.Normal, false, false) { }
+        public Line(string text, string shortText, LineColor color = LineColor.White) : this(text, shortText, null, null, color, LineKind.Normal, false, false, false) { }
 
-        Line(string text, string shortText, string prefix, string value, LineColor color, LineKind kind, bool wraps, bool rich)
+        Line(string text, string shortText, string prefix, string value, LineColor color, LineKind kind, bool wraps, bool rich, bool reason)
         {
             Text = text;
             Short = shortText;
@@ -83,7 +89,14 @@ namespace ProbablyStolenItemQuickInfo
             Kind = kind;
             Wraps = wraps;
             RichText = rich || kind == LineKind.Rich;
+            IsReason = reason;
         }
+
+        /// <summary>原因行（IsReason）：沒有前綴、長短一樣，預設橘字（機器的原因、飼料吃不到、耐久低、礦物質）；今晚爆炸是紅字。</summary>
+        public static Line Reason(string text, LineColor color = LineColor.Orange) => new Line(text, text, null, null, color, LineKind.Normal, false, false, true);
+
+        /// <summary>同一行標成原因（IsReason）：濾材 ⚠ 那行這種本來就有前綴、另外組好的行。</summary>
+        public Line AsReason() => new Line(Text, Short, Prefix, Value, Color, Kind, Wraps, RichText, true);
 
         /// <summary>
         /// 有前綴的行：「前綴 數值」。prefix 照設定的長短，shortPrefix 是短的那個（也是拆兩行時的第一行）。
@@ -91,10 +104,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 決定 189 起錢那行沒有前綴（Line.Of）、現在沒有人傳 Rich；留著是因為 ChooseForm 的量法本來就照 Line.RichText 量（Rich 一定是 true），有前綴的 Rich 行也排得對。
         /// </summary>
         public static Line Prefixed(string prefix, string shortPrefix, string value, LineColor color = LineColor.White, LineKind kind = LineKind.Normal) =>
-            new Line($"{prefix} {value}", $"{shortPrefix} {value}", shortPrefix, value, color, kind, false, false);
+            new Line($"{prefix} {value}", $"{shortPrefix} {value}", shortPrefix, value, color, kind, false, false, false);
 
         /// <summary>沒有前綴、長短一樣、要另外處理的行（充能器的電池、電那行的錢）：和 new Line(text, color) 一樣不觸發換短、拆兩行。</summary>
-        public static Line Of(string text, LineColor color, LineKind kind) => new Line(text, text, null, null, color, kind, false, false);
+        public static Line Of(string text, LineColor color, LineKind kind) => new Line(text, text, null, null, color, kind, false, false, false);
 
         /// <summary>
         /// 有格式標籤、沒有前綴、不換行的行（1.6.0 第 ③ 段實測後）：一行好幾段、各自的顏色（FishRules.Segments 組的）。
@@ -102,18 +115,18 @@ namespace ProbablyStolenItemQuickInfo
         /// shortText＝短前綴的寫法（魚苗的天數「剩2天」／「2天」接 HP 時；其他和 text 一樣）。
         /// </summary>
         public static Line Colored(string text, string shortText, LineColor color, LineKind kind) =>
-            new Line(text, shortText, null, null, color, kind == LineKind.Normal ? LineKind.Rich : kind, false, true);
+            new Line(text, shortText, null, null, color, kind == LineKind.Normal ? LineKind.Rich : kind, false, true, false);
 
         /// <summary>沒有前綴、長短一樣、比物品寬時換行的行（Wraps）：DNA 資料碟的特性、螢光莓的品質。</summary>
-        public static Line Wrapping(string text, LineColor color, LineKind kind = LineKind.Normal) => new Line(text, text, null, null, color, kind, true, false);
+        public static Line Wrapping(string text, LineColor color, LineKind kind = LineKind.Normal) => new Line(text, text, null, null, color, kind, true, false, false);
 
         /// <summary>
         /// 同一個顏色、同一種行，換成這個字（排好的一行：Rows、換行、兩顆一行用；沒有前綴）。換不換行（Wraps）也帶著：Rows 排好以後才換行。
         /// </summary>
-        public Line WithText(string text) => new Line(text, text, null, null, Color, Kind, Wraps, RichText);
+        public Line WithText(string text) => new Line(text, text, null, null, Color, Kind, Wraps, RichText, IsReason);
 
         /// <summary>換好行的其中一段：同一個顏色、同一種行，不再換（WithWrappedLines 用）。</summary>
-        public Line Piece(string text) => new Line(text, text, null, null, Color, Kind, false, RichText);
+        public Line Piece(string text) => new Line(text, text, null, null, Color, Kind, false, RichText, IsReason);
 
         public bool IsName => Color == LineColor.Name;
 
@@ -549,6 +562,16 @@ namespace ProbablyStolenItemQuickInfo
         /// ⚠ 另外由 ReadContext.Feed 給（常駐那條路的 Display 是全關的一份），這裡只管資訊框的字。
         /// </summary>
         public FeedMode Feed = FeedMode.All;
+        /// <summary>「飼料那行顯示」（1.8.0）：Feed 是 All 時飼料那行寫熱量和天數、只寫熱量或只寫天數（FeedRules.LineText）。</summary>
+        public FeedLineMode FeedLine = FeedLineMode.CaloriesAndDays;
+        /// <summary>
+        /// 1.8.0 第 ② 段（物品頁）：「顯示熱量」（有 CALORIE_VALUE_TAG 的物品一行 `1200kcal`，走魚那條路的不加）、
+        /// 「顯示音樂卡帶的曲名」（曲名與狀態兩行）、「顯示音樂卡帶的「已有」」（三選一）。
+        /// 「顯示心智重編程器」不在這裡：它也管 ✓，常駐那條路的 Display 是全關的一份，所以照「顯示反應爐」另外由 ReadContext.MindReprogrammer、
+        /// IconSettings.MindReprogrammer 給。
+        /// </summary>
+        public bool Calories = true, CassetteTracks = true;
+        public CassetteHaveMode CassetteHave = CassetteHaveMode.SameOrBetter;
 
         /// <summary>
         /// 每一行都關掉的一份：只讀狀態圖示的時候用（Always、沒按鍵）。MachineRules 看到這份只讀圖示要的事實（判斷原因的資料、
@@ -563,6 +586,7 @@ namespace ProbablyStolenItemQuickInfo
             NoFilter = false, ItemsLeft = false, DnaTrait = false, WineValue = false, BerryQuality = BerryQualityMode.Off,
             AnimalSex = false, AnimalAge = false, AnimalStatus = false, AnimalHealth = false,
             RatDisease = RatAlertMode.Off, RatPrion = RatAlertMode.Off, RatGenes = RatGenesMode.Off, RatGenesShown = 0, Feed = FeedMode.Off,
+            Calories = false, CassetteTracks = false, CassetteHave = CassetteHaveMode.Off,
         };
     }
 
@@ -636,15 +660,20 @@ namespace ProbablyStolenItemQuickInfo
         /// ✓ 原本是「有東西可以收」，準備好的增壓器沒用就一直亮，分開才能只關增壓器的勾。箱子上的 ✓ 也算。
         /// </summary>
         public bool TurboReady = true;
+        /// <summary>
+        /// 「顯示心智重編程器」（1.8.0 第 ② 段，預設開）：用得上的心智重編程器的 ✓（ItemStatus.Mind）跟著這個開關，
+        /// 不跟「顯示完成圖示」「顯示渦輪增壓器就緒圖示」（照「顯示反應爐」的 Reactor：一個開關同時管行與圖示）。箱子上的 ✓ 也算（BoxSummary.Minds）。
+        /// </summary>
+        public bool MindReprogrammer = true;
 
         /// <summary>💤 有沒有可能畫（不是 Off）：三個全關、箱子要不要查這些判斷照這個看。</summary>
         public bool IdleOn => Idle != IdleIconMode.Off;
 
         /// <summary>
-        /// 圖示的開關至少開一個（💤 不是 Off 就算開；1.6.0 起渦輪增壓器的 ✓ 也算）：全關＝不畫（Always 時也不白讀）。
-        /// 只開增壓器的 ✓ 時照樣要算圖示：機器的 ⚠、💤、✓ 都被 Visible 拿掉，只剩增壓器的 ✓。
+        /// 圖示的開關至少開一個（💤 不是 Off 就算開；1.6.0 起渦輪增壓器的 ✓ 也算，1.8.0 起心智重編程器的 ✓ 也算）：全關＝不畫（Always 時也不白讀）。
+        /// 只開增壓器的 ✓ 時照樣要算圖示：機器的 ⚠、💤、✓ 都被 Visible 拿掉，只剩增壓器的 ✓。心智重編程器一樣。
         /// </summary>
-        public bool AnySwitch => Warning || IdleOn || Done || TurboReady;
+        public bool AnySwitch => Warning || IdleOn || Done || TurboReady || MindReprogrammer;
 
         /// <summary>這一輪按鍵的完整資訊要不要一起畫圖示（WithKey、Always 都要）。</summary>
         public bool WithFullInfo => Mode != StatusIconMode.Off && AnySwitch;
@@ -662,22 +691,22 @@ namespace ProbablyStolenItemQuickInfo
         /// 💤 照三選一（ShowsIdle）：空機器的 💤 在 ExceptEmpty 時也拿掉（已淨化完這類 💤＋✓ 容器還在，不算空機器）。
         /// 回傳的不帶「空機器」的記號：畫的時候只看圖示本身（LabelRenderer 照它比上次的內容）。
         /// 渦輪增壓器的 ✓（s.Ready）照「顯示渦輪增壓器就緒圖示」，和「有東西可以收」的 ✓ 合成同一個 ✓（畫出來一樣），
-        /// 回傳的也不帶 Ready 的記號。
+        /// 回傳的也不帶 Ready 的記號。心智重編程器的 ✓（s.Mind，1.8.0）照「顯示心智重編程器」，一樣合成同一個 ✓、回傳的不帶 Mind 的記號。
         /// </summary>
         public ItemStatus Visible(ItemStatus s) => new ItemStatus(
             s.Icon == StatusIcon.Warning && Warning || s.Icon == StatusIcon.Idle && ShowsIdle(s.EmptyIdle) ? s.Icon : StatusIcon.None,
-            s.Done && Done || s.Ready && TurboReady);
+            s.Done && Done || s.Ready && TurboReady || s.Mind && MindReprogrammer);
 
         /// <summary>
         /// 箱子上的機器圖示要不要查：下拉允許的那幾種裡至少有一種的開關開著（⚠ 開著；或下拉是 WarningAndIdle／All 而且 💤 不是 Off；
-        /// 或下拉是 All 而且 ✓（有東西可以收、或渦輪增壓器就緒）的開關開著）。不成立時 BoxStatus 一定是什麼都沒有：
+        /// 或下拉是 All 而且 ✓（有東西可以收、或渦輪增壓器就緒，1.8.0 起或心智重編程器用得上）的開關開著）。不成立時 BoxStatus 一定是什麼都沒有：
         /// 例如「只有警告」配警告圖示關掉，只看下拉的話只有箱子的畫面會每 2 秒白建一次快照。動物那一邊另外看 ShowsAnimals，兩個都不成立才不碰全店快照。
         /// 💤 是 ExceptEmpty 時箱子裡可能全是空機器（畫不出 💤），但要查了才知道，照樣算查。
         /// </summary>
         public bool ShowsContainers => Containers != ContainerIconMode.Off
             && (Warning
                 || IdleOn && (Containers == ContainerIconMode.WarningAndIdle || Containers == ContainerIconMode.All)
-                || (Done || TurboReady) && Containers == ContainerIconMode.All);
+                || (Done || TurboReady || MindReprogrammer) && Containers == ContainerIconMode.All);
 
         /// <summary>
         /// 箱子上的動物圖示畫不畫得出來：「在箱子上顯示動物圖示」不是不顯示，而且 ⚠ 開著、或下拉是全部而且 ✓ 開著。
@@ -720,11 +749,11 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 照三個開關（與「顯示渦輪增壓器就緒圖示」）篩、但保留就緒的記號：Visible 會把就緒合成 Done，合併以後「顯示完成圖示」關掉時
         /// 再過 Visible 就被拿掉，所以這裡就緒照 Ready 帶著。空機器的記號拿掉（該拿的 💤 已經拿了）。
-        /// 結果再過 Visible 和直接 Visible(s) 一樣。
+        /// 結果再過 Visible 和直接 Visible(s) 一樣。心智重編程器的記號（Mind，1.8.0）和就緒一樣照帶著。
         /// </summary>
         public ItemStatus Switched(ItemStatus s) => new ItemStatus(
             s.Icon == StatusIcon.Warning && Warning || s.Icon == StatusIcon.Idle && ShowsIdle(s.EmptyIdle) ? s.Icon : StatusIcon.None,
-            s.Done && Done, false, s.Ready && TurboReady);
+            s.Done && Done, false, s.Ready && TurboReady, s.Mind && MindReprogrammer);
 
         /// <summary>
         /// 循環水養殖系統本身的圖示：機器的部分（缺電、缺料、沒有活魚的 Zz…）照三個開關篩，動物的部分（缸裡魚的 ⚠ ✓、飼料的 ⚠）照
@@ -734,7 +763,7 @@ namespace ProbablyStolenItemQuickInfo
         public ItemStatus WithAnimals(ItemStatus machine, ItemStatus animal) => Merge(Switched(machine), AnimalStatus(animal));
 
         /// <summary>
-        /// 合併兩份圖示：有 ⚠ 就是 ⚠，沒有才看 💤；任何一個 ✓ 就加 ✓；就緒的記號任何一個有就帶著。
+        /// 合併兩份圖示：有 ⚠ 就是 ⚠，沒有才看 💤；任何一個 ✓ 就加 ✓；就緒、心智重編程器的記號任何一個有就帶著。
         /// 💤 的空機器記號：💤 的那幾份都是空機器才算（沒有 💤 的那份不影響）。兩份各自先換算好（套過開關、下拉）再叫這裡。
         /// </summary>
         internal static ItemStatus Merge(ItemStatus a, ItemStatus b)
@@ -742,7 +771,7 @@ namespace ProbablyStolenItemQuickInfo
             var icon = a.Icon == StatusIcon.Warning || b.Icon == StatusIcon.Warning ? StatusIcon.Warning
                 : a.Icon == StatusIcon.Idle || b.Icon == StatusIcon.Idle ? StatusIcon.Idle : StatusIcon.None;
             bool empty = icon == StatusIcon.Idle && (a.Icon != StatusIcon.Idle || a.EmptyIdle) && (b.Icon != StatusIcon.Idle || b.EmptyIdle);
-            return new ItemStatus(icon, a.Done || b.Done, empty, a.Ready || b.Ready);
+            return new ItemStatus(icon, a.Done || b.Done, empty, a.Ready || b.Ready, a.Mind || b.Mind);
         }
 
         /// <summary>
@@ -756,21 +785,23 @@ namespace ProbablyStolenItemQuickInfo
         /// 開關已經先套過，所以結果再過 Visible 畫出來的一樣（Runner 之後照樣叫它；回傳的 💤 不帶空機器的記號）。
         /// 增壓器的 ✓ 照它自己的記號回（ItemStatus.Ready，不併進 Done）：Runner 的 Visible 照「顯示渦輪增壓器就緒圖示」把它畫成 ✓；
         /// 併進 Done 的話「顯示完成圖示」關掉時會被 Visible 拿掉（離線測試抓到的）。
+        /// 心智重編程器的 ✓（1.8.0，BoxSummary.Minds，照「顯示心智重編程器」）和增壓器的 ✓ 一樣算在 ✓ 那一類（下拉不是 All 時拿掉），
+        /// 照它自己的記號回（ItemStatus.Mind），Runner 的 Visible 照同一個開關畫成 ✓。
         /// </summary>
         public ItemStatus BoxStatus(BoxSummary b)
         {
             if (Containers == ContainerIconMode.Off) return default;
             int idleCount = Idle == IdleIconMode.All ? b.Idle + b.IdleEmpty : Idle == IdleIconMode.ExceptEmpty ? b.Idle : 0;
             bool warning = Warning && (b.Warning > 0 || Reactor && b.Reactors > 0), idle = idleCount > 0, done = Done && b.Done > 0,
-                ready = TurboReady && b.Ready > 0;
+                ready = TurboReady && b.Ready > 0, mind = MindReprogrammer && b.Minds > 0;
             var icon = warning ? StatusIcon.Warning : idle ? StatusIcon.Idle : StatusIcon.None;
             if (Containers == ContainerIconMode.WarningOnly)
             {
                 if (icon == StatusIcon.Idle) icon = StatusIcon.None;
-                done = ready = false;
+                done = ready = mind = false;
             }
-            else if (Containers == ContainerIconMode.WarningAndIdle) done = ready = false;
-            return new ItemStatus(icon, done, false, ready);
+            else if (Containers == ContainerIconMode.WarningAndIdle) done = ready = mind = false;
+            return new ItemStatus(icon, done, false, ready, mind);
         }
     }
 
@@ -1328,7 +1359,7 @@ namespace ProbablyStolenItemQuickInfo
             {
                 if (r.Kind != LineKind.RechargerBattery)
                 {
-                    // 單數顆時最後一顆還在暫存：先放它、再放這一行，任何物品都有的行（熱度、耐久…）才會接在所有電池後面
+                    // 單數顆時最後一顆還在暫存：先放它、再放這一行，任何物品都有的行（耐久…；熱度在電池上面）才會接在所有電池後面
                     if (first.HasValue)
                     {
                         paired.Add(first.Value);
@@ -1745,32 +1776,34 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 液體容器的行：液量一行（開關「顯示液體量」）；容器不是空的才加純度一行（「顯示純度」不是「關」時；空的不顯示）。
-        /// 純度一律是真實的成分。兩個都關時是空的清單（沒有標籤）。
-        /// filters：裝濾材的東西（水罐）裡的濾材，在液量、純度下面加一行（沒裝時開關「顯示「沒濾材」」、有裝時「顯示耐久度」）；不是裝濾材的東西是 null。
+        /// 液體容器的行：由上往下濾材、比例、液量。液量一行（開關「顯示液體量」）在最下面；
+        /// 容器不是空的才在它上面加比例一行（「顯示純度」不是「關」時；空的不顯示）。純度一律是真實的成分。兩個都關時是空的清單（沒有標籤）。
+        /// filters：裝濾材的東西（水罐）裡的濾材，在比例、液量上面加一行（所有液體容器的液量都在最下面一行、比例和液量連在一起；
+        /// 沒裝時開關「顯示「沒濾材」」、有裝時「顯示耐久度」）；不是裝濾材的東西是 null。
         /// </summary>
         internal static List<Line> WaterLines(Strings s, WaterInfo w, Display d, FilterInfo filters = null)
         {
             var lines = new List<Line>();
+            // ⚠ 的濾材（沒濾材、加總 0，FilterInfo.Warning）是原因行，熱度接在它下面（和循環水養殖系統 ⚠ 的濾材一致）
+            AddFilter(lines, s, filters, d, FilterOwner.Container, filters != null && filters.Warning);
             AddWater(lines, s, w, d);
-            AddFilter(lines, s, filters, d, FilterOwner.Container);
             return lines;
         }
 
         /// <summary>
-        /// 液量、純度兩行（單獨的容器和機器裡的液體共用；設定「顯示液體量」「顯示純度」）：第一行液量（「250ml」，數字和 ml 中間夾零寬空格，
-        /// VolumeText，沒有刻度時是估計的字），第二行量最多的那種液體佔總量的比例（預設「70.0%」，位數照「顯示純度」，「100%」；PurityText）。
+        /// 比例、液量兩行（單獨的容器和機器裡的液體共用；設定「顯示純度」「顯示液體量」）：由上往下，比例（量最多的那種液體佔總量的比例，
+        /// 預設「70.0%」，位數照「顯示純度」，「100%」；PurityText）在上、液量（「250ml」，數字和 ml 中間夾零寬空格，VolumeText，
+        /// 沒有刻度時是估計的字）在下（取代「第一行液量、第二行比例」：資訊框從左下角往上長，空瓶只有液量，並排時液量才在同一個高度）。
         /// 不寫是哪種液體，水也一樣。
-        /// 兩行都沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（對液體兩行不再作用）。空的容器不寫第二行。
+        /// 兩行都沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（對液體兩行不再作用）。空的容器不寫比例。
         /// 1.4.0 第⑥段以前水寫「水量 4000ml」「水質 98.52%」、主成分不是水時寫液體名稱，決定 178 改成這樣。
         /// </summary>
         static void AddWater(List<Line> lines, Strings s, WaterInfo w, Display d)
         {
             if (w == null) return;
+            if (d.WaterPurity != PurityFormat.Off && w.VolumeUl > 0) lines.Add(new Line(PurityText(w.Purity, d.WaterPurity)));
             if (d.WaterVolume)
                 lines.Add(new Line(w.ExactVolume ? VolumeText(w.VolumeUl) : s.Estimates[EstimateIndex(w.VolumeUl, w.CapacityUl)]));
-            if (d.WaterPurity == PurityFormat.Off || w.VolumeUl <= 0) return;
-            lines.Add(new Line(PurityText(w.Purity, d.WaterPurity)));
         }
 
         /// <summary>濾材那行是誰的：開關的規則兩邊不一樣，由 AddFilter 分開看。</summary>
@@ -1783,7 +1816,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 濾材那一行（f 是 null 時沒有這行）：水罐接在液量、純度下面，循環水養殖系統接在機器裡的水後面、
+        /// 濾材那一行（f 是 null 時沒有這行）：水罐放在比例、液量上面，循環水養殖系統放在機器裡的水（比例、液量）上面、
         /// 是 ⚠ 的理由時（沒濾材、加總 0）移到原因後面（MachineLines）。
         /// 開關：液體容器沒裝濾材時看「顯示「沒濾材」」（d.NoFilter；拿水罐存液體的人可以單獨關掉，不用連耐久一起關），
         /// 有裝時看「顯示耐久度」；循環水養殖系統沒裝、有裝都照舊看「顯示耐久度」：它的「沒濾材」是今晚出問題的原因（⚠），
@@ -1791,11 +1824,12 @@ namespace ProbablyStolenItemQuickInfo
         /// 裝著的濾材全都看不到耐久時也沒有這行（FilterInfo.HasLine）；循環水養殖系統的缸用不到濾材（只養不怕髒水的魚，FilterInfo.NotNeeded）時
         /// 沒裝也沒有這行（不寫「沒濾材」），裝了照「顯示耐久度」寫、一律白字。
         /// </summary>
-        static void AddFilter(List<Line> lines, Strings s, FilterInfo f, Display d, FilterOwner owner)
+        static void AddFilter(List<Line> lines, Strings s, FilterInfo f, Display d, FilterOwner owner, bool asReason = false)
         {
             if (f == null || !f.HasLine) return;
             bool on = owner == FilterOwner.Container && f.Count == 0 ? d.NoFilter : d.Durability;
-            if (on) lines.Add(FilterLine(s, f));
+            // ⚠ 的濾材（asReason：循環水養殖系統，水罐）是原因行：熱度接在它下面
+            if (on) lines.Add(asReason ? FilterLine(s, f).AsReason() : FilterLine(s, f));
         }
 
         /// <summary>
@@ -1814,27 +1848,31 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 單獨的電池：「8kJ」一行（不加前綴、不變色，開關「顯示電池電量」），下面今晚會充進電時綠字「+4kJ」
-        /// （開關「顯示今晚會充多少電」，和電量那行各自獨立；0 不顯示）。都沒有時是空的清單。容量 0 的不畫（呼叫端先擋）。
+        /// 單獨的電池：由上往下，今晚會充進電時綠字「+4kJ」（開關「顯示今晚會充多少電」，和電量那行各自獨立；0 不顯示）、
+        /// 「8kJ」一行（不加前綴、不變色，開關「顯示電池電量」）。今晚那行在電量上面（取代「電那行下面另起一行」：
+        /// 充能器裡滿的和沒滿的電池並排時電量對齊）。都沒有時是空的清單。容量 0 的不畫（呼叫端先擋）。
         /// </summary>
         internal static List<Line> BatteryLines(int energy, Display d, int tonight = 0)
         {
             var lines = new List<Line>();
-            if (d.BatteryCharge) lines.Add(new Line(Kj(energy)));
             if (d.BatteryTonightCharge && tonight > 0) lines.Add(new Line(TonightKj(tonight), LineColor.Green));
+            if (d.BatteryCharge) lines.Add(new Line(Kj(energy)));
             return lines;
         }
 
         /// <summary>
         /// 機器的行，行序：名稱、原因、（水耕機的礦物質）、
-        /// （循環水養殖系統的飼料的原因）、（⚠ 的濾材）、液量、純度、濾材、（循環水養殖系統的飼料那行）、剩幾天、成品、電（AddPower；沒有電源時沒有這行）、今晚的電力收支。
+        /// （循環水養殖系統的飼料的原因）、（⚠ 的濾材）、（熱度：WithExtras 插在這些原因行下面）、濾材、比例、液量、（循環水養殖系統的飼料那行）、
+        /// 剩幾天、成品、今晚的電力收支、電（AddPower；沒有電源時沒有這行）。
+        /// 1.8.0 起：收支在電上面（取代〔電, 收支〕：電在最下面，並排的機器電那行才對齊）；機器裡的液體是比例在上、液量在下（同 AddWater），
+        /// 不是 ⚠ 的濾材放在比例上面（和水罐同一個順序）。原因、礦物質、飼料的原因、⚠ 的濾材都標成原因（Line.IsReason）。
         /// 水耕機的礦物質不在種子的範圍內時，原因後面（沒有原因時就是名稱後面第一行）一行橘字「礦物質太少／太多」，
         /// 沒有前綴、長短一樣；只跟著「水培礦物質範圍警告」（m.Mineral 在關著時是 Ok），不看其他開關。
         /// 原因排在名稱後面、其他行前面：名稱位置 Top 時名稱被 SplitName 拆到名稱框，原因就是資訊框的第一行；InfoBox 時排在名稱
         /// （含長名稱換行的多行名稱，WithWrappedName 換掉的就是這一行名稱）下面。今晚不會動的理由先看到，不用在一堆數字裡找。
-        /// 濾材只有循環水養殖系統有（m.Filters，開關「顯示耐久度」）：平常放在機器裡的水後面，它是那箱水的濾水器；
+        /// 濾材只有循環水養殖系統有（m.Filters，開關「顯示耐久度」）：平常放在機器裡的水（比例、液量）上面（和水罐同一個順序），它是那箱水的濾水器；
         /// 它是 ⚠ 的理由時（沒濾材、加總 0，MachineLogic.RasFilterWarning，和狀態圖示同一個條件）移到原因後面，
-        /// 只剩不到 1/4（橘字、還沒 ⚠）照舊接在水後面。缸用不到濾材（FilterInfo.NotNeeded）時不算 ⚠ 的理由，照舊接在水後面、白字。
+        /// 只剩不到 1/4（橘字、還沒 ⚠）照舊在比例上面。缸用不到濾材（FilterInfo.NotNeeded）時不算 ⚠ 的理由，照舊在比例上面、白字。
         /// 原因橘色、只有一行；電池的電不夠今晚用時電那行紅色（電那行留在原位；沒有電源時沒有那行），沒有別的原因、今晚會跑時原因那行是缺電
         /// （MachineRules 填好 Reason，這裡照樣畫）；
         /// 今晚的電力收支（有容量的電池才有）正的綠字「+4kJ」、負的橘字「-8kJ (10d)」（括號是還撐幾天），
@@ -1848,20 +1886,22 @@ namespace ProbablyStolenItemQuickInfo
         {
             var lines = WithName(m.Name, ShowsName(NameKind.Machine, d), null);
             var reason = d.MachineReason ? s.ReasonText(m.Reason) : null;
-            if (reason != null) lines.Add(new Line(reason, LineColor.Orange));
+            if (reason != null) lines.Add(Line.Reason(reason));
             // 水耕機的礦物質：排在原因後面、其他行前面（循環水養殖系統 ⚠ 的濾材那個位置；水耕機沒有濾材，兩個不會同時出現）。
-            // 只跟著「水培礦物質範圍警告」（關著時 MachineRules 不讀，Result 是 Ok），「顯示原因」「顯示機器裡的液體」都不管它
+            // 只跟著「水培礦物質範圍警告」（關著時 MachineRules 不讀，Result 是 Ok），「顯示原因」「顯示機器裡的液體」都不管它。
+            // 它和原因一樣是今晚的問題（⚠），算原因行：熱度接在它下面（Claude 定的：不把熱度插在原因與礦物質中間）
             var mineral = MineralText(s, m.Mineral.Result);
-            if (mineral != null) lines.Add(new Line(mineral, LineColor.Orange));
-            // 循環水養殖系統的飼料：今晚吃不到的原因排在機器自己的原因後面（照「顯示飼料」，不看「顯示原因」）
+            if (mineral != null) lines.Add(Line.Reason(mineral));
+            // 循環水養殖系統的飼料：今晚吃不到的原因排在機器自己的原因後面（照「顯示飼料」，不看「顯示原因」；FeedRules.ReasonLine 本身是原因行）
             if (m.FeedReason.HasValue) lines.Add(m.FeedReason.Value);
             // ⚠ 的濾材跟著原因往上移；開關照舊是「顯示耐久度」，沒裝時也是（AddFilter 裡看）。
             // 缸用不到濾材時 RasFilterWarning 不成立（FilterInfo.Warning 看 NotNeeded），和狀態圖示同一個來源
             bool filterFirst = MachineLogic.RasFilterWarning(m.Filters);
-            if (filterFirst) AddFilter(lines, s, m.Filters, d, FilterOwner.Machine);
-            if (d.MachineWater) AddWater(lines, s, m.Water, d);
+            if (filterFirst) AddFilter(lines, s, m.Filters, d, FilterOwner.Machine, true);
+            // 不是 ⚠ 的濾材放在比例上面（和水罐同一個順序，濾材、比例、液量）
             if (!filterFirst) AddFilter(lines, s, m.Filters, d, FilterOwner.Machine);
-            // 飼料那行：液量、純度、濾材後面，剩幾天、電前面。混養缸兩行：肉在前、飼料在後
+            if (d.MachineWater) AddWater(lines, s, m.Water, d);
+            // 飼料那行：比例、液量後面，剩幾天、電前面。混養缸兩行：肉在前、飼料在後
             if (m.FeedLine.HasValue) lines.Add(m.FeedLine.Value);
             if (m.FeedLine2.HasValue) lines.Add(m.FeedLine2.Value);
             if (d.MachineProgress && m.HasProgress && !StopsTonight(m))
@@ -1873,8 +1913,9 @@ namespace ProbablyStolenItemQuickInfo
             if (d.MachineProgress && m.Turbo != null) AddTurbo(lines, s, m);
             if (d.MachineOutput && m.OutputCount > 0)
                 lines.Add(Line.Prefixed(s.Output, s.Short.Output, m.OutputCount.ToString(CultureInfo.InvariantCulture)));
-            if (d.MachinePower) AddPower(lines, m);
+            // 收支在電上面：電那行貼底，並排的機器、增壓器電那行對齊（收支有條件才出現）
             AddNet(lines, m, d, s, true);
+            if (d.MachinePower) AddPower(lines, m);
             return lines;
         }
 
@@ -1904,7 +1945,8 @@ namespace ProbablyStolenItemQuickInfo
         internal static List<Line> ReactorLines(Strings s, ReactorInfo r)
         {
             var lines = new List<Line>(3);
-            if (r.Explodes) lines.Add(new Line(s.ReactorExplodes, LineColor.Red));
+            // 今晚爆炸像機器的原因，是原因行：熱度接在它下面（Claude 定的）
+            if (r.Explodes) lines.Add(Line.Reason(s.ReactorExplodes, LineColor.Red));
             lines.Add(Line.Prefixed(s.Integrity, s.Short.Integrity,
                 $"{r.Integrity.ToString(CultureInfo.InvariantCulture)}/{r.MaxIntegrity.ToString(CultureInfo.InvariantCulture)}", ReactorIntegrityColor(r.Integrity)));
             if (r.HasEnergy)
@@ -1973,6 +2015,56 @@ namespace ProbablyStolenItemQuickInfo
             var days = TurboDays(t);
             return days.HasValue && nights >= days.Value ? 0 : nights;
         }
+
+        // ── 心智重編程器（1.8.0 第 ② 段）──
+
+        /// <summary>
+        /// 心智重編程器的資訊框（開關「顯示心智重編程器」，呼叫端看），由上往下〔剩幾天, 充能〕（取代主線照遊戲提示框定的
+        /// 〔充能, 剩幾天〕：有條件才出現的行疊在上面，充能那行貼底）：冷卻還沒完（cooldown &gt; 0）時一行剩幾天（和渦輪增壓器一樣用剩幾天的字、
+        /// 跟著「前綴長短」：長「剩5天」、短「5天」，白字；剩 1＝明天早上冷卻完），下面是充能那行（遊戲的字「充能：3」，白字；chargeText 由
+        /// MindReader.ChargeText 照語言組好，MindChargeText）。
+        /// 冷卻完了不另外寫「就緒」（用得上時只畫 ✓；冷卻完了卻不能用時，靠充能那行看出是充能不夠）。
+        /// 天數是它身上存的事實：客人的、不在店裡的照寫。chargeText 是空的時候只寫天數（照理不會：拿不到遊戲的字時有英文）。
+        /// </summary>
+        internal static List<Line> MindLines(Strings s, string chargeText, int cooldown)
+        {
+            var lines = new List<Line>(2);
+            if (cooldown > 0) lines.Add(new Line(s.DaysText(cooldown), s.Short.DaysText(cooldown)));
+            if (!string.IsNullOrEmpty(chargeText)) lines.Add(new Line(chargeText));
+            return lines;
+        }
+
+        /// <summary>
+        /// 充能那行的格式：遊戲的 mech_mind_reprogrammer_charge（Charge: {0}｜充能：{0}…）代一個記號數字（sentinel）取回來的字，
+        /// 切成記號前、後兩段（MindReader 照語言存起來，每輪只接數字）。找不到記號（字串表還沒載入、回的是 key 本身）回 false。
+        /// </summary>
+        internal static bool MindChargeParts(string formatted, string sentinel, out string before, out string after)
+        {
+            before = after = null;
+            if (string.IsNullOrEmpty(formatted) || string.IsNullOrEmpty(sentinel)) return false;
+            int at = formatted.IndexOf(sentinel, StringComparison.Ordinal);
+            if (at < 0) return false;
+            before = formatted.Substring(0, at);
+            after = formatted.Substring(at + sentinel.Length);
+            return true;
+        }
+
+        /// <summary>充能那行的字：前段＋數字＋後段（數字用不受語系影響的格式）。</summary>
+        internal static string MindChargeText(string before, string after, int charge) =>
+            (before ?? "") + charge.ToString(CultureInfo.InvariantCulture) + (after ?? "");
+
+        /// <summary>拿不到遊戲的字時充能那行的前段（遊戲的英文 Charge: {0}）。</summary>
+        internal const string MindChargeFallback = "Charge: ";
+
+        /// <summary>
+        /// 這個特性要不要交給遊戲的 CanApply 問（2026-12-06 審查後改；MindReader.Usable 用）：
+        /// 遊戲的視窗（MindReprogrammerHelper.RebuildList）先跳過沒生效、又不是正面的特性，那一列根本沒有按鈕；
+        /// CanApply 卻只擋沒生效的負面，沒生效的中性特性（careful_scavenger，0 點）會回 true，剛買來、充能 0 的也打勾。所以先照視窗過濾。
+        /// 充能不到點數（遊戲的 GetCost＝cost 的絕對值）的 CanApply 一定是 false，直接跳過、不叫（它讀充能、冷卻都走 GetTagReadonly，會複製 tag）。
+        /// 過了這關的最後照舊交給 CanApply（它還看衝突的生效中特性）。active＝StartingPerk.IsPerkActive、positive＝種類是 POSITIVE、charge＝身上的充能。
+        /// </summary>
+        internal static bool MindPerkWorthAsking(bool active, bool positive, int cost, int charge) =>
+            (active || positive) && charge >= Math.Abs(cost);
 
         // ── 1.6.0 物品頁的新資訊──
 
@@ -2109,7 +2201,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 機器今晚的電力收支那一行：開關「顯示今晚的電力收支」、有容量的電池、不是 0、電那行不是紅字時，
+        /// 機器今晚的電力收支那一行（1.8.0 起放在電那行上面）：開關「顯示今晚的電力收支」、有容量的電池、不是 0、電那行不是紅字時，
         /// 正的綠字「+4kJ」、負的橘字「-8kJ」。機器的標籤（MachineLines）與它電池槽裡那顆電池的標籤（SlotBatteryLines）共用，同一個數字。
         /// withDays（只有機器的資訊框）：負的後面接還撐幾天「-8kJ (10d)」（NetWithNights）；電池槽那顆電池只有一格寬，只寫收支（s 可以是 null）。
         /// 天數跟著收支那行的開關，不另開。整行還是沒有前綴、長短一樣的行，不觸發 ChooseForm 的換短、拆兩行。
@@ -2130,14 +2222,29 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 機器電池槽裡的電池（機器視窗打開時）：電量那行照 Batteries 段（同 BatteryLines），今晚那行改成那台機器的收支
         /// （AddNet，照 Machines 段的開關），不寫單獨的電池的「今晚會充多少」，免得和機器標籤的數字對不上。都沒有時是空的清單。
+        /// 由上往下〔收支, 電量〕（和單獨的電池、機器同一個順序，電量貼底）。
         /// 負的收支不寫還撐幾天：電池只有一格寬，「-8kJ (10d)」會伸出去蓋到旁邊；天數看機器的資訊框。
         /// </summary>
         internal static List<Line> SlotBatteryLines(int energy, Display d, MachineInfo machine)
         {
             var lines = new List<Line>();
-            if (d.BatteryCharge) lines.Add(new Line(Kj(energy)));
             AddNet(lines, machine, d, null, false);
+            if (d.BatteryCharge) lines.Add(new Line(Kj(energy)));
             return lines;
+        }
+
+        /// <summary>
+        /// 機器電池槽裡的電流轉換器（機器視窗打開時）：和那台機器資訊框的電那行一模一樣（同一個 AddPower、同一個 PowerCost，
+        /// 數字、小數與捨去，白天按次用電的照寫「-6/8/14₡」，一格寬放不下就伸出去、不換行）。
+        /// 跟著「顯示電量」（d.MachinePower）；電池槽裡不是轉換器、機器那行不寫（轉換器關著、服務今晚不啟用、停電、沒有能寫的價錢，
+        /// PowerCost 是 null）時也不寫，回 null。機器本身有資訊框時兩處都寫。
+        /// </summary>
+        internal static List<Line> SlotConverterLines(Display d, MachineInfo machine)
+        {
+            if (!d.MachinePower || machine == null || machine.Power != PowerKind.Converter) return null;
+            var lines = new List<Line>(1);
+            AddPower(lines, machine);
+            return lines.Count > 0 ? lines : null;
         }
 
         /// <summary>
@@ -2168,18 +2275,20 @@ namespace ProbablyStolenItemQuickInfo
         internal static int IngotPurityIndex(string constant) => constant == null ? -1 : Array.IndexOf(IngotPurityConstants, constant);
 
         /// <summary>
-        /// 任何物品都有可能的行，行序：耐久度、金屬錠純度、藥品純度、使用次數、熱度（熱度永遠是最後一行）。
+        /// 任何物品都有可能的行，行序：熱度、耐久度、金屬錠純度、藥品純度、使用次數。
+        /// 熱度排第一（取代「熱度永遠是最後一行」）：WithExtras 把它移到資訊框最上面（名稱與原因行下面），其他照舊接在本來的行後面。
+        /// - 熱度 `熱度 45%`：一律紅字（照遊戲提示框的 LightRed）。
         /// - 耐久度 `耐久 320`：只寫剩多少，剩 1/4 以下（值 × 4 ≤ 上限）橘字；上限 0 以下不顯示。
         /// - 金屬錠純度：遊戲的等級名稱（`高純度`；西文只寫等級 `High`），不加前綴、白字；認不得的常數不顯示。
         /// - 藥品純度 `88%`：整數、無條件捨去（DrugPurityText），不加前綴、白字、不照等級上色。
         /// - 使用次數 `剩餘 3`：只寫剩幾次；剩 0 次紅字。不顯示幾天後補。
-        /// - 熱度 `熱度 45%`：一律紅字（照遊戲提示框的 LightRed）。
         /// 每種各自照開關；x 是 null 或全關時是空的清單。
         /// </summary>
         internal static List<Line> ExtraLines(Strings s, ItemExtras x, Display d)
         {
             var lines = new List<Line>();
             if (x == null) return lines;
+            if (HasHeat(x, d)) lines.Add(Line.Prefixed(s.Heat, s.Short.Heat, x.Heat.ToString(CultureInfo.InvariantCulture) + "%", LineColor.Red));
             if (d.Durability && x.HasDurability && x.DurabilityMax > 0)
             {
                 bool low = (long)x.Durability * 4 <= x.DurabilityMax;
@@ -2191,13 +2300,27 @@ namespace ProbablyStolenItemQuickInfo
             var drug = d.DrugPurity && x.HasDrugPurity ? DrugPurityText(x.DrugPurity) : null;
             if (drug != null) lines.Add(new Line(drug));
             if (d.UseCount && x.HasUses) lines.Add(UsesLine(s, x.UsesLeft));
-            if (d.StolenHeat && x.Stolen) lines.Add(Line.Prefixed(s.Heat, s.Short.Heat, x.Heat.ToString(CultureInfo.InvariantCulture) + "%", LineColor.Red));
             return lines;
         }
 
+        /// <summary>這個物品要寫熱度嗎（開關「顯示贓物熱度」、有 STOLEN_TAG）：ExtraLines 的第一行就是它。</summary>
+        static bool HasHeat(ItemExtras x, Display d) => d.StolenHeat && x.Stolen;
+
         /// <summary>
-        /// 本來的行（名稱、機器／水容器／電池的行；null＝不是那幾種物品）後面接上 ExtraLines。兩邊都沒有時照樣回 body
-        /// （null 或空的清單，Runner 都不畫）。
+        /// 熱度插在哪一行前面：開頭連著的名稱行（名稱位置是「資訊框」時名稱照舊是第一行）與原因行（Line.IsReason：機器的原因、
+        /// 礦物質、飼料吃不到、循環水養殖系統 ⚠ 的濾材、動物籠的耐久低、反應爐的今晚爆炸）之後。沒有這些時是 0（資訊框最上面）。
+        /// </summary>
+        internal static int HeatIndex(IReadOnlyList<Line> lines)
+        {
+            int i = 0;
+            while (i < lines.Count && (lines[i].IsName || lines[i].IsReason)) i++;
+            return i;
+        }
+
+        /// <summary>
+        /// 本來的行（名稱、機器／水容器／電池的行；null＝不是那幾種物品）接上 ExtraLines：熱度插在名稱與原因行下面（HeatIndex，
+        /// 熱度每晚降、到 0 才拿掉，放最上面時並排的同一種物品用來認的那行才對齊；客人賣的隨機模組都是贓物），其他接在最後。
+        /// 兩邊都沒有時照樣回 body（null 或空的清單，Runner 都不畫）。
         /// </summary>
         internal static List<Line> WithExtras(List<Line> body, Strings s, ItemExtras x, Display d)
         {
@@ -2205,7 +2328,13 @@ namespace ProbablyStolenItemQuickInfo
             var extra = ExtraLines(s, x, d);
             if (extra.Count == 0) return body;
             if (body == null) return extra;
-            body.AddRange(extra);
+            int from = 0;
+            if (HasHeat(x, d))
+            {
+                body.Insert(HeatIndex(body), extra[0]);
+                from = 1;
+            }
+            for (int i = from; i < extra.Count; i++) body.Add(extra[i]);
             return body;
         }
     }

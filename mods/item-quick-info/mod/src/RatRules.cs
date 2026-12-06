@@ -185,11 +185,12 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 老鼠的資訊框。屍體回 null（不畫，取過名的照舊畫名稱）。
+        /// 老鼠的資訊框。屍體回 null（不畫，取過名的照舊畫名稱）。由上往下〔狀態＋懷孕, 第一行, 基因或絕育〕
+        /// （取代「第二行是狀態」：只把狀態那行移到最上面，基因留在最後一行）：
+        /// - 狀態那行：狀態（一個，照順序）後面接懷孕「生病 懷孕 2/3」（兩段都跟著「顯示動物的狀態」、各自的顏色，懷孕綠字）。
+        ///   沒有第一行時（性別、年齡和體重都關）HP 照舊接在這一行的最後「生病 懷孕 2/3 HP 45%」（主線定的）。
         /// - 第一行：像素 ♂ ♀（「顯示動物的性別」）＋年齡體重 `5天 350g`（「顯示動物的年齡和體重」）＋`HP 45%`（「顯示動物的健康值」：低於 60% 才寫、
         ///   低於 25% 紅字、其他橘字；從狀態那行搬上來）：「♀ 5天 350g HP 45%」，和魚的成魚同一個組法。只開性別時「♀ HP 45%」。
-        /// - 第二行：狀態（一個，照順序）後面接懷孕「生病 懷孕 2/3」（兩段都跟著「顯示動物的狀態」、各自的顏色，懷孕綠字）。
-        ///   沒有第一行時（性別、年齡和體重都關）HP 照舊接在這一行的最後「生病 懷孕 2/3 HP 45%」（主線定的）。
         /// - 最後一行：基因或絕育（「顯示老鼠的基因和絕育」）：Off 不寫；NeuteredOnly 只在絕育的老鼠寫灰字「絕育」；
         ///   GenesOrNeutered 寫勾選的基因（GeneLine），絕育的不寫基因、改寫「絕育」。一項都沒勾時沒絕育的沒有那行、絕育的照寫「絕育」。
         /// statusText＝狀態字（RatReader 照遊戲語言、性別、擁擠等級取好的；status 是 None 時不用），pregnantText＝遊戲的「懷孕」（照性別；
@@ -203,16 +204,17 @@ namespace ProbablyStolenItemQuickInfo
             bool sex = d.AnimalSex && f.Sex != AnimalSex.None;
             string age = d.AnimalAge ? FishRules.AgeWeightText(s, f.Age, f.WeightGrams) : null;
             bool first = sex || age != null;
+            bool st = d.AnimalStatus && status != RatStatus.None && !string.IsNullOrEmpty(statusText);
+            bool preg = d.AnimalStatus && f.Pregnant && !string.IsNullOrEmpty(pregnantText);
+            // 狀態＋懷孕那行在第一行上面；沒有第一行時 HP 接在這行
+            var state = FishRules.Segments(LineKind.Normal, st ? statusText : null, StatusColor(status),
+                preg ? PregnancyWord(pregnantText, f) : null, PregnancyColor, first ? null : hp, hpColor);
+            if (state.HasValue) lines.Add(state.Value);
             if (first)
             {
                 var kind = !sex ? LineKind.Normal : f.Sex == AnimalSex.Female ? LineKind.Female : LineKind.Male;
                 lines.Add(FishRules.Segments(kind, age, LineColor.White, hp, hpColor).Value);
             }
-            bool st = d.AnimalStatus && status != RatStatus.None && !string.IsNullOrEmpty(statusText);
-            bool preg = d.AnimalStatus && f.Pregnant && !string.IsNullOrEmpty(pregnantText);
-            var second = FishRules.Segments(LineKind.Normal, st ? statusText : null, StatusColor(status),
-                preg ? PregnancyWord(pregnantText, f) : null, PregnancyColor, first ? null : hp, hpColor);
-            if (second.HasValue) lines.Add(second.Value);
             var last = GenesOrNeutered(s, f, d, genes, neuteredText);
             if (last.HasValue) lines.Add(last.Value);
             return lines;
@@ -397,9 +399,10 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 籠子的原因行：耐久低時資訊框最上面（名稱後面，和機器的原因同一個位置）一行橘字「耐久低」，跟著「顯示耐久度」（主線定的：和耐久那行同一個開關）。
         /// 不是自己的、耐久夠、開關關著時回 null。耐久那行本身照任何物品的耐久度那行（ItemExtras，Rules.ExtraLines：剩 1/4 以下橘字）。
+        /// 是原因行（Line.Reason）：熱度接在它（與飼料的原因）下面。
         /// </summary>
         internal static Line? CageReason(Strings s, CageFacts f, Display d) =>
-            d.Durability && CageLow(f) ? new Line(s.LowDurability, LineColor.Orange) : (Line?)null;
+            d.Durability && CageLow(f) ? Line.Reason(s.LowDurability) : (Line?)null;
 
         /// <summary>
         /// 籠子的耐久那行用的 ItemExtras 欄位：籠子的耐久不是 DURABILITY_TAG，照遊戲 AnimalCage 讀 CAGE_HEALTH_TAG／CAGE_MAX_HEALTH_TAG（int），

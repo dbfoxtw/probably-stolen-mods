@@ -175,7 +175,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var onlyCarn = Group(true, false, new[] { FishEater(FeedDiet.Carnivore, 600f, 100f, 800f) }, new[] { Bin(other: 10000, meat: 150) });
             var onlyCarnOut = FeedRules.Summarize(onlyCarn, true);
             Check(!onlyCarnOut.Mixed && onlyCarnOut.Nights == 1 && onlyCarnOut.Kcal == 150, "只有肉食魚：不是混養，熱量是肉 150、撐 1 晚");
-            Eq(FeedRules.AmountLine(EnL, "kcal", onlyCarnOut.Kcal, onlyCarnOut).Text, "Meat 150kcal (1d)", "只有肉食魚的缸：加「肉」");
+            Eq(AmountAll(EnL, "kcal", onlyCarnOut.Kcal, onlyCarnOut).Text, "Meat 150kcal (1d)", "只有肉食魚的缸：加「肉」");
             // 消耗最少 5（HandleHunger 的 Mathf.Max(5f, …)）
             var tiny = Group(true, false, new[] { FishEater(FeedDiet.Omnivore, 530f, 0f, 700f) });
             Sim(tiny, 1);
@@ -275,20 +275,20 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq((FeedRules.NightsColor(0), FeedRules.NightsColor(1), FeedRules.NightsColor(3), FeedRules.NightsColor(4), FeedRules.NightsColor(FeedRules.NightsCap)),
                 (LineColor.Red, LineColor.Orange, LineColor.Orange, LineColor.White, LineColor.White), "天數的顏色：0 紅、1～3 橘、4 以上白");
             var o = new FeedOutcome { HasEaters = true, Nights = 15 };
-            var line = FeedRules.AmountLine(EnL, "kcal", 12000, o);
+            var line = AmountAll(EnL, "kcal", 12000, o);
             Check(line.Text == "12000kcal (15d)" && line.Color == LineColor.White && line.Prefix == null, "12000kcal (15d)：白字、沒有前綴（不拆兩行）");
-            Eq(FeedRules.AmountLine(HantL, "kcal", 12000, o).Text, "12000kcal (15天)", "繁中：12000kcal (15天)");
-            Eq(FeedRules.AmountLine(HansL, "kcal", 12000, o).Text, "12000kcal (15天)", "簡中：12000kcal (15天)");
-            Eq(FeedRules.AmountLine(En, "kcal", 12000, o).Text, "12000kcal (15d)", "短前綴那份也一樣（天數一律用短字）");
-            Eq(FeedRules.AmountLine(EnL, "kcal", 1234567, o).Text, "1234567kcal (15d)", "不加千位分隔");
+            Eq(AmountAll(HantL, "kcal", 12000, o).Text, "12000kcal (15天)", "繁中：12000kcal (15天)");
+            Eq(AmountAll(HansL, "kcal", 12000, o).Text, "12000kcal (15天)", "簡中：12000kcal (15天)");
+            Eq(AmountAll(En, "kcal", 12000, o).Text, "12000kcal (15d)", "短前綴那份也一樣（天數一律用短字）");
+            Eq(AmountAll(EnL, "kcal", 1234567, o).Text, "1234567kcal (15d)", "不加千位分隔");
             var full = new FeedOutcome { HasEaters = true, Nights = FeedRules.NightsCap };
-            Eq(FeedRules.AmountLine(EnL, "kcal", 40000, full).Text, "40000kcal (99+d)", "超過 99 晚：99+");
-            Eq(FeedRules.AmountLine(HantL, "kcal", 40000, full).Text, "40000kcal (99+天)", "繁中 99+");
-            var zero = FeedRules.AmountLine(EnL, "kcal", 0, new FeedOutcome { HasEaters = true, Nights = 0 });
+            Eq(AmountAll(EnL, "kcal", 40000, full).Text, "40000kcal (99+d)", "超過 99 晚：99+");
+            Eq(AmountAll(HantL, "kcal", 40000, full).Text, "40000kcal (99+天)", "繁中 99+");
+            var zero = AmountAll(EnL, "kcal", 0, new FeedOutcome { HasEaters = true, Nights = 0 });
             Check(zero.Text == "0kcal (0d)" && zero.Color == LineColor.Red, "今晚就吃不到：0kcal (0d) 紅字");
-            var three = FeedRules.AmountLine(HantL, "kcal", 0, new FeedOutcome { HasEaters = true, Nights = 3 });
+            var three = AmountAll(HantL, "kcal", 0, new FeedOutcome { HasEaters = true, Nights = 3 });
             Check(three.Text == "0kcal (3天)" && three.Color == LineColor.Orange, "有動物、什麼食物都沒有：照寫 0kcal (3天)、橘字");
-            var none = FeedRules.AmountLine(EnL, "kcal", 1000, new FeedOutcome { HasEaters = false, Nights = 0 });
+            var none = AmountAll(EnL, "kcal", 1000, new FeedOutcome { HasEaters = false, Nights = 0 });
             Check(none.Text == "1000kcal" && none.Color == LineColor.White, "沒有會吃的動物：只寫熱量、白字、不寫天數");
             // 原因行：橘字、沒有前綴
             foreach (var (r, en, zh, hant) in new[] { (FeedReason.NoFeed, "No feed", "缺饲料", "缺飼料"), (FeedReason.NoMeat, "No meat", "缺肉", "缺肉"), (FeedReason.FeedZero, "Feed up to 0%", "喂食至 0%", "餵食至 0%") })
@@ -310,13 +310,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             filter.Add(400, 1000);
             m.Filters = filter;
             m.Water = Water(4000000, 9852);
-            Eq(Join(Rules.MachineLines(EnL, m, All)), "No input / No feed / 4000ml / 98.5% / Filter 400 / 12000kcal (0d) / Output 2 / 41kJ", "行序：液量、純度、濾材之後才是熱量那行");
+            Eq(Join(Rules.MachineLines(EnL, m, All)), "No input / No feed / Filter 400 / 98.5% / 4000ml / 12000kcal (0d) / Output 2 / 41kJ", "行序：液量、純度、濾材之後才是熱量那行");
             m.FeedReason = null;
             m.FeedLine = null;
-            Eq(Join(Rules.MachineLines(EnL, m, All)), "No input / 4000ml / 98.5% / Filter 400 / Output 2 / 41kJ", "沒有飼料的行時照舊");
+            Eq(Join(Rules.MachineLines(EnL, m, All)), "No input / Filter 400 / 98.5% / 4000ml / Output 2 / 41kJ", "沒有飼料的行時照舊");
             m.Reason = Reason.None;
             m.FeedReason = new Line("No meat", LineColor.Orange);
-            Eq(Join(Rules.MachineLines(EnL, m, new Display { MachineReason = false })), "No meat / 4000ml / 98.5% / Filter 400 / Output 2 / 41kJ", "飼料的原因不看「顯示原因」（照「顯示飼料」，MachineRules 組好才給）");
+            Eq(Join(Rules.MachineLines(EnL, m, new Display { MachineReason = false })), "No meat / Filter 400 / 98.5% / 4000ml / Output 2 / 41kJ", "飼料的原因不看「顯示原因」（照「顯示飼料」，MachineRules 組好才給）");
         }
 
         /// <summary>鼠肉與 ⚠ 的表。</summary>
@@ -399,10 +399,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(d.IsChoice && d.Key == "ShowFeed" && d.Page == SettingPage.Animals && d.Default == (int)FeedMode.All, "顯示飼料：三選一、key ShowFeed、動物頁、預設全部");
             Eq(string.Join(",", d.Choices), "Off,WarningOnly,All", "存的名稱照下拉的慣例（和箱子上的圖示一樣）");
             Eq(string.Join(",", Enum.GetNames(typeof(FeedMode))), "Off,WarningOnly,All", "FeedMode 的順序就是下拉的順序");
-            Eq((d.Index, SettingDefs.ShowRatDisease.Index), (SettingDefs.ShowAnimalHealth.Index + 1, d.Index + 1), "放在動物頁最後（健康值下面、老鼠頁前面）");
-            Eq(string.Join(",", SettingDefs.All.Where(x => x.Page == SettingPage.Animals).Select(x => x.Key)), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowAnimalStatus,ShowAnimalHealth,ShowFeed",
-                "動物頁 6 列（在最上面加在箱子上顯示動物圖示）");
-            Eq(SettingDefs.All.Count, 57, "設定共 57 個");
+            Eq((d.Index, SettingDefs.ShowRatDisease.Index), (SettingDefs.ShowAnimalHealth.Index + 1, d.Index + 2), "放在健康值下面（1.8.0 下面再接飼料那行顯示）");
+            Eq(string.Join(",", SettingDefs.All.Where(x => x.Page == SettingPage.Animals).Select(x => x.Key)),
+                "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
+                "動物頁 7 列（在最上面加在箱子上顯示動物圖示，在最後加飼料那行顯示）");
+            Eq(SettingDefs.All.Count, 63, "設定共 63 個（1.8.0 加水分收集器裝滿才打勾，第 ② 段加物品頁四個，加飼料那行顯示）");
             Check(SettingDefs.AffectsSnapshot(d), "會影響全店快照（循環水養殖系統的飼料 ⚠ 在快照裡）");
             Eq(d.ChoiceLabels.Length, 3, "三個選項都有字");
             foreach (var (lang, labels) in new[] { (Lang.En, "Off,Warning only,All"), (Lang.ZhHans, "不显示,只有警告,全部"), (Lang.ZhHant, "不顯示,只有警告,全部") })
@@ -505,7 +506,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     var s = LangStrings.For(lang);
                     Loc.Use(lang);
                     string unit = Tips.FeedUnit();
-                    string want = FeedRules.AmountLine(s, unit, 12000, new FeedOutcome { HasEaters = true, Nights = 15 }).Text;
+                    string want = AmountAll(s, unit, 12000, new FeedOutcome { HasEaters = true, Nights = 15 }).Text;
                     Eq(Tips.FeedExample(s), want, $"{lang} 顯示飼料的例子和資訊框的熱量那行一樣");
                     string tip = Tips.ShowFeed(s);
                     Check(tip.Contains(want) && !tip.Contains('{') && !tip.StartsWith("cfg_"), $"{lang} 顯示飼料的說明：例子「{want}」、沒有殘留的佔位符");
@@ -649,14 +650,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && Body(feedCode, "internal static List<Line> CageLines(").Contains("var o = OfCage(cage, ctx, d.Feed == FeedMode.All);")
                 && Body(feedCode, "internal static List<Line> DispenserLines(").Contains("try { o = OfDispenser(item, ctx, d.Feed == FeedMode.All); }"),
                 "只有警告時只算今晚，全部時照 100 晚算");
-            Check(Body(feedCode, "internal static List<Line> CageLines(").Contains("return Append(body, reason, amount, null, meat);")
-                && Body(feedCode, "internal static List<Line> DispenserLines(").Contains("return Append(null, reason, amount, amount2, meat);")
-                && Body(feedCode, "internal static List<Line> DispenserLines(").Contains("if (d.Feed == FeedMode.All) (amount, amount2) = FeedRules.BinLines(ctx.S, UnitText(), bin, o);"),
-                "行序：原因 → 熱量的行（分配器在混養缸兩行）→ 鼠肉");
+            Check(Body(feedCode, "internal static List<Line> CageLines(").Contains("return Append(body, reason, meat, amount, null);")
+                && Body(feedCode, "internal static List<Line> DispenserLines(").Contains("return Append(null, reason, meat, amount, amount2);")
+                && Body(feedCode, "internal static List<Line> DispenserLines(").Contains("if (d.Feed == FeedMode.All) (amount, amount2) = FeedRules.BinLines(ctx.S, UnitText(), bin, o, d.FeedLine);"),
+                "行序：原因 → 鼠肉 → 熱量的行（分配器在混養缸兩行，鼠肉在上）；寫法照「飼料那行顯示」");
             string rasLines = Body(feedCode, "internal static void RasLines(");
-            Check(rasLines.Contains("var (first, second) = FeedRules.HostLines(ctx.S, UnitText(), o);") && rasLines.Contains("info.FeedLine = first;") && rasLines.Contains("info.FeedLine2 = second;"),
-                "養殖系統：熱量的行照 HostLines（混養缸兩行）");
-            Check(Body(feedCode, "internal static List<Line> CageLines(").Contains("FeedRules.AmountLine(ctx.S, UnitText(), o.Kcal, o)"), "籠子（老鼠）：一行、不加前綴");
+            Check(rasLines.Contains("var (first, second) = FeedRules.HostLines(ctx.S, UnitText(), o, ctx.D.FeedLine);") && rasLines.Contains("info.FeedLine = first;") && rasLines.Contains("info.FeedLine2 = second;"),
+                "養殖系統：熱量的行照 HostLines（混養缸兩行，寫法照「飼料那行顯示」）");
+            Check(Body(feedCode, "internal static List<Line> CageLines(").Contains("FeedRules.AmountLine(ctx.S, UnitText(), o.Kcal, o, d.FeedLine)"), "籠子（老鼠）：一行、不加前綴（寫法照「飼料那行顯示」）");
             // ItemReader：籠子、分配器、箱子上的圖示
             string readBody = Body(reader, "static List<Line> ReadBody(");
             int durAt = readBody.IndexOf("if (ctx.D.Durability) body = OneLine(RatRules.CageReason(ctx.S, cage.Value, ctx.D));", StringComparison.Ordinal),

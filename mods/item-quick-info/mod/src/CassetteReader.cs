@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+
+namespace ProbablyStolenItemQuickInfo
+{
+    /// <summary>
+    /// 從遊戲讀音樂卡帶（1.8.0 第 ② 段）：認卡帶（identifier＋CASSETTE_TAG）、
+    /// 曲名照語言取遊戲的字（快取）、全店自己的卡帶（全店快照第一次問「已有」時數，StoreScan.HasCassette）。
+    /// 不碰 Unity 的那一半（identifier 的對照、「已有」的算法、資訊框的行）在 CassetteRules。
+    /// GameItem、HashSet 是一般的 C# 物件，可以用 ?. 與 ??=；EmporiumEntry 是 Unity 物件，照 == null 判斷。
+    /// </summary>
+    static class CassetteReader
+    {
+        /// <summary>遊戲認卡帶的 tag（CassetteHelper.CASSETTE_TAG，Rev16 與 Rev13 一樣）。</summary>
+        const string CassetteTag = "CASSETTE_TAG";
+
+        /// <summary>
+        /// 這個物品是遊戲認得的哪一首、哪個狀態的卡帶（CassetteRules.TryParse 照 identifier 查表；identifier 對了還要有 CASSETTE_TAG，
+        /// 別的 mod 同名的物品不算）。認不得的卡帶回 false（不猜，主線定的）。不配置。
+        /// </summary>
+        internal static bool TryRead(GameItem item, out int track, out CassetteCondition condition)
+        {
+            track = 0;
+            condition = CassetteCondition.Pristine;
+            return item != null && CassetteRules.TryParse(item.identifier, out track, out condition) && item.IsTag(CassetteTag);
+        }
+
+        /// <summary>曲名的快取（第 i 首在 i；0 號不用）與建的時候的遊戲語言。</summary>
+        static string[] _names;
+        static string _namesCode;
+
+        /// <summary>
+        /// 第幾首的曲名（遊戲的字，照語言快取，資訊框每 0.25 秒都問）：照遊戲 MiscItemDirectory 的取法，第一張專輯用 GetLocalizedItem，
+        /// 第二張（8～14）用 GetLocalizedOrDefault、拿不到時是英文（遊戲給的預設字）。中文時繁中 mod 會把畫出來的字轉成繁體（資訊框與設定說明都經過它），這裡不用分。
+        /// 取到的是 key 本身（字串表還沒載入）、空的或出錯時這一次用英文（CassetteRules.TrackFallback）、不存，下一輪再取（照 FishReader.StatusText）。
+        /// 範圍外回 null。「顯示音樂卡帶的曲名」說明的例子也從這裡拿（ItemQuickInfoMod.Init 交給 Tips.TrackExample）。
+        /// </summary>
+        internal static string TrackName(int track)
+        {
+            string key = CassetteRules.TrackKey(track);
+            if (key == null) return null;
+            string code = GameState.LocaleCode();
+            if (_names == null || !string.Equals(code, _namesCode, StringComparison.Ordinal))
+            {
+                _names = new string[CassetteRules.TrackCount + 1];
+                _namesCode = code;
+            }
+            if (_names[track] != null) return _names[track];
+            string name = null;
+            try
+            {
+                name = track >= CassetteRules.SecondAlbumFirst
+                    ? LocHelper.GetLocalizedOrDefault("Item", key, CassetteRules.TrackFallback(track))
+                    : LocHelper.GetLocalizedItem(key);
+            }
+            catch (Exception e) { ItemQuickInfoMod.LogOnce("取遊戲的曲名", e); }
+            if (string.IsNullOrEmpty(name) || string.Equals(name, key, StringComparison.Ordinal)) return CassetteRules.TrackFallback(track);
+            if (code != null) _names[track] = name;
+            return name;
+        }
+
+        /// <summary>
+        /// 數店裡自己的卡帶（全店快照的清單 PlayerStore.FindAllItem 加上卡帶播放器 EmporiumEntry.cassettePlayer 的兩格；快照的清單不含播放器）。
+        /// 兩邊都只收自己的（GeneralHelper.IsItemOwned；播放器的兩格本來就只收自己的卡帶）、遊戲認得的卡帶（TryRead），同一個物品只算一次；
+        /// 鎖在箱子裡的不算（CassetteCollection.TryAdd）。
+        /// 清單裡垃圾桶底下今晚會被清掉的不算（2026-12-06 審查後加：TrashedItems；快照的清單本身不動，其他用途照舊）。
+        /// 不在店鋪畫面（沒有 EmporiumEntry）時只有清單那一份（照理是空的）。全店快照第一次問到才叫（StoreScan.HasCassette），跟著快照一起丟。
+        /// 出錯由呼叫端接住。
+        /// </summary>
+        internal static CassetteCollection Collect(List<GameItem> store)
+        {
+            var c = new CassetteCollection();
+            var entry = EmporiumEntry.Instance;
+            if (store != null)
+            {
+                var trashed = entry != null ? TrashedItems(entry) : null;
+                foreach (var item in store)
+                    if (trashed == null || !trashed.Contains(item)) c.TryAdd(item);
+            }
+            if (entry != null)
+            {
+                var player = entry.cassettePlayer;
+                if (player != null)
+                    foreach (var item in player.FindAllChildItems()) c.TryAdd(item);
+            }
+            return c;
+        }
+
+        /// <summary>夾層（遊戲 PlayerStore.IsKeptInTrash 認的 identifier；垃圾桶裡它本身與裡面的東西每晚不清）。</summary>
+        const string SmugglerBayMod = "smuggler_bay_mod";
+
+        /// <summary>
+        /// 垃圾桶底下今晚會被清掉的物品（2026-12-06 審查後加；算法在 CassetteRules.Trashed）：照遊戲 PlayerStore.ClearTrash，
+        /// 從 EmporiumEntry.trashcan 往下找全部的物品（同一個 GraphUtils.FindAllChildrenType；全店清單是從裝它的 trashInvWindow 找的），扣掉夾層裡的。
+        /// Collect 一份快照只叫一次。拿不到垃圾桶（null）或出錯時回 null：照舊全部都算，出錯 LogOnce。Rev13 的 trashcan、GraphUtils 和 Rev16 一樣。
+        /// </summary>
+        static HashSet<GameItem> TrashedItems(EmporiumEntry entry)
+        {
+            try
+            {
+                var trashcan = entry.trashcan;
+                if (trashcan == null) return null;
+                return CassetteRules.Trashed(GraphUtils.FindAllChildrenType<GameItem>(trashcan),
+                    x => x.IsID(SmugglerBayMod), x => GraphUtils.FindAllChildrenType<GameItem>(x));
+            }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.LogOnce("找垃圾桶裡的物品", e);
+                return null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 店裡自己的卡帶（CassetteReader.Collect 建）：每首、每種狀態的卷數（CassetteCounts）與算進去的是哪幾個物品（同一個物品只算一次：
+    /// 全店清單和播放器的兩格可能重複）。
+    /// </summary>
+    sealed class CassetteCollection
+    {
+        internal readonly CassetteCounts Counts = new CassetteCounts();
+        readonly HashSet<GameItem> _items = new HashSet<GameItem>();
+
+        /// <summary>
+        /// 是遊戲認得的、自己的卡帶就算一卷（同一個物品只算一次）。**鎖在箱子裡的不算**：沒開的戰利品箱
+        /// （客人在櫃台上賣的；證物箱 PreBuiltItemHelper.FillEvidence 15%、服務箱 FillService 20% 放一卷損壞的卡帶）裡的東西有 ITEM_BEHIND_LOCK_TAG。
+        /// 鎖著的箱子裡有什麼，玩家只能用遊戲的 X 光掃描器看到是哪幾樣（不給狀態），算進去的話，客人賣同一首時的「已有」等於透露箱子的內容；
+        /// 沒掃描過的箱子開箱時遊戲還可能整箱重抽
+        /// （TryRefillForBetterLuck），那卷不一定留得下來。遊戲自己算價值、賣出檢查、找電流轉換器也都跳過這個標記
+        /// （StoreScan.HasOwnConverter 照做）。開鎖要用掉鑰匙卡（LockHelper.TryOpenLock 先 key.Destroy() → Expel，經過物品進出的攔截），
+        /// 同一幀拿掉標記，下一輪重建快照就算進去；沒攔到的情況最多晚 10 秒（快照的上限）。
+        /// </summary>
+        internal void TryAdd(GameItem item)
+        {
+            if (item == null || !CassetteReader.TryRead(item, out int track, out var condition) || item.IsTag(BehindLockTag)
+                || !GeneralHelper.IsItemOwned(item)) return;
+            if (_items.Add(item)) Counts.Add(track, condition);
+        }
+
+        /// <summary>鎖在箱子裡的物品（遊戲 LockHelper.ITEM_BEHIND_LOCK_TAG，Rev16 與 Rev13 一樣；StoreScan 找轉換器用同一個字）。</summary>
+        const string BehindLockTag = "ITEM_BEHIND_LOCK_TAG";
+
+        /// <summary>
+        /// 店裡有沒有同一首算「已有」（CassetteRules.StoreHas）：只問客人賣的卡帶（CassetteRules.AsksHaveOne），它不在這份裡，不用扣掉自己。
+        /// </summary>
+        internal bool Has(int track, CassetteCondition condition, CassetteHaveMode mode) => CassetteRules.StoreHas(Counts, track, condition, mode);
+
+        /// <summary>一共幾卷（除錯用）。</summary>
+        internal int Total => Counts.Total;
+    }
+}

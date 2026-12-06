@@ -205,13 +205,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // HP 在第一行：「♂ 13天 480g HP 45%」，年齡體重白、HP 橘紅，行首照舊畫符號、另外打開格式標籤
             var hungry = With(ok, f => { f.Hunger = 0f; f.Health = 45f; return f; });
             Eq(Rows(FishRules.Lines(EnL, hungry, FishStatus.Hungry, "Hungry", All)),
-                "<color=#F0F0F0>13d 480g</color> <color=#FFAA50>HP 45%</color>[Male+Rich,White] / Hungry[Normal,Orange]", "飢餓＋HP 45%：HP 在第一行、狀態自己一行");
+                "Hungry[Normal,Orange] / <color=#F0F0F0>13d 480g</color> <color=#FFAA50>HP 45%</color>[Male+Rich,White]", "飢餓＋HP 45%：HP 在第一行、狀態自己一行");
             var suff = With(ok, f => { f.Health = 18f; return f; });
             Eq(Rows(FishRules.Lines(HansL, suff, FishStatus.Suffocating, "窒息中", All)),
-                "<color=#F0F0F0>13天 480g</color> <color=#FF6E64>HP 18%</color>[Male+Rich,White] / 窒息中[Normal,Red]", "簡中：HP 18% 紅、窒息中紅");
+                "窒息中[Normal,Red] / <color=#F0F0F0>13天 480g</color> <color=#FF6E64>HP 18%</color>[Male+Rich,White]", "簡中：HP 18% 紅、窒息中紅");
             Eq(Rows(FishRules.Lines(EnL, With(ok, f => { f.Health = 59.4f; return f; }), FishStatus.Gravid, "Gravid", All)),
-                "<color=#F0F0F0>13d 480g</color> <color=#FFAA50>HP 59%</color>[Male+Rich,White] / Gravid[Normal,Green]", "HP 59%（橘）、懷卵（綠）");
-            Eq(Rows(FishRules.Lines(EnL, ok, FishStatus.Starving, "Starving", All)), "13d 480g[Male,White] / Starving[Normal,Orange]", "只有狀態：一般的行、狀態的顏色");
+                "Gravid[Normal,Green] / <color=#F0F0F0>13d 480g</color> <color=#FFAA50>HP 59%</color>[Male+Rich,White]", "HP 59%（橘）、懷卵（綠）");
+            Eq(Rows(FishRules.Lines(EnL, ok, FishStatus.Starving, "Starving", All)), "Starving[Normal,Orange] / 13d 480g[Male,White]", "只有狀態：一般的行、狀態的顏色");
             Eq(Rows(FishRules.Lines(EnL, With(ok, f => { f.Health = 45f; return f; }), FishStatus.None, null, All)),
                 "<color=#F0F0F0>13d 480g</color> <color=#FFAA50>HP 45%</color>[Male+Rich,White]", "只有 HP：接在第一行");
             Eq(Rows(FishRules.Lines(HantL, With(ok, f => { f.Health = 10f; return f; }), FishStatus.None, null, All)),
@@ -264,10 +264,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(FishRules.Lines(EnL, With(fry, f => { f.FryDays = 1; return f; }), FishStatus.None, null, All)[0].Text, "1 day", "en 魚苗 1 day（單數）");
             // 魚苗的 HP 也在第一行：「剩2天 HP 30%」，長短換的時候 HP 那段不變
             var hurtFry = FishRules.Lines(HantL, With(fry, f => { f.Health = 30f; return f; }), FishStatus.Hungry, "飢餓", All);
-            Eq(Rows(hurtFry), "<color=#F0F0F0>剩2天</color> <color=#FFAA50>HP 30%</color>[Rich,White] / 飢餓[Normal,Orange]", "繁中魚苗：剩2天 HP 30%、飢餓自己一行");
-            Eq(hurtFry[0].Short, "<color=#F0F0F0>2天</color> <color=#FFAA50>HP 30%</color>", "魚苗的短寫法：2天 HP 30%（HP 那段不變）");
-            Check(hurtFry[0].RichText && hurtFry[0].Prefix == null, "魚苗的第一行有格式標籤、沒有前綴");
-            Check(hurtFry[0].Text != hurtFry[0].Short, "長前綴：魚苗＋HP 那行長短兩種（剩2天／2天）");
+            Eq(Rows(hurtFry), "飢餓[Normal,Orange] / <color=#F0F0F0>剩2天</color> <color=#FFAA50>HP 30%</color>[Rich,White]", "繁中魚苗：剩2天 HP 30%、飢餓自己一行");
+            // 決定 494 起狀態在第一行上面：魚苗的第一行（剩2天 HP）是最後一行
+            var fryFirst = hurtFry[hurtFry.Count - 1];
+            Eq(fryFirst.Short, "<color=#F0F0F0>2天</color> <color=#FFAA50>HP 30%</color>", "魚苗的短寫法：2天 HP 30%（HP 那段不變）");
+            Check(fryFirst.RichText && fryFirst.Prefix == null, "魚苗的第一行有格式標籤、沒有前綴");
+            Check(fryFirst.Text != fryFirst.Short, "長前綴：魚苗＋HP 那行長短兩種（剩2天／2天）");
             // 短前綴時（Strings 本來就是短的）：Text 等於 Short，ChooseForm 不會當成有長短兩種的行
             var shortFry = FishRules.Lines(Hant, With(fry, f => { f.Health = 30f; return f; }), FishStatus.None, null, All)[0];
             Check(shortFry.Text == shortFry.Short && shortFry.Text == "<color=#F0F0F0>2天</color> <color=#FFAA50>HP 30%</color>" && shortFry.RichText,
@@ -277,9 +279,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!measuredShort, "短前綴的魚苗行：ChooseForm 不量它（不算有長短兩種）");
             // 放不下時換短：量字時照打開格式標籤量（有長短不同的行，ChooseForm 會量它）
             bool sawRich = false;
-            var form = Rules.ChooseForm(new List<Line> { hurtFry[0] }, 5f, (x, rich) => { sawRich |= rich; return Regex.Replace(x, "<[^>]+>", "").Length; });
+            var form = Rules.ChooseForm(new List<Line> { fryFirst }, 5f, (x, rich) => { sawRich |= rich; return Regex.Replace(x, "<[^>]+>", "").Length; });
             Check(sawRich && form == LabelForm.Short, "魚苗的第一行太寬：照打開格式標籤量、換短寫法");
-            Eq(string.Join(" / ", Rules.Rows(new List<Line> { hurtFry[0] }, LabelForm.Short).Select(r => r.Text + (r.RichText ? "[rich]" : ""))),
+            Eq(string.Join(" / ", Rules.Rows(new List<Line> { fryFirst }, LabelForm.Short).Select(r => r.Text + (r.RichText ? "[rich]" : ""))),
                 "<color=#F0F0F0>2天</color> <color=#FFAA50>HP 30%</color>[rich]", "換短以後照舊打開格式標籤");
             // 魚苗關掉年齡和體重：沒有第一行，HP 接在狀態後面
             Eq(Rows(FishRules.Lines(EnL, With(fry, f => { f.Health = 30f; return f; }), FishStatus.Hungry, "Hungry", new Display { AnimalAge = false })),
@@ -338,29 +340,29 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 bool sex = (mask & 1) != 0, age = (mask & 2) != 0, status = (mask & 4) != 0, health = (mask & 8) != 0;
                 var d = new Display { AnimalSex = sex, AnimalAge = age, AnimalStatus = status, AnimalHealth = health };
                 string what = $"性別{(sex ? "開" : "關")}、年齡{(age ? "開" : "關")}、狀態{(status ? "開" : "關")}、健康{(health ? "開" : "關")}";
-                // 成魚：第一行＝符號＋年齡體重＋HP；第二行＝狀態（沒有第一行時 HP 接在後面）
+                // 成魚：狀態那行在上（沒有第一行時 HP 接在後面）、第一行＝符號＋年齡體重＋HP 在下
                 var lines = FishRules.Lines(EnL, fish, FishStatus.Starving, "Starving", d);
                 bool first = sex || age;
                 bool second = status || health && !first;
                 Eq(lines.Count, (first ? 1 : 0) + (second ? 1 : 0), $"成魚 {what}：行數");
                 if (first)
                 {
-                    Eq(lines[0].Kind, sex ? LineKind.Male : age && health ? LineKind.Rich : LineKind.Normal, $"成魚 {what}：第一行的種類");
+                    var firstLine = lines[lines.Count - 1];
+                    Eq(firstLine.Kind, sex ? LineKind.Male : age && health ? LineKind.Rich : LineKind.Normal, $"成魚 {what}：第一行的種類");
                     string want = age && health ? "<color=#F0F0F0>13d 480g</color> " + HpTag : age ? "13d 480g" : health ? Hp : "";
-                    Eq(lines[0].Text, want, $"成魚 {what}：第一行的字");
+                    Eq(firstLine.Text, want, $"成魚 {what}：第一行的字（最下面一行）");
                 }
                 if (second)
                 {
-                    var last = lines[lines.Count - 1];
                     string want = status && health && !first ? "<color=#FFAA50>Starving</color> " + HpTag : status ? "Starving" : Hp;
-                    Eq(last.Text, want, $"成魚 {what}：狀態那行");
+                    Eq(lines[0].Text, want, $"成魚 {what}：狀態那行（最上面一行）");
                 }
                 // 魚苗：第一行＝天數＋HP（跟著年齡和體重；性別開關對魚苗沒作用）
                 var fl = FishRules.Lines(EnL, fry, FishStatus.Hungry, "Hungry", d);
                 bool fryFirst = age, frySecond = status || health && !age;
                 Eq(fl.Count, (fryFirst ? 1 : 0) + (frySecond ? 1 : 0), $"魚苗 {what}：行數（性別開關對魚苗沒作用）");
-                if (fryFirst) Eq(fl[0].Text, health ? "<color=#F0F0F0>3 days</color> " + HpTag : "3 days", $"魚苗 {what}：天數（＋HP）");
-                if (frySecond) Eq(fl[fl.Count - 1].Text, status && health && !age ? "<color=#FFAA50>Hungry</color> " + HpTag : status ? "Hungry" : Hp, $"魚苗 {what}：狀態那行");
+                if (fryFirst) Eq(fl[fl.Count - 1].Text, health ? "<color=#F0F0F0>3 days</color> " + HpTag : "3 days", $"魚苗 {what}：天數（＋HP，最下面一行）");
+                if (frySecond) Eq(fl[0].Text, status && health && !age ? "<color=#FFAA50>Hungry</color> " + HpTag : status ? "Hungry" : Hp, $"魚苗 {what}：狀態那行（最上面一行）");
                 // 魚卵：沒有第一行，受精那行＋HP
                 var rl = FishRules.Lines(EnL, roe, FishStatus.Fertilized, "Fertilized", d);
                 Eq(rl.Count, status || health ? 1 : 0, $"魚卵 {what}：只有一行（受精、HP）");
@@ -391,7 +393,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(FishRules.MergeIntoRas(warn, 2, 1).ToString(), "警告＋完成", "本身 ⚠＋魚 ⚠ ✓");
             // 照養殖系統本身的判斷（有活魚、有水、電夠：不畫）再合併
             var info = new MachineInfo();
-            MachineLogic.Judge(info, MachineKind.Ras, new MachineFacts { RasHasWater = true, RasHasLiveStock = true, Filters = FilterOk() }, true, false);
+            MachineLogic.Judge(info, MachineKind.Ras, new MachineFacts { RasHasWater = true, RasHasLiveStock = true, Filters = FilterOk() }, true, false, false);
             Eq(info.Status.ToString(), "無", "養殖系統本身沒事");
             Eq(FishRules.MergeIntoRas(info.Status, 1, 0).ToString(), "警告", "缸裡的魚挨餓：養殖系統 ⚠");
             Eq(info.Reason, Reason.None, "魚造成的 ⚠ 不加原因（Claude 定的 4）");
@@ -400,7 +402,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 Eq(MachineLogic.RasSuffocates(runs, water, insufficient), want, $"RasSuffocates(今晚會跑 {runs}、有水 {water}、紅字 {insufficient})");
                 var ri = new MachineInfo { Insufficient = insufficient };
-                MachineLogic.Judge(ri, MachineKind.Ras, new MachineFacts { RunsTonight = runs, RasHasWater = water, RasHasLiveStock = true }, true, false);
+                MachineLogic.Judge(ri, MachineKind.Ras, new MachineFacts { RunsTonight = runs, RasHasWater = water, RasHasLiveStock = true }, true, false, false);
                 Eq(ri.Reason == Reason.NoPower, want, $"和養殖系統本身的缺電一致（今晚會跑 {runs}、有水 {water}、紅字 {insufficient}）");
             }
         }
@@ -490,17 +492,17 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 if (i > 0) Eq(d.Index, defs[i - 1].Index + 1, $"{keys[i]} 排在 {keys[i - 1]} 後面");
                 Check(!SettingDefs.AffectsSnapshot(d), $"{keys[i]} 不影響全店快照");
             }
-            Eq(SettingDefs.AnimalContainerIcons.Index, SettingDefs.ShowWineValue.Index + 1, "動物頁接在物品頁（酒的價值）後面、第一列是在箱子上顯示動物圖示");
+            Eq(SettingDefs.AnimalContainerIcons.Index, SettingDefs.ShowCassetteHaveOne.Index + 1, "動物頁接在物品頁（1.8.0 起最後是顯示音樂卡帶的「已有」）後面、第一列是在箱子上顯示動物圖示");
             Eq(defs[0].Index, SettingDefs.AnimalContainerIcons.Index + 1, "性別接在在箱子上顯示動物圖示後面");
             Eq(SettingDefs.ShowFeed.Index, defs[3].Index + 1, "顯示飼料接在健康值後面（第 ④ 段，動物頁最後）");
-            Eq(SettingDefs.ShowRatDisease.Index, SettingDefs.ShowFeed.Index + 1, "老鼠頁接在動物頁後面（第 ③ 段）");
-            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Animals), 6, "動物頁 6 個（第 ④ 段加顯示飼料、測完在最上面加在箱子上顯示動物圖示）");
-            Eq(SettingDefs.All.Count, 57, "設定共 57 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示，加特殊模組名稱）");
-            Eq(SettingDefs.PageCount, 10, "分頁 10 個（第 ③ 段加老鼠）");
-            Eq(((int)SettingPage.Items, (int)SettingPage.Animals, (int)SettingPage.Rats, (int)SettingPage.Special), (6, 7, 8, 9),
-                "物品 6、動物 7、老鼠 8、特殊 9（1.5.0 存的 7 讀進來是動物頁，主線定的 7）");
-            for (int tab = 0; tab <= 9; tab++) Check(SettingDefs.IsValidTab(tab), $"window.tab {tab} 收");
-            Check(!SettingDefs.IsValidTab(10) && !SettingDefs.IsValidTab(-1), "window.tab 10、-1 不收");
+            Eq(SettingDefs.ShowRatDisease.Index, SettingDefs.FeedLineShows.Index + 1, "老鼠頁接在動物頁後面（第 ③ 段，1.8.0 起動物頁最後是飼料那行顯示）");
+            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Animals), 7, "動物頁 7 個（第 ④ 段加顯示飼料、測完在最上面加在箱子上顯示動物圖示，加飼料那行顯示）");
+            Eq(SettingDefs.All.Count, 63, "設定共 63 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示，加特殊模組名稱，1.8.0 加水分收集器裝滿才打勾、物品頁四個與飼料那行顯示）");
+            Eq(SettingDefs.PageCount, 9, "分頁 9 個（第 ③ 段加老鼠，1.8.0 拿掉特殊）");
+            Eq(((int)SettingPage.Items, (int)SettingPage.Animals, (int)SettingPage.Rats), (6, 7, 8),
+                "物品 6、動物 7、老鼠 8（1.5.0 存的 7 讀進來是動物頁，主線定的 7）");
+            for (int tab = 0; tab <= 8; tab++) Check(SettingDefs.IsValidTab(tab), $"window.tab {tab} 收");
+            Check(!SettingDefs.IsValidTab(9) && !SettingDefs.IsValidTab(-1), "window.tab 9（1.7.0 以前的特殊頁，另外由 TryReadTab 換成機器頁）、-1 不收");
             // 讀：沒寫用預設、不記問題；舊 ModConfig 一樣
             var problems = new List<string>();
             var v = SettingValues.Parse(new Dictionary<string, string> { ["ShowUseCount"] = "false" }, problems);

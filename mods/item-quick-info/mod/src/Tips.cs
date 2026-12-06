@@ -3,9 +3,10 @@ using System;
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 設定說明裡有例子的那幾條（29 條；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；1.6.0 加 DNA 資料碟 DnaTrait、螢光莓 BerryQuality、酒 WineValue，
+    /// 設定說明裡有例子的那幾條（34 條；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；1.6.0 加 DNA 資料碟 DnaTrait、螢光莓 BerryQuality、酒 WineValue，
     /// 第 ② 段加動物的年齡和體重 AnimalAge、狀態 AnimalStatus、健康值 AnimalHealth，警告圖示多一個魚和老鼠的例子；
     /// 第 ③ 段加老鼠頁的生病 RatDisease、朊病毒病 RatPrion、基因 RatGenes；第 ④ 段加動物頁的顯示飼料 ShowFeed；
+    /// 1.8.0 第 ② 段加物品頁的熱量 Calories、卡帶的曲名 CassetteTracks、已有 CassetteHaveOne、心智重編程器 MindReprogrammer；加飼料那行顯示 FeedLineShows；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -264,6 +265,19 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>「顯示飼料」：{0}＝FeedExample。</summary>
         internal static string ShowFeed(Strings s) => Loc.Get("cfg_show_feed_tip", FeedExample(s));
 
+        /// <summary>
+        /// 「飼料那行顯示」：{0}～{2}＝熱量和天數、只寫熱量、只寫天數時資訊框那行實際畫的字（12000 千卡、15 晚：`12000kcal (15天)`、
+        /// `12000kcal`、`飼料 15天`），和資訊框同一個組法（FeedRules.LineText；只寫天數的例子帶「飼料」前綴：沒有肉食魚的缸、老鼠的那行）。
+        /// </summary>
+        internal static string FeedLineShows(Strings s)
+        {
+            string unit = FeedUnitText();
+            return Loc.Get("cfg_feed_line_shows_tip",
+                FeedRules.LineText(s, unit, ExampleFeedKcal, true, ExampleFeedNights, null, FeedLineMode.CaloriesAndDays),
+                FeedRules.LineText(s, unit, ExampleFeedKcal, true, ExampleFeedNights, null, FeedLineMode.Calories),
+                FeedRules.LineText(s, unit, ExampleFeedKcal, true, ExampleFeedNights, null, FeedLineMode.Days));
+        }
+
         // ── 1.6.0 第 ③ 段：老鼠頁──
 
         /// <summary>「顯示生病的老鼠」：{0}＝遊戲的「生病／患病」（中性的寫法）。</summary>
@@ -290,6 +304,59 @@ namespace ProbablyStolenItemQuickInfo
         /// 中性的寫法，照其他例子；拿不到時用英文的 Neutered）。
         /// </summary>
         internal static string RatGenes(Strings s) => Loc.Get("cfg_rat_genes_tip", RatGenesExample(s), ModStatusText(s.Neutered, NeuteredKey));
+
+        // ── 1.8.0 第 ② 段：熱量、音樂卡帶、心智重編程器──
+
+        /// <summary>熱量的例子（決定 473 的 `1200kcal`：生肉（標準）的熱量）。</summary>
+        const long ExampleCalories = 1200;
+
+        /// <summary>
+        /// 「顯示熱量」：{0}＝資訊框那行實際畫的字（`1200kcal`，FeedRules.CalorieLine 同一個組法；單位由 FeedUnit 給，中文一律 kcal，
+        /// 拿不到用 kcal）。
+        /// </summary>
+        internal static string Calories(Strings s) => Loc.Get("cfg_calories_tip", FeedRules.CalorieLine(ExampleCalories, FeedUnitText()).Text);
+
+        /// <summary>
+        /// 曲名的例子（目前語言的第 1 首「毅力」，CassetteReader.TrackName，和資訊框畫的同一個快取）。Tips 不碰遊戲：ItemQuickInfoMod.Init 交給這裡
+        /// （和 TraitExample 一樣），離線測試給假的。沒給、回 null 或出錯時用英文（CassetteRules.TrackEnglish 的 Perseverance）。
+        /// </summary>
+        internal static Func<string> TrackExample;
+
+        /// <summary>
+        /// 「顯示音樂卡帶的曲名」：{0}＝目前語言的一首曲名（TrackExample）、{1}＝資訊框畫的「受損」（Strings.CassetteConditions）。
+        /// </summary>
+        internal static string CassetteTracks(Strings s)
+        {
+            string name = null;
+            try { name = TrackExample?.Invoke(); }
+            catch { name = null; } // 取遊戲的曲名出錯時照樣有說明（設定視窗打開時才叫）
+            return Loc.Get("cfg_cassette_tracks_tip", string.IsNullOrEmpty(name) ? CassetteRules.TrackFallback(1) : name,
+                CassetteRules.ConditionText(s, CassetteCondition.Damaged));
+        }
+
+        /// <summary>「顯示音樂卡帶的「已有」」：{0}＝資訊框的「已有」（Strings.HaveOne）。</summary>
+        internal static string CassetteHaveOne(Strings s) => Loc.Get("cfg_cassette_have_one_tip", s.HaveOne);
+
+        /// <summary>
+        /// 充能那行的例子（目前語言的「充能：3」，MindReader.ChargeText，和資訊框畫的同一個組法）。Tips 不碰遊戲：ItemQuickInfoMod.Init 交給這裡，
+        /// 離線測試給假的。沒給、回 null 或出錯時用英文（Rules.MindChargeFallback＋數字）。
+        /// </summary>
+        internal static Func<int, string> MindCharge;
+
+        /// <summary>心智重編程器的例子：充能 3、冷卻剩 5 天（花 1 點的特性改一次的冷卻；冷卻是點數 × 5 天，0 點的 careful_scavenger 沒有冷卻）。</summary>
+        const int ExampleMindCharge = 3, ExampleMindDays = 5;
+
+        /// <summary>
+        /// 「顯示心智重編程器」：{0}＝充能那行（MindCharge）、{1}＝剩幾天（長前綴的那份 s.DaysText：「剩5天」「5 days」，和資訊框同一個字）。
+        /// </summary>
+        internal static string MindReprogrammer(Strings s)
+        {
+            string charge = null;
+            try { charge = MindCharge?.Invoke(ExampleMindCharge); }
+            catch { charge = null; } // 取遊戲的字出錯時照樣有說明
+            if (string.IsNullOrEmpty(charge)) charge = Rules.MindChargeText(Rules.MindChargeFallback, "", ExampleMindCharge);
+            return Loc.Get("cfg_mind_reprogrammer_tip", charge, s.DaysText(ExampleMindDays));
+        }
 
         /// <summary>
         /// 前綴設定：短、長各六個的對照（{0}～{5} 是短的，{6}～{11} 是長的），順序是剩幾天（3 天）、成品數、熱度、使用次數、耐久度、濾材。

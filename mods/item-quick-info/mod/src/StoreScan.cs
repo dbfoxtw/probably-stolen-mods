@@ -129,13 +129,14 @@ namespace ProbablyStolenItemQuickInfo
             _rasAnimals = new Dictionary<GameItem, ItemStatus>();
             // 礦物質、忽略沒裝電池的冰箱照設定讀：水耕機範圍外的 ⚠、被忽略的冰箱沒有狀態都照樣反映到箱子上的圖示；
             // 老鼠的生病、朊病毒病當不當 ⚠（1.6.0 第 ③ 段）也照設定，箱子裡老鼠的 ⚠ 和老鼠自己身上的一樣；
-            // 「顯示飼料」（第 ④ 段）也照設定：循環水養殖系統今晚有魚吃不到的 ⚠ 和畫它自己時一樣，機器區跟著。
+            // 「顯示飼料」（第 ④ 段）也照設定：循環水養殖系統今晚有魚吃不到的 ⚠ 和畫它自己時一樣，機器區跟著；
+            // 「水分收集器裝滿才打勾」（1.8.0）也照設定：水分收集器的 ✓ 和畫它自己時一樣，箱子上的 ✓ 跟著。
             // 全店核對重新算的那份也走這裡，同一個設定
             var ctx = new ReadContext
             {
                 D = Display.AllOff(), Icons = true, Scan = this, MineralWarning = Settings.MineralWarning,
                 IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery, RatDisease = Settings.RatDisease, RatPrion = Settings.RatPrion,
-                Feed = Settings.Feed,
+                Feed = Settings.Feed, MoistureFarmFullOnly = Settings.MoistureFarmFullOnly,
             };
             foreach (var item in _all)
             {
@@ -151,12 +152,18 @@ namespace ProbablyStolenItemQuickInfo
             }
             if (perf) t = Lap(t, ref statusTicks);
 
+            // 箱子上的圖示不算鎖在箱子裡的（和卡帶的同一條規則）：買下還沒開的戰利品箱，裡面的東西有
+            // ITEM_BEHIND_LOCK_TAG（遊戲 LockHelper.SetChildBehindLock 只標第一層，箱子上的圖示也只算第一層）。鎖著的箱子裡有什麼，
+            // 玩家只能用遊戲的 X 光掃描器看到是哪幾樣（不給狀態），算進去的話箱子上的 ✓ 💤 ⚠ 等於透露內容與狀態（工程箱的一次性渦輪增壓器會畫 ✓）。
+            // 下面三段都在記到箱子前跳過；機器自己的狀態（_status）照算，和遊戲每晚的處理一樣（遊戲不跳過鎖著的），鎖著的那幾台現在只有全店核對用得到。
+            // 開鎖要用掉鑰匙卡，經過物品進出的攔截，下一輪就跟上
             _boxes = new Dictionary<GameItem, BoxSummary>();
             foreach (var kv in _status)
             {
                 var item = kv.Key;
                 try
                 {
+                    if (item.IsTag(BehindLockTag)) continue;
                     var box = ctx.ParentOf(item.parentInventory);
                     if (box == null || ItemReader.IsMachine(box)) continue;
                     _boxes.TryGetValue(box, out var sum);
@@ -174,7 +181,8 @@ namespace ProbablyStolenItemQuickInfo
             {
                 try
                 {
-                    if (item == null || !ReactorHelper.IsReactor(item) || !GeneralHelper.IsItemOwned(item) || !ReactorHelper.WillExplodeNextNight(item)) continue;
+                    if (item == null || !ReactorHelper.IsReactor(item) || item.IsTag(BehindLockTag) || !GeneralHelper.IsItemOwned(item)
+                        || !ReactorHelper.WillExplodeNextNight(item)) continue;
                     var box = ctx.ParentOf(item.parentInventory);
                     if (box == null || ItemReader.IsMachine(box)) continue;
                     _boxes.TryGetValue(box, out var sum);
@@ -199,7 +207,7 @@ namespace ProbablyStolenItemQuickInfo
                 {
                     if (item == null) continue;
                     var kind = ItemReader.OtherKindOf(item);
-                    if (kind == OtherKind.None) continue;
+                    if (kind == OtherKind.None || item.IsTag(BehindLockTag)) continue;
                     bool fish = kind == OtherKind.Fish;
                     if (fish && FishReader.InTank(item)) continue;
                     var st = fish ? FishReader.BoxStatus(item, ctx) : MachineLogic.OtherStatus(kind, ItemReader.Facts(item, kind, ctx));
@@ -289,8 +297,31 @@ namespace ProbablyStolenItemQuickInfo
             }
         }
 
-        /// <summary>鎖在後面的物品（遊戲 UpdateServiceCost 跳過的那種）。</summary>
+        /// <summary>鎖在箱子裡的物品（遊戲 UpdateServiceCost 跳過的那種；箱子上的圖示也跳過）。</summary>
         const string BehindLockTag = "ITEM_BEHIND_LOCK_TAG";
+
+        // 店裡自己的卡帶（HasCassette）：第一次問到才數，跟著這一份丟掉
+        CassetteCollection _cassettes;
+
+        /// <summary>
+        /// 店裡有沒有同一首算「已有」（1.8.0 第 ② 段，只問客人賣的卡帶）：全店自己的卡帶（這一份的清單＋卡帶播放器的兩格，CassetteReader.Collect）
+        /// 第一次問到才數、存起來（不每 0.25 秒走全店），跟著這一份的壽命：快照重建（物品進出：播放器的兩格也是儲存區、有攔；擁有權：買下客人的卡帶，
+        /// 遊戲事件；超過上限）、換場景、mod 停用時一起丟。箱子每 2 秒的更新不丟（只改 tag 的變化動不到卡帶）。
+        /// 存的是每首、每種狀態的卷數（原始的），三選一在這裡才套：換「顯示音樂卡帶的「已有」」不用重建快照。數的時候出錯當作店裡沒有卡帶、LogOnce。
+        /// </summary>
+        internal bool HasCassette(int track, CassetteCondition condition, CassetteHaveMode mode)
+        {
+            if (_cassettes == null)
+            {
+                try { _cassettes = CassetteReader.Collect(_all); }
+                catch (Exception e)
+                {
+                    ItemQuickInfoMod.LogOnce("數店裡的音樂卡帶", e);
+                    _cassettes = new CassetteCollection();
+                }
+            }
+            return _cassettes.Has(track, condition, mode);
+        }
 
         // 全店核對（除錯模式，Check）用的，第一次核對時才建、重複用，用完清掉（不留著遊戲物件的參照）：玩家的版本不配置
         static StoreCheckData _check;

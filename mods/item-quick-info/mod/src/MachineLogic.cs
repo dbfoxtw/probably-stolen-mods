@@ -16,10 +16,12 @@ namespace ProbablyStolenItemQuickInfo
     /// （自己的、格槽裡是老鼠畫 ✓）。三種都照 identifier 認（OtherKindOf），ItemReader.OtherKindOf 另外看遊戲的 tag
     /// （ANIMAL_ITEM_TAG、CAGE_TAG、MOUSE_TRAP_TAG）。動物籠、捕鼠夾有自己的視窗：自己的圖示算箱子上動物那一邊（ItemReader.WithBox）。
     /// 魚、老鼠、動物籠、捕鼠夾算在箱子上的動物那一邊、一次性渦輪增壓器算在機器那一邊（MachineLogic.IsAnimal）。
-    /// 加種類＝加一個 OtherKind、在 OtherFacts 加要讀的事實、在 OtherStatus 加一個 case、在 IsAnimal 決定算哪一邊。
+    /// 1.8.0 第 ② 段：MindReprogrammer＝心智重編程器（自己的、現在至少有一個特性按得下去時畫 ✓，ItemStatus.Mind，
+    /// 跟著「顯示心智重編程器」、不跟「顯示渦輪增壓器就緒圖示」；照 identifier 認，ItemReader.OtherKindOf 另外看 MIND_REPROGRAMMER_TAG）。
+    /// 加種類＝加一個 OtherKind、在 OtherFacts 加要讀的事實、在 OtherStatus 加一個 case、在 IsAnimal 決定算哪一邊。加在最後。
     /// 水罐（PitcherStatus）、自製反應爐（ReactorStatus）在這條路以前就有，照舊各走各的。
     /// </summary>
-    enum OtherKind { None, DisposableTurbo, Fish, Rat, Cage, MouseTrap }
+    enum OtherKind { None, DisposableTurbo, Fish, Rat, Cage, MouseTrap, MindReprogrammer }
 
     /// <summary>
     /// 非機器的物品判斷狀態圖示要的事實（ItemReader.OtherStatus 從遊戲讀；離線測試直接建）。值型別：常駐那條路每 0.25 秒每個物品讀一次，不配置。
@@ -36,6 +38,11 @@ namespace ProbablyStolenItemQuickInfo
         public bool CageLow;
         /// <summary>捕鼠夾（OtherKind.MouseTrap）的格槽裡是老鼠（ANIMAL_ITEM_TAG；主線定的：死活都算，都是可以收的東西）。</summary>
         public bool TrapCaught;
+        /// <summary>
+        /// 心智重編程器（OtherKind.MindReprogrammer）現在至少有一個特性的按鈕按得下去（照遊戲 MindReprogrammerHelper.GetEditablePerks 逐一 CanApply，
+        /// 冷卻 0、充能夠、有能改的特性；MindReader.Usable）。不是自己的不讀（一律 false）。
+        /// </summary>
+        public bool MindUsable;
     }
 
     /// <summary>
@@ -69,23 +76,30 @@ namespace ProbablyStolenItemQuickInfo
         /// （IconSettings.Visible 照它合成 ✓，回傳的不帶這個記號）。箱子上的圖示另外記台數（BoxSummary.Ready）。
         /// </summary>
         public readonly bool Ready;
+        /// <summary>
+        /// 心智重編程器現在用得上（1.8.0 第 ② 段，自己的、至少有一個特性按得下去）：畫出來和 Done、Ready 是同一個 ✓，
+        /// 但跟著「顯示心智重編程器」（IconSettings.MindReprogrammer），不跟「顯示完成圖示」「顯示渦輪增壓器就緒圖示」：所以和 Ready 分開記
+        /// （併進 Ready 的話，關掉增壓器的勾會連它一起關）。箱子上的圖示另外記台數（BoxSummary.Minds）。
+        /// </summary>
+        public readonly bool Mind;
 
-        public ItemStatus(StatusIcon icon, bool done, bool emptyIdle = false, bool ready = false)
+        public ItemStatus(StatusIcon icon, bool done, bool emptyIdle = false, bool ready = false, bool mind = false)
         {
             Icon = icon;
             Done = done;
             EmptyIdle = icon == StatusIcon.Idle && emptyIdle;
             Ready = ready;
+            Mind = mind;
         }
 
         /// <summary>都沒有：不畫。</summary>
-        public bool IsEmpty => Icon == StatusIcon.None && !Done && !Ready;
+        public bool IsEmpty => Icon == StatusIcon.None && !Done && !Ready && !Mind;
 
-        public bool Equals(ItemStatus o) => Icon == o.Icon && Done == o.Done && EmptyIdle == o.EmptyIdle && Ready == o.Ready;
+        public bool Equals(ItemStatus o) => Icon == o.Icon && Done == o.Done && EmptyIdle == o.EmptyIdle && Ready == o.Ready && Mind == o.Mind;
 
         /// <summary>
-        /// 除錯 log 用：警告、閒置（空機器的寫「閒置（空機器）」）、完成、就緒（渦輪增壓器），好幾個時用「＋」接起來；沒有是「無」。
-        /// 沒有就緒時和 1.5.0 的字一樣。
+        /// 除錯 log 用：警告、閒置（空機器的寫「閒置（空機器）」）、完成、就緒（渦輪增壓器）、可用（心智重編程器），好幾個時用「＋」接起來；沒有是「無」。
+        /// 沒有就緒、可用時和 1.5.0 的字一樣。
         /// </summary>
         public override string ToString()
         {
@@ -93,6 +107,7 @@ namespace ProbablyStolenItemQuickInfo
             string s = first;
             if (Done) s = s == null ? "完成" : s + "＋完成";
             if (Ready) s = s == null ? "就緒" : s + "＋就緒";
+            if (Mind) s = s == null ? "可用" : s + "＋可用";
             return s ?? "無";
         }
     }
@@ -138,7 +153,9 @@ namespace ProbablyStolenItemQuickInfo
     /// 塞得進去）；和 Warning 分開記，「顯示反應爐」關著時 IconSettings.BoxStatus 不算它，換設定照樣不用重建快照。
     /// Ready（1.6.0）是可以用的渦輪增壓器（機器的高級、超科技就緒，和非機器的一次性），和 Done 分開記：
     /// 它跟著「顯示渦輪增壓器就緒圖示」（IconSettings.BoxStatus 套），不跟「顯示完成圖示」。
-    /// Others 是非機器、算在機器那一邊的物品（一次性渦輪增壓器）有幾個有狀態（AddOther），不算進 Machines。
+    /// Others 是非機器、算在機器那一邊的物品（一次性渦輪增壓器，1.8.0 起心智重編程器）有幾個有狀態（AddOther），不算進 Machines。
+    /// Minds（1.8.0 第 ② 段）是用得上的自己的心智重編程器（ItemStatus.Mind），和 Ready 分開記：它跟著「顯示心智重編程器」
+    /// （IconSettings.BoxStatus 套），換設定不用重建快照。
     /// 動物那一邊（缸外今晚會死的魚、老鼠的 ⚠、動物籠的耐久低、捕鼠夾的 ✓、機器區裡循環水養殖系統的動物部分）另外記原始的台數
     /// （AnimalWarning、AnimalDone，AddAnimal、AddRasAnimal；Animals 是有動物狀態的非機器物品幾個，給除錯 log 與全店核對：
     /// 養殖系統的動物部分不算，那台已經在 Machines 裡），跟著「在箱子上顯示動物圖示」（IconSettings.AnimalBoxStatus），
@@ -146,7 +163,7 @@ namespace ProbablyStolenItemQuickInfo
     /// </summary>
     struct BoxSummary
     {
-        public int Warning, Idle, IdleEmpty, Done, Machines, Reactors, Ready, Others;
+        public int Warning, Idle, IdleEmpty, Done, Machines, Reactors, Ready, Others, Minds;
         public int AnimalWarning, AnimalDone, Animals;
 
         /// <summary>加一台今晚會爆炸的反應爐（只有今晚會爆炸的才記，不算進 Machines）。</summary>
@@ -160,7 +177,8 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 加一個非機器、算在機器那一邊的物品的狀態（1.6.0 的非機器路線，StoreScan.Build；狀態是空的不用加）：一次性渦輪增壓器。
+        /// 加一個非機器、算在機器那一邊的物品的狀態（1.6.0 的非機器路線，StoreScan.Build；狀態是空的不用加）：一次性渦輪增壓器、
+        /// 心智重編程器（1.8.0）。
         /// 台數照 Others 記，圖示照機器一樣算。
         /// </summary>
         public void AddOther(ItemStatus s)
@@ -210,19 +228,21 @@ namespace ProbablyStolenItemQuickInfo
             }
             if (s.Done) Done++;
             if (s.Ready) Ready++;
+            if (s.Mind) Minds++;
         }
 
         public bool Equals(BoxSummary o) =>
             Warning == o.Warning && Idle == o.Idle && IdleEmpty == o.IdleEmpty && Done == o.Done && Machines == o.Machines && Reactors == o.Reactors
-            && Ready == o.Ready && Others == o.Others && AnimalWarning == o.AnimalWarning && AnimalDone == o.AnimalDone && Animals == o.Animals;
+            && Ready == o.Ready && Others == o.Others && Minds == o.Minds && AnimalWarning == o.AnimalWarning && AnimalDone == o.AnimalDone && Animals == o.Animals;
 
         /// <summary>
-        /// 全店核對用：「警告 1、閒置 0、空機器 1、完成 2（3 台）」；有就緒的渦輪增壓器時「完成 2」後面接「、就緒 1」，有非機器的物品時括號裡接「、其他 1 個」，
+        /// 全店核對用：「警告 1、閒置 0、空機器 1、完成 2（3 台）」；有就緒的渦輪增壓器時「完成 2」後面接「、就緒 1」，用得上的心智重編程器再接「、可用 1」，
+        /// 有非機器的物品時括號裡接「、其他 1 個」，
         /// 有今晚會爆炸的反應爐時後面接「、今晚爆炸的反應爐 1」，有動物那一邊的狀態時最後接「、動物 3 個（警告 2、完成 1）」（沒有時和以前的字一樣）。
         /// 動物的個數和除錯 log 一樣不算養殖系統的動物部分：只有養殖系統的 ⚠ ✓ 時寫「、動物（警告 1、完成 0）」，警告、完成的個數含養殖系統的。
         /// </summary>
         public override string ToString() =>
-            $"警告 {Warning}、閒置 {Idle}、空機器 {IdleEmpty}、完成 {Done}" + (Ready > 0 ? $"、就緒 {Ready}" : "")
+            $"警告 {Warning}、閒置 {Idle}、空機器 {IdleEmpty}、完成 {Done}" + (Ready > 0 ? $"、就緒 {Ready}" : "") + (Minds > 0 ? $"、可用 {Minds}" : "")
             + $"（{Machines} 台" + (Others > 0 ? $"、其他 {Others} 個" : "") + "）"
             + (Reactors > 0 ? $"、今晚爆炸的反應爐 {Reactors}" : "")
             + (HasAnimalSide ? "、動物" + (Animals > 0 ? $" {Animals} 個" : "") + $"（警告 {AnimalWarning}、完成 {AnimalDone}）" : "");
@@ -366,8 +386,12 @@ namespace ProbablyStolenItemQuickInfo
             RatId => OtherKind.Rat,
             CageId => OtherKind.Cage,
             MouseTrapId => OtherKind.MouseTrap,
+            MindReprogrammerId => OtherKind.MindReprogrammer,
             _ => OtherKind.None,
         };
+
+        /// <summary>心智重編程器的 identifier（ToolDirectory 的 Add，Rev16 與 Rev13 一樣）。</summary>
+        internal const string MindReprogrammerId = "mind_reprogrammer";
 
         /// <summary>
         /// 這種非機器的物品在箱子上算動物那一邊（魚、老鼠、動物籠、捕鼠夾，跟著「在箱子上顯示動物圖示」）；不是的（一次性渦輪增壓器）
@@ -385,6 +409,7 @@ namespace ProbablyStolenItemQuickInfo
         /// - 老鼠：⚠ 照 RatRules.Icons 算好的；客人的不畫。沒有 ✓、沒有 💤。
         /// - 動物籠：自己的、耐久 &lt; 20 時 ⚠（跟著「顯示警告圖示」）。
         /// - 捕鼠夾：自己的、格槽裡是老鼠時 ✓（跟著「顯示完成圖示」）。
+        /// - 心智重編程器（1.8.0）：自己的、至少有一個特性按得下去時 ✓（ItemStatus.Mind，跟著「顯示心智重編程器」）；客人的不畫。
         /// 其他種類（None）沒有圖示。
         /// </summary>
         internal static ItemStatus OtherStatus(OtherKind kind, OtherFacts f)
@@ -397,6 +422,7 @@ namespace ProbablyStolenItemQuickInfo
                 case OtherKind.Rat: return f.Owned && f.RatWarning ? new ItemStatus(StatusIcon.Warning, false) : default;
                 case OtherKind.Cage: return f.Owned && f.CageLow ? new ItemStatus(StatusIcon.Warning, false) : default;
                 case OtherKind.MouseTrap: return f.Owned && f.TrapCaught ? new ItemStatus(StatusIcon.None, true) : default;
+                case OtherKind.MindReprogrammer: return f.Owned && f.MindUsable ? new ItemStatus(StatusIcon.None, false, false, false, true) : default;
                 default: return default;
             }
         }
@@ -559,6 +585,8 @@ namespace ProbablyStolenItemQuickInfo
         ///   或濾材沒裝、加總 0是 ⚠。
         /// - ✓：輸出區有成品（料斗不算）；淨水器已淨化完、蒸餾器缺水（容器空或沒有可蒸發的）、水分收集器產出滿了
         ///   這三種同一個容器進出的做完時是 💤＋✓；水分收集器容器裡有水也打勾。
+        ///   moistureFullOnly＝「水分收集器裝滿才打勾」（ReadContext.MoistureFarmFullOnly；必填，免得哪條路忘了給，照 ignoreFridges）：
+        ///   開著時水分收集器只在產出滿了（Reason.OutputFull，一定和 💤 一起）才 ✓，容器裡有水但還沒滿不打勾；關著照決定 105。其他機器不看它。
         ///   蒸餾器的餾出液格不看：✓ 只看輸入的容器還有沒有會蒸發的液體（水、酒精、脂合劑，和遊戲蒸不蒸同一個判斷）。
         /// - 水耕機的礦物質：本來的第一個圖示是「不畫」（沒有原因）、礦物質範圍外（f.Mineral，設定開著才會有）→ ⚠。
         ///   本來就是 ⚠（缺水、缺電）或 💤（缺種子）的照舊，✓ 照舊（有成品就是 ⚠＋✓）。
@@ -567,7 +595,7 @@ namespace ProbablyStolenItemQuickInfo
         /// - 渦輪增壓器（1.6.0）：就緒（f.TurboReady）加 ✓ 的記號 Ready（跟著「顯示渦輪增壓器就緒圖示」，今晚不會跑的自己的也畫）；
         ///   電池槽空著而缺電的是 💤＋空機器的記號（不是 ⚠）；有裝電池但電不夠照舊 ⚠（就緒的超科技是 ⚠＋✓）。
         /// </summary>
-        internal static ItemStatus Status(MachineKind kind, MachineFacts f, Reason reason)
+        internal static ItemStatus Status(MachineKind kind, MachineFacts f, Reason reason, bool moistureFullOnly)
         {
             // 就緒的渦輪增壓器：自己的就畫 ✓（MachineRules 已經把擁有權算進 TurboReady），不看今晚會不會跑、不看電池，
             // 和一次性的一樣（OtherStatus）；不在店裡各區的自己的增壓器照樣打勾
@@ -577,7 +605,7 @@ namespace ProbablyStolenItemQuickInfo
             switch (kind)
             {
                 case MachineKind.Purifier: done |= reason == Reason.MaxPurity; break;
-                case MachineKind.MoistureFarm: done |= reason == Reason.OutputFull || f.HasContainer && f.ContainerWater > 0; break;
+                case MachineKind.MoistureFarm: done |= reason == Reason.OutputFull || !moistureFullOnly && f.HasContainer && f.ContainerWater > 0; break;
                 case MachineKind.Evaporator: done |= reason == Reason.NoWater; break;
             }
             var icon = kind == MachineKind.Ras ? RasIcon(f, reason) : IconOf(kind, f, reason);
@@ -631,9 +659,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 沒有原因、沒有狀態圖示（⚠、💤 都不畫，閒置圖示的三選一選哪個都一樣；冰箱本來就沒有 ✓），全店快照的箱子表也就把它當成
         /// 沒有狀態的一台。info.Insufficient 不用清：電池槽空著時沒有電那行，Insufficient 另外只用在電池的紅字、今晚的電力收支
         /// （都只看有容量的電池，PowerKind.Battery）與剩幾天（冰箱沒有進度），原因已經清掉，缺電不會再冒出來。
+        /// moistureFullOnly＝「水分收集器裝滿才打勾」（ReadContext.MoistureFarmFullOnly；必填，同上）：照樣交給 Status。
         /// 回傳進度的狀態（MachineRules 照它讀點數）。
         /// </summary>
-        internal static ProgressKind Judge(MachineInfo info, MachineKind kind, MachineFacts f, bool icons, bool ignoreFridges)
+        internal static ProgressKind Judge(MachineInfo info, MachineKind kind, MachineFacts f, bool icons, bool ignoreFridges, bool moistureFullOnly)
         {
             if (IgnoresFridge(kind, f, ignoreFridges))
             {
@@ -644,7 +673,7 @@ namespace ProbablyStolenItemQuickInfo
             var (reason, progress) = Decide(kind, f);
             reason = WithPower(reason, f.RunsTonight, info.Insufficient);
             info.Reason = reason;
-            if (icons) info.Status = Status(kind, f, reason);
+            if (icons) info.Status = Status(kind, f, reason, moistureFullOnly);
             return progress;
         }
 

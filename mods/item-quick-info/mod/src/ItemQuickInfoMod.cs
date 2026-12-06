@@ -51,6 +51,9 @@ namespace ProbablyStolenItemQuickInfo
             Tips.GenderWord = RatReader.ResolveWord;
             // 「顯示飼料」說明的熱量單位：照樣不碰遊戲，打開設定視窗時才從 FeedReader 拿遊戲的 mech_food_calories
             Tips.FeedUnit = FeedReader.UnitText;
+            // 「顯示音樂卡帶的曲名」「顯示心智重編程器」說明的例子：照樣不碰遊戲，打開設定視窗時才拿目前語言的第 1 首曲名與充能那行
+            Tips.TrackExample = () => CassetteReader.TrackName(1);
+            Tips.MindCharge = MindReader.ChargeText;
             // 每幀的工作（讀鍵、畫標籤）交給一個不隨場景銷毀的物件：官方的 IMod 沒有每幀的回呼
             var go = new GameObject("ItemQuickInfo");
             UnityEngine.Object.DontDestroyOnLoad(go);

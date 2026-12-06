@@ -27,14 +27,18 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 決定 366：後面三列搬到別頁（機器頁的兩列、動物頁的新設定），照樣跟著「狀態圖示」變灰
             var iconDeps = new[] { "StatusIconPosition", "StatusIconBackground", "StatusIconOpacity", "ShowWarningIcon", "ShowIdleIcon", "ShowDoneIcon",
                 "ContainerIcons", "ShowTurboReadyIcon", "AnimalContainerIcons" };
-            var crossPage = new HashSet<string> { "ContainerIcons", "ShowTurboReadyIcon", "AnimalContainerIcons" };
+            // 1.8.0 的「水分收集器裝滿才打勾」（機器頁最後）跟著狀態圖示頁的「狀態圖示」與「顯示完成圖示」，也是跨頁
+            var crossPage = new HashSet<string> { "ContainerIcons", "ShowTurboReadyIcon", "AnimalContainerIcons", "MoistureFarmFullOnly" };
             var deps = new Dictionary<string, string>
             {
                 ["RatGeneValue"] = "ShowRatGenes", ["RatGenesShown"] = "ShowRatGenes",
                 ["IdleNamePosition"] = "AlwaysShowNames",
                 ["ShowMachineWater"] = "ShowWaterVolume",
+                // 1.8.0：「顯示飼料」不是「全部」時，「飼料那行顯示」
+                ["FeedLineShows"] = "ShowFeed",
             };
             foreach (var k in iconDeps) deps[k] = "StatusIcons";
+            deps["MoistureFarmFullOnly"] = "StatusIcons";
             SettingDef Def(string key) => SettingDefs.All.First(d => d.Key == key);
             HashSet<string> Disabled(SettingValues v) => new HashSet<string>(SettingDefs.All.Where(d => !SettingDeps.IsEnabled(d, v.Get)).Select(d => d.Key));
             string Names(HashSet<string> s) => string.Join(",", s.OrderBy(x => x, StringComparer.Ordinal));
@@ -68,6 +72,22 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var d in SettingDefs.All.Where(x => x.Page == SettingPage.Machines || x.Page == SettingPage.Animals))
                 Eq(SettingDeps.IsEnabled(d, v.Get), !crossPage.Contains(d.Key), $"狀態圖示＝不顯示：{d.Page} 頁的 {d.Key} {(crossPage.Contains(d.Key) ? "變灰" : "照樣能用")}");
 
+            // 機器頁的水分收集器裝滿才打勾（1.8.0）：「狀態圖示」不是不顯示、而且「顯示完成圖示」開著才能用；值保留不改
+            foreach (StatusIconMode mode in Enum.GetValues(typeof(StatusIconMode)))
+                foreach (var done in new[] { 0, 1 })
+                {
+                    v = new SettingValues();
+                    v.Set(SettingDefs.StatusIcons, (int)mode);
+                    v.Set(SettingDefs.ShowDoneIcon, done);
+                    v.Set(SettingDefs.MoistureFarmFullOnly, 1);
+                    bool expected = mode != StatusIconMode.Off && done == 1;
+                    Eq(SettingDeps.IsEnabled(SettingDefs.MoistureFarmFullOnly, v.Get), expected,
+                        $"狀態圖示＝{mode}、完成圖示 {done}：水分收集器裝滿才打勾{(expected ? "能用" : "變灰")}");
+                    Eq(v.Get(SettingDefs.MoistureFarmFullOnly), 1, $"狀態圖示＝{mode}、完成圖示 {done}：值照留");
+                    Check(SettingDeps.IsEnabled(SettingDefs.IgnoreFridgesWithoutBattery, v.Get) && SettingDeps.IsEnabled(SettingDefs.MineralWarning, v.Get),
+                        $"狀態圖示＝{mode}、完成圖示 {done}：冰箱、礦物質照樣能用（沒有依賴）");
+                }
+
             // 名稱頁
             foreach (var on in new[] { false, true })
             {
@@ -91,21 +111,37 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         $"液體量 {vol}、純度 {purity}：沒濾材、液體量、純度照樣能用");
                 }
 
-            // 四組的條件都不成立（全部往「變灰」的方向設）時，灰的剛好是表上的那些；其他 56 − 13 個一律能用
+            // 動物頁的飼料那行顯示（1.8.0）：「顯示飼料」是「全部」才能用；值保留不改
+            foreach (FeedMode feed in Enum.GetValues(typeof(FeedMode)))
+            {
+                v = new SettingValues();
+                v.Set(SettingDefs.ShowFeed, (int)feed);
+                v.Set(SettingDefs.FeedLineShows, (int)FeedLineMode.Days);
+                bool expected = feed == FeedMode.All;
+                Eq(SettingDeps.IsEnabled(SettingDefs.FeedLineShows, v.Get), expected, $"顯示飼料＝{feed}：飼料那行顯示{(expected ? "能用" : "變灰")}");
+                Eq(v.Get(SettingDefs.FeedLineShows), (int)FeedLineMode.Days, $"顯示飼料＝{feed}：值照留");
+                Check(SettingDeps.IsEnabled(SettingDefs.ShowFeed, v.Get), $"顯示飼料＝{feed}：控制它的那列自己一律能用");
+            }
+
+            // 六組的條件都不成立（全部往「變灰」的方向設）時，灰的剛好是表上的那些；其他 63 − 15 個一律能用
             v = new SettingValues();
             v.Set(SettingDefs.ShowRatGenes, (int)RatGenesMode.Off);
             v.Set(SettingDefs.StatusIcons, (int)StatusIconMode.Off);
             v.Set(SettingDefs.AlwaysShowNames, 0);
             v.Set(SettingDefs.ShowWaterVolume, 0);
             v.Set(SettingDefs.ShowWaterPurity, (int)PurityFormat.Off);
-            Eq(Names(Disabled(v)), Names(new HashSet<string>(deps.Keys)), "四組都不成立時：灰的剛好是決定 353、354、366 的 13 列");
+            v.Set(SettingDefs.ShowFeed, (int)FeedMode.WarningOnly);
+            Eq(Names(Disabled(v)), Names(new HashSet<string>(deps.Keys)),
+                "六組都不成立時：灰的剛好是決定 353、354、366 的 13 列加 1.8.0 的水分收集器裝滿才打勾、飼料那行顯示");
+            Eq(deps.Count, 15, "變灰的一共 15 列");
             // 使用者定了不改的：三個名稱開關都關、四個圖示開關都關、動物頁「顯示動物的狀態」關 → 沒有多出灰的
             v = new SettingValues();
             foreach (var d in new[] { SettingDefs.ShowContainerName, SettingDefs.ShowMachineName, SettingDefs.ShowItemName, SettingDefs.ShowWarningIcon, SettingDefs.ShowDoneIcon,
                 SettingDefs.ShowTurboReadyIcon, SettingDefs.ShowAnimalStatus })
                 v.Set(d, 0);
             v.Set(SettingDefs.ShowIdleIcon, (int)IdleIconMode.Off);
-            Eq(Names(Disabled(v)), "IdleNamePosition", "不改的那幾組（名稱開關、圖示開關都關、動物的狀態關）不多出灰的");
+            Eq(Names(Disabled(v)), "IdleNamePosition,MoistureFarmFullOnly",
+                "不改的那幾組（名稱開關、圖示開關都關、動物的狀態關）不多出灰的；水分收集器裝滿才打勾跟著完成圖示關掉變灰（1.8.0）");
 
             // 控制它的列和被控制的列在同一頁、控制的在上面（改了同一頁馬上看得到）；決定 366 搬到別頁的 3 列除外（在別頁的最上面）
             foreach (var kv in deps)
@@ -117,7 +153,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             }
             var machines = SettingDefs.All.Where(d => d.Page == SettingPage.Machines).Select(d => d.Key).ToList();
             var animals = SettingDefs.All.Where(d => d.Page == SettingPage.Animals).Select(d => d.Key).ToList();
-            Check(machines.Count >= 2 && machines[0] == "ContainerIcons" && machines[1] == "ShowTurboReadyIcon", "跨頁的兩列在機器頁最上面兩列");
+            Check(machines.Count >= 2 && machines[0] == "ContainerIcons" && machines.IndexOf("ShowTurboReadyIcon") == machines.IndexOf("ShowReactor") + 1,
+                "跨頁的兩列：在箱子上顯示機器圖示在機器頁第一列、渦輪增壓器就緒圖示在「顯示反應爐」下面");
             Check(animals.Count >= 1 && animals[0] == "AnimalContainerIcons", "跨頁的動物那列在動物頁第一列");
             Check(Def("ShowMachineWater").Page == Def("ShowWaterPurity").Page && Def("ShowWaterPurity").Index < Def("ShowMachineWater").Index, "顯示機器裡的液體也在顯示純度下面");
 

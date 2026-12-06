@@ -252,7 +252,8 @@ namespace ProbablyStolenItemQuickInfo
             info.FeedReason = FeedRules.ReasonLine(ctx.S, o.Tonight);
             if (mode == FeedMode.All && (o.HasEaters || o.HasBin))
             {
-                var (first, second) = FeedRules.HostLines(ctx.S, UnitText(), o);
+                // 寫法照「飼料那行顯示」：只寫天數、沒有會吃的魚時 first 是 null（那行不寫）
+                var (first, second) = FeedRules.HostLines(ctx.S, UnitText(), o, ctx.D.FeedLine);
                 info.FeedLine = first;
                 info.FeedLine2 = second;
             }
@@ -270,18 +271,20 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 動物籠的飼料行（ItemReader.ReadBody，「顯示飼料」不是不顯示時；接在「耐久低」後面）：原因 → 熱量那行（全部、籠子裡有會吃的老鼠或有分配器時）→
-        /// 鼠肉（能到的分配器加起來，照 FeedRules.WritesRatMeat 的表）。body 是 null 時有東西才建清單。
+        /// 動物籠的飼料行（ItemReader.ReadBody，「顯示飼料」不是不顯示時；接在「耐久低」後面）：原因 → 鼠肉（能到的分配器加起來，
+        /// 照 FeedRules.WritesRatMeat 的表）→ 熱量那行（全部、籠子裡有會吃的老鼠或有分配器時；寫法照「飼料那行顯示」）。
+        /// 鼠肉在熱量那行上面（取代「先寫飼料那行，再寫鼠肉」：有條件才出現的行疊在每次都有的行上面，並排的籠子熱量那行才對齊）。
+        /// 原因行（FeedRules.ReasonLine）是原因（Line.Reason），熱度接在它下面。body 是 null 時有東西才建清單。
         /// </summary>
         internal static List<Line> CageLines(List<Line> body, GameItem cage, ReadContext ctx)
         {
             var d = ctx.D;
             var o = OfCage(cage, ctx, d.Feed == FeedMode.All);
             var reason = FeedRules.ReasonLine(ctx.S, o.Tonight);
-            // 老鼠一律一行、不加前綴
-            Line? amount = d.Feed == FeedMode.All && (o.HasEaters || o.HasBin) ? FeedRules.AmountLine(ctx.S, UnitText(), o.Kcal, o) : (Line?)null;
+            // 老鼠一律一行、不加前綴（只寫天數時加「飼料」，在 LineText）
+            Line? amount = d.Feed == FeedMode.All && (o.HasEaters || o.HasBin) ? FeedRules.AmountLine(ctx.S, UnitText(), o.Kcal, o, d.FeedLine) : (Line?)null;
             var meat = FeedRules.RatMeatLine(ctx.S, o.RatMeat, o.FeedsRats, d.Feed, d.RatPrion);
-            return Append(body, reason, amount, null, meat);
+            return Append(body, reason, meat, amount, null);
         }
 
         /// <summary>
@@ -298,8 +301,9 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 分配器自己的行（ItemReader.ReadBody，「顯示飼料」不是不顯示時；名稱後面）：那一群今晚吃不到的原因→ 熱量的行（全部時；它自己吃得到的、
-        /// 天數與顏色照它那一群；插在混養缸的寫肉、飼料兩行，FeedRules.BinLines）→ 鼠肉（餵老鼠的分配器才有）。分配器不畫 ⚠。
+        /// 分配器自己的行（ItemReader.ReadBody，「顯示飼料」不是不顯示時；名稱後面）：那一群今晚吃不到的原因→ 鼠肉（餵老鼠的分配器才有）→
+        /// 熱量的行（全部時；它自己吃得到的、天數與顏色照它那一群；插在混養缸的寫肉、飼料兩行，寫法照「飼料那行顯示」，FeedRules.BinLines）。
+        /// 鼠肉在熱量的行上面。分配器不畫 ⚠。
         /// </summary>
         internal static List<Line> DispenserLines(GameItem item, ReadContext ctx)
         {
@@ -313,12 +317,15 @@ namespace ProbablyStolenItemQuickInfo
             finally { _known = null; }
             var reason = FeedRules.ReasonLine(ctx.S, o.Tonight);
             Line? amount = null, amount2 = null;
-            if (d.Feed == FeedMode.All) (amount, amount2) = FeedRules.BinLines(ctx.S, UnitText(), bin, o);
+            if (d.Feed == FeedMode.All) (amount, amount2) = FeedRules.BinLines(ctx.S, UnitText(), bin, o, d.FeedLine);
             var meat = FeedRules.RatMeatLine(ctx.S, bin.RatMeat, o.FeedsRats, d.Feed, d.RatPrion);
-            return Append(null, reason, amount, amount2, meat);
+            return Append(null, reason, meat, amount, amount2);
         }
 
-        /// <summary>依序加上有的那幾行（原因 → 熱量的一或兩行 → 鼠肉）；都沒有時照回 body（是 null 就不建清單）。</summary>
+        /// <summary>
+        /// 依序加上有的那幾行（原因 → 鼠肉 → 熱量的一或兩行）；都沒有時照回 body（是 null 就不建清單）。
+        /// 原因行（FeedRules.ReasonLine）本身標成原因，熱度接在它下面。
+        /// </summary>
         static List<Line> Append(List<Line> body, Line? a, Line? b, Line? c, Line? e)
         {
             if (!a.HasValue && !b.HasValue && !c.HasValue && !e.HasValue) return body;

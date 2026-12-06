@@ -1,5 +1,49 @@
 # 版本紀錄（Changelog）
 
+## v1.8.0（2026-12-06）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+
+- 音樂卡帶（物品頁的新設定）：
+  - 「顯示音樂卡帶的曲名」（一開始是開的）：寫曲名和狀態（完好、受損、損壞）。曲名在最下面一行，比卡帶寬時跟著「長文字換行」。
+  - 「顯示音樂卡帶的「已有」」：客人擺在檯面上賣的卡帶，店裡（含卡帶播放器）已經有同一首時寫灰字「已有」；自己的卡帶不寫。選項：不顯示／一樣或更好（一開始是這個：店裡那卷的狀態一樣或更好才算）／同一狀態（要狀態一樣才算，三種狀態都要收集時用）。垃圾桶裡今晚會清掉的不算。
+- 新設定「顯示熱量」（物品頁，一開始是開的）：有熱量的東西寫熱量，例如 `1200kcal`，食物、飼料粒、魚飼料都算；魚卵、魚苗不寫。
+- 新設定「顯示心智重編程器」（機器頁，一開始是開的）：寫充能（`充能: 3`）與冷卻還剩幾天（`剩5天`）；冷卻結束、充能也夠用時顯示 ✓（箱子上也是）。客人賣的照寫，不畫 ✓。
+- 電池槽裡的電流轉換器寫和機器電那行一樣的電費，例如 `-6₡`（跟著「顯示電量」）。自動販賣機、自動售水機本身不畫資訊框，它們的電費只看得到這裡。
+- 節點和其他模組一樣寫最高的加成，例如 `性能 +7%`（全部是負的時寫最不負的那項，橘字），跟著「顯示模組加成」；節點自己的效果不寫。
+- 新設定「水分收集器裝滿才打勾」（機器頁，一開始是關的）：打開時，水分收集器的容器裝滿了才顯示 ✓。
+- 新設定「飼料那行顯示」（動物頁，「顯示飼料」選「全部」時才有作用）：熱量和天數（一開始是這個，`12000kcal (15天)`）／熱量（`12000kcal`）／天數（`飼料 15天`；沒有動物吃時不寫）。
+- 資訊框的行序：每次都有、用來認東西的那行放最下面，並排的同種物品對得齊；有條件才出現的行疊在上面。
+  - 今晚會充多少、機器今晚的收支移到電量上面。
+  - 液體的比例移到液量上面，水罐的濾材移到最上面（濾材是 ⚠ 時算原因，排在第一行）。
+  - 魚和老鼠的狀態移到「性別、年齡、體重」那行上面；老鼠的基因照舊在最後一行。
+  - 鼠肉移到飼料那行上面。
+  - 贓物熱度移到最上面（今晚不會運作的原因下面）。
+- 「特殊」頁拿掉：「忽略沒裝電池的冰箱」搬到機器頁最後；「顯示渦輪增壓器就緒圖示」「顯示心智重編程器」「水培礦物質範圍警告」也排在機器頁後半（「顯示反應爐」下面）。設定值照舊。
+- 「顯示今晚的電力收支」「顯示今晚會充多少電」的說明改成新的位置。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+
+- Music Cassettes (new settings on the Items tab):
+  - Show Music Cassette tracks (on at first): the track and condition (Pristine, Damaged, Corrupted). The track is the last line and wraps with Wrap long text when it's wider than the cassette.
+  - Show "Have one" on Music Cassettes: cassettes a customer is selling show a gray Have one when your store, Cassette Player included, already has the same track; your own cassettes never do. Choices: Off / Same or better (at first: a copy in the same or better condition counts) / Same condition (only the same condition counts, for collecting every condition). Cassettes in the trash that will be cleared tonight don't count.
+- New setting Show calories (Items tab, on at first): anything with calories shows them, e.g. `1200kcal`, including food, animal feed and fish feed; roe and fry don't.
+- New setting Show Mind Reprogrammer (Machines tab, on at first): its charge (`Charge: 3`) and the days of cooldown left (`5 days`), and ✓ when the cooldown is over and it has enough charge to use (on containers too). A customer's shows the lines but no ✓.
+- A Current Converter in a battery slot shows the same cost as its machine's power line, e.g. `-6₡` (with Show machine power). Vending Machines and Vending Fountains have no info box, so this is the only place their cost shows.
+- Nodes show their highest bonus like other modules, e.g. `Perf +7%` (the least negative one, in orange, when all are negative), following Show module bonuses; a node's own effect isn't listed.
+- New setting Moisture Farm check mark only when full (Machines tab, off at first): when on, a Moisture Farm shows ✓ only when its container is full.
+- New setting Feed line shows (Animals tab; works when Show feed is All): Calories and days (at first, `12000kcal (15d)`) / Calories (`12000kcal`) / Days (`Feed 15d`; hidden when no animals eat from it).
+- Info box line order: the line every item of a kind has stays at the bottom so items side by side line up; lines that only show up sometimes stack above it.
+  - Tonight's charge and a machine's net energy are now above the energy.
+  - A liquid's share is above its volume, and a Water Pitcher's filter is at the top (a ⚠ filter counts as a reason and comes first).
+  - Fish and rat status is above the sex, age and weight line; rat genes stay on the last line.
+  - Rat meat is above the feed line.
+  - Stolen heat is at the top, under the reason a machine won't run.
+- The Special tab is gone: Ignore Fridges without a battery is now at the end of the Machines tab. Show Turbo Booster ready icon, Show Mind Reprogrammer and Hydroponic mineral range warning are also in the second half of the Machines tab, after Show reactor. Your settings stay the same.
+- The descriptions of Show tonight's net energy and Show tonight's charge now give the new position.
+
 ## v1.7.0（2026-12-05）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

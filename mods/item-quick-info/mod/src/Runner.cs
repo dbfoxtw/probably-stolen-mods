@@ -292,7 +292,9 @@ namespace ProbablyStolenItemQuickInfo
                 IconSet = icons,
                 MineralWarning = Settings.MineralWarning,
                 Reactor = Settings.ShowReactor,
+                MindReprogrammer = Settings.ShowMindReprogrammer,
                 IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery,
+                MoistureFarmFullOnly = Settings.MoistureFarmFullOnly,
                 RatDisease = Settings.RatDisease,
                 RatPrion = Settings.RatPrion,
                 Feed = Settings.Feed,
@@ -430,12 +432,14 @@ namespace ProbablyStolenItemQuickInfo
             // 「顯示反應爐」也一樣另外給（Display 是全關的一份；反應爐今晚爆炸的 ⚠ 要用）
             // 「忽略沒裝電池的冰箱」也照設定給（電池槽空的冰箱不畫 ⚠、💤）
             // 「顯示飼料」也照設定給（循環水養殖系統、動物籠的飼料 ⚠；Display 是全關的一份）
+            // 「水分收集器裝滿才打勾」也照設定給（水分收集器的 ✓）
+            // 「顯示心智重編程器」也照設定給（心智重編程器的 ✓；Display 是全關的一份，和「顯示反應爐」一樣另外給）
             var iconCtx = icons.WithoutKey
                 ? new ReadContext
                 {
                     D = Display.AllOff(), Icons = true, IconSet = icons, MineralWarning = Settings.MineralWarning, Reactor = Settings.ShowReactor,
                     IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery, RatDisease = Settings.RatDisease, RatPrion = Settings.RatPrion,
-                    Feed = Settings.Feed,
+                    Feed = Settings.Feed, MoistureFarmFullOnly = Settings.MoistureFarmFullOnly, MindReprogrammer = Settings.ShowMindReprogrammer,
                 }
                 : null;
             var style = Style(font, ShowState.Names);

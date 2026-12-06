@@ -10,6 +10,12 @@ namespace ProbablyStolenItemQuickInfo
     enum FeedMode { Off, WarningOnly, All }
 
     /// <summary>
+    /// 「飼料那行顯示」（1.8.0，設定 FeedLineShows，「顯示飼料」是全部時才有作用）：CaloriesAndDays（預設）＝熱量和天數 `12000kcal (15天)`；
+    /// Calories＝只寫熱量 `12000kcal`；Days＝只寫天數、一律加前綴 `飼料 15天`（只有肉食魚的缸 `肉 15天`）。存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum FeedLineMode { CaloriesAndDays, Calories, Days }
+
+    /// <summary>
     /// 一隻動物吃什麼（遊戲 FishDiet；FeedReader 照種類換過來）：肉食只吃肉（分配器的肉桶、缸裡 FoodItemHelper.IsMeatFood 的食物），
     /// 植食不吃肉，雜食都吃。老鼠一律當雜食：遊戲 HusbandryHelper.TryFeed 從分配器抽其他食物與肉、散放的食物不看種類（魚飼料另外擋）。
     /// </summary>
@@ -504,6 +510,14 @@ namespace ProbablyStolenItemQuickInfo
         internal static string KcalText(long kcal, string unit) => kcal.ToString(CultureInfo.InvariantCulture) + unit;
 
         /// <summary>
+        /// 食物的熱量那行（1.8.0 第 ② 段）：物品身上當下的 CALORIE_VALUE_TAG（收成的特性、分包的飼料會變），
+        /// 寫法和飼料分配器一樣（KcalText＋UnitFor 的單位：`1200kcal`，中文也寫 kcal、數字和單位不空格、不加千位分隔），白字。
+        /// 一行、不換行（一格寬放不下就伸出去）。開關「顯示熱量」與走魚那條路的不加由呼叫端看。
+        /// 數字照遊戲提示框直接寫（負數、0 照理不會，照寫）。
+        /// </summary>
+        internal static Line CalorieLine(long kcal, string unit) => new Line(KcalText(kcal, unit));
+
+        /// <summary>
         /// 熱量那行的字：`12000kcal (15天)`（天數用剩幾天的短字 info_days_short、99+，Strings.NightsText，和電力收支的還撐幾天同一個寫法）；
         /// prefix 不是 null 時前面加它和半形空白（`肉 300kcal (8天)`、`飼料 4700kcal (40天)`）；沒有會吃的動物時只寫熱量（主線定的）。
         /// 設定說明的例子（Tips.FeedExample）用同一個組法。
@@ -531,42 +545,76 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 一行的熱量（只有一種食性、老鼠、沒有會吃的動物；「顯示飼料」是全部時，呼叫端看 mode 與「宿主有會吃的動物、或有分配器」）。kcal＝宿主寫 o.Kcal、
-        /// 分配器寫 BinKcal。沒有會吃的動物時白字、不寫天數、不加前綴；有的話前綴照 SinglePrefix、天數照 NightsColor。
+        /// 飼料那行的字，照「飼料那行顯示」寫：
+        /// - CaloriesAndDays（預設）：AmountText（有天數時 `12000kcal (15天)`、prefix 不是 null 時前面加它）。
+        /// - Calories：去掉天數，`12000kcal`、`肉 300kcal`（prefix 照舊）。
+        /// - Days：只寫天數、一律加前綴（prefix 是 null 的時候，沒有肉食魚的缸、餵老鼠的籠子與分配器，寫「飼料」）：`飼料 15天`、`肉 15天`。
+        ///   天數照括號裡的短字（Strings.NightsText：info_days_short、99+），不跟「前綴長短」。沒有動物吃（nights 是 false，算不出天數）時回 null：那行不寫。
+        /// 設定說明的三個例子（Tips.FeedLineShows）用同一個組法。
         /// </summary>
-        internal static Line AmountLine(Strings s, string unit, long kcal, FeedOutcome o)
+        internal static string LineText(Strings s, string unit, long kcal, bool nights, int n, string prefix, FeedLineMode mode)
         {
-            if (!o.HasEaters) return new Line(KcalText(kcal, unit));
-            return new Line(AmountText(s, unit, kcal, true, o.Nights, SinglePrefix(s, o)), NightsColor(o.Nights));
+            switch (mode)
+            {
+                case FeedLineMode.Calories:
+                    return AmountText(s, unit, kcal, false, 0, prefix);
+                case FeedLineMode.Days:
+                    if (!nights) return null;
+                    return (prefix ?? s.Feed) + " " + s.NightsText(n);
+                default:
+                    return AmountText(s, unit, kcal, nights, n, prefix);
+            }
         }
 
-        /// <summary>混養缸的「肉」那行：`肉 300kcal (8天)`，天數是肉食魚撐幾晚（MeatNights），顏色照 NightsColor。</summary>
-        internal static Line MeatLine(Strings s, string unit, long kcal, FeedOutcome o) =>
-            new Line(AmountText(s, unit, kcal, true, o.MeatNights, s.Meat), NightsColor(o.MeatNights));
+        /// <summary>
+        /// 一行的熱量（只有一種食性、老鼠、沒有會吃的動物；「顯示飼料」是全部時，呼叫端看 mode 與「宿主有會吃的動物、或有分配器」）。kcal＝宿主寫 o.Kcal、
+        /// 分配器寫 BinKcal。沒有會吃的動物時白字、不寫天數、不加前綴（只寫天數時整行不寫，回 null）；有的話前綴照 SinglePrefix、
+        /// 顏色照 NightsColor（只寫熱量時也照天數上色：今晚就吃不到的紅、1～3 晚橘，主線定的）。寫法照 line（「飼料那行顯示」，LineText）。
+        /// </summary>
+        internal static Line? AmountLine(Strings s, string unit, long kcal, FeedOutcome o, FeedLineMode line)
+        {
+            if (!o.HasEaters)
+            {
+                var text = LineText(s, unit, kcal, false, 0, null, line);
+                return text != null ? new Line(text) : (Line?)null;
+            }
+            return new Line(LineText(s, unit, kcal, true, o.Nights, SinglePrefix(s, o), line), NightsColor(o.Nights));
+        }
 
-        /// <summary>混養缸的「飼料」那行：`飼料 4700kcal (40天)`，熱量是肉以外的，天數是不是肉食的魚撐幾晚（FeedNights），顏色照 NightsColor。</summary>
-        internal static Line FeedLine(Strings s, string unit, long kcal, FeedOutcome o) =>
-            new Line(AmountText(s, unit, kcal, true, o.FeedNights, s.Feed), NightsColor(o.FeedNights));
+        /// <summary>混養缸的「肉」那行：`肉 300kcal (8天)`，天數是肉食魚撐幾晚（MeatNights），顏色照 NightsColor。寫法照 line（LineText）。</summary>
+        internal static Line MeatLine(Strings s, string unit, long kcal, FeedOutcome o, FeedLineMode line) =>
+            new Line(LineText(s, unit, kcal, true, o.MeatNights, s.Meat, line), NightsColor(o.MeatNights));
+
+        /// <summary>
+        /// 混養缸的「飼料」那行：`飼料 4700kcal (40天)`，熱量是肉以外的，天數是不是肉食的魚撐幾晚（FeedNights），顏色照 NightsColor。
+        /// 寫法照 line（LineText）。
+        /// </summary>
+        internal static Line FeedLine(Strings s, string unit, long kcal, FeedOutcome o, FeedLineMode line) =>
+            new Line(LineText(s, unit, kcal, true, o.FeedNights, s.Feed, line), NightsColor(o.FeedNights));
 
         /// <summary>
         /// 宿主（循環水養殖系統、動物籠）的熱量的行：混養缸兩行，肉在前（熱量 MeatKcal、NonMeatKcal，兩行加起來＝吃得到的全部）；其他一行（AmountLine、o.Kcal）。
+        /// 混養缸一定有會吃的動物，兩行一定有；一行的那種只寫天數、沒有會吃的動物時是 null。
         /// </summary>
-        internal static (Line first, Line? second) HostLines(Strings s, string unit, FeedOutcome o) =>
-            o.Mixed ? (MeatLine(s, unit, o.MeatKcal, o), FeedLine(s, unit, o.NonMeatKcal, o)) : (AmountLine(s, unit, o.Kcal, o), (Line?)null);
+        internal static (Line? first, Line? second) HostLines(Strings s, string unit, FeedOutcome o, FeedLineMode line) =>
+            o.Mixed ? (MeatLine(s, unit, o.MeatKcal, o, line), FeedLine(s, unit, o.NonMeatKcal, o, line)) : (AmountLine(s, unit, o.Kcal, o, line), (Line?)null);
 
         /// <summary>
         /// 分配器自己的熱量的行：插在混養缸的分配器兩行（肉＝它的肉桶，飼料＝它的其他＋兩種魚飼料；天數照那一缸的兩群）；
-        /// 其他一行（它自己吃得到的 BinKcal，前綴照 SinglePrefix）。
+        /// 其他一行（它自己吃得到的 BinKcal，前綴照 SinglePrefix）。寫法照 line（同 HostLines）。
         /// </summary>
-        internal static (Line first, Line? second) BinLines(Strings s, string unit, FeedBin b, FeedOutcome o) =>
-            o.Mixed ? (MeatLine(s, unit, Math.Max(0, b.Meat), o), FeedLine(s, unit, NonMeatKcal(b), o)) : (AmountLine(s, unit, BinKcal(b, o), o), (Line?)null);
+        internal static (Line? first, Line? second) BinLines(Strings s, string unit, FeedBin b, FeedOutcome o, FeedLineMode line) =>
+            o.Mixed ? (MeatLine(s, unit, Math.Max(0, b.Meat), o, line), FeedLine(s, unit, NonMeatKcal(b), o, line)) : (AmountLine(s, unit, BinKcal(b, o), o, line), (Line?)null);
 
-        /// <summary>原因行：今晚吃不到時一行橘字，沒有前綴（和機器的原因、「耐久低」一樣）。</summary>
+        /// <summary>
+        /// 原因行：今晚吃不到時一行橘字，沒有前綴（和機器的原因、「耐久低」一樣）。
+        /// 是原因（Line.Reason）：熱度接在原因下面（分配器、動物籠、循環水養殖系統都是）。
+        /// </summary>
         internal static Line? ReasonLine(Strings s, FeedReason r) => r switch
         {
-            FeedReason.NoFeed => new Line(s.NoFeed, LineColor.Orange),
-            FeedReason.NoMeat => new Line(s.NoMeat, LineColor.Orange),
-            FeedReason.FeedZero => new Line(s.FeedZero, LineColor.Orange),
+            FeedReason.NoFeed => Line.Reason(s.NoFeed),
+            FeedReason.NoMeat => Line.Reason(s.NoMeat),
+            FeedReason.FeedZero => Line.Reason(s.FeedZero),
             _ => (Line?)null,
         };
 

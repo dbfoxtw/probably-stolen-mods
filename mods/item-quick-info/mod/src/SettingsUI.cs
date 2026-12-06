@@ -417,7 +417,7 @@ namespace ProbablyStolenItemQuickInfo
         // ================= 視窗：內容 =================
 
         /// <summary>
-        /// 建內容：分頁列（◀、10 個分頁、▶）、分隔線、頁區（捲動區裡一欄放 10 頁，一次只開一頁）、恢復預設那一列。
+        /// 建內容：分頁列（◀、9 個分頁、▶）、分隔線、頁區（捲動區裡一欄放 9 頁，一次只開一頁）、恢復預設那一列。
         /// 說明用目前語言、長前綴的資訊框字填（Tips），換語言時整個重建（Tick）。
         /// </summary>
         static void Build(CustomUIBuilder b)
@@ -449,7 +449,7 @@ namespace ProbablyStolenItemQuickInfo
             b.AddSeparator();
             SettingsSkin.Try("分隔線", () => SettingsSkin.Separator(b.Last));
 
-            // 頁區：框架的捲動區（照視窗群組的群組清單），固定 7 列高，裡面一欄放 10 頁。BeginScroll 把生的 prefab 接在目前容器的最後，
+            // 頁區：框架的捲動區（照視窗群組的群組清單），固定 7 列高，裡面一欄放 9 頁。BeginScroll 把生的 prefab 接在目前容器的最後，
             // 根物件（排版的 LayoutElement）就是那個容器的最後一個子物件；ScrollRect 在根物件或它底下，從 content 往上找
             var scrollParent = b.CurrentContainer;
             b.BeginScroll(PageAreaHeight);
@@ -1145,7 +1145,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 有依賴的列變灰、點不動（規則在 SettingDeps.IsEnabled，值保留不改）。打開視窗、換分頁、換語言重建（都經過 SelectPage）、
-        /// 任何設定改了（開關、下拉、勾選列、拖滑桿）、恢復預設之後叫。每次全部的列都看一遍（10 頁的列打開視窗時一起建好，56 列、只比一個值），
+        /// 任何設定改了（開關、下拉、勾選列、拖滑桿）、恢復預設之後叫。每次全部的列都看一遍（9 頁的列打開視窗時一起建好，58 列、只比一個值），
         /// 只有狀態變了的才動控制項。決定 366 起「狀態圖示」控制的列有 3 列在別頁（機器頁、動物頁）：別頁的列也在 _rows 裡、IsEnabled 讀的是設定的值，
         /// 所以在狀態圖示頁改了，換到那頁時已經是灰的。why 給除錯 log：狀態變了時記一行哪幾個 key 變灰、恢復（打開時本來就能用的不記）。
         /// </summary>

@@ -99,6 +99,10 @@ namespace ProbablyStolenItemQuickInfo
             RatGeneValue = (RatGeneValueMode)Get(SettingDefs.RatGeneValue),
             RatGenesShown = Get(SettingDefs.RatGenesShown),
             Feed = (FeedMode)Get(SettingDefs.ShowFeed),
+            FeedLine = (FeedLineMode)Get(SettingDefs.FeedLineShows),
+            Calories = On(SettingDefs.ShowCalories),
+            CassetteTracks = On(SettingDefs.ShowCassetteTracks),
+            CassetteHave = (CassetteHaveMode)Get(SettingDefs.ShowCassetteHaveOne),
         };
 
         /// <summary>狀態圖示的設定：每輪重算時讀成一份（拖滑桿改的不透明度下一輪就套上）。</summary>
@@ -115,6 +119,7 @@ namespace ProbablyStolenItemQuickInfo
             Animals = (AnimalIconMode)Get(SettingDefs.AnimalContainerIcons),
             Reactor = On(SettingDefs.ShowReactor),
             TurboReady = On(SettingDefs.ShowTurboReadyIcon),
+            MindReprogrammer = On(SettingDefs.ShowMindReprogrammer),
         };
 
         /// <summary>
@@ -129,10 +134,22 @@ namespace ProbablyStolenItemQuickInfo
         internal static bool ShowReactor => On(SettingDefs.ShowReactor);
 
         /// <summary>
+        /// 顯示心智重編程器（1.8.0，預設開）：充能、冷卻還剩幾天與用得上時的 ✓。照 ShowReactor 每輪重算時給 ReadContext（完整資訊、常駐的圖示：
+        /// 常駐那條路的 Display 是全關的一份）；箱子上的 ✓ 由 ReadIcons 的 IconSettings.MindReprogrammer 套（全店快照存原始的台數，不用給）。
+        /// </summary>
+        internal static bool ShowMindReprogrammer => On(SettingDefs.ShowMindReprogrammer);
+
+        /// <summary>
         /// 忽略沒裝電池的冰箱（預設關）：電池槽空著的冰箱不畫狀態圖示、資訊框不寫原因、不算進箱子上的圖示。
         /// 每輪重算時給 ReadContext（完整資訊、常駐的圖示、全店快照），和 MineralWarning 一樣。
         /// </summary>
         internal static bool IgnoreFridgesWithoutBattery => On(SettingDefs.IgnoreFridgesWithoutBattery);
+
+        /// <summary>
+        /// 水分收集器裝滿才打勾（1.8.0，預設關）：開著時水分收集器只在容器滿了才 ✓（MachineLogic.Status）。
+        /// 每輪重算時給 ReadContext（完整資訊、常駐的圖示、全店快照），和 IgnoreFridgesWithoutBattery 一樣，箱子上的 ✓ 才會跟著。
+        /// </summary>
+        internal static bool MoistureFarmFullOnly => On(SettingDefs.MoistureFarmFullOnly);
 
         /// <summary>
         /// 「顯示生病的老鼠」「顯示朊病毒病」（1.6.0 第 ③ 段，預設只寫字）：當不當 ⚠ 要在完整資訊、常駐的圖示、全店快照三條路都一樣，
@@ -149,13 +166,13 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 狀態圖示不按鍵也要畫（Always，而且圖示的開關至少開一個；閒置是三選一，不是「不顯示」就算開，1.6.0 起渦輪增壓器就緒圖示也算，
-        /// 和 IconSettings.AnySwitch 同一個條件）：每幀都讀
+        /// 1.8.0 起「顯示心智重編程器」也算，和 IconSettings.AnySwitch 同一個條件）：每幀都讀
         /// （Runner 決定要不要進常駐那條路），不配置記憶體。
         /// </summary>
         internal static bool AlwaysIcons =>
             (StatusIconMode)Get(SettingDefs.StatusIcons) == StatusIconMode.Always
             && (On(SettingDefs.ShowWarningIcon) || (IdleIconMode)Get(SettingDefs.ShowIdleIcon) != IdleIconMode.Off || On(SettingDefs.ShowDoneIcon)
-                || On(SettingDefs.ShowTurboReadyIcon));
+                || On(SettingDefs.ShowTurboReadyIcon) || On(SettingDefs.ShowMindReprogrammer));
 
         /// <summary>按鍵方式（預設 Hold＝按住顯示）：Toggle 是按一下開、再按一下關（Runner、KeySwitch）。每幀都讀。</summary>
         internal static KeyMode KeyMode => (KeyMode)Get(SettingDefs.KeyMode);
@@ -376,8 +393,8 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 if (w[WindowTabField] is JValue tab && tab.Type == JTokenType.Integer)
                 {
-                    int n = (int)tab;
-                    if (SettingDefs.IsValidTab(n)) _windowTab = n;
+                    // 1.6.0～1.7.0 存的特殊頁（9）打開機器頁：冰箱的設定搬去那裡（SettingDefs.TryReadTab）
+                    if (SettingDefs.TryReadTab((int)tab, out int n)) _windowTab = n;
                 }
             }
             catch (Exception e) { ItemQuickInfoMod.Log.Warning($"{KeyFile} 的 {WindowField} 讀不了（{e.Message}），設定視窗放中間、從第一頁開"); }
