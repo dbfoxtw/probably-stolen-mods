@@ -9,7 +9,7 @@ Probably Stolen 簡易待辦 mod（Simple To-Do） v{version}
 （https://www.nexusmods.com/probablystolen/mods/488?tab=bugs
  或 https://github.com/dbfoxtw/probably-stolen-mods/issues）。
 回報時（例如每日待辦沒有取消勾選），請在遊戲的 log（存檔資料夾裡的 Player.log）搜「[Simple To-Do]」，
-把那幾行附上；裡面不會有待辦的內容。
+把那幾行附上。
 
 【安裝】
 不需要任何權限（啟用時不會跳出權限確認）。
@@ -75,7 +75,6 @@ Bug reports are welcome
  or https://github.com/dbfoxtw/probably-stolen-mods/issues).
 When reporting a problem (for example, daily to-dos not unchecking), search the game's log
 (Player.log, in the same folder as your saves) for [Simple To-Do] and include those lines.
-They don't include your to-do text.
 
 Install
 No permissions needed (no permission prompt when you enable it).
