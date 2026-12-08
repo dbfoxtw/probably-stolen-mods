@@ -11,7 +11,8 @@ namespace ProbablyStolenCollectAllWater.Verify
     /// 離線測試（不用開遊戲）：四種水的設定與水質門檻、水源開關（含水塔 mod、淨水塔 mod 的、蒸發器的）、水培系統的兩個下拉（種類與最低水質）、水容器歸哪一層與水源總數、按鈕文字、能不能收、
     /// 收的順序，
     /// 以及 mod 的 Localization\en.csv、zh.csv（用和遊戲一樣的解析規則讀）、介面字串挑語言（LocPick，2.6.0 起）、
-    /// 收水快捷鍵的鍵名解析、撞鍵時留水質低的、四個設定的 key、多選時擋不擋（Hotkey、GradeKeys、Rules.MultiSelectBlocks，2.7.0 起）。
+    /// 收水快捷鍵的鍵名解析、撞鍵時留水質低的、四個設定的 key、多選時擋不擋（Hotkey、GradeKeys、Rules.MultiSelectBlocks，2.7.0 起）、
+    /// 容量不到 1 毫升的不算水容器（Rules.HasCollectableCapacity，2.7.1 起）、種子格讀到的東西 → 植物 ID（Rules.SeedPlantIdOf，2.7.1 起）。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify
     /// </summary>
     static class Program
@@ -481,6 +482,29 @@ namespace ProbablyStolenCollectAllWater.Verify
             foreach (var k in new[] { "Off", "Hydroreed", "Pinned", "All", "garbage" })
                 Check(!Rules.HydroponicNeedsOutput(k, ""), $"種類「{k}」、空著：不讀作物輸出");
 
+            // 種子格讀到的東西 → 植物 ID（Rules.SeedPlantIdOf，GPT 審查 2026-12-05-0550-full #3）：只有格子讀得到、裡面沒有物品才是空著（""）；
+            // 格子讀不到、放的物品沒有植物 ID 都是 null（以前 GetPlantId 回傳空字串，被當成空著）
+            Eq(Rules.SeedPlantIdOf(true, false, null), "", "讀得到、沒有物品：空著");
+            Eq(Rules.SeedPlantIdOf(true, false, ""), "", "讀得到、沒有物品（植物 ID 傳空字串也一樣）：空著");
+            Eq(Rules.SeedPlantIdOf(true, true, "hydroreed_seed"), "hydroreed_seed", "種著水培蘆葦：植物 ID");
+            Eq(Rules.SeedPlantIdOf(true, true, "nutrifruit_seed"), "nutrifruit_seed", "種著別的：植物 ID");
+            Eq(Rules.SeedPlantIdOf(true, true, ""), null, "有物品、沒有植物 ID：讀不到");
+            Eq(Rules.SeedPlantIdOf(true, true, null), null, "有物品、植物 ID 是 null：讀不到");
+            Eq(Rules.SeedPlantIdOf(false, false, null), null, "格子不是 GameSlotInventory：讀不到");
+            Eq(Rules.SeedPlantIdOf(false, true, "hydroreed_seed"), null, "格子讀不到時不管其他參數：讀不到");
+            // 接到 HydroponicQualifies：正常空著的種子格照舊能認「收成後空著＋作物輸出有種子」；讀不到與沒有植物 ID 的只有 All 算
+            string empty = Rules.SeedPlantIdOf(true, false, null), unreadable = Rules.SeedPlantIdOf(false, false, null), noId = Rules.SeedPlantIdOf(true, true, "");
+            Check(Rules.HydroponicNeedsOutput("Hydroreed (incl. harvested)", empty), "空著：incl. harvested 會讀作物輸出");
+            Check(Rules.HydroponicQualifies("Hydroreed (incl. harvested)", empty, true, false), "空著＋作物輸出有蘆葦種子：incl. harvested 算");
+            Check(!Rules.HydroponicQualifies("Hydroreed (incl. harvested)", empty, false, false), "空著＋作物輸出沒有：incl. harvested 不算");
+            foreach (var (what, plant) in new[] { ("格子讀不到", unreadable), ("物品沒有植物 ID", noId) })
+            {
+                Check(!Rules.HydroponicNeedsOutput("Hydroreed (incl. harvested)", plant), $"{what}：不讀作物輸出");
+                Check(!Rules.HydroponicQualifies("Hydroreed", plant, true, false), $"{what}：Hydroreed 不算");
+                Check(!Rules.HydroponicQualifies("Hydroreed (incl. harvested)", plant, true, false), $"{what}、作物輸出有蘆葦種子：incl. harvested 不算");
+                Check(Rules.HydroponicQualifies("All", plant, false, false), $"{what}：All 算");
+            }
+
             // 最低水質 → 門檻
             Eq(Rules.HydroponicMinPurity("Basewater or better"), Rules.PurityBase, "基礎水以上");
             Eq(Rules.HydroponicMinPurity("High-Quality Water or better"), Rules.PurityHighQuality, "優質水以上");
@@ -808,6 +832,20 @@ namespace ProbablyStolenCollectAllWater.Verify
             Check(Rules.IsFull(1), "差 1 份（顯示 5999／6000ml）也算滿");
             Check(Rules.IsFull(999), "差不到 1 毫升算滿");
             Check(!Rules.IsFull(1000), "差 1 毫升還沒滿");
+
+            // 容量不到 1 毫升的液體容器不算水容器：101-Rev2 的 Pipette 是 50／100 份，IsFull 永遠算它滿；
+            // 遊戲原本 1 ml、5 ml 的小容器（1000、5000 份）、水塔的 600 L 蓄水箱照舊算
+            Check(!Rules.HasCollectableCapacity(0), "容量 0 份：不算");
+            Check(!Rules.HasCollectableCapacity(50), "Pipette 50 份（0.05 ml）：不算");
+            Check(!Rules.HasCollectableCapacity(100), "Pipette 100 份（0.1 ml）：不算");
+            Check(!Rules.HasCollectableCapacity(999), "999 份：不算");
+            Check(Rules.HasCollectableCapacity(1000), "1 ml 的小容器 1000 份：算");
+            Check(Rules.HasCollectableCapacity(5000), "5 ml 的小容器 5000 份：算");
+            Check(Rules.HasCollectableCapacity(600000), "600000 份：算");
+            Check(Rules.HasCollectableCapacity(600_000_000), "水塔的蓄水箱 600 L：算");
+            // 算得進來的容器空著時不會一開始就算滿（容量不到 1 毫升的才會）
+            foreach (long cap in new long[] { 50, 100, 999, 1000, 5000 })
+                Eq(Rules.IsFull(cap), !Rules.HasCollectableCapacity(cap), $"容量 {cap} 份、空著：算滿的剛好是不算水容器的");
         }
 
         /// <summary>

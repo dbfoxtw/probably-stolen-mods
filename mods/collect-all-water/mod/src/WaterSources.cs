@@ -13,7 +13,9 @@ namespace ProbablyStolenCollectAllWater
     /// 水培系統（2.3.0）：符合設定種類的（Settings.HydroponicKind，預設 Off＝不收），水格裡的容器水質到設定的門檻以上才收
     /// （Settings.HydroponicMinPurity，預設基礎水以上）。2.4.0 的種類 Pinned看水格的容器有沒有遊戲的「固定」（ItemPinHelper.IsPinned），不看作物。
     /// 蒸發器（2.3.0）：只收餾出液格裡的容器，輸入格（容器格）的不收。
-    /// 櫃台上的容器一律不收。
+    /// 櫃台上的容器一律不收。101-Rev2 起：容量不到 1 毫升的液體容器（Pipette）不算水容器，只用容量標記，
+    /// 不引用 101 才有的類別（預設分支還是 100-Rev13）。
+    /// 範圍（2.7.1）：在店裡只看店裡；人在店外時只看現場（夜間地點的地面、口袋、背包，垃圾場的藏匿處也在地面上），見 AllItems。
     /// 每個容器照它**實際的水質**（WaterHelper.GetWaterPurity）分到四種水（Rules.GradeOf），水分收集器也一樣。
     /// GameItem、GameInventory 系列不是 Unity 物件（一般的 C# 類別），可以用 ?.；EmporiumEntry 是 MonoBehaviour，用 == null 判斷。
     /// </summary>
@@ -105,29 +107,43 @@ namespace ProbablyStolenCollectAllWater
             return cap == null ? 0 : Math.Max(0, (long)cap.GetInt() - WaterHelper.GetFreeCapacity(container));
         }
 
+        /// <summary>容量（份數）；沒有容量標記時是 0。</summary>
+        static long CapacityPartsOf(GameItem item)
+        {
+            var cap = item.GetTagReadonly(CapacityTag);
+            return cap == null ? 0 : cap.GetInt();
+        }
+
         /// <summary>剩下的空間不到 1 毫升就算滿（Rules.IsFull）。</summary>
         internal static bool IsFull(GameItem container) => Rules.IsFull(WaterHelper.GetFreeCapacity(container));
 
         /// <summary>
         /// 右鍵的物品能不能當收水的容器：自己的水容器，不是排水口、水龍頭（它們也掛著液體容器的標記，
         /// 拖水桶上去是倒掉／裝自來水）。正式版新的水槽、RAS 水槽照這個規則自然也算。放在自動售水機裡的水容器也算（可以補貨）。
+        /// 「自己的」看有效所有權（GeneralHelper.IsItemEffectivelyOwned：本身與一路往上每個裝著它的物品都是自己的；GPT 審查 2026-12-05-0550-full #1），
+        /// 和遊戲手動倒水先過的 GameItem.MayTarget／CanTarget 一樣。Rev13、101-Rev2 都有這個方法。
+        /// 不看在店裡還是外出：外出時右鍵點得到的是現場的容器（地面、口袋、背包、垃圾場的藏匿處），水源也只算現場的（AllItems）；
+        /// Dr. Jackson 那裡另外看得到店裡的兩個櫃台，櫃台上的容器可以當目標，但不在現場的清單裡、不當水源（和櫃台上不收一樣）。
         /// </summary>
         internal static bool IsTarget(GameItem item) =>
-            item != null && GeneralHelper.IsItemOwned(item) && IsWaterContainer(item)
+            item != null && GeneralHelper.IsItemEffectivelyOwned(item) && IsWaterContainer(item)
             && !WaterHelper.IsDrain(item) && !WaterHelper.IsFaucet(item);
 
         /// <summary>
-        /// 水容器：有液體容器的標記與容量（WaterHelper 那一套）。酒瓶（裝了發酵氣閘的水瓶）只有**還沒開始發酵**的算
+        /// 水容器：有液體容器的標記，容量 1 毫升以上（Rules.HasCollectableCapacity，101-Rev2 的 Pipette 只有 50／100 份，
+        /// 以 1 毫升為單位的 IsFull 永遠算它滿；遊戲原本 1 ml、5 ml 的小容器照舊算）。酒瓶（裝了發酵氣閘的水瓶）只有**還沒開始發酵**的算
         /// （照遊戲的規則 WineHelper.CanModifyLiquid：狀態 0 才能倒水進出；發酵中、釀好的不算，不會把酒倒出來）。
-        /// 收進來和當水源都用這個判斷。
+        /// 收進來和當水源都用這個判斷（右鍵的目標、水源、機器格子裡的容器、塔的蓄水箱與淨水壺）。
         /// </summary>
         static bool IsWaterContainer(GameItem item)
         {
             if (!item.IsTag(LiquidTag)) return false;
             if (item.IsTag("WINE_CONTAINER_TAG") && !WineHelper.CanModifyLiquid(item)) return false;
-            var cap = item.GetTagReadonly(CapacityTag);
-            return cap != null && cap.GetInt() > 0;
+            return Rules.HasCollectableCapacity(CapacityPartsOf(item));
         }
+
+        /// <summary>除錯 log 用：有液體容器的標記、但容量不到 1 毫升（例如 101-Rev2 的 Pipette）。</summary>
+        static bool IsBelowOneMl(GameItem item) => item.IsTag(LiquidTag) && !Rules.HasCollectableCapacity(CapacityPartsOf(item));
 
         /// <summary>機器：物品種類是 MACHINE（InitMachinery 設的）；損壞的機器也當機器（裡面的東西不收）。</summary>
         static bool IsMachine(GameItem item) => item.IsGameItemType(MachineType) || item.IsTag(BrokenTag);
@@ -170,8 +186,9 @@ namespace ProbablyStolenCollectAllWater
         /// 遊戲或別的 mod 改了列舉的方式也可能變），邊跑邊記會漏掉排在塔前面的淨水器。
         /// 塔的子孫順便記進 towerChildren，機器迴圈重複用，不再列舉一次。
         /// 從上往下找（和「在機器裡」的集合同一個做法），不從每台淨水器往上找祖先。
-        /// 限制：all 只有自己的物品（GetAllOwnedItems 只列自己的），不是自己的淨水塔不在 all 裡，它裡面自己的淨水器認不出來；
-        /// 想不到實際會發生的情境（塔是在王爾德那裡買來的，一定是自己的）。
+        /// all 只有自己的物品（GetAllOwnedItems 只列自己的），不是自己的淨水塔不在 all 裡，它裡面自己的淨水器這裡認不出來；
+        /// 但機器迴圈與水容器迴圈看有效所有權（外層不是自己的就不算，GPT 審查 #1），那些淨水器與容器照樣不算台數、不收。
+        /// 實際上也想不到會發生的情境（塔是在王爾德那裡買來的，一定是自己的）。
         /// </summary>
         static HashSet<GameItem> PurifiersInPurifyTowers(List<GameItem> all, Dictionary<GameItem, List<GameItem>> towerChildren)
         {
@@ -188,9 +205,9 @@ namespace ProbablyStolenCollectAllWater
         }
 
         /// <summary>
-        /// 掃店裡的水源。target（右鍵的容器）本身不算水源。除錯模式把經過記進 log。
+        /// 掃水源：在店裡掃店裡，外出時掃現場。target（右鍵的容器）本身不算水源。除錯模式把經過記進 log。
         ///
-        /// 做法：店裡自己的全部物品（AllItems，含 WaterTowerPlus 場景視窗裡的塔）先去重，再從上往下建幾個集合（GraphUtils.FindAllChildrenType，遊戲自己列舉店裡物品也用它）：
+        /// 做法：這次範圍裡自己的全部物品（AllItems：在店裡是店裡的，含 WaterTowerPlus 場景視窗裡的塔；外出時是現場的）先去重，再從上往下建幾個集合（GraphUtils.FindAllChildrenType，遊戲自己列舉店裡物品也用它）：
         /// 每台機器（含兩種水塔、淨水塔）的子孫、自動售水機、展示櫃、垃圾桶、櫃台各自的子孫；水分收集器、淨水器的容器格、冰箱兩區裡的容器、塔裡的蓄水箱、
         /// 淨水塔裡的淨水壺、符合設定種類的水培系統的水格、蒸發器的餾出液格另外記。淨水塔裡的淨水器先另外找出來（PurifiersInPurifyTowers），不算台數、容器格不記。
         /// 每個水容器照下面的優先順序歸到一層（先符合的算；判斷在 Rules.LayerOf、水源總數在 Rules.SourceCount，離線測試測得到）：
@@ -200,7 +217,8 @@ namespace ProbablyStolenCollectAllWater
         /// 自動售水機只收直接放在水箱的水容器，與放在裡面的水分收集器、淨水器的容器；這個開關關著時，
         /// 放在裡面的水分收集器、淨水器也不收、不算台數；開著時它們只看自動售水機的開關，不看自己的（外層優先）。
         /// 櫃台上放的機器照機器那層算（和展示櫃、垃圾桶一樣）。
-        /// 一律不收：右鍵的那個、排水口與水龍頭、發酵中或釀好的酒瓶、化學品、損壞的機器（與裡面的）、不是自己的。
+        /// 一律不收：右鍵的那個、排水口與水龍頭、發酵中或釀好的酒瓶、化學品、損壞的機器（與裡面的）、不是自己的（有效所有權：外層不是自己的也算）；
+        /// 容量不到 1 毫升的。
         /// 從上往下建集合，不從每個容器往上找祖先：遊戲數水分收集器、列舉店裡物品都是從上往下，2.0.0 排除自動售水機裡的也這樣做過。
         /// </summary>
         internal static ScanResult Scan(GameItem target)
@@ -217,10 +235,13 @@ namespace ProbablyStolenCollectAllWater
                 return result;
             }
             CheckThresholds();
-            var all = AllItems(entry, debug);
+            bool outside = ModHelper.IsOutsideStore(); // 人在店外：只看現場（AllItems）
+            var all = AllItems(entry, outside, debug);
 
             var fountainSlot = entry.vendingFountainElement;
-            var fountain = fountainSlot?.childItem; // 自動售水機本身（網路升級解鎖前是空的）
+            // 自動售水機本身（網路升級解鎖前是空的）。外出時當作沒有：它在店裡，不算水源總數（不然現場一個水源都沒有時，
+            // 開著這個水源的玩家看到的是「0ml」而不是「沒有水源」）。它的子孫（inFountain）和現場的物品本來就沒有交集。
+            var fountain = outside ? null : fountainSlot?.childItem;
             var inFountain = ChildrenOf(fountainSlot);
             var inShowcase = ChildrenOf(entry.showcaseElement);
             var inTrash = ChildrenOf(entry.trashInvElement);
@@ -273,7 +294,8 @@ namespace ProbablyStolenCollectAllWater
                 var kind = isFarm ? "水分收集器" : isPurifier ? "淨水器" : isFridge ? "冰箱" : isTowerPlus ? "水塔Plus" : isTower ? "水塔"
                     : isPurifyTower ? "淨水塔" : isEvaporator ? "蒸發器" : "水培系統";
                 void SkipMachine(string why) => debug?.Add($"{kind} {why}");
-                if (!GeneralHelper.IsItemOwned(item)) { SkipMachine("不是自己的"); continue; }
+                // 有效所有權（GPT 審查 #1）：自己的機器放在不是自己的箱子裡也不算；子孫上面已經記進「在機器裡」，裡面的容器照樣不收
+                if (!GeneralHelper.IsItemEffectivelyOwned(item)) { SkipMachine("不是自己的（含外層）"); continue; }
                 if (item.IsTag(BrokenTag)) { SkipMachine("損壞"); continue; }
                 if (!fountainOn && inFountain.Contains(item)) { SkipMachine("在自動售水機裡（沒開這個水源）"); continue; }
                 if (isTower)
@@ -358,10 +380,16 @@ namespace ProbablyStolenCollectAllWater
             var layerFound = new Dictionary<Rules.Source, int>();
             foreach (var c in all)
             {
-                if (!IsWaterContainer(c)) continue;
+                if (!IsWaterContainer(c))
+                {
+                    // 有液體容器的標記、容量不到 1 毫升的（例如 101-Rev2 的 Pipette）記下來；其他不是水容器的照舊不記
+                    if (debug != null && IsBelowOneMl(c)) Skip("容量不到 1 毫升");
+                    continue;
+                }
                 if (WaterHelper.IsDrain(c) || WaterHelper.IsFaucet(c)) { Skip("排水口、水龍頭"); continue; }
                 if (ReferenceEquals(c, target)) { Skip("右鍵的那個"); continue; }
-                if (!GeneralHelper.IsItemOwned(c)) { Skip("不是自己的"); continue; }
+                // 有效所有權（GPT 審查 #1）：自己的容器放在不是自己的機器或箱子裡也不收，和遊戲手動倒水的 MayTarget／CanTarget 一樣
+                if (!GeneralHelper.IsItemEffectivelyOwned(c)) { Skip("不是自己的（含外層）"); continue; }
                 if (c.IsTag(ChemicalTag)) { Skip("化學品"); continue; }
                 if (IsMachine(c)) { Skip("本身是機器"); continue; }
                 var layer = Rules.LayerOf(new Rules.Where
@@ -448,24 +476,34 @@ namespace ProbablyStolenCollectAllWater
         }
 
         /// <summary>
-        /// 店裡自己的全部物品：EmporiumEntry.Instance.GetAllOwnedItems()，遊戲自己數水分收集器（MachineMoistureFarm.CountRunningFarms）
-        /// 用的就是它，從店裡的各區域（格子、櫃台、展示櫃、垃圾桶、自動售水機、販賣機、夜間地點…）往下找所有子物品（會往箱子、機器裡面找）。
-        /// 會有重複，去重（保留第一次出現的順序）。不用 PlayerStore：正式版的 instance 是私有的，公開的 Instance 在沒有實例時會順手建一個。
-        /// 再補上 WaterTowerPlus 的塔（AddTowerPlus）：它不在店裡的物品樹下。
+        /// 這次掃描的範圍裡自己的全部物品。outside 是 Scan 讀的官方 mod API ModHelper.IsOutsideStore()（MapUIManager.IsOutside），分兩種：
+        /// - 人在店外（晚上外出、去 Dr. Jackson 那裡）：只看現場，EmporiumEntry.GetAllAfterhourOwnedItems()：夜間地點的地面、兩個口袋、
+        ///   背包往下找的自己的物品。遊戲的精密工具找場上的工具（PrecisionToolHelper.GetToolsInScene）也是這樣分：外出時用它、在店裡用 GetAllOwnedItems。
+        ///   店裡的東西與 WaterTowerPlus 的塔都不看，外出時不會把店裡的水倒到身上的瓶子。垃圾場的藏匿處（101-Rev2）晚上放在地面上，
+        ///   它和裡面的東西都在這份清單裡、照現場的物品算（取代 122 的「不收」）；現場的瓶子、背包裡的容器落到「物品欄」層，看那個開關。
+        /// - 在店裡：GetAllOwnedItems(includeAfterhour: false)。遊戲自己數水分收集器（MachineMoistureFarm.CountRunningFarms）也用 GetAllOwnedItems，
+        ///   從店裡的各區域（格子、櫃台、展示櫃、垃圾桶、自動售水機、販賣機、藏起來的…）往下找所有子物品（會往箱子、機器裡面找）。
+        ///   不含夜間地點：回店時遊戲把口袋、背包搬回店裡（TryAddToPlayerInv：先放櫃台玩家這一側，放不下才放物品欄、展示櫃）、
+        ///   地上的丟掉（EmporiumEntry.TransferAfterhourToInv），那裡平常是空的（三處都放不下時背包會留在背包格，那時不算它的水）；
+        ///   藏匿處在店裡時停在遊戲另外建的根視窗（stashHolderElement），不在任何清單裡，收不到。
+        ///   再補上 WaterTowerPlus 的塔（AddTowerPlus）：它不在店裡的物品樹下。
+        /// 兩種都會有重複，去重（保留第一次出現的順序）。不用 PlayerStore：正式版的 instance 是私有的，公開的 Instance 在沒有實例時會順手建一個。
+        /// 這三個遊戲方法預設分支（100-Rev13）與 101-Rev2 都有、簽章一樣。
         /// </summary>
-        static List<GameItem> AllItems(EmporiumEntry entry, List<string> debug)
+        static List<GameItem> AllItems(EmporiumEntry entry, bool outside, List<string> debug)
         {
             var items = new List<GameItem>();
             var seen = new HashSet<GameItem>();
-            var list = entry.GetAllOwnedItems();
-            if (list == null) debug?.Add("GetAllOwnedItems 回傳 null");
+            var list = outside ? entry.GetAllAfterhourOwnedItems() : entry.GetAllOwnedItems(isBurglary: false, includeAfterhour: false);
+            string where = outside ? "外出中，現場的物品" : "店裡的物品";
+            if (list == null) debug?.Add($"{where}：回傳 null");
             else
             {
                 foreach (var it in list)
                     if (it != null && seen.Add(it)) items.Add(it);
-                debug?.Add($"店裡的物品 {list.Count} 件（不重複 {items.Count}）");
+                debug?.Add($"{where} {list.Count} 件（不重複 {items.Count}）");
             }
-            AddTowerPlus(items, seen, debug);
+            if (!outside) AddTowerPlus(items, seen, debug);
             return items;
         }
 
@@ -550,7 +588,8 @@ namespace ProbablyStolenCollectAllWater
         /// <summary>
         /// 機器某一格裡的容器：水分收集器、淨水器的容器格（水培系統的水格也是這一格，index 2）、蒸發器的餾出液格（index 3）。
         /// 照遊戲自己的拿法（CanRunTonight、VendingFountainHelper.GetWaterSource）：視窗建好了才拿
-        /// MachineHelper.GetSlot(機器, index) 的 childItem。GetSlot 裡面是強制轉型，遊戲改了格子的排法會丟例外，當作沒有容器。
+        /// MachineHelper.GetSlot(機器, index) 的 childItem。GetSlot 裡是強制轉成 GameInventory：遊戲改了格子的排法、那一格不是 GameInventory 才丟例外；
+        /// 是別種 GameInventory（例如格子狀的 GameGridInventory）時 as GameSlotInventory 得到 null。兩種都當作沒有容器。
         /// 放的不是水容器（發酵中或釀好的酒瓶）也當沒有（不拿酒當水源）。slot 是格子在遊戲裡的名稱，只用在 log。
         /// </summary>
         static GameItem SlotContainer(GameItem machine, int index, string slot, string kind, List<string> debug)
@@ -570,14 +609,28 @@ namespace ProbablyStolenCollectAllWater
 
         /// <summary>
         /// 水培系統種子格的植物 ID（判斷在 Rules.HydroponicQualifies）：照遊戲的拿法（MachineHydroponic.GetInputSlot），
-        /// 視窗建好了才拿 MachineHelper.GetSlot(機器, 3) 的 childItem，再用 HydroponicHelper.GetPlantId 讀植物 ID（種子格空著時是空字串）。
+        /// 視窗建好了才拿 MachineHelper.GetSlot(機器, 3) 的 childItem，再用 HydroponicHelper.GetPlantId 讀植物 ID。
         /// 不是多年生的蘆葦收成時種子被銷毀、種子格空著；多年生的種子留在種子格。
-        /// 讀不到（視窗還沒建、遊戲改了格子的排法）回傳 null：只有種類是 All 時照算。
+        /// 結果的對應在 Rules.SeedPlantIdOf（GPT 審查 2026-12-05-0550-full #3）：格子裡沒有物品才是空著（""）；
+        /// 讀不到回傳 null，只有種類是 All 時照算。讀不到包括：視窗還沒建、GetSlot 丟例外（那一格不是 GameInventory）、
+        /// 那一格不是 GameSlotInventory（as 得到 null）、放的物品沒有植物 ID（遊戲的 GetPlantId 對 null 與沒有 PLANT_ID_STRING 的都回傳空字串，
+        /// 以前一律當成空著）。兩條分支的種子格都是 GameSlotInventory、只收掛 SEED 標記的物品，遊戲的種子都有植物 ID，正常遊玩只會遇到空著或有植物 ID。
         /// </summary>
         static string SeedPlantId(GameItem hydroponic, List<string> debug)
         {
             if (hydroponic.contentWindow == null) { debug?.Add("水培系統 視窗還沒建"); return null; }
-            try { return HydroponicHelper.GetPlantId((MachineHelper.GetSlot(hydroponic, SeedSlot) as GameSlotInventory)?.childItem) ?? ""; }
+            try
+            {
+                if (!(MachineHelper.GetSlot(hydroponic, SeedSlot) is GameSlotInventory slot))
+                {
+                    debug?.Add("水培系統 種子格不是單格的格子（GameSlotInventory），當作讀不到");
+                    return Rules.SeedPlantIdOf(false, false, null);
+                }
+                var seed = slot.childItem;
+                var plant = Rules.SeedPlantIdOf(true, seed != null, seed == null ? null : HydroponicHelper.GetPlantId(seed));
+                if (seed != null && plant == null) debug?.Add($"水培系統 種子格裡的 {seed.identifier} 沒有植物 ID，當作讀不到");
+                return plant;
+            }
             catch (Exception e)
             {
                 debug?.Add($"水培系統 讀不到種子格（{e.GetType().Name}: {e.Message}）");
@@ -661,11 +714,20 @@ namespace ProbablyStolenCollectAllWater
         /// 收完照手動倒水播一次聲音，不顯示文字：手動倒水是看**倒出來的那個**是不是濾水壺（water_pitcher）決定播濾水聲，
         /// 這裡倒過的來源有濾水壺就播濾水聲。手動倒水不會另外更新機器的圖（自動售水機的水位圖要等開視窗、放取容器或過夜才更新），
         /// 這裡也不做。回傳倒了幾個。
+        /// 掃描完先看和右鍵按鈕同一個條件（Rules.CanCollect：沒滿、這種水四捨五入後至少 1 ml），不成立就不倒（GPT 審查 2026-12-05-0550-full #2）：
+        /// 快捷鍵直接呼叫這裡，以前會把右鍵顯示 0 ml（不到 0.5 ml）的零頭倒過來、還播倒水聲；右鍵的按鈕能按時這個條件本來就成立。
         /// </summary>
         internal static int Collect(GameItem target, Rules.Grade grade)
         {
             if (!IsTarget(target)) return 0;
             var scan = Scan(target);
+            bool full = IsFull(target);
+            int available = scan.TotalMl(grade);
+            if (!Rules.CanCollect(full, available))
+            {
+                CollectAllWaterMod.DebugLog($"收{grade}：{(full ? $"{target.identifier} 滿了" : "這種水加起來不到 0.5 ml（四捨五入是 0 ml）")}，不倒");
+                return 0;
+            }
             var order = Rules.CollectOrder(scan.Sources.Where(f => f.Grade == grade).Select(f => (f, f.Source, f.Parts)));
             long before = PartsOf(target);
             int used = 0;

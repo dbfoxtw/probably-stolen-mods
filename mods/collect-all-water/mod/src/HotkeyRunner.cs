@@ -12,7 +12,8 @@ namespace ProbablyStolenCollectAllWater
     ///   釘選模式、拖著物品、指著的是只展示的物品。另外不動作（照一鍵關窗 GameWindows.CanAct 挑合用的）：不在店鋪畫面、結算畫面、暫停選單、
     ///   選項開著、選項正在錄鍵（KeyBindHelper.SuppressHotkeys，官方指南的要求）、打字中（遊戲的 StoreUIManager.IsAnyTyping：遊戲的輸入框、
     ///   F8 主控台、簡易待辦的打字都會讓它成立）、游標在遊戲認定的介面上（hoveringStoreUI：打到 StoreUI 底下的東西才成立，簡易待辦另外讓它在懸浮單上成立；
-    ///   遊戲的物品射線只認 TreeNodeRender，會穿過懸浮單打到底下的容器。遊戲的右鍵選單、拖曳、ItemPinHelper.HoveredStoreItem 也看它）、多選拉框或拖一組、拖著面板、儲物協調器與漏斗正在挑選、右鍵選單開著。
+    ///   遊戲的物品射線只認 TreeNodeRender，會穿過懸浮單打到底下的容器。遊戲的右鍵選單、拖曳、ItemPinHelper.HoveredStoreItem 也看它）、遊戲停用了右鍵處理器（ItemContextHandler.current 沒啟用）、
+    ///   多選拉框或拖一組、拖著面板、儲物協調器與漏斗正在挑選、右鍵選單開著。
     /// - 每幀只看有沒有設鍵與 Input.anyKeyDown（Settings.PressedGrade），按下設好的鍵時才判斷上面的條件、找指著的物品、掃水源（官方規定不造成卡頓）。
     /// - 只直接呼叫 UnityEngine.Input，不 patch 它（官方掃描會拒絕）；不加新的攔截（CollectMenu.PatchCount 照舊 5）、不反射、不讀寫檔案。
     /// 官方的 IMod 沒有每幀的回呼，照一鍵關窗掛一個不隨場景銷毀的物件（CollectAllWaterRunner），OnEnable 建、OnDisable 拿掉。
@@ -71,7 +72,7 @@ namespace ProbablyStolenCollectAllWater
                     return;
                 }
                 CollectAllWaterMod.DebugLog($"{what}：指著 {item.identifier}，收水");
-                WaterSources.Collect(item, grade); // 滿了、沒水、一個水源都沒有時倒 0 個，什麼都沒有；經過記在它自己的除錯 log
+                WaterSources.Collect(item, grade); // 滿了、這種水四捨五入是 0 ml、一個水源都沒有時倒 0 個，什麼都沒有（和右鍵灰的按鈕同一個條件）；經過記在它自己的除錯 log
             }
             catch (Exception e)
             {
@@ -101,6 +102,12 @@ namespace ProbablyStolenCollectAllWater
             // 游標在遊戲認定的介面上（打到 StoreUI 底下的東西；簡易待辦另外讓它在懸浮單上成立）：遊戲的物品射線會穿過去打到底下的容器。
             // 沒掛在 StoreUI 底下、也沒另外讓它成立的別的 mod 面板不算，會穿過去收到底下的容器，和遊戲自己的右鍵選單一樣
             if (ui.hoveringStoreUI) { reason = "游標在介面上"; return false; }
+            // 遊戲停用了右鍵處理器（GPT 審查 2026-12-05-0550-full #5）：停用時遊戲不把按鍵交給它，右鍵選單打不開，快捷鍵跟著不動作。
+            // EmporiumEntry.Update 在 hoveringStoreUI（上一條）與所有權除錯模式（DebugOwnershipToggleMode）時停用它；以後遊戲在別的情況停用也自動跟上。
+            // enabled 是 Unity 的 Behaviour.enabled（ItemContextHandler 是 MonoBehaviour，兩條分支相同）；Unity 物件用 == 判斷
+            var context = ItemContextHandler.current;
+            if (context == null) { reason = "沒有右鍵處理器"; return false; }
+            if (!context.enabled) { reason = "右鍵處理器停用中"; return false; }
             // 下面三個是遊戲右鍵選單打不開的條件（ItemContextHandler.OnEventPress）
             var select = ItemSelectHandler.current;
             if (select != null && select.IsEquipped) { reason = "拿著工具"; return false; }

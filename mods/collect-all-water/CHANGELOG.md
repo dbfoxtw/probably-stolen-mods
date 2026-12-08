@@ -1,5 +1,27 @@
 # 版本紀錄（Changelog）
 
+## v2.7.1（2026-12-09）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
+
+- **晚上外出時只收現場的水**：人在店外時，水源只算現場的地面、口袋和背包裡的（垃圾傾倒場的 Hidden Stash 放在地面上，也算），店裡的水不會再倒進身上的容器。現場的容器歸「收物品欄裡的容器」管，這個開關預設關，所以用預設設定外出時按鈕會寫「(沒有水源)」。
+- 修正：beta 分支 101-REV2 新增的 Pipette 右鍵會出現永遠是灰的收水按鈕，也可能被當成水源、抽走裡面的水。容量不到 1 毫升的容器現在不算水容器。
+- 修正：某種水加起來不到 0.5 ml（按鈕寫 0ml）時，快捷鍵還是會倒，現在不倒。
+- 修正：自己的容器或機器放在不是自己的箱子、背包裡時，不再當水源（和手動倒水一樣）。
+- 修正：遊戲的所有權除錯模式（開發者功能）下，快捷鍵不再動作。
+- 修正：水培系統的種子格讀不到時，不再當成空著。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta)
+
+- **Out at night, only the water at that place counts**: when you're outside the shop, water sources are only the containers on the Ground, in your Pockets and in your Backpack (the Hidden Stash at the Dumping Grounds sits on the Ground, so it counts too). Water in your shop is no longer poured into what you carry. These containers fall under "Collect from containers in the inventory", which is off by default, so with the default settings the buttons read "(no water sources)" while you're out.
+- Fixed: the Pipette added in the 101-REV2 beta got a greyed-out Collect button that never worked, and could be used as a water source. Containers that hold less than 1 ml are no longer treated as water containers.
+- Fixed: a hotkey poured even when that water added up to less than 0.5 ml (the button showed 0ml).
+- Fixed: your own containers and machines inside a box or bag that isn't yours are no longer used as water sources (same as pouring by hand).
+- Fixed: hotkeys no longer work in the game's ownership debug mode (a developer feature).
+- Fixed: a Hydroponic System's seed slot that can't be read is no longer treated as empty.
+
 ## v2.7.0（2026-11-18）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV15）

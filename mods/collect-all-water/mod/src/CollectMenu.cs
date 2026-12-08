@@ -9,8 +9,10 @@ namespace ProbablyStolenCollectAllWater
     /// <summary>
     /// 右鍵選單加「收集xx水」。
     ///
-    /// 遊戲的右鍵選單（ItemContextHandler）是自己的像素 UI：一個 PixelWindow 裡放 1×7 的 GridPixelElement，裝七顆
-    /// RichTextElement（打開、使用、裝備、啟動、切換、卸下、釘選），格子大小建好就固定。
+    /// 遊戲的右鍵選單（ItemContextHandler）是自己的像素 UI：一個 PixelWindow 裡放 1×8 的 GridPixelElement（Rev9 起；正式版一開始是 1×7），裝八顆
+    /// RichTextElement（打開、使用、裝備、啟動、切換、卸下、釘選、設定），格子大小建好就固定（那一節）。
+    /// 第八顆「設定」（Configure）只有出料斗會顯示，水容器的選單裡一定是隱藏的。遊戲等寬時只算看得見的按鈕，我們把隱藏的也算進去；
+    /// Rev9 查過它的字比我們的按鈕短，寬度不受影響（GPT 審查 2026-12-05-0550-full #8，程式不改）。
     /// 所以要加按鈕時換成一個 1×(原本的數量＋N) 的格子：原本的按鈕照原順序，下面接我們的；不是水容器時換回原本的格子。
     /// 原本的按鈕不寫死，第一次遇到選單時從格子裡一格一格讀出來（遊戲之後再加按鈕也照樣接在下面）。
     ///

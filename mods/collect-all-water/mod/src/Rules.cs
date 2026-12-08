@@ -311,13 +311,28 @@ namespace ProbablyStolenCollectAllWater
             HydroponicKindOf(kind) == HydroponicHydroreedHarvested && plantId == "";
 
         /// <summary>
+        /// 種子格讀到的東西 → 傳給 HydroponicQualifies 的植物 ID（WaterSources.SeedPlantId；GPT 審查 2026-12-05-0550-full #3）。
+        /// slotReadable：種子格是單格的格子（GameSlotInventory）而且讀得到；hasItem：格子裡有物品；plantId：HydroponicHelper.GetPlantId(那個物品)。
+        /// 讀不到 → null（只有 All 照算）；讀得到、沒有物品 → ""（空著，Hydroreed (incl. harvested) 會再看作物輸出格）；
+        /// 有物品但沒有植物 ID（GetPlantId 回傳空字串：物品沒有 PLANT_ID_STRING）→ null，不當成空著：
+        /// 遊戲的 GetPlantId(null) 也回傳空字串，以前把「格子不是 GameSlotInventory」「放了沒有植物 ID 的東西」都當成空著，
+        /// 選 Hydroreed (incl. harvested) 時作物輸出格剛好有蘆葦種子就會收那台的水。
+        /// </summary>
+        internal static string SeedPlantIdOf(bool slotReadable, bool hasItem, string plantId)
+        {
+            if (!slotReadable) return null;
+            if (!hasItem) return "";
+            return string.IsNullOrEmpty(plantId) ? null : plantId;
+        }
+
+        /// <summary>
         /// 種類是 Pinned 時看的是水格裡的容器有沒有固定，不讀種子格；其他種類看作物、不看固定。
         /// </summary>
         internal static bool HydroponicByPin(string kind) => HydroponicKindOf(kind) == HydroponicPinned;
 
         /// <summary>
         /// 一台水培系統算不算這個水源。呼叫的一方先排除不是自己的、損壞的、在關著的自動售水機裡的。
-        /// plantId 是種子格的植物 ID：""＝空著，null＝讀不到（視窗還沒建、遊戲改了格子的排法；Pinned 時不讀，傳什麼都一樣）；
+        /// plantId 是種子格的植物 ID（SeedPlantIdOf）：""＝空著，null＝讀不到（視窗還沒建、遊戲改了格子的排法、放的物品沒有植物 ID；Pinned 時不讀，傳什麼都一樣）；
         /// outputHasHydroreedSeed 是作物輸出格裡直接有水培蘆葦種子（只在 HydroponicNeedsOutput 時讀，其他時候傳 false）；
         /// waterPinned 是水格裡的水容器有遊戲的「固定」（只在 HydroponicByPin 時讀，水格沒有水容器時是 false，其他時候傳 false）。
         /// Off：都不算。Hydroreed：種著水培蘆葦（生長中、多年生收成後都算）。
@@ -565,6 +580,14 @@ namespace ProbablyStolenCollectAllWater
         /// （正式版的 TransferLiquid 改用 SplitProportionally，差幾份的情形可能變少，這條照留。）
         /// </summary>
         internal static bool IsFull(long freeParts) => freeParts < PartsPerMl;
+
+        /// <summary>
+        /// 容量（份數，LIQUID_CONTAINER_CAPACITY）夠不夠當收水的容器與水源：要 1 毫升以上。
+        /// IsFull 以 1 毫升為單位，容量不到 1 毫升的容器空著也永遠算滿：右鍵只會出現永遠是灰的按鈕，當水源時還會被抽走裡面的水。
+        /// 101-Rev2 的 Pipette（識別值 pipette）容量是 100 或 50 份（玩家空著時可以切換），就是這種；
+        /// 遊戲原本 1 ml、5 ml 的小容器（1000、5000 份）照舊算。只看容量、不看 Pipette 共用的標記：那兩種也掛著同一個標記。
+        /// </summary>
+        internal static bool HasCollectableCapacity(long capacityParts) => capacityParts >= PartsPerMl;
 
         /// <summary>
         /// 多選時收水快捷鍵要不要擋（2.7.0，HotkeyRunner；照一鍵關窗 Rules.MultiSelectBlocks）：hasSelection＝ItemMultiSelectHandler.HasSelection（不是 Idle），
