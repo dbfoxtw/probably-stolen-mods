@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：把店裡的箱子、機器視窗疊成一個有分頁的視窗。抓著一個視窗的標題列拖到另一個視窗的標題列上就合併成分頁，點分頁切換，把分頁拖出來就拆開。
 
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1061)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Window Tabs 的最新版，標記 `window-tabs-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -142,7 +142,7 @@ Demo 版（v1.0.0，MelonLoader）在正式版不能用。
 
 ## English
 
-A mod for *Probably Stolen*: stack your container and machine windows into one window with tabs. Drag a window by its title bar onto another window's title bar to merge them, click a tab to switch, drag a tab out to split it off. Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1061) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Window Tabs, tagged `window-tabs-v…`).
+A mod for *Probably Stolen*: stack your container and machine windows into one window with tabs. Drag a window by its title bar onto another window's title bar to merge them, click a tab to switch, drag a tab out to split it off. Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1061) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Window Tabs, tagged `window-tabs-v…`).
 
 The code was written by AI (Claude); the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs).
 

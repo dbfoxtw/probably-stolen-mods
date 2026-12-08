@@ -104,6 +104,10 @@ namespace ProbablyStolenWindowTabs
         static TabGroup _blockedBy;
         /// <summary>除錯 log 用：FindTarget 找不到目標的原因、上一次記下的狀態（變了才記）。</summary>
         static string _why, _lastWhy;
+        /// <summary>除錯 log 用：FindTarget 這一次穿過了哪個視窗的透明處（101-Rev2 起機器視窗的缺角；第一個的標題）。沒有是 null。</summary>
+        static string _through;
+        /// <summary>除錯 log 用：FindTarget 這一次的射線不能用、照矩形算了（CollectHitWindows 回傳 false）。</summary>
+        static bool _rayFallback;
         static string _dragLabel;
         /// <summary>預告分頁的名稱（放開後會拿到的名稱＋編號）與它是替哪個目標算的（目標換了才重算）。</summary>
         static string _previewLabel;
@@ -163,6 +167,8 @@ namespace ProbablyStolenWindowTabs
             _labelMemos.Clear(); // 沿用的分頁名稱跟著組一起丟
             _labelsUsed.Clear(); // 暫存裡的組與視窗也放掉，不留著舊場景的物件
             _shownStrips.Clear();
+            _byHandler.Clear(); // 射線對照用的視窗也放掉
+            _hitWindows.Clear();
             _itemsAt = -100f;
             DropUnsaved();
             _rec = null;
@@ -625,8 +631,15 @@ namespace ProbablyStolenWindowTabs
                     UpdatePreviewLabel(r);
                     if (WindowTabsMod.Debug)
                     {
-                        // 被鎖擋住：狀態變了才記，不每幀洗版
-                        string now = _blockedBy != null ? $"停在鎖住的組上（被擋，放開會取消）：{Describe(_blockedBy)}" : null;
+                        // 被鎖擋住、目標換了才記，不每幀洗版。目標與穿過缺角的寫法照拖視窗（2.8.2 起：
+                        // 拖分頁經過缺角要實機核對目標有沒有一幀有、一幀沒有）；自己的組鎖住時只在自己的分頁條裡重排，照舊不記
+                        string now = _blockedBy != null ? $"停在鎖住的組上（被擋，放開會取消）：{Describe(_blockedBy)}"
+                            : srcLocked ? null
+                            : (_target != null
+                                  ? $"目標「{GameWindows.Title(_target.Window)}」（{(_target.Own ? "自己的分頁條，" : "")}插在第 {_target.At} 個前面）"
+                                  : $"沒有目標：{_why}") +
+                              (_through != null ? $"（穿過「{_through}」的透明處）" : "") +
+                              (_rayFallback ? "（射線不能用，照矩形算）" : "");
                         if (now != _lastWhy) { if (now != null) WindowTabsMod.DebugLog($"拖分頁 {Name(_pressId)}：{now}"); _lastWhy = now; }
                     }
                     // 滑鼠在分頁條上（自己的分頁條含容忍範圍，或別組的分頁條）時影子只剩虛線外框，看得到底下的分頁與要放的位置
@@ -682,7 +695,9 @@ namespace ProbablyStolenWindowTabs
                     UpdatePreviewLabel(r);
                     if (WindowTabsMod.Debug)
                     {
-                        string now = _target != null ? $"目標「{GameWindows.Title(_target.Window)}」（插在第 {_target.At} 個前面）" : $"沒有目標：{_why}";
+                        string now = (_target != null ? $"目標「{GameWindows.Title(_target.Window)}」（插在第 {_target.At} 個前面）" : $"沒有目標：{_why}") +
+                                     (_through != null ? $"（穿過「{_through}」的透明處）" : "") +
+                                     (_rayFallback ? "（射線不能用，照矩形算）" : "");
                         if (now != _lastWhy) { WindowTabsMod.DebugLog($"拖視窗：{now}"); _lastWhy = now; }
                     }
                     if (!held)
@@ -812,7 +827,15 @@ namespace ProbablyStolenWindowTabs
             catch (Exception e) { LogOnce("右鍵切換鎖住", e); }
         }
 
-        /// <summary>滑鼠底下最上面（focusStamp 最大）的分頁視窗；沒有回傳 null。</summary>
+        /// <summary>
+        /// 滑鼠底下最上面（focusStamp 最大）的分頁視窗；沒有回傳 null。
+        /// 101-Rev2 起機器視窗的缺角（遊戲在背景上掛 MachineryRaycastHoles）射線會穿過去、按到的是後面的視窗，這裡照樣用矩形就對：
+        /// 遊戲的視窗背景一按下（mouseDownFunc）就 ToFront，focusStamp 變成最大的，而遊戲在 Update 處理按下、這裡在 LateUpdate，
+        /// 所以按下那一幀被按的視窗一定是 focusStamp 最大的。遊戲只從背景開始拖視窗（mouseBeginDragFunc 只掛在背景），
+        /// 沒按到背景的（缺角後面是格子、物品、店裡的介面）遊戲不拖，記到前面那個也只是它不會動。
+        /// 不改用射線（2.8.2 試過、只讀審查後改回）：可移動視窗剛被 UIFamilyLayer 搬到另一個畫布的那一幀，射線可能打不到它們
+        /// （畫布還沒處理過的圖 GraphicRaycaster 會跳過），漏記的話這次拖曳不會合併、位置也不跟著改。
+        /// </summary>
         static PixelWindow TopWindowAt(List<PixelWindow> windows, Vector2 mouse)
         {
             PixelWindow best = null;
@@ -1006,16 +1029,84 @@ namespace ProbablyStolenWindowTabs
         {
             var go = FirstHit(mouse, skipDragged);
             if (go == null) return null;
-            var byHandler = new Dictionary<Transform, PixelWindow>();
+            IndexHandlers();
+            return OwnerWindow(go.transform);
+        }
+
+        /// <summary>開著的視窗的 handler → 視窗（IndexHandlers 每次用之前重建；Reset 時清掉，不留著舊場景的物件）。</summary>
+        static readonly Dictionary<Transform, PixelWindow> _byHandler = new Dictionary<Transform, PixelWindow>();
+
+        /// <summary>重建 _byHandler：現在開著的視窗（WindowsHandler.visibleWindows）。</summary>
+        static void IndexHandlers()
+        {
+            _byHandler.Clear();
             foreach (var w in GameWindows.VisibleWindows())
             {
                 var handler = w.handler;
                 var rt = handler != null ? handler.rectTransform : null;
-                if (rt != null && !byHandler.ContainsKey(rt)) byHandler[rt] = w;
+                if (rt != null && !_byHandler.ContainsKey(rt)) _byHandler[rt] = w;
             }
-            for (var t = go.transform; t != null; t = t.parent)
-                if (byHandler.TryGetValue(t, out var w)) return w;
+        }
+
+        /// <summary>
+        /// t 屬於哪個開著的視窗：往上找父物件，第一個是某個視窗的 handler 的就是它（最裡面那個）；都不是回傳 null。先叫 IndexHandlers。
+        /// </summary>
+        static PixelWindow OwnerWindow(Transform t)
+        {
+            for (; t != null; t = t.parent)
+                if (_byHandler.TryGetValue(t, out var w)) return w;
             return null;
+        }
+
+        /// <summary>FindTarget 這一次的：射線在滑鼠這點打得到哪些開著的視窗（CollectHitWindows 填）。</summary>
+        static readonly HashSet<PixelWindow> _hitWindows = new HashSet<PixelWindow>();
+
+        /// <summary>
+        /// 射線在 mouse 這點打得到哪些開著的視窗的東西（視窗的部件、裡面的物品、本 mod 的分頁條），填進 _hitWindows。
+        /// 用 RaycastAll 的全部結果、不只第一個：UGUI 的圖彼此不擋，被別的視窗、拖曳中的影子與擋板蓋住的照樣打得到，
+        /// 所以「在矩形範圍裡卻沒打到」＝這個視窗在這點是透明的。101-Rev2 起機器視窗多列面板的缺角就是這樣
+        /// （遊戲在背景上掛 MachineryRaycastHoles，缺角那塊不接射線，看得到、點得到底下的視窗）。
+        /// 不引用 MachineryRaycastHoles 與 MachineryPanelRow.EmptyAreas：Steam 預設分支（100-Rev13）沒有，Mono 編譯到就丟例外。
+        /// 預設分支上分頁視窗的背景整塊接射線，結果和矩形一樣：機器樣式的背景擺成整個視窗大、raycastTarget＝canMove（MachineryValidate）；
+        /// 舊樣式的背景少上緣 2 單位，但 raycastPadding 上緣 −2 補回來（Validate），也是整塊。
+        /// 回傳 false＝這次的射線不能用，呼叫的人照矩形算（和 2.8.1 一樣）：沒有 EventSystem、射線出錯，或射線什麼都沒打到。
+        /// 通常只剩前兩種：拖視窗時被拖的視窗、拖分頁時擋板（影子建得起來的話，GhostTab.Create）在游標底下、打得到。
+        /// 例外（只讀審查提的）：換畫布那一幀（下面）被拖的視窗也打不到，拖視窗多半照矩形；擋板不跟著搬，拖分頁照樣打得到。
+        /// 影子建不起來時沒有擋板，拖分頁可能照矩形，下面 GPT #1 的情形會回來（機率很低，建失敗已經寫 log）。
+        /// 不能改回「分頁視窗一個都沒打到就照矩形」（2.8.2 第一版，為了只讀審查推測的換畫布那一幀）：預告分頁不接射線（TabStrip.NewView），
+        /// 拖分頁經過缺角、游標在預告上時打不到任何分頁視窗，照矩形就成了前面視窗的內容區、沒有目標，
+        /// 游標在某頁左半邊時預告插到游標底下，還會一幀有、一幀沒有地閃（GPT 發布審查 2026-12-08-2359 #1）。
+        /// 換畫布那一幀（紙張面板拉到前面時遊戲把可移動視窗都搬回原本的畫布，UIFamilyLayer.BringPanelsToFront，下一次 ToFront 又一起搬到浮動畫布；
+        /// 剛換畫布、畫布還沒處理過的圖 GraphicRaycaster 會跳過，depth −1）因此所有分頁視窗都會被當成透明、照分頁條的矩形找到被蓋住的分頁條：
+        /// 拖分頁時只有那一幀、剛好在那一幀放開才會併進被蓋住的那組，接受。
+        /// </summary>
+        static bool CollectHitWindows(Vector2 mouse)
+        {
+            _hitWindows.Clear();
+            try
+            {
+                var es = EventSystem.current;
+                if (es == null) return false;
+                if (_ped == null) _ped = new PointerEventData(es);
+                _ped.position = mouse;
+                _hits.Clear();
+                es.RaycastAll(_ped, _hits);
+                IndexHandlers();
+                for (int i = 0; i < _hits.Count; i++)
+                {
+                    var go = _hits[i].gameObject;
+                    if (go == null) continue;
+                    var w = OwnerWindow(go.transform);
+                    if (w != null) _hitWindows.Add(w);
+                }
+                return _hits.Count > 0;
+            }
+            catch (Exception e)
+            {
+                LogOnce("找目標時看視窗透不透明", e);
+                _hitWindows.Clear();
+                return false;
+            }
         }
 
         /// <summary>
@@ -1093,6 +1184,7 @@ namespace ProbablyStolenWindowTabs
         /// <summary>
         /// 拖到哪裡：照上下順序（focusStamp 大的在上面）找滑鼠底下的視窗，跳過被拖的那個；
         /// 最上面那個的分頁條或標題列在滑鼠底下就是目標，滑鼠在它的內容區就什麼都不是（被它擋住了）。
+        /// 在它的範圍裡、射線卻打不到它的（101-Rev2 起機器視窗的缺角，CollectHitWindows）不算在滑鼠底下，照它底下的找。
         /// 只有店裡自己的箱子能組（_own）。tabDrag：拖分頁時，自己這組的分頁條＝重排，自己的標題列＝取消。
         /// 最上面那個所在的組鎖住了（2.6.0 起，Rules.AcceptsMerge）：沒有目標、記在 _blockedBy（不出預告、不顯示被擋；
         /// 拖分頁時放開＝取消）。它蓋在最上面，和內容區一樣不往下找。
@@ -1101,6 +1193,8 @@ namespace ProbablyStolenWindowTabs
         {
             _why = null;
             _blockedBy = null;
+            _through = null;
+            _rayFallback = false;
             // 店裡物品的清單（開始拖時抓的）是 null（FindAllItem 失敗）時：拖視窗、移到別組都沒有目標；
             // 在自己的分頁條裡重排不需要它（組裡的本來就是店裡的），照樣算，不然放開會變成拖出來
             if (_own == null && !tabDrag) { _why = "沒有店裡物品的清單"; return null; }
@@ -1109,6 +1203,7 @@ namespace ProbablyStolenWindowTabs
                 var di = GameWindows.OwnerItem(dragged);
                 if (di == null || !_own.Contains(di)) { _why = "拖的視窗不是店裡自己的物品"; return null; }
             }
+            int hitsKnown = 0; // 0＝這次還沒看射線，1＝看過、_hitWindows 可以用，-1＝看不了（照矩形算）
             foreach (var w in windows.Where(w => w.IsVisible()).OrderByDescending(w => w.focusStamp))
             {
                 bool self = ReferenceEquals(w, dragged);
@@ -1124,6 +1219,18 @@ namespace ProbablyStolenWindowTabs
                 {
                     // 拖曳中每幀對每個視窗都跑：先看整塊的範圍，在範圍裡才算標題列（標題列在範圍裡面）
                     if (!GameWindows.Contains(w, mouse, cam)) continue;
+                    // 在範圍裡、射線卻打不到它（101-Rev2 起機器視窗的缺角，CollectHitWindows）：這點它是透明的，
+                    // 玩家看得到、遊戲點得到的是底下的視窗，照底下的找。射線每次找目標最多看一次，要用到才看
+                    if (hitsKnown == 0)
+                    {
+                        hitsKnown = CollectHitWindows(mouse) ? 1 : -1;
+                        _rayFallback = hitsKnown < 0;
+                    }
+                    if (hitsKnown == 1 && !_hitWindows.Contains(w))
+                    {
+                        if (WindowTabsMod.Debug && _through == null) _through = GameWindows.Title(w);
+                        continue;
+                    }
                     if (!GameWindows.IsOverTitle(w, mouse, cam))
                     {
                         if (WindowTabsMod.Debug)

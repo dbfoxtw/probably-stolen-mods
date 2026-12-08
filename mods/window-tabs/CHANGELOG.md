@@ -1,5 +1,17 @@
 # 版本紀錄（Changelog）
 
+## v2.8.2（2026-12-09）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
+
+- 修正：遊戲 101-REV2 起，有些機器視窗的右下角是空的，看得到也點得到後面的視窗。現在把標題列拖到那個角，也能併進從角落露出標題列的那組。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta)
+
+- Fixed: since game version 101-REV2, some machine windows have an empty bottom-right corner where you can see and click the window behind. Dropping a title bar on that corner now merges it into the set whose title bar shows through.
+
 ## v2.8.1（2026-12-05）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
