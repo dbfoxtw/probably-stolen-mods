@@ -130,7 +130,9 @@ namespace ProbablyStolenZhHant
                     if (line.Trim().Length > 0) tableNames.Add(line.Trim());
                 MissingTranslations.Init(tr, tableNames, _log);
                 _data = DataState.Ready;
-                Msg($"載入翻譯資料：OpenCC {tr.OpenCCEntries} 詞、術語 {tr.TermCount}、逐條修正 {tr.OverrideCount}、" +
+                // 有給另一條 Steam 分支的逐條修正（overrides-old.tsv）時，數字另外列，log 看得出這份資料支援兩版遊戲
+                Msg($"載入翻譯資料：OpenCC {tr.OpenCCEntries} 詞、術語 {tr.TermCount}、逐條修正 {tr.OverrideCount}" +
+                    $"{(tr.OldOverrideCount > 0 ? $"（另有舊版遊戲用的 {tr.OldOverrideCount} 條）" : "")}、" +
                     $"缺翻補譯文 {tr.Fills.Count} 條＋參照字串表 {tr.FillRefCount} 條、補佔位符 {tr.ArgCount} 條、導師筆記縮排 {tr.IndentCount} 篇（{sw.ElapsedMilliseconds} ms）{(_debug ? "；除錯模式" : "")}");
                 // indent.tsv 讀不懂的行：只略過那一行（那一篇照原樣不縮排），其他照用；Load 只跑一次，每行只記一次
                 foreach (var bad in tr.IndentBadLines)
@@ -304,6 +306,17 @@ namespace ProbablyStolenZhHant
             catch (Exception e) { FailTables(e.ToString()); }
         }
 
+        /// <summary>
+        /// 「逐條修正套用 N 條」後面接的舊版那份（overrides-old.tsv）的數字，讓 log 一眼看得出現在是哪一版遊戲：
+        /// 舊版遊戲上舊版那份會全部套上，新版遊戲上套上 0 條、整份用不到。沒有舊版那份時是空字串（和以前一樣）。
+        /// </summary>
+        static string OldOverridesNote()
+        {
+            if (Tr.OldOverrideCount == 0) return "";
+            var unused = Tr.OldOverridesUnused;
+            return $"（其中舊版 {Tr.OldOverridesApplied} 條{(unused > 0 ? $"；給另一版遊戲、這版用不到的 {unused} 條" : "")}）";
+        }
+
         void FailTables(string why)
         {
             _tables = TableState.Failed;
@@ -358,11 +371,12 @@ namespace ProbablyStolenZhHant
             _tables = TableState.Done;
             // 寫死英文規則數：使用者重裝後從 log 確認 hardcoded.tsv 有載入；「=表/key」參照找不到的那條會被略過，數字會比檔案少
             Msg($"簡中字串表 {tables.Count} 張、{conv.EntryCount} 條 → 整句 {conv.ExactCount}、樣板 {conv.TemplateCount}、短詞 {conv.PhraseCount}、" +
-                $"簡體專用字 {conv.TriggerCount}＋詞 {conv.TriggerPhraseCount}、同句異譯 {conv.Conflicts}、寫死英文規則 {conv.HardcodedCount} 條；逐條修正套用 {Tr.OverridesApplied} 條、缺翻補譯文 {Tr.Fills.Count} 條、補佔位符 {Tr.WithArgs.Count}/{Tr.ArgCount} 條（{sw.ElapsedMilliseconds} ms，" +
+                $"簡體專用字 {conv.TriggerCount}＋詞 {conv.TriggerPhraseCount}、同句異譯 {conv.Conflicts}、寫死英文規則 {conv.HardcodedCount} 條；逐條修正套用 {Tr.OverridesApplied} 條{OldOverridesNote()}、缺翻補譯文 {Tr.Fills.Count} 條、補佔位符 {Tr.WithArgs.Count}/{Tr.ArgCount} 條（{sw.ElapsedMilliseconds} ms，" +
                 $"遊戲啟動後 {Time.realtimeSinceStartup:F1} 秒）");
             // 術語表標了「觸發」卻沒收進詞觸發的詞（例如遊戲更新後譯文裡出現了這個詞）：別的 mod 一行只有這個詞時不會轉，要看得出來
             if (conv.SkippedTriggerTerms.Count > 0)
                 Warning($"術語表標了觸發、被篩掉的詞 {conv.SkippedTriggerTerms.Count} 條：{string.Join("、", conv.SkippedTriggerTerms)}");
+            // 只有舊版那份的對不上不算暫停（給另一版遊戲的），只在上面那行計數
             if (Tr.StaleOverrides.Count > 0)
                 Warning($"原文已變動、暫停套用的逐條修正 {Tr.StaleOverrides.Count} 條：{string.Join("、", Tr.StaleOverrides.GetRange(0, Math.Min(10, Tr.StaleOverrides.Count)))}");
             // 導師筆記的段落縮排：使用者發版前從 log 確認篇數（正式版 100-Rev12 是套用 17 篇、英文沒縮排 1 篇）。

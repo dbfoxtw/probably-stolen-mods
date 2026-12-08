@@ -12,6 +12,7 @@ namespace ProbablyStolenZhHant
     /// 把字串表的一條簡中原文轉成繁中譯文，和 tools/psmod/convert.py 產生 text/zh-Hant 的流程相同：
     /// OpenCC s2tw → 引號改「」『』 → 術語表（長詞優先）；標記語法（&lt;wave&gt;、{0}）原樣保留。
     /// 有逐條修正時，在自動轉換結果上套用修正的片段（自動轉換結果的雜湊要相符）；導師筆記再照英文加段落縮排（indent.tsv）。
+    /// 逐條修正可以有兩份（overrides.tsv、給另一條 Steam 分支的 overrides-old.tsv），各對一種原文，對上哪份套哪份。
     /// 打開導師筆記時另外認篇、換成現在的內文（PrepareNote，見 MentorNote.cs）；每日新聞的開頭空白換成縮排（IndentNews，見 News.cs）。
     /// 玩家把單位改成英文時（Units），最後再把譯文裡數字後面的中文單位換回英文；預設都用中文，結果和 text/zh-Hant 相同。
     /// mod 附的資料只有 OpenCC 字典、術語表、修正片段，不含遊戲原文；原文在執行時才從字串表讀取。
@@ -29,6 +30,10 @@ namespace ProbablyStolenZhHant
         /// <summary>單位用中文還是英文（mod 的設定，見 Settings）；TextConverter 讀寫死英文規則時也用它。</summary>
         public Units Units => _units;
         readonly Dictionary<string, (string hash, (int start, int end, string text)[] ops)> _overrides =
+            new Dictionary<string, (string, (int, int, string)[])>(StringComparer.Ordinal);
+        // 給另一條 Steam 分支（舊版遊戲）的逐條修正（overrides-old.tsv，可以沒有）：兩條分支的原文不同時，同一個 key 在
+        // _overrides 與這裡各有一份，同一版 mod 在兩條分支上都對。主要那份的雜湊對不上才比這裡（見 Translate）
+        readonly Dictionary<string, (string hash, (int start, int end, string text)[] ops)> _oldOverrides =
             new Dictionary<string, (string, (int, int, string)[])>(StringComparer.Ordinal);
         bool[] _changes;
 
@@ -52,11 +57,23 @@ namespace ProbablyStolenZhHant
         public int ArgCount => _args.Count;
         public IEnumerable<string> ArgNames => _args.Keys;
 
-        /// <summary>遊戲原文（或轉換規則）變了、暫停套用的逐條修正（表/key）。</summary>
+        /// <summary>
+        /// 遊戲原文（或轉換規則）變了、暫停套用的逐條修正（表/key）：主要那份（overrides.tsv）對不上、舊版那份也沒有能用的。
+        /// 只有舊版那份的對不上不算（給另一版遊戲的，這版本來就用不到）。
+        /// </summary>
         public readonly List<string> StaleOverrides = new List<string>();
+        /// <summary>套上逐條修正的條數（含舊版那份的）。</summary>
         public int OverridesApplied;
+        /// <summary>其中套上舊版那份（overrides-old.tsv）的條數。</summary>
+        public int OldOverridesApplied;
+        /// <summary>主要那份（overrides.tsv）有修正的 key。</summary>
         public int OverrideCount => _overrides.Count;
         public IEnumerable<string> OverrideNames => _overrides.Keys;
+        /// <summary>舊版那份（overrides-old.tsv）有修正的 key；沒有這個檔時是 0。</summary>
+        public int OldOverrideCount => _oldOverrides.Count;
+        public IEnumerable<string> OldOverrideNames => _oldOverrides.Keys;
+        /// <summary>舊版那份在這版用不到的條數（原文對不上、這版沒有這個 key、或同一個 key 套了主要那份）；字串表翻完之後才準。</summary>
+        public int OldOverridesUnused => Math.Max(0, _oldOverrides.Count - OldOverridesApplied);
         public OpenCC CC => _cc;
         public int TermCount { get; private set; }
 
@@ -109,17 +126,9 @@ namespace ProbablyStolenZhHant
                 if (kept.Count > 0) t._fallbackTerms[kv.Key] = kept;
             }
 
-            // 表<Tab>key<Tab>自動轉換結果的 SHA-256 前 16 碼<Tab>(起點<Tab>終點<Tab>替換文字)…
-            foreach (var line in OpenCC.Lines(Required("overrides.tsv")))
-            {
-                if (line.Length == 0 || line[0] == '#') continue;
-                var p = line.Split('\t');
-                if (p.Length < 3 || (p.Length - 3) % 3 != 0) throw new InvalidDataException($"overrides.tsv 格式錯誤：{line}");
-                var ops = new (int, int, string)[(p.Length - 3) / 3];
-                for (int i = 0; i < ops.Length; i++)
-                    ops[i] = (int.Parse(p[3 + i * 3]), int.Parse(p[4 + i * 3]), Unescape(p[5 + i * 3]));
-                t._overrides[p[0] + "/" + p[1]] = (p[2], ops);
-            }
+            LoadOverrides(Required("overrides.tsv"), "overrides.tsv", t._overrides);
+            // 給另一條 Steam 分支的（可以沒有這個檔：只支援一版遊戲時）
+            LoadOverrides(read("overrides-old.tsv"), "overrides-old.tsv", t._oldOverrides);
             // 表<Tab>key<Tab>譯文<Tab>參照（可以沒有這個檔：缺翻時改用遊戲的英文）
             // 有參照時譯文留空，用字串表裡那條（表/key）的譯文，讀字串表時才填入
             foreach (var line in OpenCC.Lines(read("fills.tsv")))
@@ -161,6 +170,22 @@ namespace ProbablyStolenZhHant
                 if (name.EndsWith(BodySuffix, StringComparison.Ordinal))
                     t._noteTitleNames[name.Substring(0, name.Length - BodySuffix.Length) + TitleSuffix] = name;
             return t;
+        }
+
+        // overrides.tsv／overrides-old.tsv（兩個格式相同）：表<Tab>key<Tab>自動轉換結果的 SHA-256 前 16 碼<Tab>(起點<Tab>終點<Tab>替換文字)…
+        // text 是 null（檔案不存在）時什麼都不做。
+        static void LoadOverrides(string text, string file, Dictionary<string, (string hash, (int start, int end, string text)[] ops)> into)
+        {
+            foreach (var line in OpenCC.Lines(text))
+            {
+                if (line.Length == 0 || line[0] == '#') continue;
+                var p = line.Split('\t');
+                if (p.Length < 3 || (p.Length - 3) % 3 != 0) throw new InvalidDataException($"{file} 格式錯誤：{line}");
+                var ops = new (int, int, string)[(p.Length - 3) / 3];
+                for (int i = 0; i < ops.Length; i++)
+                    ops[i] = (int.Parse(p[3 + i * 3]), int.Parse(p[4 + i * 3]), Unescape(p[5 + i * 3]));
+                into[p[0] + "/" + p[1]] = (p[2], ops);
+            }
         }
 
         /// <summary>indent.tsv 的一行；欄數不對、行數或行號不是數字、行號超出行數時傳回 false。</summary>
@@ -361,15 +386,26 @@ namespace ProbablyStolenZhHant
         {
             var name = table + "/" + key;
             var r = Convert(src);
-            if (_overrides.TryGetValue(name, out var ov))
+            // 逐條修正：先比主要那份的雜湊，對不上再比舊版那份（給另一條 Steam 分支的），對上哪份套哪份。
+            // 都對不上時，有主要那份的才算暫停；只有舊版那份的是給另一版遊戲的，這版本來就用不到（OldOverridesUnused 只計數）
+            bool hasMain = _overrides.TryGetValue(name, out var ov);
+            bool hasOld = _oldOverrides.TryGetValue(name, out var old);
+            if (hasMain || hasOld)
             {
-                if (ov.hash == Hash(r))
+                var hash = Hash(r);
+                if (hasMain && ov.hash == hash)
                 {
                     OverridesApplied++;
                     r = Patch(r, ov.ops);
-                    if (_args.TryGetValue(name, out var a)) WithArgs[name] = a;
+                    if (_args.TryGetValue(name, out var a)) WithArgs[name] = a; // 補佔位符只跟主要那份（舊版那份不支援 args）
                 }
-                else StaleOverrides.Add(name);
+                else if (hasOld && old.hash == hash)
+                {
+                    OverridesApplied++;
+                    OldOverridesApplied++;
+                    r = Patch(r, old.ops);
+                }
+                else if (hasMain) StaleOverrides.Add(name);
             }
             // 導師筆記：記下現在的簡中標題與內文（打開筆記時認篇用，見 PrepareNote），再照英文加段落縮排。
             // 縮排也在逐條修正之後（同上，不能先改）；單位英文、中文兩個版本都要有

@@ -6,8 +6,8 @@
 
 - ★：繁中和簡中不只差在字形（台灣用語，或特意改過的譯名）。
 - 說明：只有特意選過的名稱才寫為什麼這樣譯；說明是 AI（Claude）整理、作者審過的。
-- 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）；mod 版本 2.14.2。
-- 共 970 條，★ 154 條。
+- 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）；mod 版本 2.15.0。
+- 共 970 條，★ 140 條。
 
 分類：[水的種類](#水的種類)（6）、[貨幣與數值](#貨幣與數值)（8）、[違禁品](#違禁品)（5）、[組織](#組織)（2）、[玩法用語](#玩法用語)（15）、[地區](#地區)（4）、[物品](#物品)（457）、[顧客與角色](#顧客與角色)（158）、[派系](#派系)（6）、[公司](#公司)（23）、[難度](#難度)（4）、[初始專精](#初始專精)（14）、[初始特性](#初始特性)（51）、[聲望特性](#聲望特性)（46）、[王爾德的人脈網路](#王爾德的人脈網路)（54）、[作物特性](#作物特性)（23）、[機器模組](#機器模組)（10）、[委託](#委託)（27）、[夜間事件](#夜間事件)（7）、[書與手冊](#書與手冊)（11）、[導師筆記](#導師筆記)（18）、[介面](#介面)（14）、[其他](#其他)（7）
 
@@ -28,7 +28,7 @@
 |---|---|---|---|
 | 信用點 | Credits | 信用点 |  |
 | 千卡 | kcal | 千卡 | 台灣口語也說「大卡」，照簡中用「千卡」。 |
-| 千焦 ★ | kJ | kJ | 簡中照英文寫「kJ」；和毫升、千卡一樣改用中文單位。 |
+| 千焦 | kJ | 千焦 | 簡中原本照英文寫「kJ」（遊戲 VERSION 101-REV2 起官方簡中也改成「千焦」）；和毫升、千卡一樣用中文單位。 |
 | 房貸 ★ | Mortgage | 按揭 | 簡中「按揭」「抵押貸款」混用，統一成台灣說的「房貸」。 |
 | 純度 | Purity | 纯度 |  |
 | 聲望 | Reputation | 声望 | 遊戲的 Reputation 一律寫「聲望」；「名聲」只用在一般說的口碑。 |
@@ -124,7 +124,7 @@
 | 鑑定委員會大師認證證書 | Appraiser Board Master Certificate | 鉴定委员会大师认证证书 |  |
 | 鑑定委員會高級認證證書 | Appraiser Board Senior Certificate | 鉴定委员会高级认证证书 |  |
 | 水質掃描器 ★ | AquaScan | 水质扫描仪 |  |
-| 已啟用的塑性炸藥 ★ | Armed Plastic Explosive | 已激活的塑性炸药 |  |
+| 塑性炸藥（已啟用） ★ | Armed Plastic Explosive | 塑性炸药（已激活） |  |
 | 外接式加長槍管 | Attachable Extended Barrel | 外接式加长枪管 |  |
 | 改造體掃描器 ★ | Aug Scanner | 改造体扫描仪 |  |
 | 自動屠宰機 | Auto Butcher | 自动屠宰机 |  |
@@ -153,10 +153,10 @@
 | N-羥甲基鹼溶液瓶 | Bottle of N-Methylol Base | N-羟甲基碱溶液瓶 |  |
 | 還原劑瓶 | Bottle of Reducing Agent | 还原剂瓶 |  |
 | 瓶裝泉水 | Bottle of Spring Water | 瓶装泉水 |  |
-| 水瓶（大） ★ | Bottle of Water (Large) | 瓶装水（大） | 同「水瓶（標準）」寫「水瓶」；大小照口語寫「小」「大」，不用「小號」「大號」（台灣容易想到上廁所）。 |
-| 水瓶（迷你） ★ | Bottle of Water (Micro) | 瓶装水（微型） | 官方簡中寫「微型」；和「小」「大」一起改成口語的「迷你」。 |
-| 水瓶（小） ★ | Bottle of Water (Small) | 瓶装水（小） | 同「水瓶（標準）」寫「水瓶」；大小照口語寫「小」「大」，不用「小號」「大號」（台灣容易想到上廁所）。 |
-| 水瓶（標準） ★ | Bottle of Water (Standard) | 瓶装水（标准） | 官方簡中寫「瓶裝水」：這是裝水的容器，台灣的「瓶裝水」多指買來喝的整瓶水，所以寫「水瓶」（遊戲 VERSION 100-REV12 的官方簡中也是）。 |
+| 水瓶（大） ★ | Bottle of Water (Large) | 水瓶（大号） | 同「水瓶（標準）」寫「水瓶」；大小照口語寫「小」「大」，不用「小號」「大號」（台灣容易想到上廁所）。 |
+| 水瓶（迷你） ★ | Bottle of Water (Micro) | 水瓶（微型） | 官方簡中寫「微型」；和「小」「大」一起改成口語的「迷你」。 |
+| 水瓶（小） ★ | Bottle of Water (Small) | 水瓶（小号） | 同「水瓶（標準）」寫「水瓶」；大小照口語寫「小」「大」，不用「小號」「大號」（台灣容易想到上廁所）。 |
+| 水瓶（標準） | Bottle of Water (Standard) | 水瓶（标准） | 官方簡中寫「瓶裝水」：這是裝水的容器，台灣的「瓶裝水」多指買來喝的整瓶水，所以寫「水瓶」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
 | 一瓶淨水錠 ★ | Bottle of Water Purification Tablets | 一瓶净水药片 |  |
 | 水瓶印表機 ★ | Bottle Printer | 水瓶打印机 |  |
 | 美工刀 | Box Cutter | 美工刀 |  |
@@ -167,7 +167,7 @@
 | 名片（GP採礦合作社） | Business Card (GP Mining Coop) | 名片（GP采矿合作社） |  |
 | 名片（綠） | Business Card (Green) | 名片（绿） |  |
 | 名片（喬·王爾德） | Business Card (Joe Wild) | 名片（乔·王尔德） |  |
-| 名片（藥劑師） ★ | Business Card (Pharmacist) | 名片（药商） |  |
+| 名片（藥劑師） | Business Card (Pharmacist) | 名片（药剂师） |  |
 | 名片（紅魔鬼釀酒廠） | Business Card (Red Imp Brewery) | 名片（红魔鬼酿酒厂） |  |
 | 營業許可證 | Business Permit | 营业许可证 |  |
 | 咖啡因藥片 | Caffeine Pill | 咖啡因药片 |  |
@@ -242,7 +242,7 @@
 | 探險補給箱 | Expedition Supply Box | 探险补给箱 |  |
 | 加長.22彈匣 | Extended .22 Magazine | 加长.22弹匣 |  |
 | 加長10毫米彈匣 | Extended 10mm Magazine | 加长10毫米弹匣 |  |
-| 假塑性炸藥 | Fake Plastic Explosive | 假塑性炸药 |  |
+| 塑性炸藥（假） | Fake Plastic Explosive | 塑性炸药（假） |  |
 | 腰包 | Fanny Pack | 腰包 |  |
 | 填料草 | Fillerweed | 填料草 |  |
 | 填料草增產水培模組 | Fillerweed Production Hydroponic Module | 填料草增产水培模组 |  |
@@ -308,7 +308,7 @@
 | 水培蘆葦濾芯 | Hydroreed Filter | 水培芦苇滤芯 |  |
 | 水培蘆葦濾芯模組 | Hydroreed Filter Hydroponic Module | 水培芦苇滤芯模组 |  |
 | 水培蘆葦種子 | Hydroreed Seed | 水培芦苇种子 |  |
-| 超科技能源單元 | Hypertech Power Cell | 超科技能源单元 |  |
+| 超科技能量電池 | Hypertech Power Cell | 超科技能量电池 |  |
 | 超科技儲藏區 | Hypertech Storage Bay | 超科技储藏区 |  |
 | 超科技渦輪增壓器 | Hypertech Turbo Booster | 超科技涡轮增压器 |  |
 | 免疫寧檢測指南 | Immunivax Assessment Guide | 免疫宁检测指南 |  |
@@ -321,7 +321,7 @@
 | 「鐵鑄10」手槍 | Ironcraft 10 | “铁铸10”手枪 |  |
 | 「鐵鑄10」手槍框架 | Ironcraft 10 Frame | “铁铸10”手枪框架 |  |
 | 3D印表機晶片（「鐵鑄10」手槍框架） ★ | Ironcraft 10 Frame 3D Printer Chip | 3D打印机芯片（“铁铸10”手枪框架） |  |
-| 水桶 ★ | Jug of Water | 桶装水 | 官方簡中寫「桶裝水」：這是裝水的容器，台灣的「桶裝水」多指飲水機用的大桶水，所以寫「水桶」（遊戲 VERSION 100-REV12 的官方簡中也是）。 |
+| 水桶 | Jug of Water | 水桶 | 官方簡中寫「桶裝水」：這是裝水的容器，台灣的「桶裝水」多指飲水機用的大桶水，所以寫「水桶」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
 | 垃圾 | Junk | 垃圾 |  |
 | 兒童背包 | Kid's Backpack | 儿童背包 |  |
 | 兒童背包（大） | Kid's Backpack (Large) | 儿童背包（大） |  |
@@ -342,7 +342,7 @@
 | 李北文的奧克莫吸配方 | Li Bei Wen's Nomore Formula | 李北文的奥克莫吸配方 |  |
 | 輕食能量棒 | Li-Eat Snack Bar | 轻食能量棒 |  |
 | 「解放者」3D列印手槍 ★ | Liberator 3D Printed Pistol | “解放者”3D打印手枪 |  |
-| 液體好運 | Liquid Luck | 液体好运 |  |
+| 好運水 | Liquid Luck | 好运水 |  |
 | 牲畜飼料分配器 | Livestock Feed Dispenser | 牲畜饲料分配器 |  |
 | 彩券 ★ | Lottery Ticket | 彩票 |  |
 | 盧的玩具箱 | Lou's Box of Toys | 卢的玩具箱 |  |
@@ -373,11 +373,11 @@
 | 金屬列印模組 ★ | Metal Printer Module | 金属打印模组 |  |
 | 金屬螺絲 | Metal Screws | 金属螺丝 |  |
 | 冶金手冊 | Metallurgy Manual | 冶金手册 |  |
-| 心智重編程器 | Mind Reprogrammer | 心智重编程器 | 「編程」是大陸用語，但改掉會和簡中差太多、簡繁玩家認不出，維持。 |
+| 心智重編儀 | Mind Reprogrammer | 心智重编仪 | 「編程」是大陸用語，但改掉會和簡中差太多、簡繁玩家認不出，維持。 |
 | 小瓶酒精 | Mini Alcohol Bottle | 小瓶酒精 |  |
 | 迷你走私儲藏區 | Mini Smuggler's Bay | 迷你走私储藏区 |  |
 | 幻影投影機 ★ | Mirage Projector | 幻影投影仪 |  |
-| 改寫中的鑰匙卡 ★ | Modified Access Card | 篡改识别卡 | 官方簡中寫「篡改識別卡」；照遊戲 VERSION 100-REV12 的官方簡中寫「改寫中的鑰匙卡」，Access Card 也統一叫「鑰匙卡」（官方簡中識別卡、通行卡、鑰匙卡混用）。 |
+| 改寫中的鑰匙卡 | Modified Access Card | 改写中的钥匙卡 | 官方簡中寫「篡改識別卡」；照遊戲 VERSION 100-REV12 的官方簡中寫「改寫中的鑰匙卡」（101-REV2 起官方也改回這個），Access Card 也統一叫「鑰匙卡」（官方簡中識別卡、通行卡、鑰匙卡混用）。 |
 | 模組艙擴建套件 | Module Bay Expansion Kit | 模组舱扩建套件 |  |
 | 模組提取器（高級） | Module Extractor (Advanced) | 模组提取器（高级） |  |
 | 模組提取器（基礎） | Module Extractor (Basic) | 模组提取器（基础） |  |
@@ -404,7 +404,7 @@
 | 營養果種子 | Nutrifruit Seed | 营养果种子 |  |
 | 動物下水 | Offal | 动物下水 |  |
 | 舊彩券 ★ | Old Lottery Ticket | 旧彩票 |  |
-| 共和國舊軍令 | Old Republic Orders | 共和国旧军令 |  |
+| 共和國的舊軍令 | Old Republic Orders | 共和国的旧军令 |  |
 | 出料斗 | Outlet Hopper | 出料斗 |  |
 | 超頻模組 | Overclock Module | 超频模组 |  |
 | 奧克西莫注射器 | Oxymore Injector | 奥克西莫注射器 |  |
@@ -485,7 +485,7 @@
 | 儲藏區 | Storage Bay | 储藏区 |  |
 | 儲藏區（擴建） | Storage Bay (Extended) | 储藏区（扩建） |  |
 | 儲藏區擴建套件 | Storage Bay Expansion Kit | 储藏区扩建套件 |  |
-| 儲物協調器 | Storage Coordinator | 储物协调器 |  |
+| 倉儲管理器 | Storage Coordinator | 仓储管理器 |  |
 | 優化模組 | Streamlining Module | 优化模组 |  |
 | 電擊警棍 ★ | Stun Baton | 眩晕警棍 |  |
 | 鱘魚 | Sturgeon | 鲟鱼 |  |
@@ -495,7 +495,7 @@
 | 外科手術工具組 ★ | Surgery Toolset | 外科手术工具套装 |  |
 | 賽納普斯注射器 | Synaprest Injector | 赛纳普斯注射器 |  |
 | 「同步」神經活性香水 | SYNC Neuroactive Perfume | “同步”神经活性香水 |  |
-| 「同步」自動補充神經活性香水 | SYNC Self-Refilling Neuroactive Perfume | “同步”自动补充神经活性香水 |  |
+| 「同步」神經活性香水（自動補充型） | SYNC Self-Refilling Neuroactive Perfume | “同步”神经活性香水（自动补充型） |  |
 | 合成酵母 | Synthetic Yeast | 合成酵母 |  |
 | 觸感記憶握把凝膠 | Tactile Memory Grip Gel | 触感记忆握把凝胶 |  |
 | 目標捕獲裝置 | Target Acquisition Device | 目标捕获装置 |  |
@@ -569,11 +569,11 @@
 | 企業代表 | Corporate Representative | 企业代表 |  |
 | 企業安檢員 | Corporate Security Inspector | 企业安检员 |  |
 | 企業廢棄物管理員 | Corporate Waste Manager | 企业废弃物管理员 |  |
-| 送貨員 ★ | Courier | 快递员 | 官方簡中寫「快遞員」；照遊戲 VERSION 100-REV12 的官方簡中寫「送貨員」，GP採礦、紅魔鬼的送貨員也一樣。 |
+| 送貨員 | Courier | 送货员 | 官方簡中寫「快遞員」；照遊戲 VERSION 100-REV12 的官方簡中寫「送貨員」（101-REV2 起官方也改回這個），GP採礦、紅魔鬼的送貨員也一樣。 |
 | 戴爾 | Dale | 戴尔 |  |
-| 商人 | Dealer | 商人 | 卡特爾線上賣毒品的人。簡中和一般的商人同名，跟著寫「商人」。 |
+| 毒販 | Dealer | 毒贩 | 卡特爾線上賣毒品的人。簡中和一般的商人同名，跟著寫「商人」。 |
 | 絕望的癮君子 | Desperate Addict | 绝望的瘾君子 |  |
-| 焦急的戀人 ★ | Desperate Lover | 绝望的爱人 | 官方簡中寫「絕望的愛人」：這裡的 desperate 是急著要東西，台灣的「愛人」也多指配偶，寫「焦急的戀人」（遊戲 VERSION 100-REV12 的官方簡中也是）。 |
+| 焦急的戀人 | Desperate Lover | 焦急的恋人 | 官方簡中寫「絕望的愛人」：這裡的 desperate 是急著要東西，台灣的「愛人」也多指配偶，寫「焦急的戀人」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
 | 傑克遜博士 | Dr. Jackson | 杰克逊博士 |  |
 | 埃莉諾 | Eleanor | 埃莉诺 | 台灣常見的譯法是「艾莉諾」，維持簡中的譯名，兩邊的玩家討論時認得出。 |
 | 埃莉諾的叔叔 | Eleanor's Uncle | 埃莉诺的叔叔 |  |
@@ -585,12 +585,12 @@
 | 老饕遊客 ★ | Foodie Tourist | 觅食游客 | Foodie 是愛吃美食的人；簡中「覓食遊客」的「覓食」是動物找食物。 |
 | 工頭 | Foreman | 工头 |  |
 | 喬治奧 | Georgio | 乔治奥 |  |
-| GP採礦送貨員 ★ | GP Mining Courier | GP采矿快递员 |  |
+| GP採礦送貨員 | GP Mining Courier | GP采矿送货员 |  |
 | 程爺爺 ★ | Grandpa Cheng | 程大爷 | 簡中「程大爺」；「大爺」在台灣帶北方口吻，也可能讀成「大爺我」的傲慢語氣。 |
 | 殺手 | Hitman | 杀手 |  |
 | 忍飢挨餓的星際客 | Hungry Spacer | 忍饥挨饿的星际客 |  |
 | 水培農夫 ★ | Hydroponic Farmer | 水培农场主 |  |
-| 超科技走私販 | Hypertech Smuggler | 超科技走私贩 |  |
+| 超科技走私商 | Hypertech Smuggler | 超科技走私商 |  |
 | 冰礦工 | Ice Miner | 冰矿工 |  |
 | 負傷的星際客 | Injured Spacer | 负伤的星际客 |  |
 | 詹姆斯·貝利 | James Bailey | 詹姆斯·贝利 |  |
@@ -632,11 +632,11 @@
 | 面色慘白的拾荒者 ★ | Pale Scav | 面色惨白的拾荒客 |  |
 | 驚恐的店主 | Panicked Shopkeeper | 惊恐的店主 |  |
 | 扒手 | Petty Thief | 扒手 | 和顧客「小偷」（Thief）是不同的人；說明裡提到的扒手顧客也都寫「扒手」。 |
-| 藥劑師 ★ | Pharmacist | 药商 | 官方簡中寫「藥商」：「藥商」是賣藥的商人，和英文 Pharmacist 對不上，寫「藥劑師」（遊戲 VERSION 100-REV12 的官方簡中也是）。 |
+| 藥劑師 | Pharmacist | 药剂师 | 官方簡中寫「藥商」：「藥商」是賣藥的商人，和英文 Pharmacist 對不上，寫「藥劑師」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
 | 貧窮的拾荒者 ★ | Poor Scav | 贫穷的拾荒客 |  |
 | 私人保全承包商 ★ | Private Security Contractor | 私人安保承包商 |  |
 | 稀有品商人 | Rare Merchant | 稀有品商人 |  |
-| 紅魔鬼送貨員 ★ | Red Imp Courier | 红魔鬼快递员 |  |
+| 紅魔鬼送貨員 | Red Imp Courier | 红魔鬼送货员 |  |
 | 紅魔鬼代表 | Red Imp Rep. | 红魔鬼代表 |  |
 | 共和國特工 | Republic Operative | 共和国特工 |  |
 | 退休水產養殖戶 | Retired Aquafarmer | 退休水产养殖户 |  |
@@ -662,7 +662,7 @@
 | 治安部盤查員 | Security Inspector | 治安部盘查员 |  |
 | 治安部警官 | Security Officer | 治安部警官 |  |
 | 治安部徵用官 | Security Requisition Officer | 治安部征用官 |  |
-| 治安部出清商人 ★ | Security Surplus Merchant | 治安部盈余物资商人 | 照聲望特性「治安部庫存出清」寫成「出清商人」。 |
+| 治安部出清商人 ★ | Security Surplus Merchant | 治安部富余物资商人 | 照聲望特性「治安部庫存出清」寫成「出清商人」。 |
 | 自衛愛好者 | Self-Defense Enthusiast | 自卫爱好者 |  |
 | 可疑的癮君子 | Shady Addict | 可疑的瘾君子 |  |
 | 可疑的買家 | Shady Buyer | 可疑的买家 |  |
@@ -692,7 +692,7 @@
 | 貿易委員會官員 | Trade Board Official | 贸易委员会官员 |  |
 | 上層區公民 | Upper Level Citizen | 上层区公民 |  |
 | 上層區醫院供應商 ★ | Upper Level Hospital Supplier | 上层区医院供货商 |  |
-| 上層區藥劑師 ★ | Upper Level Pharmacist | 上层区药商 | 官方簡中寫「上層區藥商」；和「藥劑師」一起寫成「上層區藥劑師」。 |
+| 上層區藥劑師 ★ | Upper Level Pharmacist | 上层区药商 | 官方簡中寫「上層區藥商」（遊戲 VERSION 101-REV2 也是）；和「藥劑師」一起寫成「上層區藥劑師」。 |
 | 上層區私人廚師 | Upper Level Private Chef | 上层区私人厨师 |  |
 | 上層區居民 | Upper Level Resident | 上层区居民 |  |
 | 上層區僕從 | Upper Level Servant | 上层区仆从 |  |
@@ -767,7 +767,7 @@
 | 廢料客 | Junker | 废料客 |  |
 | 私酒販子 | Moonshiner | 私酒贩子 |  |
 | 器官販子 | Organ Dealer | 器官贩子 |  |
-| 藥劑師 ★ | Pharmacist | 药商 |  |
+| 藥劑師 | Pharmacist | 药剂师 |  |
 | 養鼠人 | Rat Wrangler | 养鼠人 |  |
 | 一貧如洗 | Rock Bottom | 一贫如洗 |  |
 | 街頭小吃攤販 | Street Food Vendor | 街头小吃摊贩 |  |
@@ -779,7 +779,7 @@
 |---|---|---|---|
 | 廣場恐懼症 | Agoraphobia | 广场恐惧症 |  |
 | 酒精成癮 | Alcohol Addiction | 酒精成瘾 |  |
-| 苦行者 | Ascetic | 苦行者 |  |
+| 苦修者 | Ascetic | 苦修者 |  |
 | 改造體危機 | Aug Menace | 改造体危机 |  |
 | 不善議價 | Awful Negotiator | 不善议价 |  |
 | 高昂房租 | Bad Lease | 高昂房租 |  |
@@ -793,7 +793,7 @@
 | 舌燦蓮花 | Diplomatic | 舌灿莲花 |  |
 | 探險組織者 | Expedition Organizer | 探险组织者 |  |
 | 賭博成癮 | Gambling Addiction | 赌博成瘾 |  |
-| 心靈手巧 ★ | Handy | 巧手 | 官方簡中寫「巧手」；照遊戲 VERSION 100-REV12 的官方簡中寫「心靈手巧」。 |
+| 心靈手巧 | Handy | 心灵手巧 | 官方簡中寫「巧手」；照遊戲 VERSION 100-REV12 的官方簡中寫「心靈手巧」（101-REV2 起官方也改回這個）。 |
 | 囤積癖 | Hoarder | 囤积癖 |  |
 | 文盲 | Illiterate | 文盲 |  |
 | 凶神惡煞 | Intimidating | 凶神恶煞 |  |
@@ -867,7 +867,7 @@
 | 革命軍軍需官 | Revolution Quartermaster | 革命军军需官 |  |
 | 銷贓信譽 | Safe Hands | 销赃信誉 |  |
 | 治安部庇護 | Security Protection | 治安部庇护 |  |
-| 治安部庫存出清 ★ | Security Surplus | 治安部盈余 | Surplus 是多出來、要出清的物資：簡中寫「盈餘」（多指錢的結餘），這裡寫「庫存出清」。 |
+| 治安部庫存出清 ★ | Security Surplus | 治安部富余物资 | Surplus 是多出來、要出清的物資：簡中寫「盈餘」（多指錢的結餘），這裡寫「庫存出清」。 |
 | 人見人嫌 ★ | Shunned | 狗嫌人厌 |  |
 | 小牌掮客 | Small Time Broker | 小牌掮客 |  |
 | 守口如瓶 | Tight Lips | 守口如瓶 |  |
@@ -895,7 +895,7 @@
 | 清除證據 | Evidence Removal | 清除证据 |  |
 | GP採礦合作社 | GP Mining Coop | GP采矿合作社 |  |
 | 溝渠水直供 | Gutterflow On Tap | 沟渠水直供 |  |
-| 超科技走私販 | Hypertech Smuggler | 超科技走私贩 |  |
+| 超科技走私商 | Hypertech Smuggler | 超科技走私商 |  |
 | 盤查預警服務 | Inspection Early Warning Service | 盘查预警服务 |  |
 | 傑克遜投資 I | Jackson Investment I | 杰克逊投资 I |  |
 | 傑克遜投資 II | Jackson Investment II | 杰克逊投资 II |  |
@@ -904,7 +904,7 @@
 | 小股東：GP採礦合作社 | Minor Shareholder: GP Mining Coop | 小股东：GP采矿合作社 |  |
 | 小股東：下層區化學家 | Minor Shareholder: Lower Levels Chemist | 小股东：下层区化学家 |  |
 | 小股東：紅魔鬼釀酒廠 | Minor Shareholder: Red Imp Brewery | 小股东：红魔鬼酿酒厂 |  |
-| 小股東：上層區藥劑師 ★ | Minor Shareholder: Upper Level Pharmacist | 小股东：上层区药商 |  |
+| 小股東：上層區藥劑師 | Minor Shareholder: Upper Level Pharmacist | 小股东：上层区药剂师 |  |
 | 週一特選 ★ | Monday's Special Stock | 周一特供 |  |
 | 植物基因 | Plant Genetics | 植物基因 |  |
 | 偷接私電 | Power Line Hijack | 偷接私电 |  |
@@ -925,16 +925,16 @@
 | 店鋪翻新 III | Store Renovation III | 店铺翻新 III |  |
 | 檔案箱升級 | Upgraded Dossier | 档案箱升级 |  |
 | 垃圾桶升級 | Upgraded Trash Can | 垃圾桶升级 |  |
-| 上層區藥劑師 ★ | Upper Level Pharmacist | 上层区药商 |  |
+| 上層區藥劑師 | Upper Level Pharmacist | 上层区药剂师 |  |
 | 自動售水機 | Vending Fountain | 自动售水机 |  |
 | 自動販賣機 ★ | Vending Machine | 自动售货机 |  |
 | 水資源交易 | Water Trading | 水资源交易 |  |
 | 武器許可證 I | Weapon Permit I | 武器许可证 I |  |
 | 武器許可證 II | Weapon Permit II | 武器许可证 II |  |
 | 武器許可證 III | Weapon Permit III | 武器许可证 III |  |
-| 王爾德的背書 I | Wild's Endorsement I | 王尔德的背书 I |  |
-| 王爾德的背書 II | Wild's Endorsement II | 王尔德的背书 II |  |
-| 王爾德的背書 III | Wild's Endorsement III | 王尔德的背书 III |  |
+| 王爾德的擔保 I | Wild's Endorsement I | 王尔德的担保 I |  |
+| 王爾德的擔保 II | Wild's Endorsement II | 王尔德的担保 II |  |
+| 王爾德的擔保 III | Wild's Endorsement III | 王尔德的担保 III |  |
 | 王爾德的善後人 | Wild's Fixers | 王尔德的善后人 |  |
 | 王爾德的善後人 II | Wild's Fixers II | 王尔德的善后人 II |  |
 | 王爾德的善後人 III | Wild's Fixers III | 王尔德的善后人 III |  |
@@ -1081,7 +1081,7 @@
 | 下層區彩券說明 ★ | Lower Levels Lottery Information | 下层区彩票说明 |  |
 | 刮刮樂 | SCRATCH 2 WIN | 刮刮乐 |  |
 | 太空站快速交通系統 ★ | Station Rapid Transit System | 空间站快速交通系统 |  |
-| 儲物協調器 | Storage Coordinator | 储物协调器 |  |
+| 倉儲管理器 | Storage Coordinator | 仓储管理器 |  |
 | 底線公報 | The Bottomline Bulletin | 底线公报 |  |
 
 ## 其他

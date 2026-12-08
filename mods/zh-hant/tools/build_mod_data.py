@@ -6,11 +6,12 @@ OpenCC 字典取自 Python 套件 OpenCC（pip install OpenCC==1.4.2）附的 .o
 用法：python tools/build_mod_data.py [翻譯規則資料夾，預設 data] [輸出資料夾，預設 build/mod-data]
 輸出資料夾不能和翻譯規則資料夾重疊，也不能是 mod 資料夾本身或它的上層。重建時只換掉這個工具產生的東西：
 輸出裡的 opencc/ 整個資料夾都是這個工具產生的（export_opencc 寫的字典、LICENSE 與 README.txt），所以整個換掉；
-其他只換 DATA_FILES、OPTIONAL_FILES 列的那幾個檔，輸出資料夾裡別的檔留著。
+其他只換 DATA_FILES、OPTIONAL_FILES 列的那幾個檔，輸出資料夾裡別的檔留著。opencc/ 刪不掉、或是目錄連結時停下。
 """
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OPENCC_DICTS = ["CJK_Compatibility_Ideographs", "STPhrases", "STPhrases_GeneratedFromRegionalPhrases",
                 "STCharacters", "TWVariantsPhrases", "TWVariants"]  # 要和 mod/src/OpenCC.cs 一致
 DATA_FILES = ["terms.tsv", "overrides.tsv", "args.tsv", "hardcoded.tsv", "indent.tsv", "tables.txt"]
-OPTIONAL_FILES = ["fills.tsv"]
+# 選用的：沒有 fills.tsv 時缺翻改顯示英文；overrides-old.tsv 只在要支援另一條 Steam 分支（舊版遊戲、原文不同）時才有
+OPTIONAL_FILES = ["fills.tsv", "overrides-old.tsv"]
 
 
 def export_opencc(out: Path) -> None:
@@ -69,11 +71,28 @@ def _check_dirs(data: Path, out: Path) -> None:
         raise SystemExit(f"輸出 {out} 是 mod 資料夾本身或它的上層，請把輸出指到別的地方（預設 build/mod-data）")
 
 
+def _remove_opencc(d: Path) -> None:
+    """清掉上次產生的 opencc/。刪不掉（檔案被占用、沒有權限）就停下：安靜繼續的話，留著的舊字典會和新的混在一起。
+    是目錄連結（symlink、Windows 的 junction）時拒絕：刪下去會刪到連結指向的別的資料夾，或留著連結、把字典寫進別處。"""
+    if not os.path.lexists(d):
+        return
+    # 連結本身的實際路徑和「上層的實際路徑＋opencc」不同，就是連結（symlink 與 junction 都抓得到，不靠 3.12 才有的 is_junction）
+    real = os.path.normcase(os.path.realpath(d))
+    if d.is_symlink() or real != os.path.normcase(os.path.join(os.path.realpath(d.parent), d.name)):
+        raise SystemExit(f"{d} 是目錄連結，不刪（會刪到連結指向的地方）；請自己拿掉這個連結再重建")
+    if not d.is_dir():
+        raise SystemExit(f"{d} 不是資料夾，不刪；請自己確認後拿掉再重建")
+    try:
+        shutil.rmtree(d)
+    except OSError as e:
+        raise SystemExit(f"刪不掉上次產生的 {d}（{e}）；關掉用著它的程式（例如開著字典的編輯器）再重建") from None
+
+
 def build(data: Path, out: Path) -> None:
     _check_dirs(data, out)
     # 只清掉自己產生的，不整個刪輸出資料夾：opencc/ 整個資料夾都是 export_opencc 寫的（字典、LICENSE、README.txt），整個換掉；
-    # 翻譯規則只刪 DATA_FILES、OPTIONAL_FILES 那幾個檔（沒有 fills.tsv 時舊的要拿掉），輸出資料夾裡別的東西留著
-    shutil.rmtree(out / "opencc", ignore_errors=True)
+    # 翻譯規則只刪 DATA_FILES、OPTIONAL_FILES 那幾個檔（沒有 fills.tsv、overrides-old.tsv 時舊的要拿掉），輸出資料夾裡別的東西留著
+    _remove_opencc(out / "opencc")
     for name in DATA_FILES + OPTIONAL_FILES:
         (out / name).unlink(missing_ok=True)
     out.mkdir(parents=True, exist_ok=True)
