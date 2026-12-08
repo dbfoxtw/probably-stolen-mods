@@ -4,7 +4,7 @@ UI	book_chem_adv_title	進階化學指南
 UI	book_chem_adv_p1_charcoal_recipe	木炭配方	
 UI	book_chem_adv_p1_s1_body	- 把液體容器裝上攪拌機\n- 加入一些食用帽菇、夢帽菇或營養果\n- 攪拌原料	
 UI	book_chem_adv_p1_s2_title	第2步：蒸發	
-UI	book_chem_adv_p1_s2_body	- （可選）僅限營養果：加入與蛋白質等體積的酸性溶液，再用濾水器過濾溶液，濾掉大顆粒的雜質\n- 把容器放進蒸發器\n- 確保蒸發器裝有能量電池供電\n- 等蒸發器隔天處理完	
+UI	book_chem_adv_p1_s2_body	- （可選）僅限營養果：加入與蛋白質等體積的酸性溶液，再用濾水器過濾溶液，濾掉大顆粒的汙染物\n- 把容器放進蒸發器\n- 確保蒸發器裝有能量電池供電\n- 等蒸發器隔天處理完	
 UI	book_chem_adv_p1_s3_title	第3步：炭化	
 UI	book_chem_adv_p1_s3_body	- （必需）容器內必須完全乾燥\n- 將其放入升級過的加熱板\n- 將容器加熱至130-150°C，使植物質和澱粉轉化為木炭	
 UI	book_chem_adv_p1_s3_note	警告：木炭在150°C以上會燃燒。	
@@ -14,7 +14,7 @@ UI	book_chem_adv_p2_s1_body	- 把液體容器裝上攪拌機\n- 加入一些動�
 UI	book_chem_adv_p2_s2_title	第2步：培養	
 UI	book_chem_adv_p2_s2_body	- 加入相當於有機廢棄物體積1/20的催化菌種（可從普通化學用品中找到）\n- 加入相當於有機廢棄物體積1/40的礦物質（水培營養片）\n- 將容器保持在20-40°C	
 UI	book_chem_adv_p2_s2_note	警告：70°C以上的高溫、氯和紫外線都會破壞催化菌種。	
-UI	book_chem_adv_p2_s3_body	- 加水，再用濾水器過濾溶液，濾掉大顆粒的雜質\n- 將溶液加熱至100°C，破壞催化菌種\n- 把容器放進蒸發器，等蒸發器隔天處理完	
+UI	book_chem_adv_p2_s3_body	- 加水，再用濾水器過濾溶液，濾掉大顆粒的汙染物\n- 將溶液加熱至100°C，破壞催化菌種\n- 把容器放進蒸發器，等蒸發器隔天處理完	
 UI	book_chem_adv_p3_gunpowder_recipe	火藥配方	
 UI	book_chem_adv_p3_s1_body	- 準備好硝石和木炭（見前幾頁）\n- 硫磺可從普通化學用品中找到	
 UI	book_chem_adv_p3_s2_title	第2步：混合	
