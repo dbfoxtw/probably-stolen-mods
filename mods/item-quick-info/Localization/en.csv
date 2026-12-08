@@ -376,6 +376,8 @@ info_estimate_empty,Empty
 info_reason_no_input,No input
 # 3D printer: no chip in its chip slot (use the game's word for the chip)
 info_reason_no_chip,No chip
+# 3D printer: a Programmable 3D Printer Chip with no recipe selected (shortened from the Chem Finisher's "No Recipe Selected", mech_chem_finisher_status_no_target; the chip's own strings are English-only in the beta)
+info_reason_no_recipe,No recipe
 # No keycard where one is needed
 info_reason_no_card,No card
 # Hydroponics: no seed

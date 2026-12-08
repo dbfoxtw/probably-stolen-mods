@@ -5,7 +5,7 @@ Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組的加成與效果、魚和老鼠的狀態與基因、
 飼料還撐幾晚、食物的熱量、音樂卡帶的曲名，還有你取的名稱；放開就消失。
 機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383 的留言、
@@ -97,7 +97,7 @@ battery charge, tonight's net energy, why a machine won't run tonight, days left
 stolen heat, module bonuses and effects, the status and genes of fish and rats, how long the feed lasts, food calories,
 Music Cassette tracks, and the names you gave things. Release to hide.
 Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
-Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome

@@ -358,6 +358,8 @@ info_estimate_empty,空
 info_reason_no_input,入力なし
 # 3D printer: no chip in its chip slot
 info_reason_no_chip,チップなし
+# 3D printer: a programmable chip with no recipe selected (shortened from the Chem Finisher's レシピが選択されていない, mech_chem_finisher_status_no_target; the chip's own strings are English-only in the beta)
+info_reason_no_recipe,レシピ未選択
 # No keycard where one is needed
 info_reason_no_card,カードキーなし
 # Hydroponics: no seed

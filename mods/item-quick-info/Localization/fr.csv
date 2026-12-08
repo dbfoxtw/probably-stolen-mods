@@ -360,6 +360,7 @@ info_estimate_empty,Vide
 # Disquette, Récipient, Module(s).
 info_reason_no_input,Sans matériaux
 info_reason_no_chip,Sans puce
+info_reason_no_recipe,Sans recette
 info_reason_no_card,Sans carte
 info_reason_no_seed,Sans graine
 info_reason_no_disk,Sans disquette

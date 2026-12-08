@@ -361,6 +361,8 @@ info_estimate_empty,Пустой
 info_reason_no_input,Нет сырья
 # 3D printer: no chip in its chip slot
 info_reason_no_chip,Нет чипа
+# 3D printer: a programmable chip with no recipe selected (shortened from the Chem Finisher's "Рецепт не выбран", mech_chem_finisher_status_no_target; the chip's own strings are English-only in the beta)
+info_reason_no_recipe,Нет рецепта
 # No keycard where one is needed
 info_reason_no_card,Нет ключ-карты
 # Hydroponics: no seed

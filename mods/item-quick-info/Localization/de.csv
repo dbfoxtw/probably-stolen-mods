@@ -352,9 +352,10 @@ info_estimate_under_half,Unter halb
 info_estimate_almost_empty,Fast leer
 info_estimate_empty,Leer
 
-# Why a machine won't run tonight (game words: Eingabe, Chip, Keycard, Saatgut, Disk, Behälter, Ausgabe, Modul, Strom)
+# Why a machine won't run tonight (game words: Eingabe, Chip, Keycard, Saatgut, Disk, Behälter, Ausgabe, Modul, Strom, Rezept)
 info_reason_no_input,Keine Eingabe
 info_reason_no_chip,Kein Chip
+info_reason_no_recipe,Kein Rezept
 info_reason_no_card,Keine Keycard
 info_reason_no_seed,Kein Saatgut
 info_reason_no_disk,Keine Disk

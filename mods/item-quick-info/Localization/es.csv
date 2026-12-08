@@ -356,6 +356,7 @@ info_estimate_empty,Vacío
 # Disquete de ADN, Recipiente de agua, Resultado / Salida, Módulo, "No se puede iniciar el proceso", Energía.
 info_reason_no_input,Sin material
 info_reason_no_chip,Sin microchip
+info_reason_no_recipe,Sin receta
 info_reason_no_card,Sin tarjeta
 info_reason_no_seed,Sin semilla
 info_reason_no_disk,Sin disquete

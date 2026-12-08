@@ -1,5 +1,31 @@
 # 版本紀錄（Changelog）
 
+## v1.8.1（2026-12-09）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
+
+修正 beta 分支 101-REV2 上的問題（預設分支 100-REV13 上照舊）：
+
+- 熔爐算壓縮廢金屬、壓縮垃圾裡面的件數，只放壓縮材料時不再寫「缺料」。
+- 3D 印表機插著還沒選配方的可編程3D印表機晶片時，寫「未選配方」、畫 ⚠。
+- 密碼解序器放駭改空白鑰匙卡時不再寫「缺鑰匙卡」。
+- 滴管的液量寫到小數兩位，例如 `0.10ml`，不再寫 `0ml`。
+- 回收機、拆解機、彈藥復裝機、重新包裝機沒事做的晚上，今晚的收支與電池還撐幾天不再算進耗電。
+- 這四台新機器的完整支援（今晚不會運作的原因、進度），等這次的遊戲更新上了預設分支再做。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta)
+
+Fixes on the 101-REV2 beta (nothing changes on the 100-REV13 default branch):
+
+- Furnaces count the items inside Compacted Scrap Metal and Compacted Junk, so they no longer show No input when that's all they hold.
+- A 3D Printer whose Programmable 3D Printer Chip has no recipe active shows No recipe and ⚠.
+- A Cryptographic Desequencer with a Hacked Blank Keycard no longer shows No card.
+- The Pipette's volume shows two decimals, e.g. `0.10ml`, instead of `0ml`.
+- The Recycler, Deconstructor, Ammo Reloading Press and Repackager no longer count power use in tonight's net energy or the days the battery lasts on nights they have nothing to do.
+- Full support for these new machines (why they won't run, progress) will come once this game update reaches the default branch.
+
 ## v1.8.0（2026-12-06）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

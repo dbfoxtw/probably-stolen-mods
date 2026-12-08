@@ -303,11 +303,19 @@ namespace ProbablyStolenItemQuickInfo
 
         // ── 熔爐 ──
         public bool OutputFitsIngot = true, OutputFitsScrap = true, BlastModule, JunkModule;
-        /// <summary>材料格裡廢金屬＋礦、垃圾的個數（物品個數，不是堆疊數量）。</summary>
+        /// <summary>
+        /// 材料格裡廢金屬＋礦、垃圾的件數（101-Rev2 起照遊戲的 MaterialCompactorHelper.CountUnits：散裝的一個算 1 件、不看堆疊數量，
+        /// 壓縮品照裡面的件數，MachineLogic.MaterialUnits；礦照舊數物品個數）。
+        /// </summary>
         public int OreCount, JunkCount;
 
         // ── 印表機 ──
         public bool HasChip, HasRequiredItems, CanStart;
+        /// <summary>
+        /// 晶片有 PROGRESS_ITEM_TAG：遊戲 101-Rev2 起每晚要它才開始（MachinePrinter 153 行），空白的可編程晶片沒有、選了配方才有。
+        /// 預設 true（一般的印表機晶片都有；同 OutputFitsIngot 的寫法，沒填的測試照舊）。沒晶片時不看。
+        /// </summary>
+        public bool ChipHasRecipe = true;
 
         /// <summary>
         /// 就緒的有進度機器今晚開始時的目標點數（印表機、解序器是晶片的 PROGRESS_ITEM_TARGET_TAG，水耕機是種子要的點數，
@@ -316,7 +324,12 @@ namespace ProbablyStolenItemQuickInfo
         public int StartTarget;
 
         // ── 解序器 ──
-        public bool HasCard, CardIsAccessCard, OutputOccupied;
+        public bool HasCard, OutputOccupied;
+        /// <summary>
+        /// 輸入格的卡能不能寫（遊戲 MachineDesequencer.CanWriteOn，101-Rev2）：駭客空白門卡（HACKED_KEYCARD_TAG）要晶片的門卡在它能寫的清單裡，
+        /// 其他要是鑰匙卡（ACCESS_CARD）。1.8.0 以前叫 CardIsAccessCard、只看鑰匙卡。沒卡或沒晶片時不看（判斷順序先看那兩個）。
+        /// </summary>
+        public bool CardWritable;
 
         // ── 水耕機 ──
         public bool HasSeed, EnoughWater;
@@ -338,6 +351,13 @@ namespace ProbablyStolenItemQuickInfo
         public bool RasHasWater, RasHasLiveStock;
         /// <summary>4 個濾水器格裡的濾材；讀不到濾水器格時 null（不另外警告）。</summary>
         public FilterInfo Filters;
+
+        // ── 101-Rev2 的四台新機器──
+        /// <summary>
+        /// Recycler、Deconstructor、Repackager、Ammo Reloading Press（遊戲還沒有中文名稱）今晚沒事做（MachineRules.NothingToDoTonight；遊戲那晚不扣電）：只用來把今晚的耗電算成 0
+        /// （Rules.TonightDraw），原因、進度、狀態圖示都照 Other 不變。只在要算今晚的電力收支、今晚會跑時讀；其他機器一律 false。
+        /// </summary>
+        public bool NothingToDo;
     }
 
     /// <summary>
@@ -353,8 +373,64 @@ namespace ProbablyStolenItemQuickInfo
         internal const string StateWorking = "STATE_WORKING";
         internal const string StateDesequencing = "STATE_DESEQUENCING";
 
-        /// <summary>熔爐一次要幾個廢金屬或礦（高爐模組 3 個），垃圾模組要幾個垃圾（MachineFurnace.Furnace 的每晚處理）。</summary>
+        /// <summary>熔爐一次要幾件廢金屬或礦（高爐模組 3 件），垃圾模組要幾件垃圾（MachineFurnace.Furnace 的每晚處理）。</summary>
         internal const int FurnaceOre = 2, FurnaceOreBlast = 3, FurnaceJunk = 6;
+
+        /// <summary>熔爐數的材料（遊戲寫死的 identifier）：廢金屬、礦、垃圾。</summary>
+        internal const string ScrapMetalId = "scrap_metal", OreId = "common_ore", JunkId = "junk";
+
+        /// <summary>
+        /// 壓縮品（101-Rev2 的壓縮工具做的，遊戲 MaterialCompactorHelper）的 tag 與件數 tag。遊戲的常數（const）在 Rev13 沒有這個類別，
+        /// 這裡自己寫同樣的字串（舊版沒有壓縮品，判斷自然不成立）。
+        /// </summary>
+        internal const string CompactedTag = "COMPACTED_MATERIAL_TAG", CompactedCountTag = "COMPACTED_MATERIAL_COUNT_INT";
+
+        /// <summary>一個壓縮品最多幾件（MaterialCompactorHelper.MAX_STACK；GetCount 把 tag 的數夾在 1～這個數）。</summary>
+        internal const int CompactedMax = 20;
+
+        /// <summary>
+        /// 材料 → 它的壓縮品的 identifier（MaterialCompactorHelper.KINDS 的 materialId → compactedId，101-Rev2）：廢金屬、垃圾（熔爐用的），
+        /// 另外電子零件、電線、螺絲、印表機塑膠照抄（熔爐用不到，留著和遊戲的表一樣）。沒有壓縮品的材料回 null。
+        /// </summary>
+        internal static string CompactedIdOf(string materialId) => materialId switch
+        {
+            ScrapMetalId => "compacted_scrap_metal",
+            JunkId => "compacted_junk",
+            "common_electronic" => "common_electronic_tray",
+            "wire" => "wire_spool",
+            "nuts_metal" => "screw_box",
+            "printer_plastic" => "filament_spool",
+            _ => null,
+        };
+
+        /// <summary>
+        /// 一個物品算幾件這種材料（照遊戲 MaterialCompactorHelper.UnitsOf，101-Rev2）：identifier 就是材料本身算 1 件（不看堆疊數量）；
+        /// 是這種材料的壓縮品（identifier 是它的 compactedId，而且有 COMPACTED_MATERIAL_TAG）算裡面的件數，tag 的數夾在 1～20（GetCount）；
+        /// 其他 0（沒有 tag 的同名物品也是 0）。compactedCount 只在是壓縮品時才用（呼叫端在 identifier 對、有 tag 時才讀，其他傳 0）。
+        /// </summary>
+        internal static int MaterialUnits(string materialId, string identifier, bool compactedTag, int compactedCount)
+        {
+            if (materialId == null || identifier == null) return 0;
+            if (identifier == materialId) return 1;
+            if (!compactedTag || identifier != CompactedIdOf(materialId)) return 0;
+            return compactedCount < 1 ? 1 : compactedCount > CompactedMax ? CompactedMax : compactedCount;
+        }
+
+        /// <summary>101-Rev2 的四台新機器的 identifier（FurnitureItemDirectory、RuinedMachineDirectory、ToolDirectory、ReloadDirectory 的 Add）。</summary>
+        internal const string RecyclerId = "recycler", DeconstructorId = "deconstructor", RepackagerId = "repackager", AmmoPressId = "ammo_press";
+
+        /// <summary>
+        /// Ammo Reloading Press 今晚確定沒事做（遊戲 AmmoPressHelper.RunNightWithCleaning，101-Rev2）。遊戲每晚最多扣一次電，
+        /// 扣在「裝填」或「清洗」第一次真的要做的時候（TryDrawCyclePower），兩邊都沒事做就不扣。這裡是保守的近似：確定沒事做才回 true。
+        /// - working：MACHINE_STATE_TAG 是 STATE_WORKING（正在裝一發，今晚會接著做、扣電）。
+        /// - cleaning：AMMO_PRESS_CLEAN_OUTPUT_ID_STRING 不是空的（正在清洗彈殼，今晚會接著做、扣電）。
+        /// - 開一發新的（TryFindRound）要彈頭、火藥、彈殼都有，要底火的彈頭還要有底火：projectile、powder、casing 是那三格有沒有料斗以外的東西，
+        ///   primerReady＝底火格有東西、或彈頭格裡有不用底火的彈頭（RELOAD_PROJECTILE_NO_PRIMER_TAG）。口徑對不對、剩幾次、是不是自己的不看
+        ///   （都有東西但口徑不合時照舊當作會扣電）。
+        /// - usedCasing：清洗輸入格有料斗以外的東西（FindUsedCasing 會找到的；同上不看細節）。料斗晚上補料不預測（送料的進料斗順序設在機器之前時少算一晚）。
+        /// </summary>
+        internal static bool AmmoPressIdle(bool working, bool cleaning, bool projectile, bool powder, bool casing, bool primerReady, bool usedCasing) =>
+            !working && !cleaning && !(projectile && powder && casing && primerReady) && !usedCasing;
 
         internal static MachineKind KindOf(string identifier) => identifier switch
         {
@@ -578,7 +654,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 狀態圖示：reason＝Decide 加上 WithPower 之後的原因（資訊框寫的那個），
         /// f＝同一份事實（OutputCount、循環水養殖系統的魚與濾材另外要讀，MachineRules 在要畫圖示時讀）。
         /// - 今晚不會跑的機器（客人的、不在店裡的）兩個都不畫，連 ✓ 也不畫。
-        /// - 第一個圖示照原因分（IconOf）：⚠ 只留給真的卡住的（缺電、缺模組、無法開始、放的不是鑰匙卡、解序器與還有料的熔爐產出滿了、
+        /// - 第一個圖示照原因分（IconOf）：⚠ 只留給真的卡住的（缺電、缺模組、無法開始、未選配方、放的卡不能寫、解序器與還有料的熔爐產出滿了、
         ///   水耕機種了種子但缺水），缺料、缺種子這類要補東西的是 💤。沒事做又沒電是 💤（Decide 的原因優先，
         ///   WithPower 只在沒有別的原因時才補缺電，順序本來就是這樣）。
         /// - 循環水養殖系統先看有沒有活魚（資訊框的原因照舊先看水）：沒有活魚 💤（不管有沒有水）；有活魚但缺水、缺電，
@@ -688,10 +764,10 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 第一個圖示（循環水養殖系統以外）：原因 → ⚠／💤。
-        /// - 缺電、缺模組（印表機）、無法開始（DNA 編輯器）：⚠。
+        /// - 缺電、缺模組（印表機）、無法開始（DNA 編輯器）、未選配方（印表機插著沒選配方的可編程晶片，晶片插著卻不會動）：⚠。
         /// - 產出滿了：熔爐要看材料夠不夠開一爐（HasFurnaceCharge；剩的不夠一錠是正常的結束，💤）、水分收集器是裝滿了（💤），
         ///   解序器（就緒或解序中）是 ⚠。
-        /// - 缺鑰匙卡：解序器兩個分支共用這個字，輸入格有東西（HasCard）＝放的不是鑰匙卡 → ⚠，空的 → 💤。
+        /// - 缺鑰匙卡：解序器兩個分支共用這個字，輸入格有東西（HasCard）＝放的卡不能寫（不是鑰匙卡，或駭客空白門卡寫不了晶片的門卡）→ ⚠，空的 → 💤。
         /// - 缺水：水耕機（種了種子但水不夠一輪，作物停長）⚠；淨水器、蒸餾器、自動售水機 💤。
         /// - 其他原因（缺料、缺晶片、缺種子、缺資料碟、沒容器、已淨化完）：💤。沒有原因：不畫。
         /// </summary>
@@ -703,6 +779,7 @@ namespace ProbablyStolenItemQuickInfo
                 case Reason.NoPower:
                 case Reason.NoModule:
                 case Reason.Blocked:
+                case Reason.NoRecipe:
                     return StatusIcon.Warning;
                 case Reason.OutputFull:
                     if (kind == MachineKind.Furnace)
@@ -779,7 +856,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 淨水器（MachinePurifier.WaterPurifier 的每晚處理）：容器格空 → 沒容器；容器空 → 缺水；
-        /// 之後照 RemoveLargestFirst 算會不會去掉 0（PurifierReason）。1.4.0 起靠容器成分判斷的這幾種一律照真實的成分
+        /// 之後照遊戲淨化的方法算會不會去掉 0（PurifierReason）。1.4.0 起靠容器成分判斷的這幾種一律照真實的成分
         /// （拿掉「水質看得到才顯示」）。
         /// </summary>
         static Reason Purifier(MachineFacts f)
@@ -790,7 +867,9 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 淨水器今晚會不會淨化（容器不空之後；照 MachinePurifier.RemoveLargestFirst 算出會去掉 0 的情況）。
+        /// 淨水器今晚會不會淨化（容器不空之後；照遊戲淨化的方法算出會去掉 0 的情況）。101-Rev2 起遊戲改成按比例淨化（MachinePurifier 的 private
+        /// RemoveProportional，141、220 行；Rev16 以前是 RemoveLargestFirst，先去掉量最多的），去掉多少的分法變了，
+        /// 去掉 0 的條件（沒有水、到純度上限、能去掉的雜質是 0）兩版一樣，所以這裡不用改，Rev13 也照用。
         /// 遊戲在去掉 0 時不耗電、不算運作：
         /// - 裡面根本沒有水（只有別的液體）：缺水。
         /// - 已經到這台的純度上限（雜質 ≤ 總量 ×(10000－上限)/10000），或剩下的雜質都不能被淨水器去掉：已淨化完。
@@ -821,8 +900,8 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 熔爐今晚會不會動（照 MachineFurnace 每晚處理的順序；電另外看）：
         /// 1. 產出格放不下金屬錠：整段都不跑 → 產出滿了。
-        /// 2. 廢金屬＋礦（個數，不是堆疊數量）夠（2 個，高爐模組 3 個）→ 會動。
-        /// 3. 不夠時，裝了垃圾模組：垃圾 ≥6 個 → 產出格放得下廢金屬就會動，放不下 → 產出滿了。
+        /// 2. 廢金屬＋礦（件數，不是堆疊數量；101-Rev2 起壓縮品照裡面的件數算，MaterialUnits）夠（2 件，高爐模組 3 件）→ 會動。
+        /// 3. 不夠時，裝了垃圾模組：垃圾 ≥6 件（壓縮品同上）→ 產出格放得下廢金屬就會動，放不下 → 產出滿了。
         /// 4. 其他 → 缺料。
         /// </summary>
         internal static Reason FurnaceReason(bool outputFitsIngot, int oreCount, bool blastModule, bool junkModule, int junkCount, bool outputFitsScrap)
@@ -834,29 +913,34 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 熔爐的材料夠不夠開一爐（產出格放不放得下另外看）：廢金屬＋礦夠（2 個，高爐模組 3 個），或裝了垃圾模組、垃圾 ≥6 個。
+        /// 熔爐的材料夠不夠開一爐（產出格放不放得下另外看）：廢金屬＋礦夠（2 件，高爐模組 3 件），或裝了垃圾模組、垃圾 ≥6 件（件數同 FurnaceReason）。
         /// 產出滿了的時候用它分 ⚠ 與 💤（還有料但產出滿了才是卡住；剩的不夠一錠是正常的結束）。
         /// </summary>
         internal static bool HasFurnaceCharge(int oreCount, bool blastModule, bool junkModule, int junkCount) =>
             oreCount >= (blastModule ? FurnaceOreBlast : FurnaceOre) || junkModule && junkCount >= FurnaceJunk;
 
         /// <summary>
-        /// 印表機（MachinePrinter.Printer 的每晚處理）：運作中就繼續（顯示進度）；就緒時依序要晶片、材料齊（HasRequiredAdditionalItems）、
+        /// 印表機（MachinePrinter.Printer 的每晚處理）：運作中就繼續（顯示進度）；就緒時依序要晶片、晶片有 PROGRESS_ITEM_TAG
+        /// （101-Rev2 加的條件，MachinePrinter 153 行；沒選配方的可編程晶片沒有 → 未選配方）、材料齊（HasRequiredAdditionalItems）、
         /// CanStart（晶片要的金屬列印／CNC 模組；→ 缺模組）。都齊就在今晚開始（StartProgressTypeMachine 後接著
         /// ContinueProgressTypeMachine）。產出用 EmporiumTryAdd，不擋。
+        /// Rev13 遊戲不看 PROGRESS_ITEM_TAG，但那一版的印表機晶片都有（ModuleDirectory 建的），沒有可編程晶片，結果一樣。
         /// </summary>
         static (Reason, ProgressKind) Printer(MachineFacts f)
         {
             if (f.State == StateWorking) return (Reason.None, ProgressKind.Working);
             if (f.State != StateReady) return (Reason.None, ProgressKind.None);
             if (!f.HasChip) return (Reason.NoChip, ProgressKind.None);
+            if (!f.ChipHasRecipe) return (Reason.NoRecipe, ProgressKind.None);
             if (!f.HasRequiredItems) return (Reason.NoInput, ProgressKind.None);
             return f.CanStart ? (Reason.None, ProgressKind.Starting) : (Reason.NoModule, ProgressKind.None);
         }
 
         /// <summary>
-        /// 解序器（MachineDesequencer）：解序中要產出格空著才繼續（顯示進度）；就緒時依序要：輸入有東西、晶片、輸入是鑰匙卡（ACCESS_CARD）、
-        /// 產出格空著。都齊就在今晚開始（StartProgressTypeMachine 後接著 ContinueProgressTypeMachine）。
+        /// 解序器（MachineDesequencer）：解序中要產出格空著才繼續（顯示進度）；就緒時依序要：輸入有東西、晶片、輸入的卡能寫
+        /// （CanWriteOn，101-Rev2：鑰匙卡 ACCESS_CARD，或晶片的門卡在駭客空白門卡能寫的清單裡；寫不了照舊是缺鑰匙卡）、產出格空著。
+        /// 都齊就在今晚開始（StartProgressTypeMachine 後接著 ContinueProgressTypeMachine）。
+        /// 駭客空白門卡寫完後可能留在輸入格（遊戲的 HACKED_KEYCARD_STAY_IN_INPUT_TAG），隔晚又會再寫一次，照遊戲就是今晚開始。
         /// </summary>
         static (Reason, ProgressKind) Desequencer(MachineFacts f)
         {
@@ -864,7 +948,7 @@ namespace ProbablyStolenItemQuickInfo
             if (f.State != StateReady) return (Reason.None, ProgressKind.None);
             if (!f.HasCard) return (Reason.NoCard, ProgressKind.None);
             if (!f.HasChip) return (Reason.NoChip, ProgressKind.None);
-            if (!f.CardIsAccessCard) return (Reason.NoCard, ProgressKind.None);
+            if (!f.CardWritable) return (Reason.NoCard, ProgressKind.None);
             return f.OutputOccupied ? (Reason.OutputFull, ProgressKind.None) : (Reason.None, ProgressKind.Starting);
         }
 

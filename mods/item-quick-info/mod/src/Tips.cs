@@ -16,10 +16,10 @@ namespace ProbablyStolenItemQuickInfo
     static class Tips
     {
         /// <summary>
-        /// 例子的數值：7、45%、3、320（剩幾天用 3 天），1.4.0 加濾材 400；液量 250ml；
+        /// 例子的數值：7、45%、3、320（剩幾天用 3 天），1.4.0 加濾材 400；液量 250ml（裝在 250ml 的瓶子裡，容量 ≥ 1 ml 寫整數）；
         /// 純度的三種位數 98%、98.5%、98.52%（同一瓶 9852 照三種寫）。
         /// </summary>
-        static readonly string Volume = Rules.VolumeText(250000),
+        static readonly string Volume = Rules.VolumeText(250000, 250000),
             PurityWhole = Rules.PurityText(9852, PurityFormat.Whole),
             PurityOne = Rules.PurityText(9852, PurityFormat.OneDecimal),
             PurityTwo = Rules.PurityText(9852, PurityFormat.TwoDecimals);

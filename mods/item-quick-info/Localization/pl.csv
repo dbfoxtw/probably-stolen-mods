@@ -356,6 +356,7 @@ info_estimate_empty,Pusto
 # no_power is the game's "Za mało energii" (also shown when the battery slot is empty).
 info_reason_no_input,Brak wsadu
 info_reason_no_chip,Brak czipa
+info_reason_no_recipe,Brak przepisu
 info_reason_no_card,Brak karty
 info_reason_no_seed,Brak nasion
 info_reason_no_disk,Brak dysku

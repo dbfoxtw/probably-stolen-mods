@@ -38,6 +38,11 @@ namespace ProbablyStolenItemQuickInfo
         public string NoModule, Blocked;
         /// <summary>缺電：電那行紅字、沒有別的原因時。英文用 No power（Not enough power 太長）。</summary>
         public string NoPower;
+        /// <summary>
+        /// 印表機插著沒選配方的可編程晶片（101-Rev2）：照遊戲化學精製的 mech_chem_finisher_status_no_target（No Recipe Selected）縮短，
+        /// 用詞照遊戲那句的「配方」。
+        /// </summary>
+        public string NoRecipe;
         /// <summary>裝濾材的東西沒裝濾材：濾材那行換成這個橘字（沒有前綴，長短一樣）。不是機器今晚不會動的原因，不在 Reason 裡。</summary>
         public string NoFilter;
         /// <summary>水耕機的礦物質不在種子的範圍內：太少、太多，橘字、沒有前綴、長短一樣。不是原因（不在 Reason 裡）。</summary>
@@ -210,6 +215,7 @@ namespace ProbablyStolenItemQuickInfo
                 NoModule = Loc.Get("info_reason_no_module"),
                 Blocked = Loc.Get("info_reason_blocked"),
                 NoPower = Loc.Get("info_reason_no_power"),
+                NoRecipe = Loc.Get("info_reason_no_recipe"),
                 NoFilter = Loc.Get("info_reason_no_filter"),
                 MineralLow = Loc.Get("info_mineral_low"),
                 MineralHigh = Loc.Get("info_mineral_high"),
@@ -370,6 +376,7 @@ namespace ProbablyStolenItemQuickInfo
             Reason.NoModule => NoModule,
             Reason.Blocked => Blocked,
             Reason.NoPower => NoPower,
+            Reason.NoRecipe => NoRecipe,
             _ => null,
         };
     }

@@ -347,6 +347,7 @@ info_estimate_empty,空
 # 机器今晚不会运作的原因（橙色、自己一行、没有前缀），用词照游戏的字串表
 info_reason_no_input,缺料
 info_reason_no_chip,缺芯片
+info_reason_no_recipe,未选配方
 info_reason_no_card,缺钥匙卡
 info_reason_no_seed,缺种子
 info_reason_no_disk,缺数据盘

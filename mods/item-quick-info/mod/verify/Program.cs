@@ -130,6 +130,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Part180Stage1();
             Part180Stage2();
             Part180Align();
+            Part101Rev2();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -162,14 +163,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// <summary>ml（照遊戲 ToString("F0") 四捨五入）、kJ、字級、設定存的名稱。</summary>
         static void Formats()
         {
-            Eq(Rules.Ml(4000000), "4000", "4,000,000 µl＝4000 ml");
-            Eq(Rules.Ml(0), "0", "0 µl");
-            Eq(Rules.Ml(-5), "0", "負數當 0");
-            Eq(Rules.Ml(499), "0", "499 µl 捨去");
-            Eq(Rules.Ml(500), "1", "500 µl 進位（遊戲的 F0 是 .5 進位）");
-            Eq(Rules.Ml(1499), "1", "1499 µl");
-            Eq(Rules.Ml(2500), "3", "2500 µl 進位");
-            Eq(Rules.Ml(850000), "850", "收集器一晚 850 ml");
+            Eq(Rules.Ml(4000000, 4000000), "4000", "4,000,000 µl＝4000 ml");
+            Eq(Rules.Ml(0, 4000000), "0", "0 µl");
+            Eq(Rules.Ml(-5, 4000000), "0", "負數當 0");
+            Eq(Rules.Ml(499, 4000000), "0", "499 µl 捨去");
+            Eq(Rules.Ml(500, 4000000), "1", "500 µl 進位（遊戲的 F0 是 .5 進位）");
+            Eq(Rules.Ml(1499, 4000000), "1", "1499 µl");
+            Eq(Rules.Ml(2500, 4000000), "3", "2500 µl 進位");
+            Eq(Rules.Ml(850000, 4000000), "850", "收集器一晚 850 ml");
             Eq(Rules.Kj(8), "8kJ", "kJ 只寫剩多少");
             Eq(Rules.Kj(0), "0kJ", "kJ 0");
             Eq(Rules.FontSize(TextSize.Small), 3.5f, "字級小");
@@ -2123,10 +2124,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Decide(D, new MachineFacts { State = Deseq }, Reason.None, true, "解序中：進度");
             Decide(D, new MachineFacts { State = Deseq, OutputOccupied = true }, Reason.OutputFull, true, "解序中產出格不空：產出滿了");
             Decide(D, new MachineFacts { State = Ready }, Reason.NoCard, false, "解序器沒放卡");
-            Decide(D, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true }, Reason.NoChip, false, "解序器缺晶片（先看卡、再看晶片）");
+            Decide(D, new MachineFacts { State = Ready, HasCard = true, CardWritable = true }, Reason.NoChip, false, "解序器缺晶片（先看卡、再看晶片）");
             Decide(D, new MachineFacts { State = Ready, HasCard = true, HasChip = true }, Reason.NoCard, false, "解序器放的不是鑰匙卡");
-            Decide(D, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true, HasChip = true, OutputOccupied = true }, Reason.OutputFull, false, "解序器產出格不空");
-            Decide(D, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true, HasChip = true }, Reason.None, ProgressKind.Starting, "解序器今晚會開始");
+            Decide(D, new MachineFacts { State = Ready, HasCard = true, CardWritable = true, HasChip = true, OutputOccupied = true }, Reason.OutputFull, false, "解序器產出格不空");
+            Decide(D, new MachineFacts { State = Ready, HasCard = true, CardWritable = true, HasChip = true }, Reason.None, ProgressKind.Starting, "解序器今晚會開始");
 
             // 水耕機
             var H = MachineKind.Hydroponic;
@@ -2284,14 +2285,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 解序器：⚠ 放的不是鑰匙卡、產出格不空（就緒、解序中）、缺電；💤 輸入空、缺晶片；輸出區有成品 ✓
             var D = MachineKind.Desequencer;
             Icon(D, new MachineFacts { State = Ready }, Idle, false, "解序器輸入空：💤");
-            Icon(D, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true }, Idle, false, "解序器缺晶片：💤");
+            Icon(D, new MachineFacts { State = Ready, HasCard = true, CardWritable = true }, Idle, false, "解序器缺晶片：💤");
             Icon(D, new MachineFacts { State = Ready, HasCard = true, HasChip = true }, Warn, false, "解序器放的不是鑰匙卡：⚠（同一個字，看輸入格有沒有東西分）");
             Icon(D, new MachineFacts { State = Ready, HasCard = true }, Idle, false, "解序器放的不是鑰匙卡、又缺晶片：照遊戲的順序先看晶片，💤");
-            Icon(D, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true, HasChip = true, OutputOccupied = true, OutputCount = 1 }, Warn, true,
+            Icon(D, new MachineFacts { State = Ready, HasCard = true, CardWritable = true, HasChip = true, OutputOccupied = true, OutputCount = 1 }, Warn, true,
                 "解序器就緒、有卡有晶片但產出格不空：⚠＋✓");
             Icon(D, new MachineFacts { State = Deseq, OutputOccupied = true, OutputCount = 1 }, Warn, true, "解序中但產出格不空：⚠＋✓");
             Icon(D, new MachineFacts { State = Deseq }, NoIcon, false, "解序中：不畫");
-            Icon(D, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true, HasChip = true }, NoIcon, false, "解序器今晚開始：不畫");
+            Icon(D, new MachineFacts { State = Ready, HasCard = true, CardWritable = true, HasChip = true }, NoIcon, false, "解序器今晚開始：不畫");
             Icon(D, new MachineFacts { State = Deseq }, Warn, false, "解序中、缺電：⚠", insufficient: true);
 
             // 水耕機：⚠ 有種子但缺水、缺電；💤 缺種子；輸出區有作物 ✓（料斗不算，OutputCount 已經扣掉）
@@ -3552,7 +3553,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 (MachineKind.Hydroponic, new MachineFacts { State = Ready, HasSeed = true, EnoughWater = true, StartTarget = 16 }, "水耕機"),
                 (MachineKind.Printer, new MachineFacts { State = Ready, HasChip = true, HasRequiredItems = true, CanStart = true, StartTarget = 100 }, "印表機"),
-                (MachineKind.Desequencer, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true, HasChip = true, StartTarget = 66 }, "解序器"),
+                (MachineKind.Desequencer, new MachineFacts { State = Ready, HasCard = true, CardWritable = true, HasChip = true, StartTarget = 66 }, "解序器"),
                 (MachineKind.DnaManipulator, new MachineFacts { State = Ready, HasSeed = true, HasPlan = true, StartTarget = 30 }, "DNA 編輯器"),
             };
             foreach (var (kind, facts, what) in starting)
@@ -3565,7 +3566,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Decide(MachineKind.Hydroponic, new MachineFacts { State = Ready, HasSeed = true }, Reason.NoWater, ProgressKind.None, "水耕機就緒但缺水：不開始");
             Decide(MachineKind.Hydroponic, new MachineFacts { State = Ready, EnoughWater = true }, Reason.NoSeed, ProgressKind.None, "水耕機就緒但沒種子：不開始");
             Decide(MachineKind.Printer, new MachineFacts { State = Ready, HasChip = true, HasRequiredItems = true }, Reason.NoModule, ProgressKind.None, "印表機缺模組：不開始");
-            Decide(MachineKind.Desequencer, new MachineFacts { State = Ready, HasCard = true, CardIsAccessCard = true, HasChip = true, OutputOccupied = true }, Reason.OutputFull,
+            Decide(MachineKind.Desequencer, new MachineFacts { State = Ready, HasCard = true, CardWritable = true, HasChip = true, OutputOccupied = true }, Reason.OutputFull,
                 ProgressKind.None, "解序器產出格不空：不開始");
             Decide(MachineKind.DnaManipulator, new MachineFacts { State = Ready, HasSeed = true, HasPlan = true, PlanBlocked = true }, Reason.Blocked, ProgressKind.None,
                 "DNA 被擋：不開始");
@@ -5554,8 +5555,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             // 零寬空格：數字和 ml 中間夾 U+200B；估計的字不夾；原始碼裡不寫看不見的字（下面 Part8Source 查）
             Eq((int)Rules.Zwsp, 0x200B, "零寬空格是 U+200B");
-            Eq(Rules.VolumeText(750000), "750" + Rules.Zwsp + "ml", "液量那行：750、零寬空格、ml");
-            Check(!Regex.IsMatch(Rules.VolumeText(750000), "^(750)ml$"), "繁中 mod 的 ^(750)ml$ 對不上");
+            Eq(Rules.VolumeText(750000, 750000), "750" + Rules.Zwsp + "ml", "液量那行：750、零寬空格、ml");
+            Check(!Regex.IsMatch(Rules.VolumeText(750000, 750000), "^(750)ml$"), "繁中 mod 的 ^(750)ml$ 對不上");
             var raw = Rules.WaterLines(EnL, Water(750000, 9852), All);
             Eq(raw.Last().Text, "750" + Rules.Zwsp + "ml", "資訊框畫的液量含零寬空格（液量是最後一行）");
             Check(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), All).Last().Text.IndexOf(Rules.Zwsp) < 0, "估計的字不夾零寬空格");
@@ -5583,7 +5584,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var s = longS ?? LangStrings.For(lang);
                 Loc.Use(lang);
                 var vol = Tips.WaterVolume(s);
-                Check(vol.Contains(Rules.VolumeText(250000)) && !vol.Contains('{') && !vol.Contains('\n'), $"{lang} 液量的說明：例子是資訊框畫的 250ml（含零寬空格）");
+                Check(vol.Contains(Rules.VolumeText(250000, 250000)) && !vol.Contains('{') && !vol.Contains('\n'), $"{lang} 液量的說明：例子是資訊框畫的 250ml（含零寬空格）");
                 var pur = Tips.WaterPurity(s);
                 var purRows = pur.Split('\n');
                 Check(purRows.Length == 5 && purRows[2].Contains("98%") && !purRows[2].Contains("98.") && purRows[3].EndsWith("98.5%") && purRows[4].EndsWith("98.52%") && !pur.Contains('{'),

@@ -202,8 +202,10 @@ namespace ProbablyStolenItemQuickInfo
     /// NoModule：印表機的晶片要的模組沒裝（CanStart 不成立）；Blocked：DNA 編輯器有計畫但被擋（blockedReason）。
     /// NoPower：缺電（取代以前的「電不夠不算原因」）：沒有別的原因、今晚會跑、電那行紅字（電不夠今晚用）時才是
     /// （MachineLogic.WithPower）。「顯示電量」關掉時紅字看不到，沒有這個原因就沒有地方告訴你這台今晚不會動。
+    /// NoRecipe：印表機插著沒選配方的可編程晶片（遊戲 101-Rev2 起每晚要晶片有 PROGRESS_ITEM_TAG 才開始，空白的可編程晶片沒有）。
+    /// 加在最後：其他原因的順序不動（Strings.ReasonText 照名稱對，不靠順序）。
     /// </summary>
-    enum Reason { None, NoInput, NoChip, NoCard, NoSeed, NoDisk, NoWater, NoContainer, OutputFull, MaxPurity, NoModule, Blocked, NoPower }
+    enum Reason { None, NoInput, NoChip, NoCard, NoSeed, NoDisk, NoWater, NoContainer, OutputFull, MaxPurity, NoModule, Blocked, NoPower, NoRecipe }
 
     /// <summary>
     /// 字級設定。存進 ModConfig 的是這幾個名稱（設定視窗的下拉選單直接顯示名稱、不經過翻譯，所以用英文，
@@ -1385,9 +1387,25 @@ namespace ProbablyStolenItemQuickInfo
         // ── 數字格式 ──
 
         /// <summary>
-        /// µl → ml 的整數字串。遊戲是 ((float)µl / 1000f).ToString("F0")：正數四捨五入（.5 進位），這裡用整數算，結果一樣、不受語系影響。
+        /// µl → ml 的字串，位數照遊戲 WaterHelper.FormatMl（101-Rev2）：((float)µl / 1000f).ToString(容量 &lt; 1000 ? "F2" : "F0")。
+        /// 看的是**容器的容量**（capacityUl），不是液量：容量不到 1 ml（101-Rev2 的精密滴管 100／50 µL）寫兩位小數「0.10」（空的也是「0.00」），
+        /// 其他寫整數。Rev16 以前遊戲一律 F0，那時原版沒有容量不到 1 ml 的容器，結果一樣。
+        /// 容量是 0（讀不到 LIQUID_CONTAINER_CAPACITY，只有別的 mod 的容器會這樣）照舊寫整數（2026-12-08 審查後）：0 是「不知道多大」，
+        /// 不是「不到 1 ml」；這樣和 1.8.0、Rev13 的遊戲一樣，代價是 101 上和遊戲自己的「250.00 ml」不同（遊戲的條件是容量 &lt; 1000，0 也算）。
+        /// 這裡用整數算、自己拼小數點（同純度的小數），不受語系影響：整數是 µl ÷ 1000 四捨五入（.5 進位），兩位小數是 µl ÷ 10 四捨五入。
+        /// 剛好一半（例如 55 µL）照 Mono 的 float 格式化推：先取 7 位有效數字再四捨五入、.5 進位，0.055f 寫成 0.06，和整數算的一樣
+        /// （推的，實機沒核對過剛好一半的液量）。
+        /// 負數當 0。
         /// </summary>
-        internal static string Ml(int ul) => ul <= 0 ? "0" : ((ul + 500L) / 1000L).ToString(CultureInfo.InvariantCulture);
+        internal static string Ml(int ul, int capacityUl)
+        {
+            if (capacityUl > 0 && capacityUl < 1000)
+            {
+                long hundredths = ul <= 0 ? 0 : (ul + 5L) / 10L;
+                return (hundredths / 100).ToString(CultureInfo.InvariantCulture) + "." + (hundredths % 100).ToString("D2", CultureInfo.InvariantCulture);
+            }
+            return ul <= 0 ? "0" : ((ul + 500L) / 1000L).ToString(CultureInfo.InvariantCulture);
+        }
 
         /// <summary>
         /// 零寬空格（U+200B）：夾在液量的數字和 ml 中間。繁中 mod 的固定字串表給釀酒指南用的規則「^(750)ml$」會把整個 TMP 是
@@ -1396,8 +1414,11 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal const char Zwsp = (char)0x200B;
 
-        /// <summary>精確的液量那行：「250ml」，數字和 ml 中間夾零寬空格（Zwsp）。設定的說明（Tips）也用它，和資訊框畫的字一樣。</summary>
-        internal static string VolumeText(int ul) => Ml(ul) + Zwsp + "ml";
+        /// <summary>
+        /// 精確的液量那行：「250ml」，數字和 ml 中間夾零寬空格（Zwsp）。設定的說明（Tips）也用它，和資訊框畫的字一樣。
+        /// 位數照容器的容量（Ml：容量不到 1 ml 的滴管寫「0.10ml」）。
+        /// </summary>
+        internal static string VolumeText(int ul, int capacityUl) => Ml(ul, capacityUl) + Zwsp + "ml";
 
         /// <summary>
         /// 純度那行：萬分比 → 照設定的位數寫百分比，一律無條件捨去：整數 `98%`、小數一位 `98.5%`、小數兩位 `98.52%`
@@ -1569,9 +1590,11 @@ namespace ProbablyStolenItemQuickInfo
         /// 遊戲每台機器都是確定要運作才扣電，電不夠時 DrawPowerSource 一點都不扣。
         /// 已淨化完、蒸餾器沒有可蒸發的這類原因一律照真實水質判斷，有原因就不扣。
         /// 缺電（NoPower）時有原因、insufficient 也成立，兩個條件都不扣。
+        /// nothingToDo＝101-Rev2 的四台新機器（Recycler、Deconstructor、Repackager、Ammo Reloading Press）今晚沒事做（MachineFacts.NothingToDo）：
+        /// 遊戲那晚不扣電，這裡也不扣；它們沒有原因（Other），所以另外傳。其他機器一律 false。
         /// </summary>
-        internal static int TonightDraw(bool runsTonight, Reason reason, bool insufficient, int use) =>
-            runsTonight && reason == Reason.None && !insufficient && use > 0 ? use : 0;
+        internal static int TonightDraw(bool runsTonight, Reason reason, bool insufficient, int use, bool nothingToDo = false) =>
+            runsTonight && reason == Reason.None && !insufficient && !nothingToDo && use > 0 ? use : 0;
 
         /// <summary>
         /// 機器電池今晚的電力收支＝今晚過完的電量 − 現在的電量。income＝今晚會充進這顆電池的（PowerReader 的充電表，還沒照上限扣），
@@ -1803,7 +1826,7 @@ namespace ProbablyStolenItemQuickInfo
             if (w == null) return;
             if (d.WaterPurity != PurityFormat.Off && w.VolumeUl > 0) lines.Add(new Line(PurityText(w.Purity, d.WaterPurity)));
             if (d.WaterVolume)
-                lines.Add(new Line(w.ExactVolume ? VolumeText(w.VolumeUl) : s.Estimates[EstimateIndex(w.VolumeUl, w.CapacityUl)]));
+                lines.Add(new Line(w.ExactVolume ? VolumeText(w.VolumeUl, w.CapacityUl) : s.Estimates[EstimateIndex(w.VolumeUl, w.CapacityUl)]));
         }
 
         /// <summary>濾材那行是誰的：開關的規則兩邊不一樣，由 AddFilter 分開看。</summary>

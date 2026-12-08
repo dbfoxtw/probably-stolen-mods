@@ -346,6 +346,7 @@ info_estimate_empty,空
 # 機器今晚不會運作的原因（橘色、自己一行、沒有前綴），用詞照遊戲的字串表（晶片、鑰匙卡、資料碟、模組、無法開始）
 info_reason_no_input,缺料
 info_reason_no_chip,缺晶片
+info_reason_no_recipe,未選配方
 info_reason_no_card,缺鑰匙卡
 info_reason_no_seed,缺種子
 info_reason_no_disk,缺資料碟

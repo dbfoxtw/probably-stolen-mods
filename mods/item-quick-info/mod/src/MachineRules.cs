@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace ProbablyStolenItemQuickInfo
@@ -98,7 +99,9 @@ namespace ProbablyStolenItemQuickInfo
             if (icons && kind == MachineKind.Ras && facts.RunsTonight && FeedReader.RasWarns(m, ctx)) info.AnimalStatus = FishRules.MergeIntoRas(info.AnimalStatus, 1, 0);
             if (net)
             {
-                int draw = Rules.TonightDraw(facts.RunsTonight, info.Reason, info.Insufficient, power.Use);
+                // 101-Rev2 的四台新機器：沒事做的晚上遊戲不扣電。只改今晚的耗電，原因、圖示照 Other（上面已經判完）
+                if (kind == MachineKind.Other && facts.RunsTonight) facts.NothingToDo = NothingToDoTonight(m);
+                int draw = Rules.TonightDraw(facts.RunsTonight, info.Reason, info.Insufficient, power.Use, facts.NothingToDo);
                 bool drawFirst = MachineLogic.DrawsPowerEarly(m.identifier);
                 info.TonightNet = Rules.TonightNet(info.Energy, power.Max, power.Income, draw, drawFirst);
                 // 負的時候接著寫還撐幾天：假設之後每晚的收入、耗電都和今晚一樣，用同一組數字往後算。
@@ -366,12 +369,13 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 case MachineKind.Furnace:
                 {
-                    // 0 電池、1 模組、2 材料、3 產出、4 說明。材料數的是物品個數（遊戲 FindAllChildrenType(...).Count）
+                    // 0 電池、1 模組、2 材料、3 產出、4 說明。材料數的是件數（101-Rev2 的 MachineFurnace 78～80、135～136 行）：
+                    // 廢金屬、垃圾照 MaterialCompactorHelper.CountUnits（散裝一個 1 件、壓縮品照裡面的件數，CountUnits），礦照舊數物品個數
                     var modules = Inv(m, 1);
                     var input = Inv(m, 2);
                     var output = Body(m, 3) as GameGridInventory;
-                    f.OreCount = CountIds(input, "scrap_metal") + CountIds(input, "common_ore");
-                    f.JunkCount = CountIds(input, "junk");
+                    f.OreCount = CountUnits(input, MachineLogic.ScrapMetalId) + CountIds(input, MachineLogic.OreId);
+                    f.JunkCount = CountUnits(input, MachineLogic.JunkId);
                     f.BlastModule = HasId(modules, "furnace_module_blast");
                     f.JunkModule = HasId(modules, "furnace_module_junk");
                     f.OutputFitsIngot = Fits(output, "metal_ingot");
@@ -385,6 +389,10 @@ namespace ProbablyStolenItemQuickInfo
                     var chip = SlotItem(m, 3);
                     f.HasChip = chip != null;
                     if (chip == null) return;
+                    // 沒選配方的可編程晶片：遊戲 101-Rev2 起要 PROGRESS_ITEM_TAG 才開始（MachinePrinter 153 行），判到這裡就停，
+                    // 不對它叫 HasRequiredAdditionalItems、CanStart（它沒有要的材料與標記，算出來沒意義），也沒有目標點數
+                    f.ChipHasRecipe = chip.IsTag(MachineProgressHelper.PROGRESS_ITEM_TAG);
+                    if (!f.ChipHasRecipe) return;
                     f.HasRequiredItems = MachineProgressHelper.HasRequiredAdditionalItems(chip, Children(Inv(m, 2)));
                     f.CanStart = PrinterCanStart(chip, m, Inv(m, 1));
                     f.StartTarget = ChipTarget(chip);
@@ -396,9 +404,10 @@ namespace ProbablyStolenItemQuickInfo
                     f.State = m.GetTagReadonly("DESEQUENCER_STATE_TAG").GetString() ?? "";
                     var card = SlotItem(m, 3);
                     f.HasCard = card != null;
-                    f.CardIsAccessCard = card != null && card.IsGameItemType("ACCESS_CARD");
                     var chip = SlotItem(m, 2);
                     f.HasChip = chip != null;
+                    // 卡能不能寫（101-Rev2 的 CanWriteOn）：沒卡、沒晶片時判斷順序先停在那兩個，不用算
+                    f.CardWritable = card != null && chip != null && CanWriteOn(card, chip);
                     f.OutputOccupied = SlotItem(m, 4) != null;
                     if (chip != null) f.StartTarget = ChipTarget(chip);
                     return;
@@ -458,6 +467,152 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
+        /// 解序器輸入格的卡能不能寫（照遊戲 MachineDesequencer.CanWriteOn，101-Rev2 的 221～228 行）：駭客空白門卡（HACKED_KEYCARD_TAG，
+        /// HackedKeycardHelper.IsHackedKeycard）要晶片的 DESEQUENCER_TARGET_ID_TAG（要寫的門卡 identifier）在它能寫的清單裡（HackedKeycardWritable）；
+        /// 其他要是鑰匙卡（ACCESS_CARD；駭客卡是 TOOL 類，不是 ACCESS_CARD）。tag 名稱是遊戲的常數，自己寫字串（Rev13 沒有駭客卡，判斷自然不成立）。
+        /// </summary>
+        static bool CanWriteOn(GameItem card, GameItem chip) =>
+            card.IsTag(HackedKeycardTag) ? HackedKeycardWritable(chip) : card.IsGameItemType("ACCESS_CARD");
+
+        /// <summary>駭客空白門卡的 tag（HackedKeycardHelper.HACKED_KEYCARD_TAG）與晶片上要寫的門卡（DESEQUENCER_TARGET_ID_TAG）。</summary>
+        const string HackedKeycardTag = "HACKED_KEYCARD_TAG", DesequencerTargetTag = "DESEQUENCER_TARGET_ID_TAG";
+
+        /// <summary>這一版遊戲沒有 HackedKeycardHelper（101 以前；接到過 TypeLoadException 或 MissingMemberException）：之後不再試、一律當作能寫。</summary>
+        static bool _noHackedKeycardApi;
+
+        /// <summary>
+        /// 駭客空白門卡能不能寫這片晶片的門卡（遊戲 HackedKeycardHelper.GetKeycardLockId(門卡 identifier) != null：查 101-Rev2 才有的靜態字典
+        /// KeycardLockIds，142～153 行）。字典是遊戲的資料，不抄（遊戲加門卡時跟著變）：呼叫放在不內聯的 HackedKeycardLockCore，
+        /// 這裡接 TypeLoadException（Rev13 沒有這個類別，Mono 編譯 HackedKeycardLockCore 時丟）與 MissingMemberException（類別在、方法不在），
+        /// 接到就記住、log 寫一次，之後一律當作能寫（寧可不寫缺鑰匙卡，不誤報）。照理 Rev13 沒有駭客卡、走不到這裡。
+        /// 晶片上的門卡 identifier 用 ItemReader.TagString 讀（不建 tag；遊戲是 GetTagReadonly(...).GetString()，沒有時是 null／""，查字典都是 null）。
+        /// mod/verify 的 Rev2Source（Part101Rev2.cs）擋這個結構被改掉。
+        /// </summary>
+        static bool HackedKeycardWritable(GameItem chip)
+        {
+            if (_noHackedKeycardApi) return true;
+            try { return HackedKeycardLockCore(ItemReader.TagString(chip, DesequencerTargetTag)); }
+            catch (TypeLoadException) { NoApi(ref _noHackedKeycardApi, "HackedKeycardHelper.GetKeycardLockId", "解序器的駭客空白門卡一律當作能寫"); }
+            catch (MissingMemberException) { NoApi(ref _noHackedKeycardApi, "HackedKeycardHelper.GetKeycardLockId", "解序器的駭客空白門卡一律當作能寫"); }
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool HackedKeycardLockCore(string keycardId) => HackedKeycardHelper.GetKeycardLockId(keycardId) != null;
+
+        /// <summary>101 才有的遊戲成員找不到：記住（flag）、log 寫一次（what＝找不到的成員，fallback＝之後怎麼做）。</summary>
+        static void NoApi(ref bool flag, string what, string fallback)
+        {
+            flag = true;
+            ItemQuickInfoMod.Log.Msg($"這一版遊戲沒有 {what}（101-Rev2 以前），{fallback}");
+        }
+
+        /// <summary>
+        /// 101-Rev2 的四台新機器今晚沒事做（遊戲那晚不扣電，Rules.TonightDraw 算成 0）。照 identifier 分（MachineLogic 的四個 Id），
+        /// 其他機器回 false。各台的每晚處理與扣電的時機（遊戲 101-Rev2 的程式）：
+        /// - Recycler（0 電池、1 模組、2 輸入、3 產出、4 說明）：第一件要回收的東西（FindRecipe 不是 null）才扣電，沒有配方的跳過。
+        ///   輸入格只放得進有配方的（MayEnterInput），只有玩家自己的料斗例外：料斗不受格子的放入規則限制（GameGridInventory 825～828 的
+        ///   HopperHelper.MayBypassGridRules，機器的格子都收），每晚又因為沒有配方被跳過。所以這裡看輸入格裡有沒有料斗以外的東西（HasNonHopper；GPT 發布審查 #1）；只剩料斗就是沒事做。
+        ///   例外（少算一晚）：玩家把送料給機器的進料斗的順序設成 1～5（機器之前；順序設在進料斗上，HopperHelper.GetOrder(intake)，配對的出料斗放在機器的輸入格）時，遊戲每晚先跑料斗的第一輪（PlayerStore.EndNight 1889 行的 HopperHelper.RunWindow(1)，只挑進料斗）才跑機器，材料先被送進來、那晚照扣電；預設的順序 6（ORDER_DEFAULT）在機器之後，不會。和其他機器一樣不預測料斗晚上補料（README「已知限制」）。另一個近似：放進去之後配方表變了的照算。
+        /// - Deconstructor（同上的格子）：第一個是自己的、有 RUINED_MACHINE_V2_TAG 的東西就扣電（RunNight 用 MayEnterInput 篩，第一個一定扣），
+        ///   這裡照同一個條件數，和遊戲一樣（料斗沒有這個 tag，自然不算）。
+        /// - Repackager（只有電池槽）：旁邊沒有碰到的自己的贓物（遊戲 RepackagerHelper.GetTargets 是空的）就不扣（RepackagerHasTargets）。
+        /// - Ammo Reloading Press（0 電池、1 彈頭、2 火藥、3 彈殼、4 底火、5 產出、6 清洗輸入、7 清洗產出）：MachineLogic.AmmoPressIdle 的保守近似，
+        ///   五個裝填格裡的料斗不算（AmmoPressIdle）。
+        /// 只在要算今晚的電力收支、今晚會跑時叫（Read 的 net 那段）。
+        /// 拿不到要看的格子（遊戲以後改了面板順序）時一律當作有事做：寧可照算耗電（多算），不說不扣（少算）（2026-12-08 審查後）。
+        /// </summary>
+        static bool NothingToDoTonight(GameItem m)
+        {
+            switch (m.identifier)
+            {
+                case MachineLogic.RecyclerId:
+                {
+                    var input = Inv(m, 2);
+                    return input != null && !HasNonHopper(input);
+                }
+                case MachineLogic.DeconstructorId:
+                {
+                    var input = Inv(m, 2);
+                    if (input == null) return false;
+                    foreach (var it in Children(input))
+                        if (it != null && GeneralHelper.IsItemOwned(it) && it.IsTag(RuinedMachineTag)) return false;
+                    return true;
+                }
+                case MachineLogic.RepackagerId:
+                    return !RepackagerHasTargets(m);
+                case MachineLogic.AmmoPressId:
+                    return AmmoPressIdle(m);
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Deconstructor 收的壞掉的機器（DeconstructorHelper.MayEnterInput 看的 tag）。</summary>
+        const string RuinedMachineTag = "RUINED_MACHINE_V2_TAG";
+
+        /// <summary>這一版遊戲沒有 RepackagerHelper.CountTouchingSides（101 以前）：之後不再試、一律當作有事做（照算耗電）。</summary>
+        static bool _noRepackagerApi;
+
+        /// <summary>
+        /// Repackager 今晚有沒有東西可以降熱度（遊戲 RepackagerHelper.RunNight，187～203 行：GetTargets(tool) 是空的就不扣電）。RepackagerHelper 是
+        /// 101-Rev2 才有的，照 HackedKeycardWritable 的寫法放在不內聯的 RepackagerTargetsCore，接到例外就記住、
+        /// 之後一律當作有（照算耗電，和 1.8.0 一樣）。照理 Rev13 沒有這台、走不到這裡。
+        /// </summary>
+        static bool RepackagerHasTargets(GameItem tool)
+        {
+            if (_noRepackagerApi) return true;
+            try { return RepackagerTargetsCore(tool); }
+            catch (TypeLoadException) { NoApi(ref _noRepackagerApi, "RepackagerHelper.CountTouchingSides", "Repackager 一律照算今晚的耗電"); }
+            catch (MissingMemberException) { NoApi(ref _noRepackagerApi, "RepackagerHelper.CountTouchingSides", "Repackager 一律照算今晚的耗電"); }
+            return true;
+        }
+
+        /// <summary>
+        /// 結果和遊戲的 RepackagerHelper.GetTargets(tool).Count &gt; 0 一樣（101-Rev2 的 166～186 行），只是不建整份清單：同一格裡的別件物品、
+        /// 是贓物（StolenHelper.IsStolenItem）、是自己的（GeneralHelper.IsItemOwned）、和 tool 相鄰（GameItem.IsAdjacent，和 GetTargets 走的
+        /// FindAdjacentType 同一個判斷）、碰到的邊數（RepackagerHelper.CountTouchingSides，public）&gt; 0，有一件就是有事做（條件都沒有副作用，順序不影響結果）。
+        /// 不叫 GetTargets（GPT 發布審查 #3）：格子的 childItems 每次讀都複製一份清單（GameGridInventory 56 行），GetTargets 對同一格
+        /// 每件物品叫 IsAdjacent、每次又讀兩次 childItems（445、449 行），一次約 2N² 個參考，我們每次重算（狀態圖示一直顯示時約 0.25 秒）都叫。
+        /// 這裡只讀一次清單，不配置的條件先看（贓物、自己的、CountTouchingSides 只看形狀），最後才看會複製清單的 IsAdjacent，找到第一件就停：
+        /// Repackager 旁邊常常擺著贓物，碰到的才會走到 IsAdjacent（2026-12-09 只讀審查後）。
+        /// 引用 101 才有的 RepackagerHelper，所以不內聯，Rev13 上的 TypeLoadException 由 RepackagerHasTargets 接。
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool RepackagerTargetsCore(GameItem tool)
+        {
+            if (tool == null || tool.parentInventory == null) return false;
+            foreach (var item in tool.parentInventory.childItems)
+                if (item != null && item != tool && StolenHelper.IsStolenItem(item) && GeneralHelper.IsItemOwned(item)
+                    && RepackagerHelper.CountTouchingSides(tool, item) > 0 && tool.IsAdjacent(item))
+                    return true;
+            return false;
+        }
+
+        /// <summary>Ammo Reloading Press 的 tag（AmmoPressHelper 的常數）：清洗中的產出、不用底火的彈頭。</summary>
+        const string AmmoCleanOutputTag = "AMMO_PRESS_CLEAN_OUTPUT_ID_STRING", NoPrimerTag = "RELOAD_PROJECTILE_NO_PRIMER_TAG";
+
+        /// <summary>
+        /// Ammo Reloading Press 今晚確定沒事做（MachineLogic.AmmoPressIdle 的事實；格子編號照 MachineAmmoPress 的 *_STORAGE_INDEX 常數）。
+        /// 狀態用 MachineProgressHelper.GetMachineState（Rev13 也有），清洗中看 AMMO_PRESS_CLEAN_OUTPUT_ID_STRING（遊戲的 IsCleaning），
+        /// 底火：底火格有東西，或彈頭格裡有不用底火的彈頭。全用字串與格子，不叫 AmmoPressHelper。
+        /// 五個裝填格（彈頭、火藥、彈殼、底火、清洗輸入）只算料斗以外的東西（HasNonHopper；GPT 發布審查 #2）：機器的格子都收玩家的料斗
+        /// （HopperHelper.MayBypassGridRules），遊戲每晚只拿真的材料（清洗看 FindUsedCasing，101-Rev2 的 958～968 行），料斗不會讓它動。
+        /// </summary>
+        static bool AmmoPressIdle(GameItem m)
+        {
+            if (Inv(m, 1) == null || Inv(m, 2) == null || Inv(m, 3) == null || Inv(m, 4) == null || Inv(m, 6) == null) return false;
+            bool working = (MachineProgressHelper.GetMachineState(m) ?? "") == MachineLogic.StateWorking;
+            bool cleaning = ItemReader.TagString(m, AmmoCleanOutputTag).Length > 0;
+            bool projectile = HasNonHopper(Inv(m, 1)), powder = HasNonHopper(Inv(m, 2)), casing = HasNonHopper(Inv(m, 3)), usedCasing = HasNonHopper(Inv(m, 6));
+            bool primerReady = HasNonHopper(Inv(m, 4));
+            if (!primerReady && projectile)
+                foreach (var it in Children(Inv(m, 1)))
+                    if (it != null && it.IsTag(NoPrimerTag)) { primerReady = true; break; }
+            return MachineLogic.AmmoPressIdle(working, cleaning, projectile, powder, casing, primerReady, usedCasing);
+        }
+
+        /// <summary>
         /// 輸入區沒放東西（空機器）：要放材料、容器、種子、魚的格子全空。電池槽（0）、模組（1）、輸出區、說明不算；
         /// 每台是哪幾格照遊戲的機器視窗（MachineHelper.GetBodyStorage 的編號，和 Fill 讀的格子一樣）：
         /// 淨水器、水分收集器、蒸餾器＝容器格 2；熔爐＝材料格 2；印表機＝材料 2、晶片 3；解序器＝晶片 2、輸入 3（鑰匙卡）；
@@ -505,6 +660,22 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (storage is GameSlotInventory slot) return slot.childItem == null;
             return !(storage is GameInventory inv) || inv.childItems.Count == 0;
+        }
+
+        /// <summary>
+        /// 一個儲存區裡有料斗以外的東西：單格看 childItem，格子型看 childItems（每次新建清單，同 Empty）。進料斗、出料斗
+        /// （HopperHelper.IsHopper，Rev13 也有）不算：玩家自己的料斗不受格子的放入規則限制（GameGridInventory 825～828 的
+        /// HopperHelper.MayBypassGridRules；只有限定模組的格子（ContainerHelper.AllowOnlyTaggedItemsOr，56～60 行）與廢棄機器的格子掛 NO_HOPPER_INVENTORY_TAG 不收），機器的格子都放得進，
+        /// 遊戲每晚處理時卻不把料斗當材料，用 Empty 看會把只放了料斗的格子當成有東西要做。沒有這一格、不是放物品的儲存區回 false。
+        /// 只給 Recycler 與 Ammo Reloading Press「今晚有沒有事做」用（格子拿不到時呼叫端先當作有事做）；💤（InputsEmpty）照舊用 Empty，料斗算有放（那邊的約定）。
+        /// </summary>
+        static bool HasNonHopper(GraphNodeStorage storage)
+        {
+            if (storage is GameSlotInventory slot) return slot.childItem != null && !HopperHelper.IsHopper(slot.childItem);
+            if (storage is GameInventory inv)
+                foreach (var it in inv.childItems)
+                    if (it != null && !HopperHelper.IsHopper(it)) return true;
+            return false;
         }
 
         /// <summary>
@@ -670,6 +841,24 @@ namespace ProbablyStolenItemQuickInfo
 
         static int CountIds(GameInventory inv, string id) =>
             inv == null ? 0 : GraphUtils.FindAllChildrenType<GameItem>(inv, x => x.identifier == id).Count;
+
+        /// <summary>
+        /// 這種材料有幾件（照遊戲 MaterialCompactorHelper.CountUnits(FindAllChildrenType(格子, IsMaterialOrPacked), 材料)，101-Rev2）：
+        /// 找法和遊戲一樣（FindAllChildrenType），每個照 MachineLogic.MaterialUnits 算：散裝 1 件，壓縮品讀 COMPACTED_MATERIAL_COUNT_INT（ItemReader.TagInt）。
+        /// 先只挑 identifier 是材料或它的壓縮品的，其他的不讀 tag。全用字串，不叫 MaterialCompactorHelper（Rev13 沒有這個類別、也沒有壓縮品）。
+        /// </summary>
+        static int CountUnits(GameInventory inv, string materialId)
+        {
+            if (inv == null) return 0;
+            string packedId = MachineLogic.CompactedIdOf(materialId);
+            int n = 0;
+            foreach (var it in GraphUtils.FindAllChildrenType<GameItem>(inv, x => x.identifier == materialId || x.identifier == packedId))
+            {
+                bool packed = it.identifier != materialId && it.IsTag(MachineLogic.CompactedTag);
+                n += MachineLogic.MaterialUnits(materialId, it.identifier, packed, packed ? ItemReader.TagInt(it, MachineLogic.CompactedCountTag) : 0);
+            }
+            return n;
+        }
 
         static bool HasId(GameInventory inv, string id) =>
             inv != null && GraphUtils.FindChildType<GameItem>(inv, x => x.identifier == id) != null;

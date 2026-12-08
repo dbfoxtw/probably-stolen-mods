@@ -123,7 +123,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 是遊戲認得的、自己的卡帶就算一卷（同一個物品只算一次）。**鎖在箱子裡的不算**：沒開的戰利品箱
         /// （客人在櫃台上賣的；證物箱 PreBuiltItemHelper.FillEvidence 15%、服務箱 FillService 20% 放一卷損壞的卡帶）裡的東西有 ITEM_BEHIND_LOCK_TAG。
-        /// 鎖著的箱子裡有什麼，玩家只能用遊戲的 X 光掃描器看到是哪幾樣（不給狀態），算進去的話，客人賣同一首時的「已有」等於透露箱子的內容；
+        /// 鎖著的箱子裡有什麼，玩家最多用遊戲的 X 光掃描器看到黑色的輪廓（名稱一律「Scanned Item」，看不出是哪一首、什麼狀態），算進去的話，客人賣同一首時的「已有」等於透露箱子的內容；
         /// 沒掃描過的箱子開箱時遊戲還可能整箱重抽
         /// （TryRefillForBetterLuck），那卷不一定留得下來。遊戲自己算價值、賣出檢查、找電流轉換器也都跳過這個標記
         /// （StoreScan.HasOwnConverter 照做）。開鎖要用掉鑰匙卡（LockHelper.TryOpenLock 先 key.Destroy() → Expel，經過物品進出的攔截），
