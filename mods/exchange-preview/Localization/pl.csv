@@ -31,6 +31,10 @@ tip.surplus,Nadmiar zostanie usunięty (wymiana raz na noc): {0}
 # With the mod "Nightly Exchange Trades": extra items (no trades left); stacked keycards that can't be traded (with "Stackable Keycards")
 tip.surplus_nightly,Nadmiar zostanie usunięty (brak pozostałych wymian): {0}
 tip.stacked_blocked,Przedmioty w stosie nie zostaną wymienione (najpierw rozdziel stos): {0}
+# Game version 101 on: part of a trade line paid with a Hacked Blank Keycard's stored access, {0} = the hacked keycard, {1} = the access used
+tip.hacked_paid,{0} (zużywa {1})
+# Game version 101 on, with the mod "Nightly Exchange Trades": the hacked keycard's stored access won't be used (it counts real keycards only); {0} = the hacked keycards
+tip.hacked_nightly,{0}: zapisane dostępy nie zostaną użyte (Nightly Exchange Trades liczy tylko prawdziwe karty)
 tip.promo_header,Promocyjne wymiany w tym tygodniu
 # With the mod "Nightly Exchange Trades": promotions title, {0} = trades per night
 tip.promo_header_nightly,Promocyjne wymiany w tym tygodniu ({0} na noc)

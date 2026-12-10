@@ -16,6 +16,8 @@ namespace ProbablyStolenExchangePreview
         /// （遊戲 2026-10-31 的更新，PlayerStore.ClearTrash 跳過 IsKeptInTrash）。哪些算看遊戲版本：
         /// - Rev15 以前：走私者暗格（改進）（smuggler_bay_mod）本身，與直接放在它裡面的東西。
         /// - Rev16 起：再加上放在暗格裡任何一層的（暗格裡的容器裡的東西），與裡面任何一層裝著暗格的容器。
+        /// - 101 起：「暗格」兩處（自己是、裡面任何一層裝著）換成 IsNeverCleared＝走私者暗格（改進）或駭客門卡，
+        ///   所以駭客門卡本身、裡面任何一層裝著它的容器（背包、走私者暗格…）也不清；容器裡其他的東西照樣清。
         /// 交易所照樣可能收走它們（GetRequiredItems 看整個垃圾桶，包含暗格裡面）。
         /// </summary>
         public bool Kept;
@@ -39,6 +41,12 @@ namespace ProbablyStolenExchangePreview
         public bool Locked;
         /// <summary>機器（遊戲的 IsGameItemType("MACHINE")）：裝在各欄（電池、模組、原料…）的東西掛在它下面。防呆看它。</summary>
         public bool Machine;
+        /// <summary>
+        /// 駭客門卡（遊戲 101 起的 hacked_blank_keycard，IsTag("HACKED_KEYCARD_TAG")）存的門禁次數：lockId → 次數（只放 &gt; 0 的）。
+        /// 不是駭客門卡的是 null。101 的交易所在真的鑰匙卡不夠時拿它的次數付（ExchangeSim.FindPayment）。
+        /// 模擬時不改它：扣掉的次數另外記（Run101 的 spent），同一份 SimItem 可以重複模擬。
+        /// </summary>
+        public Dictionary<string, int> Charges;
     }
 
     /// <summary>
@@ -56,6 +64,11 @@ namespace ProbablyStolenExchangePreview
     {
         public string Label = "";
         public Func<SimItem, bool> Match;
+        /// <summary>
+        /// 鑰匙卡條件（指定物品是 7 種鑰匙卡之一、沒有指定標籤）的門禁 id（ExchangeSim.LockIdOf）；其他條件是 null。
+        /// 遊戲 101 起這種條件找不到真的卡時可以用駭客門卡的次數付（ExchangeBarter.GetKeycardLockId）。
+        /// </summary>
+        public string LockId;
     }
 
     /// <summary>一筆交換（ExchangeBarter）。Output 是給玩家看的產出描述。</summary>
@@ -92,14 +105,19 @@ namespace ProbablyStolenExchangePreview
         /// 是 SimResult.Cleared 的一部分。加次 mod 讓同一筆成交好幾次時，記在那筆的第一個 SimAccepted 上。
         /// </summary>
         public readonly List<SimItem> Surplus = new List<SimItem>();
+        /// <summary>
+        /// 這筆用駭客門卡的次數付的部分（遊戲 101 起；ExchangeBarter.Payment.charges）：哪張卡扣哪個門禁一次，
+        /// 照遊戲加進付款的順序（條件的順序）。真的鑰匙卡付的在 Taken；沒用到駭客門卡是空的。
+        /// </summary>
+        public readonly List<(SimItem Card, string LockId)> Charges = new List<(SimItem, string)>();
     }
 
     sealed class SimPartial
     {
         public SimBarter Barter;
-        /// <summary>每個條件有沒有配到東西（和 Barter.Conditions 同順序）。</summary>
+        /// <summary>每個條件有沒有配到東西（和 Barter.Conditions 同順序）。照遊戲 101 的規則時，駭客門卡的次數配到的也算。</summary>
         public List<bool> Matched;
-        /// <summary>配到的東西（不會被收走；用來把它們排除在「多放的」之外）。</summary>
+        /// <summary>配到的東西（不會被收走；用來把它們排除在「多放的」之外）。只放真的物品，駭客門卡的次數不放。</summary>
         public List<SimItem> Taken;
     }
 
@@ -157,6 +175,12 @@ namespace ProbablyStolenExchangePreview
         /// - 被收走的容器裡面沒被收走的東西，危險廢棄物也一樣，都跟著容器離開垃圾桶。
         /// </summary>
         public readonly List<SimItem> Cleared = new List<SimItem>();
+        /// <summary>
+        /// 照地下交易所加次的規則、又是遊戲 101 時（Run 的 nightly 與 rules101 都有）：垃圾桶裡（模擬開始時）存的門禁今晚用得上、
+        /// 卻因為加次 mod 只數真的鑰匙卡而不會拿來付的駭客門卡，照垃圾桶的順序（NightlyUnusedHacked）。其他情況是空的。
+        /// 只給垃圾桶提示多一行橘字，不影響其他判斷。
+        /// </summary>
+        public readonly List<SimItem> NightlyHacked = new List<SimItem>();
 
         /// <summary>所有成交的交換多放的東西，依成交順序。</summary>
         public List<SimItem> Surplus() => Accepted.SelectMany(a => a.Surplus).ToList();
@@ -178,6 +202,7 @@ namespace ProbablyStolenExchangePreview
     ///   只看帶走它的那筆：多放的是「每晚只換一次才沒換到」的東西，別筆再換幾次也拿不到容器裡的（見 Run 最後）。
     /// - 夢塵的兩筆另外算純度（產出看純度，見 ExchangeList 的 DreamDustBarter、ImprovedDreamDustRewards）。
     /// 遊戲用 List.Sort（introsort），但 16 筆以下是插入排序、相同優先序不換順序；交換最多 14 筆，所以用穩定排序就和遊戲一致。
+    /// 遊戲 101 起交易所跑兩輪、鑰匙卡條件可以用駭客門卡的次數付（Run 的 rules101、Run101、FindPayment）。
     /// </summary>
     static class ExchangeSim
     {
@@ -251,7 +276,10 @@ namespace ProbablyStolenExchangePreview
             return result;
         }
 
-        /// <summary>拆開一疊時的另一張：全部欄位照抄，名稱也不用再查一次。</summary>
+        /// <summary>
+        /// 拆開一疊時的另一張：全部欄位照抄，名稱也不用再查一次。
+        /// Charges 抄一份新的字典（會拆的只有鑰匙卡，駭客門卡不在 StackableKeycardIds 裡，正常是 null；照抄是防呆）。
+        /// </summary>
         static SimItem Copy(SimItem s) => new SimItem
         {
             Id = s.Id,
@@ -264,7 +292,80 @@ namespace ProbablyStolenExchangePreview
             Origin = s.Origin ?? s,
             Locked = s.Locked,
             Machine = s.Machine,
+            Charges = s.Charges == null ? null : new Dictionary<string, int>(s.Charges),
         };
+
+        // ── 遊戲 101：駭客門卡與鑰匙卡條件 ──
+
+        /// <summary>指揮的門禁（HackedKeycardHelper 的 LOCK_ID_COMMAND）：第二輪可以當任何鑰匙卡條件的萬用（FindPayment）。</summary>
+        public const string LockIdCommand = "LOCK_ID_COMMAND";
+
+        /// <summary>
+        /// 7 種鑰匙卡的 id → 門禁 id：抄自遊戲 101-Rev4 的 HackedKeycardHelper.KeycardLockIds（Rev13 沒有這個類別，
+        /// 程式不能直接引用）。遊戲改了要跟著改。
+        /// </summary>
+        public static readonly Dictionary<string, string> KeycardLockIds = new Dictionary<string, string>
+        {
+            { "ser_keycard", "LOCK_ID_SER" },
+            { "sup_keycard", "LOCK_ID_SUP" },
+            { "med_keycard", "LOCK_ID_MED" },
+            { "eng_keycard", "LOCK_ID_ENG" },
+            { "sci_keycard", "LOCK_ID_SCI" },
+            { "sec_keycard", "LOCK_ID_SEC" },
+            { "cmd_keycard", LockIdCommand },
+        };
+
+        /// <summary>鑰匙卡的 id → 門禁 id（HackedKeycardHelper.GetKeycardLockId）；不是 7 種鑰匙卡之一（含 null、空字串）回傳 null。</summary>
+        public static string LockIdOf(string keycardId) =>
+            !string.IsNullOrEmpty(keycardId) && KeycardLockIds.TryGetValue(keycardId, out var lockId) ? lockId : null;
+
+        /// <summary>門禁 id → 對應的鑰匙卡 id（KeycardLockIds 反查，給提示取門禁的名稱用）；不認得的回傳 null。</summary>
+        public static string KeycardOfLock(string lockId)
+        {
+            if (string.IsNullOrEmpty(lockId)) return null;
+            foreach (var kv in KeycardLockIds)
+                if (kv.Value == lockId) return kv.Key;
+            return null;
+        }
+
+        /// <summary>
+        /// 解析駭客門卡的次數字串（標籤 HACKED_KEYCARD_CHARGES_STRING 的字串，「LOCK_ID_X=N;LOCK_ID_Y=M」），
+        /// 規則照遊戲 101-Rev4 的 HackedKeycardHelper.GetAllCharges：用「;」切段，每段最後一個「=」的位置要 &gt; 0（前面有門禁 id），
+        /// 後面 int.TryParse 成功而且 &gt; 0 才算，同一個門禁加總。null、空字串回傳空的字典（不是 null）。
+        /// </summary>
+        public static Dictionary<string, int> ParseCharges(string text)
+        {
+            var result = new Dictionary<string, int>();
+            if (string.IsNullOrEmpty(text)) return result;
+            foreach (var part in text.Split(';'))
+            {
+                int eq = part.LastIndexOf('=');
+                if (eq <= 0 || !int.TryParse(part.Substring(eq + 1), out int n) || n <= 0) continue;
+                var key = part.Substring(0, eq);
+                result.TryGetValue(key, out int had);
+                result[key] = had + n;
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 照地下交易所加次的規則（只數真的鑰匙卡）時，垃圾桶裡存的門禁今晚用得上、卻不會拿來付的駭客門卡（SimResult.NightlyHacked）。
+        /// 照 trash（模擬開始時的清單）的順序，一張卡只列一次。算「用得上」：卡有次數 &gt; 0 的門禁，而且那個門禁是今晚某筆交換的
+        /// 鑰匙卡條件的門禁，或是指揮（LockIdCommand，101 的萬用）而今晚有任何鑰匙卡條件。
+        /// </summary>
+        static List<SimItem> NightlyUnusedHacked(IList<SimItem> trash, IEnumerable<SimBarter> barters)
+        {
+            var result = new List<SimItem>();
+            var locks = new HashSet<string>(barters.SelectMany(b => b.Conditions).Where(c => c.LockId != null).Select(c => c.LockId));
+            if (locks.Count == 0) return result;
+            var seen = new HashSet<SimItem>();
+            foreach (var item in trash)
+            {
+                if (item?.Charges == null || !seen.Add(item)) continue;
+                if (item.Charges.Any(kv => kv.Value > 0 && (locks.Contains(kv.Key) || kv.Key == LockIdCommand))) result.Add(item);
+            }
+            return result;
+        }
 
         /// <summary>
         /// 本週促銷的篩選與順序：照遊戲 promotionalBarter 的順序走，只留 id 在 activePromotionalBarterIds 的。
@@ -281,15 +382,24 @@ namespace ProbablyStolenExchangePreview
 
         /// <summary>
         /// 模擬一晚。nightly 是 null 時照原版（見類別的說明）；不是 null 時照地下交易所加次 mod 的換法（RunNightly）。
-        /// 之後算會沒掉的、多放的那段兩邊一樣。
+        /// rules101：遊戲有 ExchangeBarter.TryAccept(bool)（101 起，ExchangeReader.Rules101）。nightly 是 null 時照 101 的兩輪換法（Run101）；
+        /// nightly 不是 null 時照舊 RunNightly（它只數真的物品，原版的交換在 101 上和遊戲的結果一樣，理由與前提見 RunNightly），另外記下用不到的駭客門卡
+        /// （SimResult.NightlyHacked）。rules101 是 false（Rev13）時和以前一模一樣。
+        /// 之後算會沒掉的、多放的那段每種規則都一樣。
         /// </summary>
-        public static SimResult Run(IList<SimItem> trash, IEnumerable<SimBarter> barters, NightlyTrades nightly = null)
+        public static SimResult Run(IList<SimItem> trash, IEnumerable<SimBarter> barters, NightlyTrades nightly = null, bool rules101 = false)
         {
             var result = new SimResult { Nightly = nightly };
             var remaining = new List<SimItem>(trash);
             // 收走的容器裡、自己沒被收走的東西：跟著容器離開垃圾桶。值是收走那個容器的成交（同一件只會被帶走一次）
             var goneWithContainer = new Dictionary<SimItem, SimAccepted>();
-            if (nightly != null) RunNightly(result, remaining, goneWithContainer, barters, nightly);
+            if (nightly != null)
+            {
+                var list = barters.ToList();
+                RunNightly(result, remaining, goneWithContainer, list, nightly);
+                if (rules101) result.NightlyHacked.AddRange(NightlyUnusedHacked(trash, list));
+            }
+            else if (rules101) Run101(result, remaining, goneWithContainer, barters);
             else
                 foreach (var b in barters.OrderByDescending(x => x.Priority)) // OrderBy 是穩定排序
                 {
@@ -352,6 +462,14 @@ namespace ProbablyStolenExchangePreview
         /// 它的 patch 實際上掛了兩次（HandleExchange 前置跑兩遍），但第一遍的結尾把所有交換的 currentBarterCounter 歸零，
         /// 第二遍每筆的 CanAccept 都不成立、一次也換不到，結果和只跑一遍一樣，這裡不用管。
         /// （不是靠它照每晚成交計數扣掉已換的次數：例如一疊 3 張指揮卡、常駐 3 次，第一遍被防呆停在 1 次，照計數第二遍還能再試。）
+        /// 遊戲 101 上照樣這樣算、只看真的物品：它照舊叫 CanAccept（101 是 CanPay(true)）與 Accept（101 是 TryAccept(true)），
+        /// 但每筆最多換幾次是「垃圾桶裡符合條件的真物品件數 ÷ 條件數」。原版有鑰匙卡條件的四筆（指揮 1 張、治安 3、醫療 4、工程 4）
+        /// 每個條件都是同一種卡，真卡夠才會換、付的時候又是真卡優先，所以駭客門卡的次數實際上永遠用不到；它最後把所有次數歸零，
+        /// 原本的兩輪也一筆都換不到。
+        /// 這個前提只對「每個條件都是同一種鑰匙卡」的交換成立：別的 mod 加了條件混合的交換（例如 [sec_keycard, 彈藥]）時，
+        /// 它的件數會數到別的條件的真物品，CanAccept（＝FindPayment(true)）用駭客門卡補上就成立，Accept → TryAccept(true) 會真的扣次數，
+        /// 這裡只配真物品就會預測錯（說換不到或差一點）。原版沒有這種交換，不處理。
+        /// 垃圾桶提示另外寫一行說明（SimResult.NightlyHacked）。
         /// </summary>
         static void RunNightly(SimResult result, List<SimItem> remaining, Dictionary<SimItem, SimAccepted> goneWithContainer,
             IEnumerable<SimBarter> barters, NightlyTrades nightly)
@@ -394,6 +512,135 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
+        /// 照遊戲 101-Rev4 的 ExchangeManager.HandleExchange 換完整晚（地下交易所加次沒跑時）：
+        /// - 清單照 Priority 由大到小（穩定排序，理由同類別的說明），跑兩輪：第一輪不准指揮萬用（allowCommandWildcard false）、第二輪准。
+        /// - 每輪對每筆試一次（遊戲的 TryAccept）：這筆今晚的剩餘次數（PerNight 起算，遊戲的 currentBarterCounter）&gt; 0、
+        ///   有條件，付得出來（FindPayment）就成交、剩餘次數 -1。barterCounterPerNight 全部是 1，第一輪成交的第二輪就不會再試。
+        /// - 成交：收走付款的真物品（容器裡的東西跟著不見，同 Accept），扣駭客門卡的次數（記在 spent，不改 SimItem.Charges）。
+        ///   後面的交換看得到扣過的次數（遊戲真的改了卡上的字串）。
+        /// - 差一點：兩輪輪到它、還有剩餘次數卻付不出來時各配一次（每個條件有沒有配到在 Matched，真物品或次數都算；Taken 只放真物品）。
+        ///   第一輪的（不准萬用）是它輪到時的狀態（沒有駭客門卡時就是 100 那一輪看到的）；第二輪時優先序較低、第一輪就成交的交換已經拿走一部分，
+        ///   直接照第二輪寫「還差幾個」會偏多（例如垃圾桶 3 瓶夢塵時，加強版夢塵寫成 1/4，其實再放 1 瓶第一輪就先成交），
+        ///   所以只有第二輪配到的條件比第一輪多（駭客門卡的指揮萬用補上的）時才用第二輪的，其他用第一輪的。
+        ///   兩輪都一個條件都沒配到的不記；記的時機與順序是第二輪輪到它時（照優先序）。PerNight 是 0 的不試也不記。
+        ///   沒有駭客門卡時結果和 100 一模一樣：第一輪的狀態就是 100 那一輪的，之後東西只會變少，第二輪配到的不會比較多。
+        /// 遊戲的成交順序就是 result.Accepted 的順序（第一輪照優先序，再第二輪新成交的照優先序），夜間報告的 [對照] 照這個比。
+        /// </summary>
+        static void Run101(SimResult result, List<SimItem> remaining, Dictionary<SimItem, SimAccepted> goneWithContainer, IEnumerable<SimBarter> barters)
+        {
+            var list = barters.OrderByDescending(x => x.Priority).ToList(); // OrderBy 是穩定排序
+            var left = new Dictionary<SimBarter, int>();
+            foreach (var b in list) left[b] = b.PerNight;
+            var spent = new Dictionary<(SimItem, string), int>();
+            // 第一輪付不出來時配到的（差一點的候選）
+            var firstTry = new Dictionary<SimBarter, SimPartial>();
+            foreach (bool wildcard in new[] { false, true })
+                foreach (var b in list)
+                {
+                    if (b.Conditions.Count == 0 || left[b] <= 0) continue;
+                    var pay = FindPayment(b, remaining, wildcard, spent, out var matched, out bool complete);
+                    if (complete)
+                    {
+                        var a = Accept(result, b, pay.Items, remaining, goneWithContainer);
+                        a.Charges.AddRange(pay.Charges);
+                        foreach (var c in pay.Charges)
+                        {
+                            spent.TryGetValue(c, out int n);
+                            spent[c] = n + 1;
+                        }
+                        left[b]--;
+                        continue;
+                    }
+                    var now = new SimPartial { Barter = b, Matched = matched, Taken = pay.Items };
+                    if (!wildcard)
+                    {
+                        firstTry[b] = now;
+                        continue;
+                    }
+                    // 第二輪：配到的條件比第一輪多才用這次的，其他照第一輪的
+                    if (firstTry.TryGetValue(b, out var first) && first.Matched.Count(m => m) >= now.Matched.Count(m => m)) now = first;
+                    if (now.Matched.Any(m => m)) result.Partial.Add(now);
+                }
+        }
+
+        /// <summary>一次付款（遊戲 101 的 ExchangeBarter.Payment）：真物品照條件的順序，駭客門卡的次數照加進去的順序。</summary>
+        internal sealed class SimPayment
+        {
+            public readonly List<SimItem> Items = new List<SimItem>();
+            public readonly List<(SimItem Card, string LockId)> Charges = new List<(SimItem, string)>();
+        }
+
+        /// <summary>
+        /// 照遊戲 101-Rev4 的 ExchangeBarter.FindPayment 配一次（不改任何狀態）：每個條件依序——
+        /// 1. 先在 remaining 裡找第一個這筆還沒用、符合條件的真物品（同 Match）。
+        /// 2. 找不到、而且是鑰匙卡條件（SimCondition.LockId 不是 null）時，找駭客門卡（FindStoredAccess）：照 remaining 的順序，
+        ///    第一張「那個門禁的次數 &gt; 這次付款已經要扣它那個門禁的次數」的卡。
+        /// 3. 還找不到、wildcard 是 true、門禁又不是指揮時，改用指揮的門禁再找一次。
+        /// 遊戲在第一個付不出來的條件就回傳 null；這裡照樣往下配完（給差一點的 Matched 用），complete 告訴呼叫的人全部配到了沒有。
+        /// 卡的次數是 SimItem.Charges 減掉 spent（這晚前面的成交已經扣的，key 是（卡, 門禁））；spent 是 null 當成都還沒扣。
+        /// 夜間報告也拿它算這筆會扣哪些次數（那時遊戲的卡已經扣過前面的，spent 傳 null）。
+        /// </summary>
+        internal static SimPayment FindPayment(SimBarter b, IList<SimItem> remaining, bool wildcard, IDictionary<(SimItem, string), int> spent,
+            out List<bool> matched, out bool complete)
+        {
+            var pay = new SimPayment();
+            var used = new HashSet<SimItem>();
+            matched = new List<bool>();
+            complete = b.Conditions.Count > 0;
+            foreach (var c in b.Conditions)
+            {
+                SimItem hit = null;
+                foreach (var item in remaining)
+                {
+                    if (used.Contains(item) || !c.Match(item)) continue;
+                    hit = item;
+                    break;
+                }
+                if (hit != null)
+                {
+                    used.Add(hit);
+                    pay.Items.Add(hit);
+                    matched.Add(true);
+                    continue;
+                }
+                SimItem card = null;
+                string lockId = null;
+                if (c.LockId != null)
+                {
+                    lockId = c.LockId;
+                    card = StoredAccess(remaining, pay, lockId, spent);
+                    if (card == null && wildcard && lockId != LockIdCommand)
+                    {
+                        lockId = LockIdCommand;
+                        card = StoredAccess(remaining, pay, lockId, spent);
+                    }
+                }
+                matched.Add(card != null);
+                if (card == null) { complete = false; continue; }
+                pay.Charges.Add((card, lockId));
+            }
+            return pay;
+        }
+
+        /// <summary>
+        /// 遊戲 101 的 ExchangeBarter.FindStoredAccess：照 remaining 的順序找第一張駭客門卡（Charges 不是 null），
+        /// 它這個門禁剩下的次數（Charges 減掉 spent）比這次付款已經要扣它這個門禁的次數多。找不到回傳 null。
+        /// </summary>
+        static SimItem StoredAccess(IList<SimItem> remaining, SimPayment pay, string lockId, IDictionary<(SimItem, string), int> spent)
+        {
+            foreach (var item in remaining)
+            {
+                if (item.Charges == null) continue;
+                item.Charges.TryGetValue(lockId, out int have);
+                int gone = 0;
+                if (spent != null) spent.TryGetValue((item, lockId), out gone);
+                int pending = pay.Charges.Count(x => x.Card == item && x.LockId == lockId);
+                if (have - gone > pending) return item;
+            }
+            return null;
+        }
+
+        /// <summary>
         /// 加次 mod 的 CountMatching：剩下的東西裡符合這筆任一條件的「遊戲物品」有幾件，一件只算一次。
         /// 拆開的一疊鑰匙卡（ExpandStacks 的複本）在遊戲裡是同一件，用「原本那件或自己」去重，一疊算一件。
         /// </summary>
@@ -431,8 +678,11 @@ namespace ProbablyStolenExchangePreview
             return taken;
         }
 
-        /// <summary>成交一次（ExchangeBarter.Accept）：記一筆 SimAccepted（夢塵的純度），收走的與收走的容器裡的東西從 remaining 拿掉。</summary>
-        static void Accept(SimResult result, SimBarter b, List<SimItem> taken, List<SimItem> remaining, Dictionary<SimItem, SimAccepted> goneWithContainer)
+        /// <summary>
+        /// 成交一次（ExchangeBarter.Accept）：記一筆 SimAccepted（夢塵的純度），收走的與收走的容器裡的東西從 remaining 拿掉。
+        /// 回傳記下的那筆（Run101 接著填駭客門卡扣的次數）。
+        /// </summary>
+        static SimAccepted Accept(SimResult result, SimBarter b, List<SimItem> taken, List<SimItem> remaining, Dictionary<SimItem, SimAccepted> goneWithContainer)
         {
             var a = new SimAccepted { Barter = b, Taken = taken };
             if (b.Id == DreamDustBarterId)
@@ -456,6 +706,7 @@ namespace ProbablyStolenExchangePreview
                 goneWithContainer.Add(x, a);
                 return true;
             });
+            return a;
         }
 
         /// <summary>

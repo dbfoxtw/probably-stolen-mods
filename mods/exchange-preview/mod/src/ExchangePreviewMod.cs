@@ -61,6 +61,8 @@ namespace ProbablyStolenExchangePreview
             LogPatches();
             // 清潔服務不清的東西照哪套規則（遊戲的 IsKeptInTrash 或照抄的舊規則）：載入時就記一行，實機測試看 Player.log；查找本身吞例外
             ExchangeReader.InitKeptRule();
+            // 交換照哪套規則（遊戲 101 起的兩輪、駭客門卡，或 100 的每筆一次）：同樣載入時記一行
+            ExchangeReader.InitRules();
             Log.Msg($"資料：{DataFolder}\\slot_<N>.json；設定（ModConfigs\\{ModId}.json）：{Settings.Describe()}");
             Ready = true;
         }
@@ -80,7 +82,10 @@ namespace ProbablyStolenExchangePreview
             NightReport.Unsubscribe();
         }
 
-        /// <summary>PatchAll 是遊戲做的，這裡只把結果寫進 log（預期 7 個方法，少了就是遊戲改了簽名）。</summary>
+        /// <summary>
+        /// PatchAll 是遊戲做的，這裡只把結果寫進 log（預期 101 起 8 個方法、100 是 7 個：ExchangeBarter.TryAccept 只有 101 有，
+        /// 沒有時 TryAcceptPatch 的 Prepare 讓遊戲略過；少了別的就是遊戲改了簽名）。
+        /// </summary>
         static void LogPatches()
         {
             try

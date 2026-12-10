@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 
 namespace ProbablyStolenExchangePreview
@@ -123,7 +124,49 @@ namespace ProbablyStolenExchangePreview
             // 走私者暗格（改進）防呆用（ExchangeSim.BayTaken）
             Locked = ContainerFlag(item, true),
             Machine = ContainerFlag(item, false),
+            // 遊戲 101 的駭客門卡存的門禁次數（Rev13 沒有這個標籤，一律 null）
+            Charges = HackedCharges(item),
         };
+
+        /// <summary>駭客門卡的標籤與存次數的標籤（遊戲 101-Rev4 的 HackedKeycardHelper.HACKED_KEYCARD_TAG、HACKED_KEYCARD_CHARGES_STRING）。</summary>
+        const string HackedKeycardTag = "HACKED_KEYCARD_TAG", HackedChargesTag = "HACKED_KEYCARD_CHARGES_STRING";
+        /// <summary>讀駭客門卡的次數出過錯了沒：警告只記一次（提示每 0.5 秒重讀）。</summary>
+        static bool _chargesWarned;
+
+        /// <summary>
+        /// 駭客門卡存的門禁次數（SimItem.Charges）：不是駭客門卡回傳 null。判斷照遊戲 101-Rev4 的 HackedKeycardHelper
+        /// （IsHackedKeycard＝IsTag(HACKED_KEYCARD_TAG)，IsTag 只查字典、不改東西），但不呼叫它：Rev13 沒有 HackedKeycardHelper，
+        /// Mono 編譯到引用它的方法就丟例外。
+        /// 次數字串要完全唯讀地讀：遊戲自己的 GetAllCharges 用 GetTagReadonly，它呼叫 modifiedState.GetTag，標籤不在時
+        /// TagSystem.InitTagString 會先在卡的 modifiedState 加一筆停用的 TagState。還沒存過門禁的駭客門卡放進垃圾桶，
+        /// 提示一重算就被 mod 改了卡的狀態（GPT 審查 2026-12-10-2129-release #1）。所以直接看 modifiedState.dict（TagSystem 的公開屬性，
+        /// Rev13 與 101 都有）有沒有這個標籤：沒有就當成沒有次數（空的字典）；有就讀那個 TagState 的 GetString()（只回傳欄位，不用 Clone）。
+        /// 不用 ReadTagString、TryGetTag：只有 101 有，Rev13 上 JIT 這個方法時就丟例外。
+        /// 解析在 ExchangeSim.ParseCharges（離線測試）。出錯時當成沒有次數（是駭客門卡就給空的字典），log 記一次。
+        /// </summary>
+        static Dictionary<string, int> HackedCharges(GameItem item)
+        {
+            bool hacked = false;
+            try
+            {
+                hacked = item.IsTag(HackedKeycardTag);
+                if (!hacked) return null;
+                var state = item.modifiedState;
+                var dict = state != null ? state.dict : null;
+                if (dict == null || !dict.TryGetValue(HackedChargesTag, out var tag) || tag == null) return new Dictionary<string, int>();
+                return ExchangeSim.ParseCharges(tag.GetString());
+            }
+            catch (Exception e)
+            {
+                if (!_chargesWarned)
+                {
+                    _chargesWarned = true;
+                    try { ExchangePreviewMod.Log.Warning($"讀駭客門卡的門禁次數出錯，這件當成沒有次數（只記這一次）：{e.GetType().Name}：{e.Message}"); }
+                    catch { }
+                }
+                return hacked ? new Dictionary<string, int>() : null;
+            }
+        }
 
         /// <summary>讀上鎖的箱子、機器出過錯了沒：警告只記一次（提示每 0.5 秒重讀）。</summary>
         static bool _containerFlagWarned;
@@ -198,6 +241,11 @@ namespace ProbablyStolenExchangePreview
         ///   （某個容器裡裝著暗格：那個容器本身留著，容器裡其他東西照樣被清掉）。最後這條正常玩幾乎碰不到：
         ///   暗格（改進）放不進背包、物資箱、儲藏區這類會出現在垃圾桶裡的容器（各自的放入檢查都拒收它），
         ///   只有除錯用的 box_dispenser 輸出格收得下；真正有影響的是「往上任何一層是暗格」那條。
+        /// - 101 起：「自己是暗格」「裡面任何一層裝著暗格」兩條的暗格換成 IsNeverCleared＝走私者暗格（改進）或駭客門卡
+        ///   （hacked_blank_keycard）。所以駭客門卡本身留著，裡面任何一層裝著它的容器也留著（容器裡其他東西照樣被清掉）。
+        ///   這條在 101 碰得到：駭客門卡沒有 CONTAINER_TAG、BACKPACK_TAG，背包、開過的物資箱這類一般容器
+        ///   （InitContainerItem 只對帶這兩個標籤的看 IsNestingAllowed）、走私者暗格三種（InitSmugglerBay 只拒收各種儲藏區與暗格、
+        ///   背包、籠子）都收得下它。
         /// 找不到方法、或這次呼叫丟例外時，這次退回 KeptInTrashCopied（照抄的 Rev15 以前的規則）。方法名是字串，
         /// 遊戲改名時會默默退回舊規則，要看 log 那一行（InitKeptRule）。呼叫失敗不永久停用：例外可能只跟某件東西有關。
         ///
@@ -206,7 +254,14 @@ namespace ProbablyStolenExchangePreview
         /// 只有「裡面裝著暗格」這條可能因為交換收走了裡面的暗格而變，但正常玩不會發生：沒有任何一筆交換的條件收 smuggler_bay_mod
         /// （它的標籤是 CONTAINER_TAG、ITEM_HIDDEN_TAG、SYSTEM_TAG、SYSTEM_TAG_UTILITY、IMPORTANT_TAG，類型 STORAGE，條件的 id 與標籤都對不上），
         /// 會被收走的容器也裝不了它（走私者暗格 smuggler_bay 由 ContainerHelper.InitSmugglerBay 拒收、一包營養果種子只收 SEED、
-        /// 彈藥盒 ammo_box 只收 AMMUNITION）。所以 ExchangeSim.Run 與 StaysInTrash 不用分版本。
+        /// 彈藥盒 ammo_box 只收 AMMUNITION）。
+        /// 101 的駭客門卡也一樣：沒有任何一筆交換的條件收它（id 不同，標籤是 HACKED_KEYCARD_TAG、IMPORTANT_TAG）；
+        /// 會被收走、又裝得下它的容器只有走私者暗格 smuggler_bay（smuggler_barter 收走），但它被收走時整個連同裡面的卡一起離開垃圾桶，
+        /// ExchangeSim 照「跟著容器不見」算（goneWithContainer，一律算會沒掉，不看 Kept），暗格本身是收走的、不在剩下的裡面，
+        /// 白天算的 Kept 用不到；沒被收走時照白天算的留著（暗格與卡都 Kept，暗格裡其他東西照樣清）。暗格放不進別的會留在垃圾桶的容器
+        /// （一般容器只收 NESTABLE_DEVICE_TAG、STORABLE_PACKAGE_TAG 的容器，它都沒有；暗格類拒收它；儲藏區拒收 STORAGE），
+        /// 所以不會有「外層容器因為裡面的暗格（連同卡）被收走，晚上就不再算留著」的情況。
+        /// 所以 ExchangeSim.Run 與 StaysInTrash 不用分版本（以上是 101-Rev4 的反編譯查的）。
         /// </summary>
         static bool KeptInTrash(GameItem item)
         {
@@ -289,6 +344,12 @@ namespace ProbablyStolenExchangePreview
         static void Add(List<SimBarter> result, ExchangeBarter b, Strings s, bool text, bool promo)
         {
             if (b == null) return;
+            result.Add(ToSimBarter(b, s, text, promo));
+        }
+
+        /// <summary>遊戲的一筆交換轉成模擬的輸入（Add；夜間報告算這筆會扣駭客門卡哪些次數時也用，見 HackedPaid）。</summary>
+        static SimBarter ToSimBarter(ExchangeBarter b, Strings s, bool text, bool promo)
+        {
             var sb = new SimBarter { Id = b.identifier ?? "", Priority = b.priority, PerNight = b.barterCounterPerNight, Promo = promo };
             sb.Output = text ? OutputOf(sb.Id, s) : "";
             // 換好幾次合併成一行時寫總數（SimBarter.OutputFor）：指揮鑰匙卡那筆一次 2 張、拾荒者信物那筆一次的黑市聲望照遊戲的倍率（BmRepEach）
@@ -304,9 +365,12 @@ namespace ProbablyStolenExchangePreview
                     {
                         Label = text ? LabelOf(c, s) : "",
                         Match = x => x.Handle is GameItem g && c.IsItemValid(g),
+                        // 遊戲 101 的 ExchangeBarter.GetKeycardLockId：指定物品是鑰匙卡、沒有指定標籤的條件才能用駭客門卡付。
+                        // 兩版都設（不看 Rules101）：Rev13 的模擬不看它
+                        LockId = string.IsNullOrEmpty(c.requiredItemTag) ? ExchangeSim.LockIdOf(c.requiredItemId) : null,
                     });
                 }
-            result.Add(sb);
+            return sb;
         }
 
         /// <summary>差一點與本週促銷顯示的條件名稱：指定物品用遊戲的物品名稱，指定分類用 mod 的字串。</summary>
@@ -425,9 +489,10 @@ namespace ProbablyStolenExchangePreview
         /// <summary>
         /// 模擬今晚：交易所沒解鎖或被禁用時不交換（PlayerStore.HandleJanitorial 跳過 HandleExchange），
         /// 只算清潔服務會清掉哪些。nightly 是 ReadNightlyTrades 讀到的地下交易所加次的次數（null＝它沒跑，照原版）。
+        /// 交換的規則照這一版遊戲（Rules101：101 起兩輪、可以用駭客門卡付）。提示、紙條、結束一天的提醒、除錯 log 都走這裡。
         /// </summary>
         internal static SimResult Run(ExchangeState st, List<SimItem> items, Strings s, NightlyTrades nightly, bool text = true) =>
-            ExchangeSim.Run(items, st.Ready && st.Unlocked && !st.Distrusted ? Barters(s, text) : new List<SimBarter>(), nightly);
+            ExchangeSim.Run(items, st.Ready && st.Unlocked && !st.Distrusted ? Barters(s, text) : new List<SimBarter>(), nightly, Rules101);
 
         /// <summary>模擬今晚的交換（除錯 log、提醒用；加次 mod 的次數這裡讀）。取不到垃圾桶回傳 null。</summary>
         internal static SimResult Simulate(ExchangeState st, Strings s, out List<SimItem> items)
@@ -437,6 +502,102 @@ namespace ProbablyStolenExchangePreview
             if (trash == null) return null;
             items = ToSims(trash, true);
             return Run(st, items, s, ReadNightlyTrades());
+        }
+
+        // ── 遊戲 101 的交換規則（兩輪、駭客門卡） ──
+
+        /// <summary>遊戲的 ExchangeBarter.TryAccept(bool)（101 起才有）；找不到是 null。</summary>
+        static MethodInfo _tryAccept;
+        /// <summary>找過了沒（不管找到沒有都只找一次）。</summary>
+        static bool _rulesChecked;
+        /// <summary>找不到的原因（InitRules 記進 log 用）。</summary>
+        static string _rulesWhy = "";
+
+        /// <summary>
+        /// 遊戲的 ExchangeBarter.TryAccept(bool)：101 起交易所用它跑兩輪。
+        /// Rev13 沒有，回傳 null。夜間報告的攔截（Patches.cs 的 TryAcceptPatch）在 Prepare／TargetMethod 用它：
+        /// [HarmonyPatch] 屬性寫死方法名的話，Rev13 上 PatchAll 找不到目標、整個 mod 不能啟用；程式裡也不能直接呼叫它
+        /// （Mono 編譯到含它的方法就丟 MissingMethodException）。PatchAll 在 Init 之前，所以第一次用到時才找。
+        /// </summary>
+        internal static MethodInfo TryAcceptMethod
+        {
+            get
+            {
+                FindTryAccept();
+                return _tryAccept;
+            }
+        }
+
+        /// <summary>這一版遊戲照 101 的規則交換（有 TryAccept(bool)）；Rev13 是 false。模擬與夜間報告照這個分。</summary>
+        internal static bool Rules101 => TryAcceptMethod != null;
+
+        /// <summary>
+        /// 找遊戲的 TryAccept（只找一次，不丟例外）。寫法照 InitKeptRule：AccessTools.Method 帶參數型別（以後加多載不會丟
+        /// AmbiguousMatchException），typeof 指向遊戲自己的型別，官方掃描直接放行；確認是 instance、回傳 bool 才算數。
+        /// 這裡不寫 log：PatchAll（Init 之前）就會用到，那時 log 還沒接上。
+        /// </summary>
+        static void FindTryAccept()
+        {
+            if (_rulesChecked) return;
+            _rulesChecked = true;
+            try
+            {
+                var m = AccessTools.Method(typeof(ExchangeBarter), "TryAccept", new[] { typeof(bool) });
+                if (m == null) _rulesWhy = "沒有 ExchangeBarter.TryAccept(bool)";
+                else if (m.IsStatic || m.ReturnType != typeof(bool)) _rulesWhy = $"ExchangeBarter.TryAccept 的簽名不同（static={m.IsStatic}，回傳 {m.ReturnType.Name}）";
+                else _tryAccept = m;
+            }
+            catch (Exception e)
+            {
+                _tryAccept = null;
+                _rulesWhy = $"{e.GetType().Name}：{e.Message}";
+            }
+        }
+
+        /// <summary>在 log 記一行這一版遊戲照哪套交換規則（ExchangePreviewMod.Init 呼叫；實機測試看 Player.log 就知道）。</summary>
+        internal static void InitRules()
+        {
+            FindTryAccept();
+            try
+            {
+                if (_tryAccept != null) ExchangePreviewMod.Log.Msg("交換規則：遊戲 101 起的兩輪（ExchangeBarter.TryAccept），鑰匙卡條件可以用駭客門卡的次數付");
+                else ExchangePreviewMod.Log.Msg($"交換規則：每筆一次（{_rulesWhy}，照 100 的 ExchangeBarter.Accept）");
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 門禁 id 給玩家看的短名稱（垃圾桶提示的成交行，PreviewInput.LockName）：門禁 → 對應的鑰匙卡（ExchangeSim.KeycardOfLock）
+        /// → 遊戲目前語言的物品名稱 → 最後一對括號裡的字（PreviewText.LockShortName，例如「醫療」）；名稱沒有括號（俄文）時用完整的名稱。
+        /// 不認得的門禁寫門禁 id 本身。
+        /// </summary>
+        internal static string LockName(string lockId)
+        {
+            var keycard = ExchangeSim.KeycardOfLock(lockId);
+            return keycard == null ? lockId ?? "?" : PreviewText.LockShortName(Item(keycard));
+        }
+
+        /// <summary>
+        /// 夜間報告（TryAccept 前置）用：這筆這次付款會扣駭客門卡的哪些次數，寫成提示同樣的「卡名（扣門禁）」幾段（PreviewText.HackedParts）。
+        /// 不反射遊戲的 FindPayment／Payment（Rev13 沒有），照模擬的 ExchangeSim.FindPayment 從目前的垃圾桶算；
+        /// 遊戲的卡上已經扣掉這晚前面成交的次數，所以不用另外記已扣的。只給夜間報告記「收走的」（除錯 log）用。
+        /// 沒有鑰匙卡條件、垃圾桶讀不到、付不出來時回傳空的清單。
+        /// </summary>
+        internal static List<string> HackedPaid(ExchangeBarter barter, bool wildcard, Strings s)
+        {
+            var result = new List<string>();
+            var conds = barter.conditions;
+            bool any = false;
+            if (conds != null)
+                for (int i = 0; i < conds.Count && !any; i++)
+                    any = conds[i] != null && string.IsNullOrEmpty(conds[i].requiredItemTag) && ExchangeSim.LockIdOf(conds[i].requiredItemId) != null;
+            if (!any) return result;
+            var trash = TrashItems();
+            if (trash == null) return result;
+            var pay = ExchangeSim.FindPayment(ToSimBarter(barter, s, false, false), ToSims(trash, true), wildcard, null, out _, out bool complete);
+            if (!complete) return result;
+            result.AddRange(PreviewText.HackedParts(s, pay.Charges, LockName));
+            return result;
         }
 
         // ── 地下交易所加次 ──

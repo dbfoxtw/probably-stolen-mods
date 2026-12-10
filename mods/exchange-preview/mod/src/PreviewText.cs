@@ -32,6 +32,11 @@ namespace ProbablyStolenExchangePreview
         /// <summary>清潔服務還沒開放（ExchangeState.JanitorialLocked）：警告改成「還沒有清潔服務」，玩家才不會去平板找勾選。</summary>
         public bool JanitorialLocked;
         public SimResult Result;
+        /// <summary>
+        /// 門禁 id → 給玩家看的短名稱（成交行裡駭客門卡扣了哪些門禁，例如「醫療」；ExchangeReader.LockName）。
+        /// null 時直接寫門禁 id（離線測試不給就是這樣）。
+        /// </summary>
+        public Func<string, string> LockName;
     }
 
     /// <summary>一晚實際成交的一筆（夜間報告用）。</summary>
@@ -91,7 +96,7 @@ namespace ProbablyStolenExchangePreview
 
             // 同一筆連續的幾次成交（地下交易所加次讓同一筆換好幾次）合併成一行；只換一次的照舊
             foreach (var run in Runs(r.Accepted))
-                AddAccepted(lines, s, run, good, warn);
+                AddAccepted(lines, s, run, good, warn, p.LockName);
             if (r.Accepted.Count == 0) lines.Add(new Line(s.Nothing, p.JanitorialOn ? Tone.Normal : Tone.Dim));
 
             foreach (var pp in r.Partial)
@@ -100,6 +105,11 @@ namespace ProbablyStolenExchangePreview
             // 加次 mod 把一疊鑰匙卡算一件、換不到的：每筆一行橘字，拆開再放就換得到
             foreach (var sb in r.StackBlocked)
                 lines.Add(new Line(Fill(s, s.StackedBlocked, Group(s, sb.Items.Select(x => x.Name))), warn));
+
+            // 遊戲 101＋地下交易所加次：它只數真的鑰匙卡，駭客門卡存的門禁今晚用得上卻不會拿來付（SimResult.NightlyHacked）。
+            // 只在提示說明，不進紙條、不進結束一天的提醒（卡本身不會被清掉）
+            if (r.NightlyHacked.Count > 0)
+                lines.Add(new Line(Fill(s, s.HackedNightly, Group(s, r.NightlyHacked.Select(x => x.Name))), warn));
 
             // 多放的：緊跟在綠色成交行後面容易以為全用掉了，所以點明。
             // 清潔服務沒勾時照樣列（灰色），標示亮「多放了」時提示裡才找得到原因。裝了加次 mod 時原因是次數用完
@@ -136,13 +146,14 @@ namespace ProbablyStolenExchangePreview
         /// 一筆交換今晚的成交行。只換一次：照舊「收走的 → 產出（純度）」，純度不夠的是「收走的：純度不夠…」。
         /// 換好幾次：收走的全部合併計數，產出接 ×次數（OutputTimes）；夢塵換得到東西的那幾次一行、括號只寫最差的那次（PurityNote 的清單版），
         /// 普通夢塵純度不夠的那幾次另外一行橘字（兩次以上寫最低的合計）。
+        /// 遊戲 101 用駭客門卡的次數付的（SimAccepted.Charges）接在真物品後面一起合併（PaidNames）。
         /// </summary>
-        static void AddAccepted(List<Line> lines, Strings s, List<SimAccepted> run, Tone good, Tone warn)
+        static void AddAccepted(List<Line> lines, Strings s, List<SimAccepted> run, Tone good, Tone warn, Func<string, string> lockName)
         {
             if (run.Count == 1)
             {
                 var a = run[0];
-                var taken = Group(s, a.Taken.Select(x => x.Name));
+                var taken = Group(s, PaidNames(s, run, lockName));
                 if (a.NoOutput)
                     lines.Add(new Line(taken + s.Colon + string.Format(s.PurityFail, a.PuritySum, ExchangeSim.DreamDustMinPurity), warn));
                 else
@@ -152,14 +163,67 @@ namespace ProbablyStolenExchangePreview
             var ok = run.Where(a => !a.NoOutput).ToList();
             var fail = run.Where(a => a.NoOutput).ToList();
             if (ok.Count > 0)
-                lines.Add(new Line(Group(s, ok.SelectMany(a => a.Taken).Select(x => x.Name)) + s.Arrow + OutputTimes(s, ok[0].Barter, ok.Count) + PurityNote(s, ok), good));
+                lines.Add(new Line(Group(s, PaidNames(s, ok, lockName)) + s.Arrow + OutputTimes(s, ok[0].Barter, ok.Count) + PurityNote(s, ok), good));
             if (fail.Count > 0)
             {
                 var text = fail.Count == 1
                     ? string.Format(s.PurityFail, fail[0].PuritySum, ExchangeSim.DreamDustMinPurity)
                     : string.Format(s.PurityFailMin, fail.Min(a => a.PuritySum), ExchangeSim.DreamDustMinPurity);
-                lines.Add(new Line(Group(s, fail.SelectMany(a => a.Taken).Select(x => x.Name)) + s.Colon + text, warn));
+                lines.Add(new Line(Group(s, PaidNames(s, fail, lockName)) + s.Colon + text, warn));
             }
+        }
+
+        /// <summary>
+        /// 這幾次成交付出去的名稱（交給 Group 合併）：先是收走的真物品，再接每筆駭客門卡扣的次數（HackedParts）。
+        /// </summary>
+        static IEnumerable<string> PaidNames(Strings s, IEnumerable<SimAccepted> run, Func<string, string> lockName)
+        {
+            var list = run.ToList();
+            return list.SelectMany(a => a.Taken).Select(x => x.Name).Concat(list.SelectMany(a => HackedParts(s, a.Charges, lockName)));
+        }
+
+        /// <summary>
+        /// 一筆成交用駭客門卡付的部分（遊戲 101 起）：每張卡一段（照第一次出現的順序），寫成 tip.hacked_paid
+        /// 「卡名（扣門禁）」，門禁是那張卡這筆扣的、同名合併計數（Group，1 次不寫 ×1），例如「Hacked Blank Keycard（扣醫療 ×2）」
+        /// 「…（扣醫療、指揮）」。卡名用卡自己的顯示名稱（SimItem.Name）；門禁名稱照 lockName（null 時寫門禁 id）。
+        /// 代入照 Fill（中文名稱旁的空白、零寬空白）。夜間報告記收走的東西也用這個（NightReport）。
+        /// </summary>
+        public static List<string> HackedParts(Strings s, IEnumerable<(SimItem Card, string LockId)> charges, Func<string, string> lockName)
+        {
+            var result = new List<string>();
+            if (charges == null) return result;
+            var order = new List<SimItem>();
+            var locks = new Dictionary<SimItem, List<string>>();
+            foreach (var (card, lockId) in charges)
+            {
+                if (card == null) continue;
+                if (!locks.TryGetValue(card, out var l))
+                {
+                    l = new List<string>();
+                    locks[card] = l;
+                    order.Add(card);
+                }
+                l.Add(lockName == null ? lockId : lockName(lockId) ?? lockId);
+            }
+            foreach (var card in order)
+                result.Add(Fill(s, s.HackedPaid, card.Name, Group(s, locks[card])));
+            return result;
+        }
+
+        /// <summary>
+        /// 門禁的短名稱（ExchangeReader.LockName 用）：鑰匙卡的物品名稱裡最後一對括號裡的字（全形「（）」或半形「()」，去掉前後空白），
+        /// 例如「Disposable Keycard (Medical)」→「Medical」、「一次性钥匙卡（医疗）」→「医疗」。
+        /// 沒有括號、括號裡是空的（例如俄文的名稱「Одноразовая ключ-карта медработника」）時回傳原本的名稱；null 回傳 null。
+        /// </summary>
+        public static string LockShortName(string itemName)
+        {
+            if (string.IsNullOrEmpty(itemName)) return itemName;
+            int close = itemName.LastIndexOfAny(new[] { ')', '）' });
+            if (close <= 0) return itemName;
+            int open = itemName.LastIndexOfAny(new[] { '(', '（' }, close - 1);
+            if (open < 0) return itemName;
+            var inner = itemName.Substring(open + 1, close - open - 1).Trim();
+            return inner.Length == 0 ? itemName : inner;
         }
 
         /// <summary>

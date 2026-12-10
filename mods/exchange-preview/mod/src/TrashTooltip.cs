@@ -88,6 +88,8 @@ namespace ProbablyStolenExchangePreview
                 JanitorialOn = st.JanitorialOn,
                 JanitorialLocked = st.JanitorialLocked,
                 Result = result,
+                // 遊戲 101：成交行裡駭客門卡扣了哪些門禁，門禁寫遊戲目前語言的短名稱（快取鍵含語言）
+                LockName = ExchangeReader.LockName,
             };
             // 本週促銷：設定關掉或被禁止交易時不讀（不列，也省掉查字串表）
             var promos = promosOn && !st.Distrusted ? ExchangeReader.WeeklyPromos(s) : null;

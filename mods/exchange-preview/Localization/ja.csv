@@ -27,6 +27,10 @@ tip.surplus,余分な{0}は回収される（取引は1晩に1回）
 # With the mod "Nightly Exchange Trades": extra items (no trades left); stacked keycards that can't be traded (with "Stackable Keycards")
 tip.surplus_nightly,余分な{0}は回収される（取引回数を使い切った）
 tip.stacked_blocked,重ねた{0}は取引できない（ばらしてから置く）
+# Game version 101 on: part of a trade line paid with a Hacked Blank Keycard's stored access, {0} = the hacked keycard, {1} = the access used
+tip.hacked_paid,{0}（{1}を消費）
+# Game version 101 on, with the mod "Nightly Exchange Trades": the hacked keycard's stored access won't be used (it counts real keycards only); {0} = the hacked keycards
+tip.hacked_nightly,{0}：保存されたアクセス権は使われない（Nightly Exchange Tradesは本物のカードキーしか数えない）
 tip.promo_header,今週のプロモーション取引
 # With the mod "Nightly Exchange Trades": promotions title, {0} = trades per night
 tip.promo_header_nightly,今週のプロモーション取引（1晩に{0}回）

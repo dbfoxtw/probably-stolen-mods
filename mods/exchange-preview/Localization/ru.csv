@@ -32,6 +32,10 @@ tip.surplus,Будет убрано лишнее: {0} (один обмен за 
 # With the mod "Nightly Exchange Trades": extra items (no trades left); stacked keycards that can't be traded (with "Stackable Keycards")
 tip.surplus_nightly,Будет убрано лишнее: {0} (обмены закончились)
 tip.stacked_blocked,Сложенное стопкой не обменять: {0} (сначала разделите стопку)
+# Game version 101 on: part of a trade line paid with a Hacked Blank Keycard's stored access, {0} = the hacked keycard, {1} = the access used
+tip.hacked_paid,{0} (списывает {1})
+# Game version 101 on, with the mod "Nightly Exchange Trades": the hacked keycard's stored access won't be used (it counts real keycards only); {0} = the hacked keycards
+tip.hacked_nightly,{0}: сохранённые доступы не будут использованы (Nightly Exchange Trades считает только настоящие ключ-карты)
 tip.promo_header,Предложения по акции этой недели
 # With the mod "Nightly Exchange Trades": promotions title, {0} = trades per night
 tip.promo_header_nightly,Предложения по акции этой недели (обменов за ночь: {0})

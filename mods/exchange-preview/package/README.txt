@@ -2,7 +2,7 @@ Probably Stolen 交易所預覽 mod（Exchange Preview） v{version}
 ==========================================================
 
 滑鼠移到店裡的垃圾桶，就看得到今晚地下交易所會換成什麼、哪些東西會被清掉。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV4）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/509?tab=bugs
@@ -75,7 +75,7 @@ Probably Stolen Exchange Preview mod v{version}
 
 Hover over the trash can in your shop to see what the Underground Exchange will take and leave tonight,
 and what the Janitorial Service will clear.
-Supported game version: full release 1.0 (VERSION 100-REV13; the 100-REV16 beta branch is also supported)
+Supported game version: full release 1.0 (VERSION 100-REV13; the 101-REV4 beta branch is also supported)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome

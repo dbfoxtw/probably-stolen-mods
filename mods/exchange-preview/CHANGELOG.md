@@ -1,5 +1,23 @@
 # 版本紀錄（Changelog）
 
+## v2.7.0（2026-12-10）
+
+對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV4）
+
+- 支援遊戲 VERSION 101-REV3 起的新規則：垃圾桶裡駭改空白鑰匙卡存的權限可以代替鑰匙卡付交換（先用真的鑰匙卡；指揮的權限要等每筆交換都輪過一次，才補給還缺卡的那幾筆）。提示、垃圾桶紙條和結束一天的提醒照這個規則算，成交行寫出扣了什麼權限，例如「一次性鑰匙卡（醫療）×2、駭改空白鑰匙卡（扣醫療 ×2）→ 醫療艙物資箱」。
+- 修正：遊戲 VERSION 101-REV3 起，夜間報告的交易所那行不見了。
+- 裝了地下交易所加次時：它只算真的鑰匙卡，駭改空白鑰匙卡存的權限不會拿來付，提示會多一行說明。
+- 相容性的細節與遊戲本身的行為：https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832551/
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 100-REV13; the 101-REV4 beta branch is also supported)
+
+- Updated for the new rules from game VERSION 101-REV3: a Hacked Blank Keycard's stored access in the trash can pays for keycard trades in place of keycards (real keycards first; Command access only goes to trades still short after every trade has had its turn). The tooltip, trash can note and end of day reminder follow these rules, and the trade line shows the access used, e.g. "Disposable Keycard (Medical) x2, Hacked Blank Keycard (uses Medical x2) for Medical Bay Supply Crate".
+- Fixed: from game VERSION 101-REV3, the night report's Exchange line was missing.
+- With Nightly Exchange Trades: it only counts real keycards, so a Hacked Blank Keycard's stored access isn't used; the tooltip says so in an extra line.
+- Compatibility details and the game's own behavior: https://steamcommunity.com/workshop/filedetails/discussion/3829028450/573807881774832420/
+
 ## v2.6.0（2026-12-03）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

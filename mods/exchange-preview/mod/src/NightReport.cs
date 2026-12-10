@@ -9,7 +9,8 @@ namespace ProbablyStolenExchangePreview
     ///
     /// 晚上（PlayerStore.EndNight）：
     /// - ModHook.OnHandlingNightlyServicesEarly：開始記錄（除錯模式順便寫下預測）。
-    /// - ExchangeBarter.Accept 前後：記下收走的東西、產出（Accept 前後 itemsBuffer 多出來的）、黑市聲望的變化。
+    /// - ExchangeBarter.Accept 前後（100），與遊戲 101 起的 ExchangeBarter.TryAccept 前後（交易所跑兩輪；巢狀的只記最外層，見 Enter／Exit）：
+    ///   記下收走的東西、產出（前後 itemsBuffer 多出來的）、黑市聲望的變化；這筆的次數沒減少（沒成交）就丟掉。
     /// - ExchangeManager.TransferBuffer 前後：把產出放進垃圾桶（GraphUtils.TryAcceptAllOrDestroy）。能疊就疊到垃圾桶裡同種東西上
     ///   （產出本身數量歸零、不在垃圾桶裡，但東西其實放進去了），放不下的才由 GraphUtils.DestroyIfUnplaced 銷毀。
     ///   所以放之前記下垃圾桶裡已有的編號、攔 DestroyIfUnplaced 記下真的被銷毀的（數量還大於 0 的）。
@@ -76,6 +77,8 @@ namespace ProbablyStolenExchangePreview
                 _deals = new List<NightDeal>();
                 _outputs.Clear();
                 _cur = null;
+                _curBarter = null;
+                _depth = 0;
                 _predicted = null;
                 _beforeTransfer = null;
                 _inTransfer = false;
@@ -95,31 +98,80 @@ namespace ProbablyStolenExchangePreview
             catch (Exception e) { ExchangePreviewMod.Log.Error($"夜間服務開始時出錯：{e}"); }
         }
 
-        internal static void AcceptPrefix(ExchangeBarter barter)
+        /// <summary>
+        /// Accept／TryAccept 的巢狀深度（101 的 Accept 裡面再叫 TryAccept(true)）：只有最外層開一筆記錄、最外層結束時結算。
+        /// 結算在 Harmony 的 Finalizer（原方法丟例外也會跑）；夜間服務開始與結束時也歸零，萬一卡住不會影響下一晚。
+        /// </summary>
+        static int _depth;
+        /// <summary>最外層開記錄時這筆的 currentBarterCounter：結束時比它少才算成交（Exit）。</summary>
+        static int _counterBefore;
+        static ExchangeBarter _curBarter;
+        /// <summary>算駭客門卡扣的次數出過錯了沒（Enter）：警告只記一次。</summary>
+        static bool _hackedPaidWarned;
+
+        /// <summary>
+        /// Accept（wildcard 是 null）或 TryAccept（wildcard 是遊戲傳的 allowCommandWildcard）之前：深度 +1，最外層才記下
+        /// 成交前的狀態（次數、itemsBuffer 長度、黑市聲望）與收走的東西。
+        /// 收走的：GetRequiredItems 的真物品（唯讀；和等一下要收走的是同一批）；TryAccept 的話，除錯模式下真物品湊不滿時再接上
+        /// 駭客門卡會扣的次數（ExchangeReader.HackedPaid，寫法同垃圾桶提示）。收走的只給除錯 log 的 [實際] 與夢塵純度不夠那句用，
+        /// 夢塵沒有鑰匙卡條件、用不到扣次，所以關掉除錯時完全不算（GPT 審查 2026-12-10-2129-release #3）。
+        /// </summary>
+        internal static void Enter(ExchangeBarter barter, bool? wildcard)
         {
+            if (++_depth != 1) return;
+            _cur = null;
+            _curBarter = null;
             try
             {
                 if (!_capturing || barter == null) return;
+                // TryAccept 在次數用完時馬上回 false（101 第一輪成交的，第二輪都是這樣）：不開記錄，省掉下面讀垃圾桶的工夫
+                if (wildcard.HasValue && barter.currentBarterCounter <= 0) return;
                 var em = PlayerStore.HasInstance ? PlayerStore.Instance.exchangeManager : null;
                 _bufBefore = em?.itemsBuffer?.Count ?? 0;
                 _repBefore = StoreReputation.GetBMFaction()?.GetReputationExact() ?? 0;
+                _counterBefore = barter.currentBarterCounter;
                 var taken = new List<string>();
-                var req = barter.GetRequiredItems(); // 唯讀：和 Accept 等一下要收走的是同一批
+                var req = barter.GetRequiredItems(); // 唯讀：和等一下要收走的是同一批（101 的 FindPayment 挑真物品的方法一樣）
                 if (req != null)
                     for (int i = 0; i < req.Count; i++)
                         if (req[i] != null) taken.Add(ExchangeReader.Name(req[i]));
+                int conds = barter.conditions != null ? barter.conditions.Count : 0;
+                if (ExchangePreviewMod.Debug && wildcard.HasValue && taken.Count < conds)
+                {
+                    // 駭客門卡扣了哪些次數只是除錯 log 的附加資訊（關掉除錯時不算）：出錯時只少這一段，這筆成交照樣記
+                    try { taken.AddRange(ExchangeReader.HackedPaid(barter, wildcard.Value, GameState.S)); }
+                    catch (Exception e)
+                    {
+                        if (!_hackedPaidWarned)
+                        {
+                            _hackedPaidWarned = true;
+                            ExchangePreviewMod.Log.Warning($"算駭客門卡扣的次數出錯，夜間報告的這筆少寫這一段（只記這一次）：{e.GetType().Name}：{e.Message}");
+                        }
+                    }
+                }
                 _cur = new NightDeal { BarterId = barter.identifier ?? "", Taken = taken };
+                _curBarter = barter;
             }
-            catch (Exception e) { _cur = null; ExchangePreviewMod.Log.Error($"記錄交換（Accept 前）出錯：{e}"); }
+            catch (Exception e) { _cur = null; _curBarter = null; ExchangePreviewMod.Log.Error($"記錄交換（成交前）出錯：{e}"); }
         }
 
-        internal static void AcceptPostfix()
+        /// <summary>
+        /// Accept／TryAccept 結束（Finalizer）：深度 -1，回到 0 時結算最外層那筆。
+        /// 成交與否看這筆的 currentBarterCounter 有沒有比開始時少：遊戲的 TryAccept、100 的 Accept、Stackable Keycards 自己的成交都會減 1；
+        /// 沒少就是沒成交（101 每一筆每輪都會被叫），丟掉這筆。
+        /// </summary>
+        internal static void Exit()
         {
+            if (_depth <= 0) return;
+            if (--_depth != 0) return;
             try
             {
                 if (_cur == null) return;
                 var deal = _cur;
+                var barter = _curBarter;
                 _cur = null;
+                _curBarter = null;
+                if (barter == null || barter.currentBarterCounter >= _counterBefore) return;
                 var buf = PlayerStore.HasInstance ? PlayerStore.Instance.exchangeManager?.itemsBuffer : null;
                 int added = 0;
                 if (buf != null)
@@ -137,7 +189,7 @@ namespace ProbablyStolenExchangePreview
                 if (ExchangePreviewMod.Debug)
                     ExchangePreviewMod.Log.Msg($"[實際] {deal.BarterId}：收走 {string.Join("、", deal.Taken)}；產出 {added} 件；黑市聲望 {deal.RepDelta:+0.##;-0.##;0}");
             }
-            catch (Exception e) { ExchangePreviewMod.Log.Error($"記錄交換（Accept 後）出錯：{e}"); }
+            catch (Exception e) { ExchangePreviewMod.Log.Error($"記錄交換（成交後）出錯：{e}"); }
         }
 
         internal static void TransferPrefix()
@@ -170,6 +222,10 @@ namespace ProbablyStolenExchangePreview
             if (!ExchangePreviewMod.Ready) return;
             try
             {
+                // 交換都跑完了：Accept／TryAccept 的深度與沒結算的記錄一律清掉（萬一中途出錯卡住，不影響之後）
+                _depth = 0;
+                _cur = null;
+                _curBarter = null;
                 if (!_capturing) return;
                 _capturing = false;
                 _inTransfer = false;

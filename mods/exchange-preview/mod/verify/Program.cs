@@ -82,6 +82,7 @@ namespace ProbablyStolenExchangePreview.Verify
             NotePlaces();
             Purity();
             Nightly();
+            Rules101();
             BayWarningTest();
             Store();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
@@ -928,6 +929,12 @@ namespace ProbablyStolenExchangePreview.Verify
             Add(PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true,
                 Result = ExchangeSim.Run(new[] { 99.0, 99, 99, 99, 72, 72, 72, 72 }.Select(x => I("dream_dust", "一小瓶「夢塵」", purity: x)).ToList(), new List<SimBarter> { P(ImprovedDreamDust()) }, nt) }));
             all.AddRange(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }, new[] { card, card, card }, true).Split('\n'));
+            // 遊戲 101：成交行接駭客門卡那段、加次那行（卡名用中文，只查格式字串本身的空白）
+            var sec101 = P(B("sec_crate_barter", 2, "治安部物資箱", Repeat(() => KC("sec_keycard", card), 3)));
+            Add(PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, LockName = LockNameHant,
+                Result = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3", "駭客卡"), I("sec_keycard", card) }, new[] { sec101 }, null, true) }));
+            Add(PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true,
+                Result = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3", "駭客卡") }, new List<SimBarter> { sec101 }, nt, true) }));
             // 走私者暗格（改進）防呆：兩組、組內合併計數
             all.Add(PreviewText.BayWarning(s, new List<(string, IEnumerable<string>)>
             {
@@ -2499,6 +2506,288 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×4{arrow}隨機合法商品{Nb}×2（純度合計最低{Nb}100，120{Nb}以上更好）|dream_dust{Nb}1/2（還差{Nb}1{Nb}個{arrow}隨機合法商品）|其餘{Nb}1{Nb}件會被清掉（含差一點的{Z}一小瓶「夢塵」）",
                 "夢塵 5 瓶、常駐 3 次：提示");
             Eq(Tones(r), "Header,Good,Partial,Warn", "夢塵 5 瓶、常駐 3 次：提示的顏色");
+        }
+
+        // ── 遊戲 101：兩輪交換與駭客門卡──
+
+        const string Hacked = "Hacked Blank Keycard";
+
+        /// <summary>駭客門卡：次數照遊戲的字串寫（ExchangeSim.ParseCharges 解析）。101 的 IsKeptInTrash 算它不清，所以預設 kept。</summary>
+        static SimItem H(string charges, string name = Hacked, bool kept = true, SimItem parent = null) =>
+            new SimItem { Id = "hacked_blank_keycard", Name = name, Kept = kept, Parent = parent, Charges = ExchangeSim.ParseCharges(charges) };
+
+        /// <summary>鑰匙卡條件（遊戲裡由 ExchangeReader.ToSimBarter 設 LockId）。</summary>
+        static SimCondition KC(string id, string label) =>
+            new SimCondition { Label = label, Match = x => x.Id == id, LockId = ExchangeSim.LockIdOf(id) };
+
+        /// <summary>101 的三筆鑰匙卡交換（優先序照遊戲：醫療 8、治安 2、指揮 1）。</summary>
+        static SimBarter Med101() => P(B("med_crate_barter", 8, "醫療艙物資箱", Repeat(() => KC("med_keycard", MedCard), 4)));
+        static SimBarter Sec101() => P(B("sec_crate_barter", 2, "治安部物資箱", Repeat(() => KC("sec_keycard", SecCard), 3)));
+        static SimBarter Cmd101()
+        {
+            var b = B("commandKeycardBarter", 1, "隨機鑰匙卡" + Nb + "×2", KC("cmd_keycard", CmdCard));
+            b.OutputFor = PreviewText.CountOutput(L("zh-Hant"), "隨機鑰匙卡", 2);
+            return b;
+        }
+
+        /// <summary>一筆成交扣的次數：「卡名:門禁」接起來。</summary>
+        static string Ch(SimAccepted a) => string.Join(",", a.Charges.Select(c => $"{c.Card.Name}:{c.LockId}"));
+
+        /// <summary>測試用的門禁名稱：門禁 → 鑰匙卡的繁中名稱 → 括號裡的字（遊戲裡是 ExchangeReader.LockName）。</summary>
+        static string LockNameHant(string lockId)
+        {
+            var names = new Dictionary<string, string>
+            {
+                { "LOCK_ID_MED", MedCard }, { "LOCK_ID_SEC", SecCard }, { "LOCK_ID_COMMAND", CmdCard },
+            };
+            return names.TryGetValue(lockId, out var n) ? PreviewText.LockShortName(n) : lockId;
+        }
+
+        static void Rules101()
+        {
+            Rules101Parse();
+            Rules101Sim();
+            Rules101Nightly();
+            Rules101Text();
+        }
+
+        /// <summary>次數字串的解析（照 HackedKeycardHelper.GetAllCharges）、門禁對照、門禁短名稱。</summary>
+        static void Rules101Parse()
+        {
+            string D(Dictionary<string, int> d) => string.Join(";", d.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value}"));
+            Eq(D(ExchangeSim.ParseCharges("LOCK_ID_MED=2;LOCK_ID_SEC=1")), "LOCK_ID_MED=2;LOCK_ID_SEC=1", "次數：一般");
+            Eq(D(ExchangeSim.ParseCharges("LOCK_ID_MED=2;LOCK_ID_SEC=1;LOCK_ID_MED=3")), "LOCK_ID_MED=5;LOCK_ID_SEC=1", "次數：同一個門禁加總");
+            Eq(D(ExchangeSim.ParseCharges("LOCK_ID_MED=0;LOCK_ID_SEC=-1;LOCK_ID_ENG=1")), "LOCK_ID_ENG=1", "次數：0 與負數不算");
+            Eq(D(ExchangeSim.ParseCharges("=3;LOCK_ID_MED;LOCK_ID_SEC=x;;LOCK_ID_ENG=2;A=B=4;LOCK_ID_SCI= 2")), "A=B=4;LOCK_ID_ENG=2;LOCK_ID_SCI=2",
+                "次數：壞掉的段落跳過（沒有門禁、沒有＝、不是數字、空段）；門禁取最後一個＝前面（int.TryParse 容許前後空白，同遊戲）");
+            Check(ExchangeSim.ParseCharges("") != null && ExchangeSim.ParseCharges("").Count == 0, "次數：空字串是空的字典");
+            Check(ExchangeSim.ParseCharges(null) != null && ExchangeSim.ParseCharges(null).Count == 0, "次數：null 是空的字典");
+
+            Eq(ExchangeSim.LockIdOf("med_keycard"), "LOCK_ID_MED", "門禁：醫療鑰匙卡");
+            Eq(ExchangeSim.LockIdOf("cmd_keycard"), ExchangeSim.LockIdCommand, "門禁：指揮鑰匙卡");
+            Eq(ExchangeSim.LockIdOf("blank_keycard"), null, "門禁：空白卡不是鑰匙卡條件");
+            Eq(ExchangeSim.LockIdOf(null), null, "門禁：null");
+            Eq(ExchangeSim.KeycardOfLock("LOCK_ID_SEC"), "sec_keycard", "門禁反查：治安");
+            Eq(ExchangeSim.KeycardOfLock("LOCK_ID_XYZ"), null, "門禁反查：不認得的");
+            Eq(ExchangeSim.KeycardLockIds.Count, 7, "門禁：7 種鑰匙卡");
+
+            Eq(PreviewText.LockShortName("Disposable Keycard (Medical)"), "Medical", "門禁名稱：英文的半形括號");
+            Eq(PreviewText.LockShortName("一次性钥匙卡（医疗）"), "医疗", "門禁名稱：中文的全形括號");
+            Eq(PreviewText.LockShortName("Одноразовая ключ-карта медработника"), "Одноразовая ключ-карта медработника", "門禁名稱：沒有括號用原本的名稱（俄文）");
+            Eq(PreviewText.LockShortName(""), "", "門禁名稱：空字串");
+            Eq(PreviewText.LockShortName("Carte jetable ( santé )"), "santé", "門禁名稱：去掉括號裡前後的空白");
+            Eq(PreviewText.LockShortName("A (x) B (y)"), "y", "門禁名稱：最後一對括號");
+            Eq(PreviewText.LockShortName("卡（）"), "卡（）", "門禁名稱：括號裡是空的用原本的名稱");
+            Eq(PreviewText.LockShortName("卡)"), "卡)", "門禁名稱：只有右括號用原本的名稱");
+        }
+
+        /// <summary>兩輪的模擬（Run101、FindPayment）。</summary>
+        static void Rules101Sim()
+        {
+            // (1) 只有駭客門卡（治安 3 次）→ 治安部物資箱成交、扣治安 ×3，沒有收走真物品
+            var r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=3") }, new[] { Sec101() }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "sec_crate_barter", "101 (1)：只有駭客門卡也換得到");
+            Eq(Ch(r.Accepted[0]), $"{Hacked}:LOCK_ID_SEC,{Hacked}:LOCK_ID_SEC,{Hacked}:LOCK_ID_SEC", "101 (1)：扣治安 ×3");
+            Eq(r.Accepted[0].Taken.Count, 0, "101 (1)：沒有收走真物品");
+            Check(r.Partial.Count == 0 && r.Cleared.Count == 0, "101 (1)：沒有差一點、卡留著（不清）");
+
+            // (2) 真的治安卡 1 張＋駭客治安 3 次 → 收真卡 1、扣 2 次（真卡優先）
+            var items = new List<SimItem> { H("LOCK_ID_SEC=3"), I("sec_keycard", SecCard) };
+            r = ExchangeSim.Run(items, new[] { Sec101() }, null, true);
+            Eq(Names(r.Accepted[0].Taken), SecCard, "101 (2)：收走真卡 1 張（排在後面也先用）");
+            Eq(Ch(r.Accepted[0]), $"{Hacked}:LOCK_ID_SEC,{Hacked}:LOCK_ID_SEC", "101 (2)：扣治安 ×2");
+            Eq(items[0].Charges["LOCK_ID_SEC"], 3, "101 (2)：模擬不改卡上的次數");
+
+            // (3) 真醫療 2＋駭客（醫療 1、指揮 2），清單有醫療物資箱與指揮那筆：
+            // 第一輪醫療湊不滿（不准萬用）、指揮那筆扣指揮 1；第二輪醫療用真 2＋醫療 1＋指揮 1
+            items = new List<SimItem> { I("med_keycard", MedCard), H("LOCK_ID_MED=1;LOCK_ID_COMMAND=2"), I("med_keycard", MedCard) };
+            r = ExchangeSim.Run(items, new[] { Cmd101(), Med101() }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "commandKeycardBarter,med_crate_barter", "101 (3)：成交照實際順序（第一輪指揮、第二輪醫療）");
+            Eq(Ch(r.Accepted[0]), $"{Hacked}:LOCK_ID_COMMAND", "101 (3)：指揮那筆扣指揮 1");
+            Eq(r.Accepted[1].Taken.Count, 2, "101 (3)：醫療收走真卡 2 張");
+            Eq(Ch(r.Accepted[1]), $"{Hacked}:LOCK_ID_MED,{Hacked}:LOCK_ID_COMMAND", "101 (3)：醫療扣醫療 1＋指揮 1（萬用）");
+            Check(r.Partial.Count == 0 && r.Cleared.Count == 0, "101 (3)：沒有差一點、沒有會被清掉的");
+            // 對照：指揮只有 1 次時，第一輪被指揮那筆用掉，第二輪醫療湊不滿 → 差一點 3/4（真 2＋醫療 1）
+            r = ExchangeSim.Run(new List<SimItem> { I("med_keycard", MedCard), H("LOCK_ID_MED=1;LOCK_ID_COMMAND=1"), I("med_keycard", MedCard) },
+                new[] { Cmd101(), Med101() }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "commandKeycardBarter", "101 (3')：指揮 1 次只夠指揮那筆");
+            Eq(string.Join(",", r.Partial.Select(p => p.Barter.Id)), "med_crate_barter", "101 (3')：醫療差一點");
+            Eq(string.Join(",", r.Partial[0].Matched), "True,True,True,False", "101 (3')：醫療配到 3/4（次數也算）");
+            Eq(r.Partial[0].Taken.Count, 2, "101 (3')：差一點的 Taken 只放真物品");
+            Eq(Names(r.Cleared), $"{MedCard},{MedCard}", "101 (3')：差一點的真卡會被清掉");
+
+            // (4) 只有指揮 3 次、清單有治安物資箱與指揮那筆 → 指揮那筆第一輪成交（扣 1），治安第二輪只剩 2 次 → 差一點 2/3
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_COMMAND=3") }, new[] { Sec101(), Cmd101() }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "commandKeycardBarter", "101 (4)：指揮那筆成交");
+            Eq(string.Join(",", r.Partial.Select(p => p.Barter.Id)), "sec_crate_barter", "101 (4)：治安差一點");
+            Eq(string.Join(",", r.Partial[0].Matched), "True,True,False", "101 (4)：治安配到 2/3（指揮萬用的次數）");
+            Eq(r.Partial[0].Taken.Count, 0, "101 (4)：差一點沒有真物品");
+            // 沒有指揮那筆時，第二輪萬用 3 次全給治安
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_COMMAND=3") }, new[] { Sec101() }, null, true);
+            Eq(Ch(r.Accepted.Single()), $"{Hacked}:LOCK_ID_COMMAND,{Hacked}:LOCK_ID_COMMAND,{Hacked}:LOCK_ID_COMMAND", "101 (4')：第二輪用指揮萬用換到治安物資箱");
+
+            // (5) 不同門禁的真卡、次數幫不上忙；也不算差一點
+            r = ExchangeSim.Run(new[] { I("med_keycard", MedCard), I("med_keycard", MedCard), I("med_keycard", MedCard), H("LOCK_ID_MED=3;LOCK_ID_ENG=2") },
+                new[] { Sec101() }, null, true);
+            Check(r.Accepted.Count == 0 && r.Partial.Count == 0, "101 (5)：醫療卡與醫療、工程的次數換不到治安物資箱，也不算差一點");
+            Eq(r.Cleared.Count, 3, "101 (5)：真的醫療卡會被清掉、駭客門卡不清");
+
+            // (6) 兩張駭客門卡照垃圾桶的順序用：前一張不夠才用下一張
+            items = new List<SimItem> { H("LOCK_ID_SEC=1", "甲卡"), H("LOCK_ID_SEC=5", "乙卡") };
+            r = ExchangeSim.Run(items, new[] { Sec101() }, null, true);
+            Eq(Ch(r.Accepted.Single()), "甲卡:LOCK_ID_SEC,乙卡:LOCK_ID_SEC,乙卡:LOCK_ID_SEC", "101 (6)：照垃圾桶的順序用");
+            // 收走的容器裡的卡跟著不見：背包被收走後，後面的交換找不到裡面的卡
+            var bag = I("bag_x", "背包");
+            r = ExchangeSim.Run(new List<SimItem> { bag, H("LOCK_ID_SEC=3", parent: bag) },
+                new[] { B("bag_barter", 9, "測試產出", ById("bag_x")), Sec101() }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "bag_barter", "101 (6')：容器被收走，裡面的駭客門卡跟著不見");
+
+            // (7) 駭客門卡 Kept（101 的 IsKeptInTrash）時不在 Cleared；不 Kept（假設）時照樣清
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=1"), I("newspaper", "報紙") }, new[] { Sec101() }, null, true);
+            Eq(Names(r.Cleared), "報紙", "101 (7)：駭客門卡 Kept 不清");
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=1", kept: false), I("newspaper", "報紙") }, new[] { Sec101() }, null, true);
+            Eq(Names(r.Cleared), $"{Hacked},報紙", "101 (7')：不 Kept 時照樣清");
+            Check(r.Surplus().Count == 0, "101 (7')：駭客門卡不算多放");
+
+            // (8) rules101 是 false（Rev13）：同樣的輸入照舊，駭客門卡的次數不算
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=3") }, new[] { Sec101() });
+            Check(r.Accepted.Count == 0 && r.Partial.Count == 0, "101 (8)：Rev13 只有駭客門卡換不到、也不算差一點");
+            r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3"), I("sec_keycard", SecCard) }, new[] { Sec101() }, null, false);
+            Eq(string.Join(",", r.Partial.Select(p => string.Join("", p.Matched.Select(m => m ? 1 : 0)))), "100", "101 (8)：Rev13 真卡 1 張是差一點 1/3");
+            Check(r.Accepted.Count == 0 && r.NightlyHacked.Count == 0, "101 (8)：Rev13 沒有成交、沒有加次的那行");
+
+            // 沒有駭客門卡時，兩輪和一輪的結果一樣（每晚上限都是 1；照原版寫死期望值的那幾種情況）
+            var cases = new List<(string what, Func<List<SimItem>> items, Func<List<SimBarter>> barters)>
+            {
+                ("彈藥×4", () => new List<SimItem> { I("ammo_a"), I("ammo_b"), I("ammo_c"), I("newspaper"), I("ammo_d") }, () => new List<SimBarter> { Bullet() }),
+                ("注射器×10", () => new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 10)).ToList(), () => new List<SimBarter> { P(Immunivax()), Smuggler() }),
+                ("夢塵×7", () => N("dream_dust", "瓶", 7).Select(x => { x.Purity = 50; return x; }).ToList(), () => new List<SimBarter> { DreamDust(), P(ImprovedDreamDust()) }),
+                ("治安卡×7", () => N("sec_keycard", SecCard, 7), () => new List<SimBarter> { Sec101() }),
+                ("實機第一晚", () => new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 8)).Concat(N("sec_keycard", SecCard, 7)).ToList(), RealWeek),
+                ("一疊 3 張醫療卡（有載入）", () => Stack("med_keycard", MedCard, 3, true), () => new List<SimBarter> { Med101() }),
+                ("差一點＋多放", () => new List<SimItem> { I("water_filter", "濾水器"), I("ammo_a"), I("ammo_b"), I("ammo_c") }, () => new List<SimBarter> { Bullet(), Filter() }),
+                // 會互搶的：優先序高的差一點、低的第一輪就成交拿走一部分（差一點要照它輪到時的狀態，不是第二輪的）
+                ("夢塵×3、加強版差一點", () => N("dream_dust", "瓶", 3).Select(x => { x.Purity = 50; return x; }).ToList(), () => new List<SimBarter> { DreamDust(), P(ImprovedDreamDust()) }),
+                ("暗格＋注射器×7、免疫寧", () => new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 7)).ToList(), () => new List<SimBarter> { Smuggler(), P(Immunivax()) }),
+                ("暗格＋注射器×2、免疫寧", () => new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 2)).ToList(), () => new List<SimBarter> { Smuggler(), P(Immunivax()) }),
+                ("只有注射器×2、免疫寧", () => N("pink_injector", "針", 2), () => new List<SimBarter> { Smuggler(), P(Immunivax()) }),
+                ("醫療卡×3、指揮卡×1", () => N("med_keycard", MedCard, 3).Concat(N("cmd_keycard", CmdCard, 1)).ToList(), () => new List<SimBarter> { Med101(), Cmd101() }),
+            };
+            foreach (var (what, mk, bs) in cases)
+                Eq(Sig(ExchangeSim.Run(mk(), bs(), null, true)), Sig(ExchangeSim.Run(mk(), bs())), $"101：沒有駭客門卡時和原版一樣（{what}）");
+
+            // (a) 3 瓶夢塵＋加強版（促銷）＋一般夢塵：加強版差一點 3/4（第一輪輪到它時），不是第二輪剩下的 1/4
+            var vials = N("dream_dust", "瓶", 3).Select(x => { x.Purity = 50; return x; }).ToList();
+            r = ExchangeSim.Run(vials, new List<SimBarter> { DreamDust(), P(ImprovedDreamDust()) }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "dream_dust_barter", "101 (a)：一般夢塵成交");
+            Eq(string.Join(",", r.Partial.Select(p => p.Barter.Id)), "improved_dream_dust_barter", "101 (a)：加強版差一點");
+            Eq(r.Partial[0].Matched.Count(m => m), 3, "101 (a)：加強版 3/4（和 100 一樣）");
+            Check(r.Partial[0].Taken.SequenceEqual(vials), "101 (a)：差一點的 Taken 是那 3 瓶");
+            // (b) 走私者暗格＋7 支注射器＋免疫寧（促銷）：暗格那筆 8/9（不是免疫寧拿走 2 支後的 6/9）
+            r = ExchangeSim.Run(new[] { I("smuggler_bay") }.Concat(N("pink_injector", "針", 7)).ToList(), new List<SimBarter> { Smuggler(), P(Immunivax()) }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "immunivax_barter", "101 (b)：免疫寧成交");
+            Eq(r.Partial.Single().Matched.Count(m => m), 8, "101 (b)：走私者暗格 8/9（和 100 一樣）");
+            // (c) 只有 2 支注射器：走私者那行照樣在（2/9），和 100 一樣
+            r = ExchangeSim.Run(N("pink_injector", "針", 2), new List<SimBarter> { Smuggler(), P(Immunivax()) }, null, true);
+            Eq(string.Join(",", r.Partial.Select(p => $"{p.Barter.Id}:{p.Matched.Count(m => m)}")), "smuggler_barter:2", "101 (c)：只有 2 支注射器時走私者那行照樣在");
+            // 第二輪配到的比第一輪多（指揮萬用補上）才用第二輪的：(4) 的治安第一輪 0/3、第二輪 2/3 → 2/3（上面已測）；
+            // 第一輪同門禁的次數配到 2、第二輪也是 2：照第一輪的
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=2") }, new[] { Sec101() }, null, true);
+            Eq(string.Join(",", r.Partial.Single().Matched), "True,True,False", "101：第一輪與第二輪一樣多時照第一輪");
+        }
+
+        /// <summary>(9) 地下交易所加次＋101：照它只算真物品，另外記下用不到的駭客門卡。</summary>
+        static void Rules101Nightly()
+        {
+            var card = H("LOCK_ID_SEC=3");
+            var items = new List<SimItem> { card }.Concat(N("sec_keycard", SecCard, 3)).ToList();
+            var r = ExchangeSim.Run(items, new List<SimBarter> { Sec101() }, NT(), true);
+            Eq(string.Join(",", Ids(r.Accepted)), "sec_crate_barter", "101＋加次：只用真卡換一次");
+            Eq(r.Accepted[0].Charges.Count, 0, "101＋加次：不扣駭客門卡的次數");
+            Check(r.NightlyHacked.Count == 1 && ReferenceEquals(r.NightlyHacked[0], card), "101＋加次：記下用不到的駭客門卡");
+            // 和 rules101 是 false 的結果一樣（只差那一行）
+            Eq(Sig(r), Sig(ExchangeSim.Run(items, new List<SimBarter> { Sec101() }, NT())), "101＋加次：模擬和 100 一樣只算真物品");
+            // 只有駭客門卡：加次 mod 一次也不換
+            r = ExchangeSim.Run(new[] { card }, new List<SimBarter> { Sec101() }, NT(), true);
+            Check(r.Accepted.Count == 0 && r.NightlyHacked.Count == 1, "101＋加次：只有駭客門卡換不到，照樣記下");
+            // 指揮的門禁：今晚有任何鑰匙卡條件就算用得上
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_COMMAND=1") }, new List<SimBarter> { Sec101() }, NT(), true);
+            Eq(r.NightlyHacked.Count, 1, "101＋加次：指揮的次數算用得上");
+            // 對不上的門禁、沒有鑰匙卡交換、次數用光：不記
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SCI=2") }, new List<SimBarter> { Sec101() }, NT(), true);
+            Eq(r.NightlyHacked.Count, 0, "101＋加次：門禁對不上不記");
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_COMMAND=2") }, new List<SimBarter> { Bullet() }, NT(), true);
+            Eq(r.NightlyHacked.Count, 0, "101＋加次：今晚沒有鑰匙卡條件不記");
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=0") }, new List<SimBarter> { Sec101() }, NT(), true);
+            Eq(r.NightlyHacked.Count, 0, "101＋加次：沒有次數不記");
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=1"), H("LOCK_ID_MED=1", "乙卡") }, new List<SimBarter> { Med101(), Sec101() }, NT(), true);
+            Eq(Names(r.NightlyHacked), $"{Hacked},乙卡", "101＋加次：兩張照垃圾桶的順序");
+            r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=3") }, new List<SimBarter> { Sec101() }, NT(), false);
+            Eq(r.NightlyHacked.Count, 0, "101＋加次：Rev13 不記");
+        }
+
+        /// <summary>提示的文字：成交行接駭客門卡那段、加次那行橘字。</summary>
+        static void Rules101Text()
+        {
+            var s = L("zh-Hant");
+            var en = L("en");
+            string Text(Strings ss, SimResult r, Func<string, string> lockName = null) =>
+                string.Join("|", PreviewText.Tooltip(ss, new PreviewInput { JanitorialOn = true, Result = r, LockName = lockName }).Select(l => l.Text));
+            string Tones(SimResult r) => string.Join(",", PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r }).Select(l => l.Tone));
+            var arrow = $"{Nb}→{Nb}";
+
+            // 真物品＋駭客段，同名的門禁合併計數
+            var r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3"), I("sec_keycard", SecCard) }, new[] { Sec101() }, null, true);
+            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{SecCard}、{Hacked}（扣{Z}治安{Nb}×2）{arrow}治安部物資箱", "101 文字：真卡＋駭客門卡（扣治安 ×2）");
+            Eq(Tones(r), "Header,Good", "101 文字：成交行是綠色");
+            Eq(Text(s, r), $"地下交易所・今晚|{SecCard}、{Hacked}（扣LOCK_ID_SEC{Nb}×2）{arrow}治安部物資箱", "101 文字：沒給門禁名稱時寫門禁 id");
+            var enSec = P(B("sec_crate_barter", 2, "Security Department Supply Crate", Repeat(() => KC("sec_keycard", "Disposable Keycard (Security)"), 3)));
+            r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3"), I("sec_keycard", "Disposable Keycard (Security)") }, new[] { enSec }, null, true);
+            Eq(Text(en, r, id => PreviewText.LockShortName(id == "LOCK_ID_SEC" ? "Disposable Keycard (Security)" : id)),
+                $"Underground Exchange · tonight|Disposable Keycard (Security), {Hacked} (uses Security{Nb}x2) for Security Department Supply Crate", "101 文字（英文）：真卡＋駭客門卡");
+
+            // 多種門禁（萬用）、第一輪與第二輪各一行
+            r = ExchangeSim.Run(new List<SimItem> { I("med_keycard", MedCard), H("LOCK_ID_MED=1;LOCK_ID_COMMAND=2"), I("med_keycard", MedCard) },
+                new[] { Cmd101(), Med101() }, null, true);
+            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{Hacked}（扣{Z}指揮）{arrow}隨機鑰匙卡{Nb}×2|{MedCard}{Nb}×2、{Hacked}（扣{Z}醫療、指揮）{arrow}醫療艙物資箱",
+                "101 文字：指揮萬用與多種門禁");
+
+            // 兩張同名的駭客門卡：每張一段，同樣的段再合併計數
+            r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=1"), H("LOCK_ID_SEC=1"), H("LOCK_ID_SEC=1") }, new[] { Sec101() }, null, true);
+            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{Hacked}（扣{Z}治安）{Nb}×3{arrow}治安部物資箱", "101 文字：三張同名的卡各扣 1 次");
+
+            // HackedParts 直接測：照第一次出現的順序、每張一段
+            var a = new SimItem { Name = "甲卡" };
+            var b = new SimItem { Name = "乙卡" };
+            var parts = PreviewText.HackedParts(s, new[] { (a, "LOCK_ID_MED"), (b, "LOCK_ID_SEC"), (a, "LOCK_ID_MED"), (a, ExchangeSim.LockIdCommand) }, LockNameHant);
+            Eq(string.Join("|", parts), $"甲卡（扣{Z}醫療{Nb}×2、指揮）|乙卡（扣{Z}治安）", "101 文字：HackedParts 每張一段、門禁合併計數");
+            Eq(PreviewText.HackedParts(s, null, LockNameHant).Count, 0, "101 文字：沒有次數是空的");
+
+            // 加次那行橘字：放在疊著換不到那幾行之後，名稱合併
+            var nt = NT();
+            r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3"), H("LOCK_ID_SEC=1") }, new List<SimBarter> { Sec101() }, nt, true);
+            Eq(Text(s, r), $"地下交易所・今晚|沒有可換的|{Hacked}{Nb}×2{Nb}存的權限不會拿來付（地下交易所加次只數真的鑰匙卡）", "101 文字：加次那行（繁中）");
+            Eq(Tones(r), "Header,Normal,Warn", "101 文字：加次那行是橘字");
+            Eq(Text(en, r).Split('|').Last(), $"{Hacked}{Nb}x2: stored access won't be used (Nightly Exchange Trades counts real keycards only)", "101 文字：加次那行（英文）");
+            Eq(string.Join(",", PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = false, Result = r }).Select(l => l.Tone)), "Header,Warn,Dim,Dim",
+                "101 文字：沒用清潔服務時加次那行是灰色");
+            // 疊著換不到的那行在前
+            r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, true).Concat(new[] { H("LOCK_ID_SEC=3") }).ToList(), new List<SimBarter> { Sec101() }, nt, true);
+            var lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r }).Select(l => l.Text).ToList();
+            int hackedAt = lines.FindIndex(t => t.StartsWith(Hacked));
+            Check(hackedAt > 0 && lines[hackedAt - 1].StartsWith("疊著的") && lines.Last().StartsWith("垃圾桶裡的"),
+                $"101 文字：加次那行緊接在疊著換不到之後、會被清掉的件數之前（{string.Join(" / ", lines)}）");
+
+            // 英文的新字串只用 ASCII（正式版英文字型缺符號）
+            Check(en.HackedPaid.All(c => c < 128) && en.HackedNightly.All(c => c < 128), "101 文字：英文的新字串只用 ASCII");
+            // 各語言都有兩個 key，hacked_paid 有 {0}、{1}、hacked_nightly 有 {0}
+            foreach (var lang in new[] { "en", "zh", "zh-Hant", "ru", "de", "ja", "fr", "es", "pl" })
+            {
+                Check(Tables.TryGetValue(lang, out var tb) && tb.TryGetValue("tip.hacked_paid", out var paid) && paid.Contains("{0}") && paid.Contains("{1}"),
+                    $"101 csv：{lang} 的 tip.hacked_paid 有 {{0}}、{{1}}");
+                Check(Tables.TryGetValue(lang, out tb) && tb.TryGetValue("tip.hacked_nightly", out var nightly) && nightly.Contains("{0}")
+                    && (lang.StartsWith("zh") || nightly.Contains("Nightly")), $"101 csv：{lang} 的 tip.hacked_nightly 有 {{0}}、mod 名稱寫英文");
+            }
         }
 
         /// <summary>

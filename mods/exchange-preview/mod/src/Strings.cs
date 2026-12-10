@@ -55,6 +55,12 @@ namespace ProbablyStolenExchangePreview
         public string PromoHeaderNightly;
         /// <summary>地下交易所加次把一疊鑰匙卡算一件、換不到的：{0}＝那些卡。</summary>
         public string StackedBlocked;
+        /// <summary>
+        /// 遊戲 101 起，成交行裡用駭客門卡的次數付的那段（PreviewText.HackedParts）：{0}＝駭客門卡的名稱、{1}＝這筆扣的門禁（已合併計數）。
+        /// </summary>
+        public string HackedPaid;
+        /// <summary>遊戲 101＋地下交易所加次：駭客門卡存的門禁不會拿來付（它只數真的鑰匙卡；SimResult.NightlyHacked）。{0}＝那些駭客門卡。</summary>
+        public string HackedNightly;
 
         // ── 共用的標點與格式（各語言一份） ──
         public string Arrow, ListSep, Colon;
@@ -171,6 +177,8 @@ namespace ProbablyStolenExchangePreview
             PromoHeader = Loc.Get("tip.promo_header"),
             PromoHeaderNightly = Loc.Get("tip.promo_header_nightly"),
             StackedBlocked = Loc.Get("tip.stacked_blocked"),
+            HackedPaid = Loc.Get("tip.hacked_paid"),
+            HackedNightly = Loc.Get("tip.hacked_nightly"),
             BannedShort = Loc.Get("banned.short"),
             RepLine = Loc.Get("banned.rep_line"),
             Arrow = Loc.Get("fmt.arrow"),
