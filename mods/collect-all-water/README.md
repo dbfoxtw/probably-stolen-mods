@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：水容器的右鍵選單多一行「收集幽靈水」，按一下就從店裡所有的水分收集器把水倒過來，倒滿為止；也可以在設定裡打開淨水器、水培系統（例如種著水培蘆葦的）、蒸發器、自動售水機、冰箱，以及物品欄、展示櫃、垃圾桶裡的容器。裝了 Steam 工作坊上的水塔 mod（Water Tower、WaterTowerPlus、水塔：淨水自動化）時，也會收水塔裡的水。
 
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3828992057)（訂閱就好，見下面「安裝」）、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/735)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Collect All Water 的最新版，標記 `collect-all-water-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -162,7 +162,7 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用；這一版起只
 - 看的是容器裡實際的水質：化學溶液裡的水夠多（96% 以上）時，也會被當成水收走；化學品成品不收。
 - 沒打開「收自動售水機」時，放在自動售水機裡的水分收集器、淨水器不收（見「功能」）。
 - 櫃檯上的水容器不收，暫放在櫃檯上的水要先移回物品欄。
-- 容量不到 1 毫升的容器（例如 beta 分支 101-REV2 的 Pipette）不算水容器：右鍵沒有收集的按鈕，也不當水源。
+- 容量不到 1 毫升的容器（例如移液器）不算水容器：右鍵沒有收集的按鈕，也不當水源。
 - 遊戲之後如果改了水分收集器、淨水器、冰箱、水容器或右鍵選單的做法，要等 mod 更新。
 - 水塔的支援照 Water Tower、WaterTowerPlus 1.0.3 與「水塔：淨水自動化」v0.5.4 的做法；它們之後改了蓄水箱、淨水壺的做法時，要等本 mod 更新。
 
@@ -193,7 +193,7 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用；這一版起只
 
 ## English
 
-A mod for *Probably Stolen*: adds "Collect Ghostwater" to the right-click menu of water containers; one click fills the container from all the Moisture Farms in your shop, and, if you switch them on in the settings, from Water Purifiers, Hydroponic Systems (for example ones growing Hydroreed), Evaporators, the Vending Fountain, Fridges, and containers in the inventory, the Display Case and the Trash Can. With the water tower mods from the Steam Workshop (Water Tower, WaterTowerPlus, Water Tower: Purification Automation) installed, it also collects from the towers. Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3828992057), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/735) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Collect All Water, tagged `collect-all-water-v…`).
+A mod for *Probably Stolen*: adds "Collect Ghostwater" to the right-click menu of water containers; one click fills the container from all the Moisture Farms in your shop, and, if you switch them on in the settings, from Water Purifiers, Hydroponic Systems (for example ones growing Hydroreed), Evaporators, the Vending Fountain, Fridges, and containers in the inventory, the Display Case and the Trash Can. With the water tower mods from the Steam Workshop (Water Tower, WaterTowerPlus, Water Tower: Purification Automation) installed, it also collects from the towers. Supported game version: full release 1.0 (VERSION 101-REV5). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3828992057), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/735) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Collect All Water, tagged `collect-all-water-v…`).
 
 The code was written by AI (Claude); the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/735?tab=bugs).
 
@@ -340,7 +340,7 @@ The Demo version (v1.0.1 and earlier, MelonLoader) does not work on the full rel
 - It goes by the actual water quality, so a chemical solution that is mostly water (96% or more) counts as water and can be taken; chemical products are never taken.
 - Unless the Vending Fountain switch is on, Moisture Farms and Water Purifiers in the Vending Fountain aren't collected from (see Features).
 - Water containers on the counter are never taken; move water you left on the counter back to the inventory first.
-- Containers that hold less than 1 ml (such as the Pipette in the 101-REV2 beta) aren't water containers: no Collect buttons on them, and they aren't a water source.
+- Containers that hold less than 1 ml (such as the Pipette) aren't water containers: no Collect buttons on them, and they aren't a water source.
 - If a game update changes how Moisture Farms, Water Purifiers, Fridges, water containers or the right-click menu work, wait for a mod update.
 - Water tower support follows how Water Tower and WaterTowerPlus 1.0.3 and Water Tower: Purification Automation 0.5.4 work; if they change how their tanks or jugs work, wait for a mod update.
 
