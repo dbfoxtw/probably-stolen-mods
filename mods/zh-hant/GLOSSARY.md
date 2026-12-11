@@ -6,10 +6,10 @@
 
 - ★：繁中和簡中不只差在字形（台灣用語，或特意改過的譯名）。
 - 說明：只有特意選過的名稱才寫為什麼這樣譯；說明是 AI（Claude）整理、作者審過的。
-- 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV4）；mod 版本 2.15.2。
-- 共 970 條，★ 140 條。
+- 對應遊戲版本：正式版 1.0（VERSION 101-REV5）；mod 版本 2.16.0。
+- 共 1071 條，★ 159 條。
 
-分類：[水的種類](#水的種類)（6）、[貨幣與數值](#貨幣與數值)（8）、[違禁品](#違禁品)（5）、[組織](#組織)（2）、[玩法用語](#玩法用語)（15）、[地區](#地區)（4）、[物品](#物品)（457）、[顧客與角色](#顧客與角色)（158）、[派系](#派系)（6）、[公司](#公司)（23）、[難度](#難度)（4）、[初始專精](#初始專精)（14）、[初始特性](#初始特性)（51）、[聲望特性](#聲望特性)（46）、[王爾德的人脈網路](#王爾德的人脈網路)（54）、[作物特性](#作物特性)（23）、[機器模組](#機器模組)（10）、[委託](#委託)（27）、[夜間事件](#夜間事件)（7）、[書與手冊](#書與手冊)（11）、[導師筆記](#導師筆記)（18）、[介面](#介面)（14）、[其他](#其他)（7）
+分類：[水的種類](#水的種類)（6）、[貨幣與數值](#貨幣與數值)（8）、[違禁品](#違禁品)（5）、[組織](#組織)（2）、[玩法用語](#玩法用語)（15）、[地區](#地區)（4）、[物品](#物品)（545）、[顧客與角色](#顧客與角色)（158）、[派系](#派系)（6）、[公司](#公司)（23）、[難度](#難度)（6）、[初始專精](#初始專精)（15）、[初始特性](#初始特性)（55）、[聲望特性](#聲望特性)（46）、[王爾德的人脈網路](#王爾德的人脈網路)（60）、[作物特性](#作物特性)（23）、[機器模組](#機器模組)（10）、[委託](#委託)（27）、[夜間事件](#夜間事件)（7）、[書與手冊](#書與手冊)（11）、[導師筆記](#導師筆記)（18）、[介面](#介面)（14）、[其他](#其他)（7）
 
 ## 水的種類
 
@@ -91,22 +91,58 @@
 | .22 SR彈藥 | .22 SR Ammunition | .22 SR弹药 |  |
 | .22 SR彈藥（穿甲） | .22 SR Ammunition (AP) | .22 SR弹药（穿甲） |  |
 | .22 SR彈藥（非致命） | .22 SR Ammunition (Non-Lethal) | .22 SR弹药（非致命） |  |
+| .22SR黃銅彈殼 | .22 SR Brass Casings | .22SR黄铜弹壳 |  |
+| .22SR彈頭 | .22 SR Projectiles | .22SR弹头 |  |
+| .22SR彈頭（穿甲） | .22 SR Projectiles (AP) | .22SR弹头（穿甲） |  |
+| .22SR彈頭（非致命） | .22 SR Projectiles (Non-Lethal) | .22SR弹头（非致命） |  |
+| 1-8x變倍瞄準鏡 | 1-8x Variable Scope | 1-8x变倍瞄准镜 |  |
 | 100%脫水純水 | 100% Pure Dehydrated Water | 100%脱水纯水 |  |
 | 100毫升量筒 | 100ml Graduated Cylinder | 100毫升量筒 |  |
 | 10毫米彈藥 | 10mm Ammunition | 10毫米弹药 |  |
 | 10毫米彈藥（穿甲彈） | 10mm Ammunition (AP) | 10毫米弹药（穿甲弹） |  |
 | 10毫米彈藥（非致命） | 10mm Ammunition (Non-Lethal) | 10毫米弹药（非致命） |  |
+| 10毫米黃銅彈殼 | 10mm Brass Casings | 10毫米黄铜弹壳 |  |
 | 大容量10毫米衝鋒槍彈匣 | 10mm High Capacity SMG Magazine | 大容量10毫米冲锋枪弹匣 |  |
 | 10毫米彈匣 | 10mm Magazine | 10毫米弹匣 |  |
+| 10毫米彈頭 | 10mm Projectiles | 10毫米弹头 |  |
+| 10毫米彈頭（穿甲） | 10mm Projectiles (AP) | 10毫米弹头（穿甲） |  |
+| 10毫米彈頭（非致命） | 10mm Projectiles (Non-Lethal) | 10毫米弹头（非致命） |  |
 | 10毫米衝鋒槍箱式彈匣 | 10mm SMG Box Magazine | 10毫米冲锋枪箱式弹匣 |  |
 | 10毫米衝鋒槍彈匣 | 10mm SMG Magazine | 10毫米冲锋枪弹匣 |  |
+| 12號霰彈 | 12 Gauge Ammunition | 12号霰弹 |  |
+| 12號霰彈（穿甲） | 12 Gauge Ammunition (AP) | 12号霰弹（穿甲） |  |
+| 12號霰彈（非致命） | 12 Gauge Ammunition (Non-Lethal) | 12号霰弹（非致命） |  |
+| 12號霰彈殼 | 12 Gauge Hulls | 12号霰弹壳 |  |
+| 12號彈丸 | 12 Gauge Projectiles | 12号弹丸 |  |
+| 12號彈丸（箭形） | 12 Gauge Projectiles (Flechettes) | 12号弹丸（箭形） |  |
+| 12號彈丸（非致命） | 12 Gauge Projectiles (Non-Lethal) | 12号弹丸（非致命） |  |
 | 1毫升滴管 | 1ml Dropper | 1毫升滴管 |  |
 | 25毫升量筒 | 25ml Graduated Cylinder | 25毫升量筒 |  |
+| 25毫米彈殼 | 25mm Cartridge Case | 25毫米弹壳 |  |
+| 25毫米榴彈 | 25mm Grenade | 25毫米榴弹 |  |
+| 25毫米榴彈（穿甲） | 25mm Grenade (AP) | 25毫米榴弹（穿甲） |  |
+| 25毫米榴彈（高爆空炸） | 25mm Grenade (High Explosive Airburst) | 25毫米榴弹（高爆空炸） |  |
+| 25毫米榴彈（低致命） | 25mm Grenade (Less-Than-Lethal) | 25毫米榴弹（低致命） |  |
+| 25毫米彈頭（穿甲） | 25mm Projectile (AP) | 25毫米弹头（穿甲） |  |
+| 25毫米彈頭（高爆空炸） | 25mm Projectile (High Explosive Airburst) | 25毫米弹头（高爆空炸） |  |
+| 25毫米彈頭（高爆） | 25mm Projectile (High Explosive) | 25毫米弹头（高爆） |  |
+| 25毫米彈頭（低致命） | 25mm Projectile (Less-Than-Lethal) | 25毫米弹头（低致命） |  |
 | 3D印表機 ★ | 3D Printer | 3D打印机 |  |
+| 3D印表機晶片（.22SR穿甲彈頭） ★ | 3D Printer Chip (.22 SR AP Projectiles) | 3D打印机芯片（.22SR穿甲弹头） |  |
+| 3D印表機晶片（10毫米穿甲彈頭） ★ | 3D Printer Chip (10mm AP Projectiles) | 3D打印机芯片（10毫米穿甲弹头） |  |
+| 3D印表機晶片（12號箭形彈丸） ★ | 3D Printer Chip (12 Gauge Flechettes) | 3D打印机芯片（12号箭形弹丸） |  |
+| 3D印表機晶片（25毫米穿甲彈頭） ★ | 3D Printer Chip (25mm AP Projectiles) | 3D打印机芯片（25毫米穿甲弹头） |  |
+| 3D印表機晶片（25毫米彈殼） ★ | 3D Printer Chip (25mm Cartridge Cases) | 3D打印机芯片（25毫米弹壳） |  |
+| 3D印表機晶片（25毫米高爆空炸彈頭） ★ | 3D Printer Chip (25mm High Explosive Airburst Projectiles) | 3D打印机芯片（25毫米高爆空炸弹头） |  |
+| 3D印表機晶片（25毫米高爆彈頭） ★ | 3D Printer Chip (25mm High Explosive Projectiles) | 3D打印机芯片（25毫米高爆弹头） |  |
+| 3D印表機晶片（25毫米低致命彈頭） ★ | 3D Printer Chip (25mm Less-Than-Lethal Projectiles) | 3D打印机芯片（25毫米低致命弹头） |  |
 | 3D印表機說明 ★ | 3D Printer Instruction | 3D打印机说明 |  |
 | 3D列印耗材 ★ | 3D Printing Filament | 3D打印耗材 |  |
 | 50毫升量筒 | 50ml Graduated Cylinder | 50毫升量筒 |  |
 | 5毫升滴管 | 5ml Dropper | 5毫升滴管 |  |
+| 檢修蓋板 | Access Panel | 检修盖板 |  |
+| 進階化學手冊 | Advanced Chemistry Manual | 进阶化学手册 |  |
+| 高級精密工具 | Advanced Precision Tools | 高级精密工具 |  |
 | 高級渦輪增壓器 | Advanced Turbo Booster | 高级涡轮增压器 |  |
 | 高級濾水器 | Advanced Water Filter | 高级滤水器 |  |
 | 催陳器 | AgeWell | 催陈器 |  |
@@ -115,16 +151,18 @@
 | 警報系統 | Alarm System | 警报系统 |  |
 | 警報傳輸模組 | Alarm Transmitter Module | 警报传输模组 |  |
 | 彈藥顯示器 | Ammo Display | 弹药显示器 |  |
+| 彈藥復裝機 | Ammo Reloading Press | 弹药复装机 |  |
 | 動物脂肪 | Animal Fat | 动物脂肪 |  |
 | 動物糞便 | Animal Feces | 动物粪便 |  |
 | 動物糞便（大） | Animal Feces (Large) | 动物粪便（大） |  |
 | 動物糞便（小） | Animal Feces (Small) | 动物粪便（小） |  |
+| 防拆裝置 | Anti-Tamper Device | 防拆装置 |  |
 | 鑑定委員會認證證書 | Appraiser Board Certificate | 鉴定委员会认证证书 |  |
 | 鑑定委員會初級證書 | Appraiser Board Junior Certificate | 鉴定委员会初级证书 |  |
 | 鑑定委員會大師認證證書 | Appraiser Board Master Certificate | 鉴定委员会大师认证证书 |  |
 | 鑑定委員會高級認證證書 | Appraiser Board Senior Certificate | 鉴定委员会高级认证证书 |  |
 | 水質掃描器 ★ | AquaScan | 水质扫描仪 |  |
-| 塑性炸藥（已啟用） ★ | Armed Plastic Explosive | 塑性炸药（已激活） |  |
+| 塑性炸藥（已啟動） ★ | Armed Plastic Explosive | 塑性炸药（已激活） |  |
 | 外接式加長槍管 | Attachable Extended Barrel | 外接式加长枪管 |  |
 | 改造體掃描器 ★ | Aug Scanner | 改造体扫描仪 |  |
 | 自動屠宰機 | Auto Butcher | 自动屠宰机 |  |
@@ -149,14 +187,17 @@
 | 一瓶四合一沐浴乳 ★ | Bottle of 4 In 1 Wash | 一瓶四合一洗涤剂 | 簡中的「洗滌劑」在台灣會想到洗衣、洗碗，改成「沐浴乳」。 |
 | 酸性溶液瓶 | Bottle of Acidic Solution | 酸性溶液瓶 |  |
 | 鹼性溶液瓶 | Bottle of Basic Solution | 碱性溶液瓶 |  |
+| 催化菌種瓶 | Bottle of Catalytic Culture | 催化菌种瓶 |  |
 | 脂合劑瓶 | Bottle of Lipobond Agent | 脂合剂瓶 |  |
 | N-羥甲基鹼溶液瓶 | Bottle of N-Methylol Base | N-羟甲基碱溶液瓶 |  |
 | 還原劑瓶 | Bottle of Reducing Agent | 还原剂瓶 |  |
+| 硝石瓶 | Bottle of Saltpeter | 硝石瓶 |  |
 | 瓶裝泉水 | Bottle of Spring Water | 瓶装泉水 |  |
+| 硫磺瓶 | Bottle of Sulfur | 硫磺瓶 |  |
 | 水瓶（大） ★ | Bottle of Water (Large) | 水瓶（大号） | 同「水瓶（標準）」寫「水瓶」；大小照口語寫「小」「大」，不用「小號」「大號」（台灣容易想到上廁所）。 |
 | 水瓶（迷你） ★ | Bottle of Water (Micro) | 水瓶（微型） | 官方簡中寫「微型」；和「小」「大」一起改成口語的「迷你」。 |
 | 水瓶（小） ★ | Bottle of Water (Small) | 水瓶（小号） | 同「水瓶（標準）」寫「水瓶」；大小照口語寫「小」「大」，不用「小號」「大號」（台灣容易想到上廁所）。 |
-| 水瓶（標準） | Bottle of Water (Standard) | 水瓶（标准） | 官方簡中寫「瓶裝水」：這是裝水的容器，台灣的「瓶裝水」多指買來喝的整瓶水，所以寫「水瓶」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
+| 水瓶（標準） | Bottle of Water (Standard) | 水瓶（标准） | 這是裝水的容器，寫「水瓶」（官方簡中也是）；官方簡中曾寫「瓶裝水」，台灣的「瓶裝水」多指買來喝的整瓶水。 |
 | 一瓶淨水錠 ★ | Bottle of Water Purification Tablets | 一瓶净水药片 |  |
 | 水瓶印表機 ★ | Bottle Printer | 水瓶打印机 |  |
 | 美工刀 | Box Cutter | 美工刀 |  |
@@ -171,6 +212,7 @@
 | 名片（紅魔鬼釀酒廠） | Business Card (Red Imp Brewery) | 名片（红魔鬼酿酒厂） |  |
 | 營業許可證 | Business Permit | 营业许可证 |  |
 | 咖啡因藥片 | Caffeine Pill | 咖啡因药片 |  |
+| 刷卡鎖 | Card Swiper | 刷卡锁 |  |
 | 給埃莉諾的慰問包裹 | Care Package for Eleanor | 给埃莉诺的慰问包裹 |  |
 | 卡帶播放器 ★ | Cassette Player | 磁带播放器 |  |
 | 貓咪巧克力棒 | Cat Chocolate Bar | 猫咪巧克力棒 |  |
@@ -188,6 +230,9 @@
 | 咖啡豆 | Coffee Beans | 咖啡豆 |  |
 | 戰鬥匕首 | Combat Knife | 战斗匕首 |  |
 | 戰鬥砍刀 | Combat Machete | 战斗砍刀 |  |
+| 緊湊型瞄準鏡 | Compact Scope | 紧凑型瞄准镜 |  |
+| 垃圾壓塊 | Compacted Junk | 垃圾压块 |  |
+| 廢金屬壓塊 | Compacted Scrap Metal | 废金属压块 |  |
 | 補償器 | Compensator | 补偿器 |  |
 | 成分光譜儀 | Composition Spectrometer | 成分光谱仪 |  |
 | 電腦數控模組 ★ | Computer Numerical Control Module | 计算机数控模组 |  |
@@ -201,6 +246,11 @@
 | 密碼解序器晶片（服務） ★ | Cryptographic Desequencer Chip (Service) | 密码解序器芯片（服务） |  |
 | 密碼解序器晶片（補給） ★ | Cryptographic Desequencer Chip (Supply) | 密码解序器芯片（补给） |  |
 | 電流轉換器 | Current Converter | 电流转换器 |  |
+| Decker重型衝鋒槍 | Decker Heavy SMG | Decker重型冲锋枪 |  |
+| Decker重型衝鋒槍框架 | Decker Heavy SMG Frame | Decker重型冲锋枪框架 |  |
+| Decker重型衝鋒槍框架3D印表機晶片 ★ | Decker Heavy SMG Frame 3D Printer Chip | Decker重型冲锋枪框架3D打印机芯片 |  |
+| 拆解機 | Deconstructor | 拆解机 |  |
+| 拆解機說明 | Deconstructor Instructions | 拆解机说明 |  |
 | 房契 | Deed | 房契 |  |
 | 一次性電池 | Disposable Battery | 一次性电池 |  |
 | 一次性鑰匙卡（空白） | Disposable Keycard (Blank) | 一次性钥匙卡（空白） |  |
@@ -216,6 +266,10 @@
 | DNA編輯器 | DNA Manipulator | DNA编辑器 |  |
 | DNA編輯器說明 | DNA Manipulator instructions | DNA编辑器说明 |  |
 | 檔案箱 | Dossier | 档案箱 |  |
+| 雙管霰彈槍手槍式握把 | Double Barrel Pistol Grip | 双管霰弹枪手枪式握把 |  |
+| 雙管霰彈槍 | Double Barrel Shotgun | 双管霰弹枪 |  |
+| 雙管霰彈槍3D印表機晶片 ★ | Double Barrel Shotgun 3D Printer Chip | 双管霰弹枪3D打印机芯片 |  |
+| 雙管霰彈槍槍托 | Double Barrel Stock | 双管霰弹枪枪托 |  |
 | 夢帽菇 | Dream Cap | 梦帽菇 |  |
 | 夢帽菇中和水培模組 | Dream Cap Neutralizer Hydroponic Module | 梦帽菇中和水培模组 |  |
 | 夢帽菇夢魘化水培模組 | Dream Cap Nightmare Hydroponic Module | 梦帽菇梦魇化水培模组 |  |
@@ -228,6 +282,7 @@
 | 電子元件（普通） | Electronic Parts (Common) | 电子元件（普通） |  |
 | 電子元件（超科技） | Electronic Parts (Hypertech) | 电子元件（超科技） |  |
 | 電子元件（稀有） | Electronic Parts (Rare) | 电子元件（稀有） |  |
+| 電子元件托盤（普通） | Electronic Parts Tray (Common) | 电子元件托盘（普通） |  |
 | 空啤酒瓶 | Empty Beer Bottle | 空啤酒瓶 |  |
 | 能量電池 | Energy Cell | 能量电池 |  |
 | 能量電池（2型） | Energy Cell (Mk. II) | 能量电池（2型） |  |
@@ -240,10 +295,12 @@
 | 探險日誌 | Expedition Log | 探险日志 |  |
 | 探險招募牌 | Expedition Sign | 探险招募牌 |  |
 | 探險補給箱 | Expedition Supply Box | 探险补给箱 |  |
+| Express前握把 | Express Foregrip | Express前握把 |  |
 | 加長.22彈匣 | Extended .22 Magazine | 加长.22弹匣 |  |
 | 加長10毫米彈匣 | Extended 10mm Magazine | 加长10毫米弹匣 |  |
 | 塑性炸藥（假） | Fake Plastic Explosive | 塑性炸药（假） |  |
 | 腰包 | Fanny Pack | 腰包 |  |
+| 列印耗材捲軸 ★ | Filament Spool | 打印耗材卷轴 |  |
 | 填料草 | Fillerweed | 填料草 |  |
 | 填料草增產水培模組 | Fillerweed Production Hydroponic Module | 填料草增产水培模组 |  |
 | 填料草種子 | Fillerweed Seed | 填料草种子 |  |
@@ -266,6 +323,7 @@
 | 賭徒硬幣 | Gambler's Coin | 赌徒硬币 |  |
 | 基因掃描器 ★ | Gene Scanner | 基因扫描仪 |  |
 | 基因穩定模組 | Genetic Stabilizer Module | 基因稳定模组 |  |
+| 碎玻璃料 | Glass Cullet | 碎玻璃料 |  |
 | 碎玻璃 | Glass Shard | 碎玻璃 |  |
 | 玻璃刀 | Glass Shiv | 玻璃刀 |  |
 | 陰光莓果釀 | GloomBerry Wine | 阴光莓果酿 |  |
@@ -276,12 +334,15 @@
 | 「守護者」槍托 | Guardian Stock | “守护者”枪托 |  |
 | 3D印表機晶片（槍械零件） ★ | Gun Part 3D Printer Chip | 3D打印机芯片（枪械零件） |  |
 | 槍械零件 | Gun Parts | 枪械零件 |  |
+| 火藥 | Gunpowder | 火药 |  |
 | 槍匠儲藏區 ★ | Gunsmith Storage Bay | 枪械师储藏区 |  |
 | 陰溝羅非魚 | Gutter Tilapia | 阴沟罗非鱼 |  |
 | 陰溝羅非魚苗 | Gutter Tilapia Fry | 阴沟罗非鱼苗 |  |
 | 陰溝羅非魚卵 | Gutter Tilapia Roe | 阴沟罗非鱼卵 |  |
 | 陰溝羅非魚卵（受精） | Gutter Tilapia Roe (Fertilized) | 阴沟罗非鱼卵（受精） |  |
 | 汙泥飼料粒 | Gutterflow Pellet | 污泥饲料粒 |  |
+| 汙泥壓粒機 | Gutterflow Press | 污泥压粒机 |  |
+| 空白鑰匙卡（已破解） | Hacked Blank Keycard | 空白钥匙卡（已破解） |  |
 | 手寫便條 ★ | Handnote | 手写便签 |  |
 | 短柄斧 | Hatchet | 短柄斧 |  |
 | 加熱板 | Heating Plate | 加热板 |  |
@@ -289,9 +350,11 @@
 | 海明威色卡 | Hemingway Color Checker | 海明威色卡 |  |
 | 海明威鑑定指南 | Hemingway Identification Guide | 海明威鉴定指南 |  |
 | 止血繃帶 | Hemostatic Bandage | 止血绷带 |  |
+| 隱蔽儲物格 | Hidden Stash | 隐蔽储物格 |  |
 | 大容量.22彈匣 | High Capacity .22 Magazine | 大容量.22弹匣 |  |
 | 大容量10毫米彈匣 | High Capacity 10mm Magazine | 大容量10毫米弹匣 |  |
 | 高耐久內部彈簧組 | High Durability Internal Springs | 高耐久内部弹簧组 |  |
+| HIVEMIND牌AR反射式瞄準鏡 | HIVEMIND AR Reflex Sight | HIVEMIND牌AR反射式瞄准镜 |  |
 | 辣醬 | Hot Sauce | 辣酱 |  |
 | 日用品霓虹燈牌 | Household Item Neon Sign | 日用品霓虹灯牌 |  |
 | 使用說明：解序器 | How To: The Desequencer | 使用说明：解序器 |  |
@@ -308,6 +371,7 @@
 | 水培蘆葦濾芯 | Hydroreed Filter | 水培芦苇滤芯 |  |
 | 水培蘆葦濾芯模組 | Hydroreed Filter Hydroponic Module | 水培芦苇滤芯模组 |  |
 | 水培蘆葦種子 | Hydroreed Seed | 水培芦苇种子 |  |
+| 超科技模組編程器 | Hypertech Module Programmer | 超科技模组编程器 |  |
 | 超科技能量電池 | Hypertech Power Cell | 超科技能量电池 |  |
 | 超科技儲藏區 | Hypertech Storage Bay | 超科技储藏区 |  |
 | 超科技渦輪增壓器 | Hypertech Turbo Booster | 超科技涡轮增压器 |  |
@@ -321,8 +385,9 @@
 | 「鐵鑄10」手槍 | Ironcraft 10 | “铁铸10”手枪 |  |
 | 「鐵鑄10」手槍框架 | Ironcraft 10 Frame | “铁铸10”手枪框架 |  |
 | 3D印表機晶片（「鐵鑄10」手槍框架） ★ | Ironcraft 10 Frame 3D Printer Chip | 3D打印机芯片（“铁铸10”手枪框架） |  |
-| 水桶 | Jug of Water | 水桶 | 官方簡中寫「桶裝水」：這是裝水的容器，台灣的「桶裝水」多指飲水機用的大桶水，所以寫「水桶」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
+| 水桶 | Jug of Water | 水桶 | 這是裝水的容器，寫「水桶」（官方簡中也是）；官方簡中曾寫「桶裝水」，台灣的「桶裝水」多指飲水機用的大桶水。 |
 | 垃圾 | Junk | 垃圾 |  |
+| 廢料客霓虹燈牌 | Junker Neon Sign | 废料客霓虹灯牌 |  |
 | 兒童背包 | Kid's Backpack | 儿童背包 |  |
 | 兒童背包（大） | Kid's Backpack (Large) | 儿童背包（大） |  |
 | 廚刀 | Kitchen Knife | 厨刀 |  |
@@ -373,14 +438,15 @@
 | 金屬列印模組 ★ | Metal Printer Module | 金属打印模组 |  |
 | 金屬螺絲 | Metal Screws | 金属螺丝 |  |
 | 冶金手冊 | Metallurgy Manual | 冶金手册 |  |
-| 心智重編儀 | Mind Reprogrammer | 心智重编仪 | 「編程」是大陸用語，但改掉會和簡中差太多、簡繁玩家認不出，維持。 |
+| 心智重編儀 | Mind Reprogrammer | 心智重编仪 | 照官方簡中寫「心智重編儀」（遊戲 VERSION 101 以前是「心智重編程器」）。 |
 | 小瓶酒精 | Mini Alcohol Bottle | 小瓶酒精 |  |
 | 迷你走私儲藏區 | Mini Smuggler's Bay | 迷你走私储藏区 |  |
 | 幻影投影機 ★ | Mirage Projector | 幻影投影仪 |  |
-| 改寫中的鑰匙卡 | Modified Access Card | 改写中的钥匙卡 | 官方簡中寫「篡改識別卡」；照遊戲 VERSION 100-REV12 的官方簡中寫「改寫中的鑰匙卡」（101-REV2 起官方也改回這個），Access Card 也統一叫「鑰匙卡」（官方簡中識別卡、通行卡、鑰匙卡混用）。 |
+| 改寫中的鑰匙卡 | Modified Access Card | 改写中的钥匙卡 | 寫「改寫中的鑰匙卡」（官方簡中也是，曾寫「篡改識別卡」）；Access Card 統一叫「鑰匙卡」（官方簡中還有幾處寫識別卡）。 |
 | 模組艙擴建套件 | Module Bay Expansion Kit | 模组舱扩建套件 |  |
 | 模組提取器（高級） | Module Extractor (Advanced) | 模组提取器（高级） |  |
 | 模組提取器（基礎） | Module Extractor (Basic) | 模组提取器（基础） |  |
+| 模組編程器 | Module Programmer | 模组编程器 |  |
 | 水分收集器 | Moisture Farm | 水分收集器 |  |
 | 一口食物 | Morsel | 一口食物 |  |
 | 捕鼠夾 | Mouse Trap | 捕鼠夹 |  |
@@ -405,12 +471,14 @@
 | 動物下水 | Offal | 动物下水 |  |
 | 舊彩券 ★ | Old Lottery Ticket | 旧彩票 |  |
 | 共和國的舊軍令 | Old Republic Orders | 共和国的旧军令 |  |
+| 缺貨霓虹燈牌 | Out of Stock Neon Sign | 缺货霓虹灯牌 |  |
 | 出料斗 | Outlet Hopper | 出料斗 |  |
 | 超頻模組 | Overclock Module | 超频模组 |  |
 | 奧克西莫注射器 | Oxymore Injector | 奥克西莫注射器 |  |
 | 一包海明威香菸 | Pack of Hemingway Cigarettes | 一包海明威香烟 |  |
 | 袋裝肋排三明治 | Packaged Rib Sandwich | 袋装肋排三明治 |  |
 | 一包營養果種子 | Packet of Nutrifruit Seeds | 一包营养果种子 |  |
+| 零件整理器 | Parts Organizer | 零件整理器 |  |
 | 「和平使者」重型衝鋒槍 | Peacemaker Heavy SMG | “和平使者”重型冲锋枪 |  |
 | 「泥炭」合成肉 | Peat | “泥炭”合成肉 | 英文只有 Peat；照簡中留著「合成肉」，只寫「泥炭」看不出是吃的。 |
 | 性能模組 | Performance Module | 性能模组 | 台灣電腦用語常說「效能」，但和「效率模組」（Efficiency）太像，用「性能」。 |
@@ -418,20 +486,24 @@
 | 芬太片 | Phanta Pill | 芬太片 |  |
 | 雜物堆 | Pile of Debris | 杂物堆 |  |
 | 碳酸代乳 | Pilk | 碳酸代乳 |  |
+| 移液器 | Pipette | 移液器 |  |
 | 手槍自動阻鐵 | Pistol Auto Sear | 手枪自动阻铁 |  |
 | 植物分析儀 | Plant Analyzer | 植物分析仪 |  |
 | 電漿燃料匣 ★ | Plasma Cartridge | 等离子燃料匣 |  |
 | 電漿燃料匣鑑定指南 ★ | Plasma Cartridge Appraisal Guide | 等离子燃料匣鉴定指南 |  |
 | 電漿切割機 ★ | Plasma Cutter | 等离子切割机 |  |
 | 塑性炸藥 | Plastic Explosive | 塑性炸药 |  |
-| 塑性炸藥（已啟用） ★ | Plastic Explosive (Armed) | 塑性炸药（已激活） |  |
+| 塑性炸藥（已啟動） ★ | Plastic Explosive (Armed) | 塑性炸药（已激活） |  |
 | 可攜式X光掃描器 ★ | Portable XRay Scanner | 便携式X射线扫描仪 |  |
 | 正面特性篩選模組 | Positive Trait Filter Module | 正面特性筛选模组 |  |
 | 便利貼 ★ | Postit | 便签 |  |
 | 能量陣列 | PowerBloc | 能量阵列 |  |
 | 精準提取模組 | Precision Extraction Module | 精准提取模组 |  |
+| 精密工具 | Precision Tools | 精密工具 |  |
+| 底火 | Primers | 底火 |  |
 | 合成乳酪 ★ | Processed Cheese | 合成奶酪 | 英文是 Processed Cheese（加工乳酪），維持簡中的「合成」。 |
 | 採購憑單 | Procurement Slip | 采购凭单 |  |
+| 可編程3D印表機晶片 ★ | Programmable 3D Printer Chip | 可编程3D打印机芯片 |  |
 | 代糖果汁 | Puice | 代糖果汁 |  |
 | 「脈衝衛士」電擊槍 | PulseGuard Stun Gun | “脉冲卫士”电击枪 |  |
 | 品質模組 ★ | Quality Module | 质量模组 |  |
@@ -444,10 +516,14 @@
 | 生肉（標準） | Raw Meat (Standard) | 生肉（标准） |  |
 | 充能器 | Recharger | 充能器 |  |
 | 循環水養殖系統 | Recirculating Aquaculture System | 循环水养殖系统 |  |
+| 回收機 | Recycler | 回收机 |  |
+| 回收機說明 | Recycler Instructions | 回收机说明 |  |
 | 紅點瞄準鏡 | Red Dot Sight | 红点瞄准镜 |  |
 | 紅魔鬼啤酒 | Red Imp Beer | 红魔鬼啤酒 |  |
 | 紅魔鬼啤酒箱 | Red Imp Beer Case | 红魔鬼啤酒箱 |  |
 | 精煉模組 | Refinement Module | 精炼模组 |  |
+| 加固金屬板 | Reinforced Panel | 加固金属板 |  |
+| 再包裝機 | Repackager | 再包装机 |  |
 | 共和國標誌比對卡 ★ | Republic Logo Checker | 共和国标志校验卡 |  |
 | 共和國發射器 | Republic Transmitter | 共和国发射器 |  |
 | 肋明治鑑定指南 | Ribwich Appraisal Guide | 肋明治鉴定指南 |  |
@@ -459,8 +535,11 @@
 | 拾荒掃描器 ★ | Scav Scanner | 拾荒扫描仪 |  |
 | 拾荒者的日誌 | Scav's journal entry | 拾荒者的日志 |  |
 | 拾荒者信物 | Scavenger's Token | 拾荒者信物 |  |
+| 廢料壓塊機 | Scrap Compactor | 废料压块机 |  |
 | 廢金屬 | Scrap Metal | 废金属 |  |
 | 刮刮樂彩券 ★ | Scratcher Ticket | 刮刮乐彩票 |  |
+| 螺絲組 | Screw (Set) | 螺丝组 |  |
+| 螺絲盒 | Screw Box | 螺丝盒 |  |
 | 螺絲起子 ★ | Screwdriver | 螺丝刀 |  |
 | 密封水配給包（小） | Sealed Water Ration (Small) | 密封水配给包（小） |  |
 | 密封水配給包（標準） | Sealed Water Ration (Standard) | 密封水配给包（标准） |  |
@@ -482,11 +561,15 @@
 | 走私者暗格（改進） | Smuggler's Bay (Modified) | 走私者暗格（改进） |  |
 | 汽水 | Soda | 汽水 |  |
 | 一疊刮刮樂彩券（5張） ★ | Stack of Scratcher Tickets (5) | 一叠刮刮乐彩票（5张） |  |
+| Stinger衝鋒槍 | Stinger SMG | Stinger冲锋枪 |  |
+| Stinger衝鋒槍框架 | Stinger SMG Frame | Stinger冲锋枪框架 |  |
+| Stinger衝鋒槍框架3D印表機晶片 ★ | Stinger SMG Frame 3D Printer Chip | Stinger冲锋枪框架3D打印机芯片 |  |
 | 儲藏區 | Storage Bay | 储藏区 |  |
 | 儲藏區（擴建） | Storage Bay (Extended) | 储藏区（扩建） |  |
 | 儲藏區擴建套件 | Storage Bay Expansion Kit | 储藏区扩建套件 |  |
 | 倉儲管理器 | Storage Coordinator | 仓储管理器 |  |
 | 優化模組 | Streamlining Module | 优化模组 |  |
+| 金屬板 | Structural Panel | 金属板 |  |
 | 電擊警棍 ★ | Stun Baton | 眩晕警棍 |  |
 | 鱘魚 | Sturgeon | 鲟鱼 |  |
 | 鱘魚卵 | Sturgeon Roe | 鲟鱼卵 |  |
@@ -515,6 +598,8 @@
 | 25毫米下掛式榴彈發射器 | Underbarrel 25mm Grenade Launcher | 25毫米下挂式榴弹发射器 |  |
 | 地下交易所清單 | Underground Exchange Directive | 地下交易所清单 |  |
 | 無證噬菌黴素片 | Unlicensed Phagimycin Pill | 无证噬菌霉素片 |  |
+| .22SR舊彈殼 | Used .22 SR Casings | .22SR旧弹壳 |  |
+| 10毫米舊彈殼 | Used 10mm Casings | 10毫米旧弹壳 |  |
 | 紫外線燈 | UV Lamp | 紫外线灯 |  |
 | 自動售水機 | Vending Fountain | 自动售水机 |  |
 | 自動售水機核心 | Vending Fountain Core | 自动售水机核心 |  |
@@ -537,7 +622,10 @@
 | 水資源交易手冊 | Water Trading Manual | 水资源交易手册 |  |
 | 酒瓶 | Wine Bottle | 酒瓶 |  |
 | 線纜 | Wire | 线缆 |  |
+| 線纜組 | Wire (Set) | 线缆组 |  |
 | 剪線鉗 | Wire Cutter | 剪线钳 |  |
+| 線纜捲軸 ★ | Wire Spool | 线缆卷轴 |  |
+| 繞線器 | Wire Spooler | 绕线器 |  |
 | 酵母 | Yeast | 酵母 |  |
 | 酵母生物反應器 | Yeast Bioreactor | 酵母生物反应器 |  |
 | 零嚼錠 ★ | ZeroChew Tab | 一板零嚼 | 英文 Tab 是一錠；簡中「一板零嚼」是一整板，寫成「零嚼錠」。 |
@@ -569,11 +657,11 @@
 | 企業代表 | Corporate Representative | 企业代表 |  |
 | 企業安檢員 | Corporate Security Inspector | 企业安检员 |  |
 | 企業廢棄物管理員 | Corporate Waste Manager | 企业废弃物管理员 |  |
-| 送貨員 | Courier | 送货员 | 官方簡中寫「快遞員」；照遊戲 VERSION 100-REV12 的官方簡中寫「送貨員」（101-REV2 起官方也改回這個），GP採礦、紅魔鬼的送貨員也一樣。 |
+| 送貨員 | Courier | 送货员 | 寫「送貨員」（官方簡中也是，曾寫「快遞員」），GP採礦、紅魔鬼的送貨員也一樣。 |
 | 戴爾 | Dale | 戴尔 |  |
-| 毒販 | Dealer | 毒贩 | 卡特爾線上賣毒品的人。簡中和一般的商人同名，跟著寫「商人」。 |
+| 毒販 | Dealer | 毒贩 | 卡特爾線上賣毒品的人，寫「毒販」（官方簡中也是）。 |
 | 絕望的癮君子 | Desperate Addict | 绝望的瘾君子 |  |
-| 焦急的戀人 | Desperate Lover | 焦急的恋人 | 官方簡中寫「絕望的愛人」：這裡的 desperate 是急著要東西，台灣的「愛人」也多指配偶，寫「焦急的戀人」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
+| 焦急的戀人 | Desperate Lover | 焦急的恋人 | 寫「焦急的戀人」（官方簡中也是）；官方簡中曾寫「絕望的愛人」：這裡的 desperate 是急著要東西，台灣的「愛人」也多指配偶。 |
 | 傑克遜博士 | Dr. Jackson | 杰克逊博士 |  |
 | 埃莉諾 | Eleanor | 埃莉诺 | 台灣常見的譯法是「艾莉諾」，維持簡中的譯名，兩邊的玩家討論時認得出。 |
 | 埃莉諾的叔叔 | Eleanor's Uncle | 埃莉诺的叔叔 |  |
@@ -632,7 +720,7 @@
 | 面色慘白的拾荒者 ★ | Pale Scav | 面色惨白的拾荒客 |  |
 | 驚恐的店主 | Panicked Shopkeeper | 惊恐的店主 |  |
 | 扒手 | Petty Thief | 扒手 | 和顧客「小偷」（Thief）是不同的人；說明裡提到的扒手顧客也都寫「扒手」。 |
-| 藥劑師 | Pharmacist | 药剂师 | 官方簡中寫「藥商」：「藥商」是賣藥的商人，和英文 Pharmacist 對不上，寫「藥劑師」（遊戲 VERSION 100-REV12 與 101-REV2 的官方簡中也是）。 |
+| 藥劑師 | Pharmacist | 药剂师 | 寫「藥劑師」（官方簡中也是）；官方簡中曾寫「藥商」，是賣藥的商人，和英文 Pharmacist 對不上。 |
 | 貧窮的拾荒者 ★ | Poor Scav | 贫穷的拾荒客 |  |
 | 私人保全承包商 ★ | Private Security Contractor | 私人安保承包商 |  |
 | 稀有品商人 | Rare Merchant | 稀有品商人 |  |
@@ -692,7 +780,7 @@
 | 貿易委員會官員 | Trade Board Official | 贸易委员会官员 |  |
 | 上層區公民 | Upper Level Citizen | 上层区公民 |  |
 | 上層區醫院供應商 ★ | Upper Level Hospital Supplier | 上层区医院供货商 |  |
-| 上層區藥劑師 ★ | Upper Level Pharmacist | 上层区药商 | 官方簡中寫「上層區藥商」（遊戲 VERSION 101-REV2 也是）；和「藥劑師」一起寫成「上層區藥劑師」。 |
+| 上層區藥劑師 ★ | Upper Level Pharmacist | 上层区药商 | 官方簡中寫「上層區藥商」；和「藥劑師」一起寫成「上層區藥劑師」。 |
 | 上層區私人廚師 | Upper Level Private Chef | 上层区私人厨师 |  |
 | 上層區居民 | Upper Level Resident | 上层区居民 |  |
 | 上層區僕從 | Upper Level Servant | 上层区仆从 |  |
@@ -749,6 +837,8 @@
 
 | 繁中 | 英文 | 簡中 | 說明 |
 |---|---|---|---|
+| 自訂難度 ★ | Custom Difficulty | 自定义难度 |  |
+| 本店規矩 | House Rules | 本店规矩 |  |
 | 加價銷售 | Mark Up | 加价销售 |  |
 | 漫天要價 | Price Gouge | 漫天要价 |  |
 | 赤字連連 | Red Ink | 赤字连连 |  |
@@ -765,6 +855,7 @@
 | 槍匠 ★ | Gunsmith | 枪械匠 |  |
 | 水培農夫 ★ | Hydroponic Farmer | 水培农场主 |  |
 | 廢料客 | Junker | 废料客 |  |
+| 廢料客霓虹燈牌 | Junker Neon Sign | 废料客霓虹灯牌 |  |
 | 私酒販子 | Moonshiner | 私酒贩子 |  |
 | 器官販子 | Organ Dealer | 器官贩子 |  |
 | 藥劑師 | Pharmacist | 药剂师 |  |
@@ -793,9 +884,10 @@
 | 舌燦蓮花 | Diplomatic | 舌灿莲花 |  |
 | 探險組織者 | Expedition Organizer | 探险组织者 |  |
 | 賭博成癮 | Gambling Addiction | 赌博成瘾 |  |
-| 心靈手巧 | Handy | 心灵手巧 | 官方簡中寫「巧手」；照遊戲 VERSION 100-REV12 的官方簡中寫「心靈手巧」（101-REV2 起官方也改回這個）。 |
+| 心靈手巧 | Handy | 心灵手巧 | 寫「心靈手巧」（官方簡中也是，曾寫「巧手」）。 |
 | 囤積癖 | Hoarder | 囤积癖 |  |
 | 文盲 | Illiterate | 文盲 |  |
+| 夜間亂食症 | Indiscriminate Night Eating Disorder | 夜间乱食症 |  |
 | 凶神惡煞 | Intimidating | 凶神恶煞 |  |
 | 人盡皆知的告密者 | Known Snitch | 人尽皆知的告密者 |  |
 | 幸運兒 | Lucky | 幸运儿 |  |
@@ -813,10 +905,13 @@
 | 存款 | Savings | 存款 |  |
 | 索耶的夥計 | Sawyer's Crew | 索耶的伙计 |  |
 | 神秘仰慕者 | Secret Admirer | 神秘仰慕者 |  |
+| 私藏暗格 | Secret Stash | 私藏暗格 |  |
 | 哨兵崩潰症候群 ★ | Sentinel Collapse Disorder | 哨兵崩溃综合征 |  |
 | 短眠者 | Short Sleeper | 短眠者 |  |
 | 偏街陋巷 | Side Street | 偏街陋巷 |  |
+| 專家 | Specialist | 专家 |  |
 | 行動敏捷 | Speedy | 行动敏捷 |  |
+| 供應商人脈 ★ | Supplier Connection | 供货商人脉 |  |
 | 馬屁精 | Sycophant | 马屁精 |  |
 | 卡帶迷 ★ | Tapehead | 磁带迷 |  |
 | 改裝能手 | Tinkerer | 改装能手 |  |
@@ -867,7 +962,7 @@
 | 革命軍軍需官 | Revolution Quartermaster | 革命军军需官 |  |
 | 銷贓信譽 | Safe Hands | 销赃信誉 |  |
 | 治安部庇護 | Security Protection | 治安部庇护 |  |
-| 治安部庫存出清 ★ | Security Surplus | 治安部富余物资 | Surplus 是多出來、要出清的物資：簡中寫「盈餘」（多指錢的結餘），這裡寫「庫存出清」。 |
+| 治安部庫存出清 ★ | Security Surplus | 治安部富余物资 | Surplus 是多出來、要出清的物資，寫「庫存出清」（簡中寫「富餘物資」，更早是「盈餘」，多指錢的結餘）。 |
 | 人見人嫌 ★ | Shunned | 狗嫌人厌 |  |
 | 小牌掮客 | Small Time Broker | 小牌掮客 |  |
 | 守口如瓶 | Tight Lips | 守口如瓶 |  |
@@ -884,11 +979,13 @@
 
 | 繁中 | 英文 | 簡中 | 說明 |
 |---|---|---|---|
+| 彈藥復裝 | Ammo Reloading | 弹药复装 |  |
 | 水產養殖 | Aquaculture | 水产养殖 |  |
 | 水產養殖 II | Aquaculture II | 水产养殖 II |  |
 | 買家推薦服務 | Buyer Referral Service | 买家推荐服务 |  |
 | 豁免權 | Clemency | 豁免权 |  |
 | 商用級供電單元 | Commercial Grade Power Supply Unit | 商用级供电单元 |  |
+| 辨別假貨 | Counterfeit Spotting | 辨别假货 |  |
 | 罪犯人脈 | Criminal Networking | 罪犯人脉 |  |
 | 展示櫃擴建 I | Display Case Expansion I | 展示柜扩建 I |  |
 | 展示櫃擴建 II | Display Case Expansion II | 展示柜扩建 II |  |
@@ -917,12 +1014,16 @@
 | 退休農夫 | Retired Farmer | 退休农夫 |  |
 | 退休槍匠 | Retired Gunsmith | 退休枪匠 |  |
 | 退休釀酒師 | Retired Winemaker | 退休酿酒师 |  |
-| 廢棄機器拆解 | Ruined Machine Scrapping | 废弃机器拆解 |  |
+| 報廢機器拆解 ★ | Ruined Machine Scrapping | 废弃机器拆解 |  |
+| 報廢機器拆解I | Ruined Machine Scrapping I | 报废机器拆解I |  |
+| 報廢機器拆解II | Ruined Machine Scrapping II | 报废机器拆解II |  |
+| 報廢機器拆解III | Ruined Machine Scrapping III | 报废机器拆解III |  |
 | 鐵鏽水直供 | Rustwater On Tap | 铁锈水直供 |  |
 | 賣家推薦服務 | Seller Referral Service | 卖家推荐服务 |  |
 | 店鋪翻新 I | Store Renovation I | 店铺翻新 I |  |
 | 店鋪翻新 II | Store Renovation II | 店铺翻新 II |  |
 | 店鋪翻新 III | Store Renovation III | 店铺翻新 III |  |
+| 地下交易所進入資格 ★ | Underground Exchange Access | 地下交易所准入资格 |  |
 | 檔案箱升級 | Upgraded Dossier | 档案箱升级 |  |
 | 垃圾桶升級 | Upgraded Trash Can | 垃圾桶升级 |  |
 | 上層區藥劑師 | Upper Level Pharmacist | 上层区药剂师 |  |
@@ -1001,7 +1102,7 @@
 | 切肉刀 | Meat Cleaver | 切肉刀 |  |
 | 黑市醫療物資 | Medical Supply For Black Market | 黑市医疗物资 |  |
 | 下層區慈善診所醫療物資 | Medical Supply For Lower Levels Charity Clinic | 下层区慈善诊所医疗物资 |  |
-| 上層區總醫院醫療物資 | Medical Supply For Upper Levels General Hospital | 上层区总医院医疗物资 |  |
+| 上層區綜合醫院醫療物資 ★ | Medical Supply For Upper Levels General Hospital | 上层区总医院医疗物资 |  |
 | 失蹤的物證櫃 | Missing Evidence Locker | 失踪的物证柜 |  |
 | 寵物食品 | Pet Food | 宠物食品 |  |
 | 上層區泳池維修 | Pool Repair In Upper Levels | 上层区泳池维修 |  |

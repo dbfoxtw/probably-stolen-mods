@@ -1,5 +1,5 @@
 # 逐條修正：表<Tab>key<Tab>自動轉換結果的 SHA-256 前 16 碼<Tab>(起點<Tab>終點<Tab>替換文字)…（位置以 UTF-16 計）
-Dialogue	dialog_georgio2_4	0e31a3fa42b54b5a	2	4	我們
+Dialogue	dialog_georgio2_4	8bfb2e6626112bd8	4	5	
 Dialogue	dialog_georgio3_done_1	4c8e9a22197339a3	0	1	再
 Dialogue	dialog_georgio4_done_2	3d675c1dbb7554fc	0	1	存
 Dialogue	dialog_georgio_nuclear_2	dc0e556cda86c343	9	10	忘
@@ -46,7 +46,7 @@ Dialogue	dialog_off_duty_officer_2	473ab504463540f0	0	1	洋芋
 Dialogue	dialog_inventor_accept_6	ad06d9be85269c15	0	1	改天
 Dialogue	dialog_minor_patrol_5	7c6b0e0ad498ae96	0	1	什麼
 Dialogue	dialog_minor_merc_3	9bd45ccae619b3c0	9	10	家
-Dialogue	dialog_minor_merc_5	89eaabab9040d0f2	9	10	
+Dialogue	dialog_minor_merc_5	483d04f9c85853cf	9	9	組織	11	13	
 Dialogue	dialog_minor_peat_4	e5e0e73f99aa1334	10	11	裡
 Dialogue	dialog_minor_conspiracy_5	1a577223475deb5f
 Dialogue	dialog_minor_ul_servant_6	e313e9f48f7fff92	8	8	道	9	10	
@@ -130,7 +130,6 @@ Dialogue	dialog_eleanor4_6	c488f9febc3d1315	11	13	母親	16	17	老死在	18	21	�
 Dialogue	dialog_serpico1_8	d7ac01dbd5c1b491	9	10	打
 Dialogue	dialog_serpico4_2	231a48cbed5048a2	8	10	貪汙	12	13		14	14	告
 Dialogue	dialog_serpico5_3	82671983955b350c	3	5	貪汙
-Dialogue	dialog_serpico5_8	8ff386b691e28ee8	11	12	求
 Dialogue	dialog_serpico6_arrest_sec_3	206af47c17ae90d3	1	3	犯
 Dialogue	dialog_nellis3_3	5deef3d26701d53d	1	2	說
 Dialogue	dialog_landlord_ws_1	18aac2cd168f4a00	2	3	房
@@ -347,7 +346,7 @@ Dialogue	dialog_mentor_outro_4	965a4654657be10b	7	8		19	20	幫	21	23	辦
 Dialogue	dialog_mentor_permit_2	39488d86482e6ee4	7	8	就	15	16	得
 Dialogue	dialog_mentor_permit_3	4ae813d105bfcb72	7	9		12	12	就會	14	16	賣
 Dialogue	dialog_mentor_permit_5	afe9abd75677216b	4	9		13	17	取締
-Dialogue	dialog_merchant_4	a2b5cea95837e8cc	4	8	出比	10	10	低	15	17		18	20	錢
+Dialogue	dialog_merchant_4	2e94f6bae3f2a5fc	2	6	我只出	14	14	的價錢
 Dialogue	dialog_merchant_5	578b13061d87a8de	0	0	而	2	4	算
 Dialogue	dialog_minor_conspiracy_4	77c6e79e0e2b525f	2	3	在	10	13	研究完就	23	24	了
 Dialogue	dialog_minor_farmer_2	751f26d2215bf8ee	1	2	種	7	8		9	10	又抗	11	14	又抗	15	21	
@@ -407,6 +406,45 @@ Dialogue	dialog_nellis1_7	db65e7abd42e248d	7	11	破破爛爛
 Dialogue	dialog_sec_inspect_seizure_3	059751916f6dde85	2	4	今天
 Dialogue	dialog_sec_revoke_3	059751916f6dde85	2	4	今天
 Dialogue	dialog_wanted5_4	ee24feceab876d21	3	4	鉛	6	7	廚
+Dialogue	dialog_georgio_assist_accept_2	cf6187ea065a0ef2	7	8	證
+Dialogue	dialog_wanted6_supply_6	74dc7556f9c203e7	2	3	得
+Dialogue	dialog_wild_deed_5	dd96d7b7faa93309	19	19	工	20	21	
+Dialogue	dialog_serpico_end_sec_4	c1c7cae048eb83da	9	10	貪	12	12	小
+Dialogue	dialog_eleanor_scav_2	d13d30da9f2cefa1	1	2	存
+Dialogue	dialog_eleanor6_6	8afeec0a2a7d868f	15	16	存
+Dialogue	dialog_case_enjoyer_open_2	1022aa9df8e5cc77	0	2	金	3	5	金	6	8	金
+Dialogue	dialog_cheng2_9	e58ebdbf74cb25da	0	3	而且	6	10	買不起
+Dialogue	dialog_georgio_assist_4	9fbd157c881c61b8	0	1		3	5	喬治奧可以	8	10		11	21	幫你一	22	25	。
+Dialogue	dialog_georgio_backpack_2	8b8160f4e4e27fdf	6	7		8	9		18	19	脫
+Dialogue	dialog_georgio_luck_intro_1	059ac0d330b51104	10	12	生意
+Dialogue	dialog_georgio_luck_intro_3	d33d7093b9b20c9e	0	1	看	11	12	第	14	16	免費
+Dialogue	dialog_georgio_serpico_letter_3	5d68b1ef734a9433	1	2	託	9	10	帶
+Dialogue	dialog_loan_shark_collect_player_payoff	34baa749dac5e753	3	4	
+Dialogue	dialog_lou_box_drop_4	ddd4a716a89ec0a3	12	13	下
+Dialogue	dialog_lou_box_peeked_3	01da82c3c925df08	9	10	嗜
+Dialogue	dialog_serpico7_choice_sec	38d2a60fd2d26568	27	28	階
+Dialogue	dialog_wanted2_return_1	f5c567d80afe2a7e	16	18	得很
+Dialogue	dialog_wanted6_finale_4	c983761aebe04612	0	1	來
+Dialogue	dialog_wanted8_vandal_2	6c988cb83583cdfb	1	2	叫	10	11	
+Dialogue	dialog_eleanor_threat_5	6666f8efc87ec2c3	2	2	是	6	7	東西
+Dialogue	dialog_eleanor_uncle_3	950554bea98c6d18	1	1	是	2	5	一直	7	8	到
+Dialogue	dialog_eleanor_warned_leave	75833b4c86597d72	2	6	想清楚了
+Dialogue	dialog_hypertech_smuggler_1	3056d458570f0941	10	13	速戰速決
+Dialogue	dialog_lou_demand_3	b37e5bf3e05598ad	6	8	
+Dialogue	dialog_lou_demand_progress	0dcc750d50b7680f	0	2	喔～	3	4	個
+Dialogue	dialog_lou_disguise_6	9d02765387f0de44	13	14		25	26	收	30	32	口袋
+Dialogue	dialog_sawyer_butcher_2	e7bb6d58e7745c39	3	5		6	8	一直在
+Dialogue	dialog_serpico7_3	cb8cecbdf02c2400	8	10	文件
+Dialogue	dialog_serpico7_ask	019d1cb6f363ef8b	10	12	文件
+Dialogue	dialog_wanted1_plea_1	9da4da8dc01d382c	5	7	樣
+Dialogue	dialog_wanted6_supply_5	835071aad3103cc7	4	5	邊
+Dialogue	dialog_wanted8_vandal_1	d7fc16d14ad0af0b	4	5	幫	8	9	重新上	10	14	漆
+Dialogue	dialog_eleanor_warned_4	873e6da0daf30aa9	4	6	需要一	9	14	消化
+Dialogue	dialog_serpico7_4	cf2d6e7c047303c5	0	1	但	2	3		5	5	就這樣	6	11	去	14	16	，而且這座太空	17	23	上	26	28	不知道還能相信誰
+Dialogue	dialog_wanted8_return_1	c0a3d2c5a7cbdc1a	3	5		6	6	居然真的	8	9	
+Dialogue	dialog_wanted6_thanks	2fb636fe2e1ddea4	5	12	這一放	17	18	會	25	26		32	35	
+Dialogue	dialog_serpico7_5	f38a05027b006b78	1	3	在	4	5		7	7	後面	8	12	應該聽過不少	14	22	
+Dialogue	dialog_eleanor_uncle_handed	577c36fc1dbe62fb	9	9	別想私吞。你瞞	10	13	過	14	17	
 Item	item_trigger_group_desc	634749a731ff88f7	19	20	扣
 Item	item_compensator_desc	7d3f342d856e866a	7	8	透
 Item	item_stock_desc	27994f0175cb17f0	1	2	用於
@@ -457,11 +495,11 @@ Item	item_water_purifier_instruction_short	bff6a03f9b8c50b6	0	1	這台	4	4	以	6
 Item	item_gutterflow_pellet_desc	5f623d75add0f877	8	9	製	26	26	不	27	30	食用
 Item	item_sturgeon_desc	8e6393957c62a493	23	26	取
 Item	item_auto_butcher_desc	a6f25b64a3322a63	1	3	設定
-Item	item_dna_disk_desc	f1cbfbf12fa83d8e	6	7	碟
-Item	item_dna_disk_name	3533e16dbff525d3	5	6	碟
-Item	item_dna_manipulator_desc	474a0bf1d652de26	15	16	碟	21	22	碟	26	27	套
-Item	item_dna_manipulator_instruction_flavor	e27f3665105f50d9	0	1	套	15	16	碟	36	37	碟	64	65	套	70	71	碟	95	96	碟	129	130	碟	168	169	碟	173	174	碟	183	184	碟	325	326	碟	352	353	碟	375	376	碟	379	379	本的	380	381	
-Item	item_dna_module_precision_desc	e2f043c2a6521c3a	12	13	碟	23	24	碟
+Item	item_dna_disk_desc	5e9fe59c84f00449
+Item	item_dna_disk_name	979a5984b4d3a22c
+Item	item_dna_manipulator_desc	9fd64afe11b0d319	21	22	碟	26	27	套
+Item	item_dna_manipulator_instruction_flavor	1c95d2d163a525ec	0	1	套	36	37	碟	64	65	套	173	174	碟	183	184	碟	379	379	本的	380	381	
+Item	item_dna_module_precision_desc	8625ed14cbaae3cb	23	24	碟
 Item	item_industrial_fish_feed_desc	27452be5869cbe75	3	4	
 Item	item_intake_hopper_desc	896fc17b46edf5be	48	50	即可
 Item	item_luxury_supply_crate_desc	9ea7a6d7c8804f99	1	2	個
@@ -525,6 +563,21 @@ Item	item_small_bottled_water_name	c1e82c3c384a80d1	4	5
 Item	item_eng_box_desc	75f15804508245cf	36	38	鑰匙
 Item	item_evidence_box_desc	6682cf54cd694311	36	38	鑰匙
 Item	item_service_box_desc	79db209ce664ceda	36	38	鑰匙
+Item	item_sight_ar_reflex_flavor	dda781f9997c9c99	8	8	擴	9	11		12	12	境	23	24	訊	52	53	即	102	103	援
+Item	item_printer_chip_grip_express_name	0e175eaf3c2fe827	12	13	 
+Item	item_printer_chip_sight_ar_reflex_name	e072d1f90a5bcbce	12	13	 
+Item	item_recycler_instruction_short	f26da46bf2395261	53	54	湊	90	92	用	94	96	
+Item	item_lou_bomb_armed_name	7d6c339546f0ca69	7	8	動
+Item	item_c4_set_name	7d6c339546f0ca69	7	8	動
+Item	item_lou_old_orders_flavor	d0dfb689fca6e389	20	20	緊急	21	24	變	44	45	此	77	78	准	104	104	我	105	109		110	110	你	115	116	
+Item	item_lou_toy_box_flavor	9bcceef7c18b5f8c	1	3	起來	14	14	最好別碰	19	23	
+Item	item_mind_reprogrammer_desc	e37bf95cac3abcfe	4	5		6	6	入
+Item	item_recharger_desc	29bf3ada4e812a84	0	3		7	7	的	9	10	
+Item	item_self_refilling_perfume_flavor	dc1024e5083693d4	6	8	高級	18	19	槽	20	22	會慢	30	31	所以	32	35	子	36	36	遠	37	39	會真的見底
+Item	item_sign_out_of_stock_desc	7272a46f2aa61a64	19	20	得	21	22		23	27	店	28	30		31	32	進
+Item	item_stinger_smg_desc	b23eb2b0bc475b90	26	26	亂掃	28	30		67	70	會多想
+Item	item_decker_smg_desc	5a5e67d5ea0ce436	2	5	還算不錯	41	42	重
+Item	item_grenade_ammo_s_flavor	d0edffce27c0a999	2	9		16	16	人員殺傷	28	29	追	49	51	就算	67	68	他頭頂	69	70	
 MainMenu	credit_ack	6897086dc7b23030	2	3	感
 MainMenu	option_note	8f6c31c270ec6465	5	7	不	9	11	支援	13	16	螢幕	20	23		26	30		31	32	遊戲	34	37	會有
 MainMenu	option_apply	95514e5a7ff65783	0	1	套
@@ -573,6 +626,12 @@ MainMenu	option_move_bought_to_inventory	214b4d36c49816e1	7	9	物品欄
 MainMenu	load_damaged_lost	0bce4b98b00ffd36	19	19	而	24	24	一天	25	27	存檔	30	33	它的檔案	34	37	在	42	43	裡移到	46	48	沒有
 MainMenu	load_damaged_repaired	59e97e8115eb6801	22	23		24	25	到	32	33	會
 MainMenu	load_save_damaged	b656b0b91647a482	0	1	這個	3	5	檔案	25	28	在	33	34	裡移到
+MainMenu	difficulty_custom_export	7be905b7d5738a5a	0	1	匯
+MainMenu	difficulty_custom_import	f7298570948d59b6	0	1	匯
+MainMenu	difficulty_setting_aug_kill_presence_drop	71a5c515cfd68483	9	10	改造體	11	11	量
+MainMenu	difficulty_setting_aug_left_alive_presence_rise	7dd1612591c4a80b	12	13	改造體	14	14	量
+MainMenu	difficulty_setting_landlord_grace	256c764f05a5cb8f	2	4	就有
+MainMenu	difficulty_setting_starting_rent_tip	0a6495a21beb23ad	15	20		21	25	另外加	26	28	
 Mechanic	mech_chem_finisher_btn_configure	148d195e21b05db5	0	2	設定
 Mechanic	mech_vending_tooltip_popular	2710378a91949d6e	7	8	透
 Mechanic	type_evaporator_module	f94eaef7fbeabe49	1	2	發
@@ -670,16 +729,16 @@ Mechanic	mech_dna_block_exclusive	f25abcc24b43a30c	6	7		8	8	入
 Mechanic	mech_dna_block_incompatible	88f1283e5851582d	2	3	為	11	12		13	13	入
 Mechanic	mech_dna_block_locked_apply	75a858cff9a9994b	16	17	套
 Mechanic	mech_dna_block_nothing_to_apply	611712de37349017	3	4	套
-Mechanic	mech_dna_block_refill_missing	74fe3fc51ad0db75	11	12	碟
-Mechanic	mech_dna_disk_blank_tooltip	e7afc910d3ec99a1	7	8	碟
+Mechanic	mech_dna_block_refill_missing	768677f76f48a025
+Mechanic	mech_dna_disk_blank_tooltip	bed5e5142e950f89
 Mechanic	mech_dna_effect_polluting	1fdc25c3049a8ead	15	15	棄
-Mechanic	mech_dna_eject_off	6c6a6ef41d8eba89	2	3	碟
-Mechanic	mech_dna_eject_on	0e4222115c940ea1	2	3	碟
-Mechanic	mech_dna_label_blank_disk	263260107ba7a1c3	4	5	碟
-Mechanic	mech_dna_label_trait_disk	a28174993e6fd221	4	5	碟
-Mechanic	mech_dna_next_apply	d4ace4a6f8997d3e	4	5	套	17	18	碟
-Mechanic	mech_dna_next_apply_stack	7c6ff3afc2b58763	4	5	套	24	25	碟
-Mechanic	mech_dna_next_extract_refill	f201cd6b3c9a9d1d	15	16	碟
+Mechanic	mech_dna_eject_off	b5262c7443250abb
+Mechanic	mech_dna_eject_on	ee6fd2873dcd2762
+Mechanic	mech_dna_label_blank_disk	17b49280bfb5d59f
+Mechanic	mech_dna_label_trait_disk	30650e018fc974f6
+Mechanic	mech_dna_next_apply	39211122a2910dc7	4	5	套
+Mechanic	mech_dna_next_apply_stack	dbbb83397f417b96	4	5	套
+Mechanic	mech_dna_next_extract_refill	4ab9979bf5c50c6a
 Mechanic	mech_dna_status_applying	b3fff46a9834417c	2	3	套
 Mechanic	mech_drag_module_bay_locked	08f52bb73544473f	20	20	插	21	22	
 Mechanic	mech_end_reactor_reason	7f16d49b4bf4d299	0	2	爐心
@@ -693,8 +752,6 @@ Mechanic	mech_nightlog_burglary_grace	29012a635584fbc7	11	12	小偷
 Mechanic	mech_nightlog_insurance_unpaid	864dd7c8a6f6e4ca	5	5	投	6	9	
 Mechanic	mech_pinned_tooltip	08500e5df465e13a	8	9	下
 Mechanic	mech_ras_waste	9bbf60ed8e041066	1	1	棄
-Mechanic	mech_reactor_tooltip_decay	19403b20937ec1b7	5	6	整
-Mechanic	mech_reactor_tooltip_integrity	066c8fa981b53671	1	2	整
 Mechanic	note_georgio_iou_title	26b197ec2b2ffb05	0	2	借據
 Mechanic	afterhour_items_lost_warning	912de78b86338ab6	7	16	會留在原地，再也拿不回來
 Mechanic	event_cosmetic_electrical_desc	2bf0adfb123b9199	0	3		5	5	定期	7	9	展	10	13	後	17	18		19	20	暫
@@ -758,6 +815,22 @@ Mechanic	event_lou_warehouse_desc	e7314cbed9fb6210	8	8	通	9	11		21	22		37	38		5
 Mechanic	health_sentinel_collapse_lethal	4e3f2fc39d01dbf6	4	8	已經禁	10	10	再	19	20	晚打	22	26	
 Mechanic	mech_afterhour_effect_restock_percent	4e0f7c58534b3de7	1	5		10	12	{0}%
 Mechanic	note_lou_locker_again_body	ca662b344accee37	16	17	不見	45	47	打烊	71	73	啾
+Mechanic	mech_gutterflow_press_tooltip_last_night	cbd0d7c373707bcd	1	2	製	14	18	千卡
+Mechanic	mech_gutterflow_press_tooltip_rate	0488b667867d387c	10	12	毫升	23	27	千卡
+Mechanic	mech_rm_anti_tamper_double_feed	9298e4de9b1bc5db	4	5	顆	13	14	顆
+Mechanic	event_serpico_dead_desc	43712ac75c284c35	26	28	貪汙
+Mechanic	event_serpico_rev_news	74ae94a68265e87a	3	5	貪汙
+Mechanic	event_serpico_rev_desc	55fd3aa564e6979e	10	12	貪汙	48	49	究
+Mechanic	event_serpico_sec_news	83c8c1986bab4994	7	9	貪汙
+Mechanic	event_serpico_sec_desc	a3ebf2e83d0dccbc	36	37	貪	39	39	小
+Mechanic	type_security_supply	cef5105031697da9	0	2	治安
+Mechanic	mech_compacted_tooltip_add	d6fba5961d4d18be	1	2	它	9	10		11	11	入
+Mechanic	mech_end_lou_debt_desc	06f9e38019ad1328	17	18	算	19	19	這筆
+Mechanic	mech_mind_reprogrammer_charge_hint	749de5f8c948471a	1	2	它
+Mechanic	mech_module_programmer_hypertech_upgrade_hint	2c1102781a98f787	1	2	它	19	20	會	28	29		30	30	電量
+Mechanic	mech_nightlog_vandalized_john_smith	d4b5aed2a0249b69	24	25	幾
+Mechanic	request_medshortage_ul_title	a3819f866ba5b842	3	4	綜合
+Mechanic	event_lou_admiral_desc	40e3a8d29bb599c0	3	6		11	11	共和國	28	28	到	46	47		48	48	著	57	59	大搖大擺地	66	67	面	76	80		82	85	她數槍	89	91	然
 NewGame	fence_gear5	0e486e24078ef708	15	17	使用
 NewGame	gunsmith_body	60bb2125ebd052b3	76	77	透	78	79	為
 NewGame	welcome_main	e6fbec78e1effe76	121	123	申請房	124	125	
@@ -789,6 +862,8 @@ PerkTable	perk_revolution_sympathizer_desc	565b7c0af7542bb2	17	18	會	19	22	常	
 PerkTable	perk_tapehead_desc	81943ab18d90f669	0	8	開局時	13	15	裡就	16	18	全部
 PerkTable	perk_welfare_program_desc	8bdedb85355e3da0	11	14		17	19	依	24	25	發給	26	28	
 PerkTable	perk_blackmail_desc	540f200356aec498	11	12	有	16	17		28	30		32	35	得	36	36	他	46	48	他就會	50	50	你	51	51	讓	52	53		59	62	的聲望	65	72	跌
+PerkTable	perk_night_eating_desc	f1e3e4a1ab6f813d	20	24	服用	26	34	錠
+PerkTable	perk_specialist_desc	4035de43755d9d5a	6	8		38	43	解鎖別的	46	50	內容會加價：	54	55		56	62	有第一項升級	64	71	、其餘照原價；	74	74	解鎖的	76	82	是	89	91		95	96	是	104	105	是	110	111	依	115	131	加入	137	139		140	143	用是原本	148	149	（開局劇本是	151	152	或	156	160	時照原價）
 UI	inte_shutter_cant	497cf8c1f091bee2	2	8	還不能打烊	10	11	伍
 UI	ins_cig_seal_info	5ebac9352169e2a1	5	6		18	18	果	27	30	就是仿	31	33	
 UI	ins_inj_serial_number_intro	cbd08281a06a549a	17	17	數
@@ -908,7 +983,6 @@ UI	ui_nego_tag_no_contraband_info	3b699ff447bf3fba	4	8	不接受	20	21	檯
 UI	ui_tooltip_typewriter_auto_info	789ce82593ee6a6b	6	7		8	9	會	14	15	要	19	23	才會到
 UI	ui_tooltip_typewriter_effect_info	b17a8315aca3bf1f	8	13	會一次全部	17	18	會	20	20	打	21	22	
 UI	book_water_s4_body4	c2ccbc7dfcae3e96	4	9	和	12	13	好	19	22	沒	24	27	就喝	35	35	最	36	37		54	61	把	64	69	貼上假標籤冒	71	71	水來賣	73	75	很
-UI	book_water_s5_a3_body	0420346fe48cee99	27	27	有些	36	38		42	46	
 UI	ui_nego_buy_items	ffdb4181bc5e36a9	5	5	件
 UI	ui_nego_buying_items	c52d90ba9d98325d	7	7	件
 UI	ui_nego_sell_items	527ce9020ed1f4a8	0	0	賣	1	2		5	5	件
@@ -926,11 +1000,24 @@ UI	ui_mods_prompt_ago_weeks	79295187f1776030	3	4	週
 UI	ui_mods_refused_hint	54b6410383d7bd40	2	5	記錄並	6	7		18	18	回	19	21	裡
 UI	ui_mods_refused_copy_log	7b0cd5489a0c87cb	2	4	記錄
 UI	ui_tooltip_dialogue_bubble_scale_info	41ecbefa1127506e	5	6	裡的	12	13	字標籤	26	29	是原本的
-UI	ui_tooltip_restore_display_after_focus_info	c4270d63b060326d	0	4		12	13		14	15	遊戲	16	16	，如果	18	19		29	30		31	31	自動	32	33		36	37		54	56	畫面	58	58	全	59	60		75	76	這個
+UI	ui_tooltip_restore_display_after_focus_info	084483ef3c3725ee	0	4		12	13		14	15	遊戲	16	16	，如果	18	19		29	30		31	31	自動	32	33		36	37		54	56	畫面	58	58	全	59	60		75	76	這個
 UI	book_fuel_p1_body4	3408c6c8b728cebd	5	6	製
 UI	ui_run_summary_nights_went	f2fc4e96393667b0	2	4	去哪
 UI	ui_run_summary_where_money_went	048280f6c8d4afd9	1	4	花在哪
 UI	book_chem_p3_caffeine_pill_recipe	c2f94b7530994f49	3	3	藥
+UI	ui_mods_enable_refused_capability	372eacb1ed20dc3f	6	8	檔案	9	11	宣告	49	49	主	50	51	
+UI	ui_mods_note_stopped_console	3d771835012ffd75	0	3	它	5	7	從	8	10	己的程式	16	16	主	17	18		19	20	指	22	28	而	30	35	絕不允許這樣做
+UI	ui_nego_gun_reward_pick_hint	2f7ef02267ac1ae3	6	7		10	10	即可
+UI	ui_storage_coordinator_new_preset	09d829d198afd4b4	1	2	增
+UI	ui_storage_coordinator_new_preset_tooltip	3451997385f94608	0	2	新增
+UI	ui_storage_coordinator_empty	40679facd3e428ea	9	10	增
+UI	ui_storage_coordinator_add_tooltip	332d9ddd2dde3d25	23	25		30	31		32	32	入
+UI	ui_storage_coordinator_pick_start	1b0abf6e20fd3923	23	25		30	31		32	32	入
+UI	ui_storage_coordinator_hint_idle	f47db0a9222202da	20	22		27	28		29	29	入
+UI	ui_storage_coordinator_capture_start	079f5bf7aafffe44	21	23	
+UI	ui_storage_coordinator_key_refused	eaed879135dd4bcb	24	26	
+UI	intel_rev_codeword_body	d837bc3f951f1711	14	22		28	28	 = 即將展開的行動	29	29	「茶點」 = 	36	41		42	45		49	49	 = 突襲	50	54		58	58	 = 安全屋	59	59	「喬遷之禮」 = 	65	72		73	76		80	80	 = 撤離	81	85		91	91	 = 已暴露	92	92	「臨時」 = 	98	103	
+UI	ui_out_of_stock_sign_bulk_food_seller	c2d584d79e7dd116	0	1	大
 RepPerkTable	rep_perk_UL_TOURISTTRAP_desc	e56baee2601821a8	6	6	較不會	12	18	
 RepPerkTable	rep_perk_SEC_ALARM_IGNORED_flavor	f2208254c0dbda01	13	14	抑
 RepPerkTable	rep_perk_BM_UNINSURABLE_name	2d3df1340205f431	2	3	投
@@ -980,15 +1067,15 @@ NetworkUpgrade	network_JACKSON2_desc	e58e33a486b2a7d3	43	45	隨時	51	52	販
 NetworkUpgrade	network_LANDLORD_GRACE_desc	f3ffbd7b3aafd9b0	10	11	：	14	16	漏繳	19	19	房	20	23		26	29	
 NetworkUpgrade	network_COMMERCIAL_POWER_desc	1322ae123f6be682	7	9		11	11	，
 NetworkUpgrade	network_JACKSON_SPECIAL_STOCK_title	e7294c38025ecf31	3	4	選
-NetworkUpgrade	network_PLANT_DNA_desc	e5ca4640d605de56	30	31	碟
-NetworkUpgrade	network_VENDING_MACHINE_desc	a3a30cb365ad62ca	4	5	門口	21	21	販	22	23	
-NetworkUpgrade	network_VENDING_FOUNTAIN_desc	3e1439ddba6c8626	4	5	門口
+NetworkUpgrade	network_PLANT_DNA_desc	8709600ade146ca9
+NetworkUpgrade	network_VENDING_MACHINE_desc	a49360b929144bac	4	5	門口	21	21	販	22	23	
+NetworkUpgrade	network_VENDING_FOUNTAIN_desc	e4bd4587f5742374	4	5	門口
 NetworkUpgrade	network_CHEMIST_desc	a198a70b8c44b638	21	23	廉價的違禁藥物，	28	35	用途都有	37	40	會收到	42	42	名片，	43	44	來	46	47	這個	50	53	
 NetworkUpgrade	network_GUN_PERMIT_III_desc	462b8b594df7f404	19	21	只發給	30	32		39	41	讓	42	42	能	56	59		71	72	
 NetworkUpgrade	network_GUN_PERMIT_II_desc	cea3c7e4019ced01	3	4	會	19	21	只發給	26	28		35	37	讓	38	38	能	52	55		67	68	
-NetworkUpgrade	network_GUN_PERMIT_I_desc	e6c768b5dc011f0e	3	4	會	19	21	只發給	26	28		35	37	讓	38	38	能	62	63	，	66	67	就	70	74	；	83	84	取	96	97		98	98	著	99	101	
+NetworkUpgrade	network_GUN_PERMIT_I_desc	08e81a5ed29cfb64	3	4	會	19	21	只發給	26	28		35	37	讓	38	38	能	62	63		67	68	就	71	77	；跌破	78	83	則會	87	88	取	100	101		102	102	著	103	105	
 NetworkUpgrade	network_MINER_desc	d746e4e5b706664e	21	23	讓	24	24	可以	32	35	會收到	37	37	名片，	38	39	來	41	42	這個	45	48	
-NetworkUpgrade	network_RUINED_MACHINE_UNLOCK_desc	dd3516be8f826df8	0	0	第二天會有	2	3	廢料客來訪，	5	8	怎麼把	17	28	
+NetworkUpgrade	network_RUINED_MACHINE_UNLOCK_desc	dd3516be8f826df8	0	0	第二天會有	2	3	廢料客來訪，	5	8	怎麼把報	9	10		17	28		32	32	報	33	34	
 NetworkUpgrade	network_WINEMAKER_desc	28903196ed8b4b6f	53	55	內容
 NetworkUpgrade	network_BREWER_desc	d686890699715edf	36	39	會收到一張名片，用來聯絡	40	41	個	44	47	
 NetworkUpgrade	network_BUY_REFERAL_desc	7b26195e24d0f6a6	2	4		6	7	付一筆	13	14	就	15	21	介紹他認識的	23	30	上門	37	38	裡
@@ -997,6 +1084,12 @@ NetworkUpgrade	network_PHARMA_desc	0e856a9ee5a64f3e	30	32	能	34	46	取得	49	50
 NetworkUpgrade	network_SEC_GRACE_desc	b3b1a0adf0dc3d6e	0	0	萬一治安部盤查員查到會讓你坐牢的違禁品，	3	5	會動	6	8		14	39	讓	41	43	收	46	48	了事	53	54	只能用	56	58	
 NetworkUpgrade	network_SELL_REFERAL_desc	54bf8d3e9068e4de	2	4		6	7	付一筆	13	14	就	15	21	介紹他認識的	23	30	上門
 NetworkUpgrade	network_POWER_HIJACK2_desc	852606793c803fce	5	6	在	10	11	上	12	13	
+NetworkUpgrade	network_HYPERTECH_SMUGGLER_desc	9bb5099c503b1c51	36	37	準
+NetworkUpgrade	network_UNDERGROUND_EXCHANGE_ACCESS_title	1c868d092700d744	5	6	進
+NetworkUpgrade	network_UNDERGROUND_EXCHANGE_ACCESS_desc	393e5fed46d82aa1	13	14	會	24	25	進
+NetworkUpgrade	network_RUINED_MACHINE_UNLOCK_title	7180fb34f0558bad	0	0	報	1	2	
+NetworkUpgrade	network_BREWER_SHAREHOLDER_desc	35eb402b3bea67da	24	26	折扣
+NetworkUpgrade	network_RUINED_MACHINE1_desc	9916348e3d2dae10	31	33		36	38	會上門	54	55	把	63	64	進	93	95	
 PhoneDialogue	caulson_ready	d834812018a8b86b	0	1	好	9	11		14	14	給你
 PhoneDialogue	wild2	e2615f4bef50ae19	0	3	有什麼	4	8	為	9	9	效勞的
 PhoneDialogue	red_imp_rep_intro4	899ff1f83fe7cbed	9	9	送貨	11	13	

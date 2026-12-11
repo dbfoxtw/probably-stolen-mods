@@ -18,6 +18,8 @@ namespace ProbablyStolenZhHant
         readonly Translator _tr;
         readonly Dictionary<string, string> _exact = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly Dictionary<string, string> _exactTrim = new Dictionary<string, string>(StringComparer.Ordinal); // 去掉前後空白的版本
+        // 模組權限的說明（字串表 UI/ui_mods_cap_* 的原文 → 譯文）：遊戲用「, 」接成清單、要逐項套譯文的只有 ModCapability.DisplayName（其他用「, 」接的清單照舊走後備轉換，結果相同），TryList 逐項只查這裡
+        readonly Dictionary<string, string> _caps = new Dictionary<string, string>(StringComparer.Ordinal);
         readonly HashSet<string> _keyPrefixes = new HashSet<string>(StringComparer.Ordinal);
         // 樣板第一個佔位符前的字不到 PrefixLen 個時的那幾個字（「房东将于{2}…」的「房东将于」）：畫面上那裡已經代入了數字，
         // 取前 PrefixLen 字查 _keyPrefixes 查不到，斷行的句子就不拼接（2026-11-21 離線驗證發現），另外用這個認開頭，見 CouldStartKey
@@ -114,6 +116,15 @@ namespace ProbablyStolenZhHant
             return list;
         }
 
+        /// <summary>佔位符可以跨行的樣板（原文, 佔位符；見 Template.IsBlock），離線驗證確認只有已知的幾條用。</summary>
+        internal List<KeyValuePair<string, string>> BlockPlaceholders()
+        {
+            var list = new List<KeyValuePair<string, string>>();
+            foreach (var t in _templates)
+                foreach (var n in t.BlockNames()) list.Add(new KeyValuePair<string, string>(t.Source, n));
+            return list;
+        }
+
         // TextMeshPro 內建標籤；其他 <...> 視為 Text Animator 標籤（Text Animator 會先拿掉自己的標籤再交給 TMP）
         static readonly HashSet<string> TmpTags = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -167,6 +178,7 @@ namespace ProbablyStolenZhHant
                     names.Add(StripAnimTags(src));
                 }
                 byKey[table + "/" + key] = dst;
+                if (table == "UI" && key.StartsWith(CapKeyPrefix, StringComparison.Ordinal) && src != dst) TryAdd(c._caps, src, dst);
                 c.EntryCount++;
                 foreach (var ch in dst) outChars.Add(ch);
                 foreach (var ch in src) srcChars.Add(ch);
@@ -769,7 +781,7 @@ namespace ProbablyStolenZhHant
         {
             if (line.Length == 0 || !NeedsConversion(line)) return line;
             // 先查所有整句對照的變體，再查樣板：寬鬆的樣板（開頭或結尾就是佔位符）可能先吃到這行，把沒對上的部分丟給逐字轉換
-            var r = LookupFlexible(line, templates: false) ?? LookupFlexible(line, templates: true) ?? TryJoined(line);
+            var r = LookupFlexible(line, templates: false) ?? LookupFlexible(line, templates: true) ?? TryJoined(line) ?? TryList(line);
             if (r != null) return r;
             r = Fallback(line);
             if (CollectMisses) Misses[line] = r;
@@ -800,6 +812,74 @@ namespace ProbablyStolenZhHant
                 found++;
             }
             return found >= 2 ? string.Join(JoinSep, parts) : null;
+        }
+
+        // 遊戲把字串表的短句接成清單時用的分隔符號，與清單前面英文說明的結尾
+        const string ListSep = ", ";
+        const string ListHeadSep = ": ";
+        // 模組權限說明在字串表的 key（UI 表；ModCapability.DisplayName 用的那幾條）
+        const string CapKeyPrefix = "ui_mods_cap_";
+
+        /// <summary>
+        /// 遊戲用「, 」把字串表的短句接成清單：模組權限的說明（ModLoader 的沒載入原因、模組詳細資料的權限、模組清單的警告，
+        /// 都是 string.Join(", ", ModCapability.DisplayName)）。清單代入樣板的佔位符、或接在字串表沒有簡中的英文句子後面
+        /// （101-Rev3 起 Version Builds 的「…which uses capabilities it does not declare: 」，hardcoded.tsv 換前半）時，
+        /// 整段查不到整句、走後備轉換，後備轉換只有 OpenCC＋術語表，逐條修正套不上（「…任意位置的文件」「通過映射訪問…」，2026-12-12 修）。
+        /// 所以照分隔符號切開、每項各查權限說明（_caps：字串表 UI/ui_mods_cap_* 的原文），每項都查得到才採用；
+        /// 有一項查不到就傳回 null、照舊走後備轉換（同 TryJoined：玩家打的字裡剛好有「, 」也不會被拆開亂套）。
+        /// 以前每項查整張字串表，玩家打的「Field notes from last night: 受到压制」「受到压制, 受到压制」會被換成談判畫面專用的「已消音」
+        /// （GPT 審查 2026-12-12-0124-release #2）；要逐項套譯文的只有權限說明（ModCapability.DisplayName），所以只查它。
+        /// 錄音機「說話者: 台詞」的拆法（TrySpeaker，比這裡早）認得說話者時，台詞照舊整句查表，那是另一條路，不在這裡管。
+        /// 清單前面可以接一段「英文: 」（有英文字母、沒有漢字的那段原樣留著，之後由寫死英文的規則換）；
+        /// 沒有這段時至少要兩項（一項就是整句，前面已經查過了）。官方以後補了那幾句的簡中，樣板先對上，
+        /// 清單代入佔位符後一樣走到這裡（沒有開頭那段）。只在後備轉換前跑（ConvertLine），
+        /// 沒有「, 」也沒有「: 」的行兩次 IndexOf 就排除；結果和整段一起進快取。
+        /// </summary>
+        string TryList(string line)
+        {
+            int sep = line.IndexOf(ListSep, StringComparison.Ordinal);
+            int colon = line.IndexOf(ListHeadSep, StringComparison.Ordinal);
+            if (sep < 0 && colon < 0) return null;
+            int head = 0;
+            if (colon >= 0)
+            {
+                // 「英文: 」是第一個漢字之前最後一個「: 」以前的部分：英文說明本身也可能有「, 」與冒號
+                // （「the game now runs another build of it, which uses …: 」）
+                int han = 0;
+                while (han < line.Length && !IsHan(line[han])) han++;
+                int last = colon < han ? line.Substring(0, han).LastIndexOf(ListHeadSep, StringComparison.Ordinal) : -1;
+                // 英文那段不限長度：以前每項查整張字串表，用比錄音機說話者長（MaxSpeaker）擋掉「Gun: 」這種短標籤（Claude 只讀審查 2026-12-12），
+                // 長的標籤照樣擋不到。現在每項只查權限說明，標籤後面要剛好是一整句權限說明才會換，換上的就是那句的譯文、不會換錯意思，
+                // 所以長度限制拿掉（GPT 審查 2026-12-12-0124-release #2）
+                if (last >= 0 && IsEnglishHead(line, last + ListHeadSep.Length)) head = last + ListHeadSep.Length;
+            }
+            if (head == 0 && sep < 0) return null;
+            var items = line.Substring(head).Split(new[] { ListSep }, StringSplitOptions.None);
+            if (head == 0 && items.Length < 2) return null;
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i].Trim().Length == 0) return null;
+                var r = LookupFlexible(items[i], s => _caps.TryGetValue(s, out var v) ? v : null);
+                if (r == null) return null;
+                items[i] = r;
+            }
+            return line.Substring(0, head) + string.Join(ListSep, items);
+        }
+
+        /// <summary>
+        /// 清單前面的一段（s 的前 n 個字）是不是「英文: 」：有英文字母、沒有漢字、本身不用轉。
+        /// 前面是中文的（玩家打的「我想要: 某句」）不算，整行照舊查不到、走後備轉換
+        /// </summary>
+        bool IsEnglishHead(string s, int n)
+        {
+            bool letter = false;
+            for (int i = 0; i < n; i++)
+            {
+                char ch = s[i];
+                if (IsHan(ch)) return false;
+                if (ch < 128 && char.IsLetter(ch)) letter = true;
+            }
+            return letter && !NeedsConversion(s.Substring(0, n));
         }
 
         const string SpeakerSep = ": ";
@@ -1217,6 +1297,7 @@ namespace ProbablyStolenZhHant
             readonly Regex _loose; // 字面的空格可有可無（字面沒有空格時是 null），見 ApplyLoose
             readonly string _prefix, _suffix;
             readonly string[] _names;   // 原文中各佔位符的文字，例如 "{0}"
+            readonly bool[] _block;     // 各佔位符是否自己佔一整塊行（內容可以跨行），見 TryCreate
             readonly string _target;
             public readonly string Source;  // 原文（整句對照的 key）
             public readonly string Literal; // 原文去掉佔位符後的字面部分
@@ -1238,9 +1319,16 @@ namespace ProbablyStolenZhHant
             }
             public bool Anchored => _prefix.Length > 0 && _suffix.Length > 0;
 
-            Template(Regex re, Regex loose, string prefix, string suffix, string[] names, string target, string source, string literal)
+            /// <summary>自己佔一整塊行、內容可以跨行的佔位符（見 IsBlock）。</summary>
+            public IEnumerable<string> BlockNames()
             {
-                _re = re; _loose = loose; _prefix = prefix; _suffix = suffix; _names = names; _target = target;
+                for (int i = 0; i < _names.Length; i++)
+                    if (_block[i]) yield return _names[i];
+            }
+
+            Template(Regex re, Regex loose, string prefix, string suffix, string[] names, bool[] block, string target, string source, string literal)
+            {
+                _re = re; _loose = loose; _prefix = prefix; _suffix = suffix; _names = names; _block = block; _target = target;
                 Source = source; Literal = literal;
                 var parts = Markup.Split(source);
                 LongestText = "";
@@ -1253,6 +1341,7 @@ namespace ProbablyStolenZhHant
                 t = null;
                 var parts = Markup.Split(src);
                 var names = new List<string>();
+                var block = new List<bool>();
                 var pattern = new StringBuilder("^");
                 var loose = new StringBuilder("^");
                 var literal = new StringBuilder();
@@ -1278,6 +1367,7 @@ namespace ProbablyStolenZhHant
                         continue;
                     }
                     names.Add(parts[i]);
+                    block.Add(IsBlock(parts, i));
                     pattern.Append("(.*?)");
                     loose.Append("(.*?)");
                 }
@@ -1288,8 +1378,25 @@ namespace ProbablyStolenZhHant
                 const RegexOptions opt = RegexOptions.Singleline | RegexOptions.CultureInvariant;
                 t = new Template(new Regex(pattern.ToString(), opt),
                                  literal.ToString().IndexOf(' ') >= 0 ? new Regex(loose.ToString(), opt) : null,
-                                 prefix, suffix, names.ToArray(), dst, src, literal.ToString());
+                                 prefix, suffix, names.ToArray(), block.ToArray(), dst, src, literal.ToString());
                 return true;
+            }
+
+            /// <summary>
+            /// 佔位符（parts[i]）在原文裡自己佔一整塊行：前面的固定字以換行結尾、而且換行前有字（「…權限：\n」），
+            /// 後面的固定字以換行開頭、或佔位符就在原文結尾。遊戲在這種位置代入多行的清單：模組的權限（ModCapability.FormatList、
+            /// ModEnablePromptUI.FormatCapabilities，每項一行）、掃描結果（ModScanResult.FormatFindings）。其他佔位符照舊不跨行，
+            /// 免得把別段拼接的文字吃進來（見 Fill）。換行也認字面的「\n」：ui_mods_enable_refused_capability 的簡中原文
+            /// 寫成反斜線 n（TMP 顯示時才換行），代入的清單本身是真的換行。101-Rev5 字串表裡這種佔位符只有模組畫面的 4 條，
+            /// 前面都有一段模組畫面專用的說明，不會把一般的多行文字吃進來（2026-12-12）
+            /// </summary>
+            static bool IsBlock(string[] parts, int i)
+            {
+                string before = parts[i - 1], after = parts[i + 1];
+                bool brBefore = before.EndsWith("\n", StringComparison.Ordinal) || before.EndsWith("\\n", StringComparison.Ordinal);
+                if (!brBefore || before.Replace("\\n", "").Trim().Length == 0) return false;
+                return after.StartsWith("\n", StringComparison.Ordinal) || after.StartsWith("\\n", StringComparison.Ordinal)
+                       || (after.Length == 0 && i + 1 == parts.Length - 1);
             }
 
             static readonly Regex RichTag = new Regex(@"<[^<>]*>", RegexOptions.Compiled);
@@ -1319,10 +1426,11 @@ namespace ProbablyStolenZhHant
             string Fill(Match m, Func<string, string> convert, bool numbersOnly)
             {
                 if (!m.Success) return null;
-                // 佔位符是名字、數字等，不會跨行；跨行代表把別段拼接的文字也吃進來了
+                // 佔位符是名字、數字等，不會跨行；跨行代表把別段拼接的文字也吃進來了。
+                // 例外是自己佔一整塊行的佔位符（多行的清單，見 IsBlock）
                 bool numbers = NumbersOnly || numbersOnly;
                 for (int i = 1; i < m.Groups.Count; i++)
-                    if (m.Groups[i].Value.IndexOf('\n') >= 0 || (numbers && !IsNumber(m.Groups[i].Value))) return null;
+                    if ((m.Groups[i].Value.IndexOf('\n') >= 0 && !_block[i - 1]) || (numbers && !IsNumber(m.Groups[i].Value))) return null;
                 var r = _target;
                 for (int i = 0; i < _names.Length; i++)
                     r = r.Replace(_names[i], convert(m.Groups[i + 1].Value));
