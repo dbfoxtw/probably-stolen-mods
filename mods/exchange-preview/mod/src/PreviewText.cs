@@ -184,8 +184,8 @@ namespace ProbablyStolenExchangePreview
 
         /// <summary>
         /// 一筆成交用駭客門卡付的部分（遊戲 101 起）：每張卡一段（照第一次出現的順序），寫成 tip.hacked_paid
-        /// 「卡名（扣門禁）」，門禁是那張卡這筆扣的、同名合併計數（Group，1 次不寫 ×1），例如「Hacked Blank Keycard（扣醫療 ×2）」
-        /// 「…（扣醫療、指揮）」。卡名用卡自己的顯示名稱（SimItem.Name）；門禁名稱照 lockName（null 時寫門禁 id）。
+        /// 「卡名[扣門禁]」，門禁是那張卡這筆扣的、同名合併計數（Group，1 次不寫 ×1），例如「空白鑰匙卡（已破解）[扣醫療 ×2]」
+        /// 「…[扣醫療、指揮]」。中文、日文、法文用方括號：遊戲 VERSION 101-REV5 起這三種語言的卡名本身以括號結尾（2.7.1）。卡名用卡自己的顯示名稱（SimItem.Name）；門禁名稱照 lockName（null 時寫門禁 id）。
         /// 代入照 Fill（中文名稱旁的空白、零寬空白）。夜間報告記收走的東西也用這個（NightReport）。
         /// </summary>
         public static List<string> HackedParts(Strings s, IEnumerable<(SimItem Card, string LockId)> charges, Func<string, string> lockName)

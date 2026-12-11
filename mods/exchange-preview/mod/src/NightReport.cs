@@ -113,8 +113,11 @@ namespace ProbablyStolenExchangePreview
         /// Accept（wildcard 是 null）或 TryAccept（wildcard 是遊戲傳的 allowCommandWildcard）之前：深度 +1，最外層才記下
         /// 成交前的狀態（次數、itemsBuffer 長度、黑市聲望）與收走的東西。
         /// 收走的：GetRequiredItems 的真物品（唯讀；和等一下要收走的是同一批）；TryAccept 的話，除錯模式下真物品湊不滿時再接上
-        /// 駭客門卡會扣的次數（ExchangeReader.HackedPaid，寫法同垃圾桶提示）。收走的只給除錯 log 的 [實際] 與夢塵純度不夠那句用，
-        /// 夢塵沒有鑰匙卡條件、用不到扣次，所以關掉除錯時完全不算（GPT 審查 2026-12-10-2129-release #3）。
+        /// 駭客門卡會扣的次數（ExchangeReader.HackedPaid，寫法同垃圾桶提示）。
+        /// 收走的除了給除錯 log 的 [實際]，報告也會用：收走了卻什麼都沒留下的成交（PreviewText.IsNoOutput：沒有產出、聲望變化捨入後是 0，
+        /// 例如夢塵純度不夠、黑市聲望到頂時的拾荒者信物）照它寫「收走了…」（PreviewText.Report），所以真物品不管開不開除錯都要記。
+        /// 駭客門卡的扣次只在除錯模式補算：會用到它的只有鑰匙卡條件的那幾筆（指揮鑰匙卡、三筆物資箱的促銷），一定有產出（隨機鑰匙卡、物資箱），
+        /// 報告用不到（GPT 審查 2026-12-10-2129-release #3、2026-12-10-2203-release #1）。
         /// </summary>
         internal static void Enter(ExchangeBarter barter, bool? wildcard)
         {

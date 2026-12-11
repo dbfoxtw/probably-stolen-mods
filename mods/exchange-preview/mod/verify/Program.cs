@@ -2738,9 +2738,9 @@ namespace ProbablyStolenExchangePreview.Verify
 
             // 真物品＋駭客段，同名的門禁合併計數
             var r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3"), I("sec_keycard", SecCard) }, new[] { Sec101() }, null, true);
-            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{SecCard}、{Hacked}（扣{Z}治安{Nb}×2）{arrow}治安部物資箱", "101 文字：真卡＋駭客門卡（扣治安 ×2）");
+            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{SecCard}、{Hacked}[扣{Z}治安{Nb}×2]{arrow}治安部物資箱", "101 文字：真卡＋駭客門卡[扣治安 ×2]");
             Eq(Tones(r), "Header,Good", "101 文字：成交行是綠色");
-            Eq(Text(s, r), $"地下交易所・今晚|{SecCard}、{Hacked}（扣LOCK_ID_SEC{Nb}×2）{arrow}治安部物資箱", "101 文字：沒給門禁名稱時寫門禁 id");
+            Eq(Text(s, r), $"地下交易所・今晚|{SecCard}、{Hacked}[扣LOCK_ID_SEC{Nb}×2]{arrow}治安部物資箱", "101 文字：沒給門禁名稱時寫門禁 id");
             var enSec = P(B("sec_crate_barter", 2, "Security Department Supply Crate", Repeat(() => KC("sec_keycard", "Disposable Keycard (Security)"), 3)));
             r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=3"), I("sec_keycard", "Disposable Keycard (Security)") }, new[] { enSec }, null, true);
             Eq(Text(en, r, id => PreviewText.LockShortName(id == "LOCK_ID_SEC" ? "Disposable Keycard (Security)" : id)),
@@ -2749,19 +2749,37 @@ namespace ProbablyStolenExchangePreview.Verify
             // 多種門禁（萬用）、第一輪與第二輪各一行
             r = ExchangeSim.Run(new List<SimItem> { I("med_keycard", MedCard), H("LOCK_ID_MED=1;LOCK_ID_COMMAND=2"), I("med_keycard", MedCard) },
                 new[] { Cmd101(), Med101() }, null, true);
-            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{Hacked}（扣{Z}指揮）{arrow}隨機鑰匙卡{Nb}×2|{MedCard}{Nb}×2、{Hacked}（扣{Z}醫療、指揮）{arrow}醫療艙物資箱",
+            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{Hacked}[扣{Z}指揮]{arrow}隨機鑰匙卡{Nb}×2|{MedCard}{Nb}×2、{Hacked}[扣{Z}醫療、指揮]{arrow}醫療艙物資箱",
                 "101 文字：指揮萬用與多種門禁");
 
             // 兩張同名的駭客門卡：每張一段，同樣的段再合併計數
             r = ExchangeSim.Run(new List<SimItem> { H("LOCK_ID_SEC=1"), H("LOCK_ID_SEC=1"), H("LOCK_ID_SEC=1") }, new[] { Sec101() }, null, true);
-            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{Hacked}（扣{Z}治安）{Nb}×3{arrow}治安部物資箱", "101 文字：三張同名的卡各扣 1 次");
+            Eq(Text(s, r, LockNameHant), $"地下交易所・今晚|{Hacked}[扣{Z}治安]{Nb}×3{arrow}治安部物資箱", "101 文字：三張同名的卡各扣 1 次");
 
             // HackedParts 直接測：照第一次出現的順序、每張一段
             var a = new SimItem { Name = "甲卡" };
             var b = new SimItem { Name = "乙卡" };
             var parts = PreviewText.HackedParts(s, new[] { (a, "LOCK_ID_MED"), (b, "LOCK_ID_SEC"), (a, "LOCK_ID_MED"), (a, ExchangeSim.LockIdCommand) }, LockNameHant);
-            Eq(string.Join("|", parts), $"甲卡（扣{Z}醫療{Nb}×2、指揮）|乙卡（扣{Z}治安）", "101 文字：HackedParts 每張一段、門禁合併計數");
+            Eq(string.Join("|", parts), $"甲卡[扣{Z}醫療{Nb}×2、指揮]|乙卡[扣{Z}治安]", "101 文字：HackedParts 每張一段、門禁合併計數");
             Eq(PreviewText.HackedParts(s, null, LockNameHant).Count, 0, "101 文字：沒有次數是空的");
+
+            // 遊戲 VERSION 101-REV5 起中文、日文、法文的卡名本身以括號結尾：扣的門禁用半形方括號，不會兩組括號連在一起（2.7.1）
+            var hant = new SimItem { Name = "空白鑰匙卡（已破解）" };
+            Eq(string.Join("|", PreviewText.HackedParts(s, new[] { (hant, "LOCK_ID_MED"), (hant, "LOCK_ID_MED") }, LockNameHant)),
+                $"空白鑰匙卡（已破解）[扣{Z}醫療{Nb}×2]", "101 文字：繁中的卡名以括號結尾，扣的門禁用方括號");
+            var hans = new SimItem { Name = "空白钥匙卡（已破解）" };
+            Eq(string.Join("|", PreviewText.HackedParts(L("zh"), new[] { (hans, "LOCK_ID_MED") }, id => "医疗")),
+                "空白钥匙卡（已破解）[扣医疗]", "101 文字：簡中的卡名以括號結尾，扣的門禁用方括號");
+            var ja = new SimItem { Name = "ハッキング済みカードキー（空白）" };
+            Eq(string.Join("|", PreviewText.HackedParts(L("ja"), new[] { (ja, "LOCK_ID_MED") }, id => "医療")),
+                "ハッキング済みカードキー（空白）[医療を消費]", "101 文字：日文的卡名以括號結尾，扣的門禁用方括號");
+            var fr = new SimItem { Name = "Carte piratée (vierge)" };
+            Eq(string.Join("|", PreviewText.HackedParts(L("fr"), new[] { (fr, "LOCK_ID_MED") }, id => "santé")),
+                "Carte piratée (vierge) [utilise santé]", "101 文字：法文的卡名以括號結尾，扣的門禁用方括號");
+            Eq(string.Join("|", PreviewText.HackedParts(L("ja"), new[] { (ja, "LOCK_ID_MED"), (ja, "LOCK_ID_MED") }, id => "医療")),
+                $"ハッキング済みカードキー（空白）[医療{Nb}×2{Nb}を消費]", "101 文字：日文帶計數，×2 和「を」之間是不斷行空白");
+            Eq(string.Join("|", PreviewText.HackedParts(L("fr"), new[] { (fr, "LOCK_ID_MED"), (fr, "LOCK_ID_MED") }, id => "santé")),
+                $"Carte piratée (vierge) [utilise santé{Nb}x2]", "101 文字：法文帶計數，x2 後面直接接方括號");
 
             // 加次那行橘字：放在疊著換不到那幾行之後，名稱合併
             var nt = NT();

@@ -578,7 +578,7 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
-        /// 夜間報告（TryAccept 前置）用：這筆這次付款會扣駭客門卡的哪些次數，寫成提示同樣的「卡名（扣門禁）」幾段（PreviewText.HackedParts）。
+        /// 夜間報告（TryAccept 前置）用：這筆這次付款會扣駭客門卡的哪些次數，寫成提示同樣的「卡名[扣門禁]」幾段（PreviewText.HackedParts）。
         /// 不反射遊戲的 FindPayment／Payment（Rev13 沒有），照模擬的 ExchangeSim.FindPayment 從目前的垃圾桶算；
         /// 遊戲的卡上已經扣掉這晚前面成交的次數，所以不用另外記已扣的。只給夜間報告記「收走的」（除錯 log）用。
         /// 沒有鑰匙卡條件、垃圾桶讀不到、付不出來時回傳空的清單。

@@ -1,5 +1,17 @@
 # 版本紀錄（Changelog）
 
+## v2.7.1（2026-12-11）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 遊戲 VERSION 101-REV5 起，空白鑰匙卡（已破解）在每種語言都有了名稱，中文、日文、法文的名稱本身就帶括號。這三種語言的成交行，扣的權限改用方括號，例如「空白鑰匙卡（已破解）[扣醫療 ×2]」，不再兩組括號連在一起。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- From game VERSION 101-REV5, the Hacked Blank Keycard has a name in every language, and in Chinese, Japanese and French that name already ends in brackets. In these three languages the trade line now shows the access used in square brackets, e.g. "Carte piratée (vierge) [utilise santé x2]", instead of a second pair of brackets.
+
 ## v2.7.0（2026-12-10）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV4）

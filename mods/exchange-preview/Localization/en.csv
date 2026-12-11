@@ -69,6 +69,8 @@ tip.stacked_blocked,Stacked {0} can't be traded (unstack them first)
 # Game version 101 on: the part of a trade line paid with a Hacked Blank Keycard's stored access instead of real keycards,
 # e.g. "Disposable Keycard (Medical) x2, Hacked Blank Keycard (uses Medical x2) for ...".
 # {0} = the hacked keycard's name, {1} = the access it uses (Medical, Command...; a count after repeated ones).
+# If the card's name in your language ends in brackets (Chinese, Japanese and French from game VERSION 101-REV5),
+# use square brackets [ ] here so two pairs of brackets don't run together.
 tip.hacked_paid,{0} (uses {1})
 # Game version 101 on, with the mod "Nightly Exchange Trades": it only counts real keycards, so the access stored on a
 # Hacked Blank Keycard won't pay for tonight's keycard trades. {0} = the hacked keycards. Keep the mod name in English.

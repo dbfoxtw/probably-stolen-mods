@@ -28,7 +28,9 @@ tip.surplus,Le surplus sera jeté (un échange par nuit) : {0}
 tip.surplus_nightly,Le surplus sera jeté (plus aucun échange possible) : {0}
 tip.stacked_blocked,Les objets empilés ne peuvent pas être échangés (séparez-les d'abord) : {0}
 # Game version 101 on: part of a trade line paid with a Hacked Blank Keycard's stored access, {0} = the hacked keycard, {1} = the access used
-tip.hacked_paid,{0} (utilise {1})
+# Square brackets because from game VERSION 101-REV5 the card's French name already ends in brackets
+# (Carte piratée (vierge)) (2.7.1).
+tip.hacked_paid,{0} [utilise {1}]
 # Game version 101 on, with the mod "Nightly Exchange Trades": the hacked keycard's stored access won't be used (it counts real keycards only); {0} = the hacked keycards
 tip.hacked_nightly,{0} : les accès enregistrés ne seront pas utilisés (Nightly Exchange Trades ne compte que les vraies cartes)
 tip.promo_header,Offres de la semaine
