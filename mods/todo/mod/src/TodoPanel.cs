@@ -403,7 +403,7 @@ namespace ProbablyStolenTodo
                     TodoMod.Log.Msg($"字型行高：上 {fi.ascentLine}、下 {fi.descentLine}、取樣 {fi.pointSize} → {FontSize} 號字一行 {h:0.0}");
                 }
             }
-            catch (Exception e) { TodoMod.Log.Warning($"讀不到字型的行高，用預設值：{e.Message}"); }
+            catch (Exception e) { TodoMod.Log.Warning($"讀不到字型的行高，用預設值：{LogPaths.Hide(e.Message)}"); }
             _rowH = Mathf.Max(MinRowH, Mathf.Ceil(lineH) + 8);
             _textTop = (_rowH - Mathf.Ceil(lineH)) / 2;
         }

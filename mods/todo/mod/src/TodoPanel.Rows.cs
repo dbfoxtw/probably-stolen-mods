@@ -33,8 +33,10 @@ namespace ProbablyStolenTodo
             public float Left, Right;
             /// <summary>按了結束編輯的鍵：下一次 Update 拿掉那個換行並結束編輯（不在 TMP 處理按鍵的途中改字、結束）。</summary>
             public bool FinishPending;
-            /// <summary>Enter 插入的換行在第幾個字元（-1＝不是單一個換行，例如貼上）。</summary>
+            /// <summary>Enter 插入的換行在第幾個字元（-1＝不是剛好打了一個換行）。</summary>
             public int EnterAt = -1;
+            /// <summary>那個換行換掉的原文（選取一段再按 Enter 時是選取的字，沒選取時是空的）：結束編輯時換回去，選取的字保留。</summary>
+            public string EnterReplaced;
             /// <summary>上一次的內容，比對出這次插入了什麼。</summary>
             public string LastText = "";
         }
@@ -538,11 +540,16 @@ namespace ProbablyStolenTodo
         }
 
         /// <summary>
-        /// 內容每變一次（打一個字、輸入法送出一個字、貼上）就呼叫一次。TMP 已經把 Enter 轉成 '\n'、Shift+Enter 轉成 '\v'。
+        /// 內容每變一次就呼叫一次：TMP 的打字、輸入法送字、貼上（Append(string)）都是一個字一個字觸發。TMP 已經把 Enter 轉成 '\n'、Shift+Enter 轉成 '\v'。
         /// - 分區名稱只有一行：插入了換行（Enter、Shift+Enter、貼上多行）就在下一次 Update 拿掉並結束編輯。
-        /// - 待辦、筆記在「Shift+Enter 換行」時：這次剛好多了一個 '\n'、而且 Enter 正按著＝玩家按了 Enter，同樣拿掉並結束編輯。
-        ///   Shift+Enter 插入的是 '\v'，照樣換行；貼上的換行（Enter 沒按著）也留著。
-        /// 判斷「這次剛好多了一個換行」而不是看按鍵的字元：輸入法用 Enter 送出的字插入的不是換行，不受影響（commit c06fc35 實機確認注音正常）。
+        ///   取代了選取的字、Enter 又沒按著（全選後貼上以換行開頭的字）時不當成按了 Enter（<see cref="EditRules.SectionEnter"/>）：
+        ///   不把選取的字換回來、不自動新增，選取的字換成貼上的字，結束時換行換成空白、去頭尾空白（<see cref="SectionName"/>）。
+        /// - 待辦、筆記在「Shift+Enter 換行」時：這次剛好打了一個 '\n'（沒選取時插入，或選取一段後那段被換成換行）、而且 Enter 正按著
+        ///   ＝玩家按了 Enter，同樣結束編輯。Shift+Enter 插入的是 '\v'，照樣換行；貼上的換行（Enter 沒按著）也留著。
+        /// 結束時把那個換行換回它換掉的原文（EnterReplaced）：選取一段再按 Enter 時選取的字保留（按 Enter 的意思是「完成」，不是打字），
+        /// 沒選取時就是拿掉換行。
+        /// 擋住誤判的是「插入的是 '\n'」與「Enter 正按著」，不是看按鍵的字元：輸入法用 Enter 送出的字插入的不是換行，不受影響
+        /// （commit c06fc35 實機確認注音正常）。
         /// </summary>
         void ValueChanged(Row row, string text)
         {
@@ -552,15 +559,20 @@ namespace ProbablyStolenTodo
                 if (row.Item.IsSection && text.IndexOfAny(Newlines) >= 0)
                 {
                     row.FinishPending = true;
-                    row.EnterAt = InsertedAt(row.LastText, text);
+                    int at = InsertedAt(row.LastText, text, out var replaced);
+                    // 取代了選取的字、Enter 又沒按著（貼上以換行開頭的字）時不算按了 Enter，見 EditRules.SectionEnter
+                    bool enter = EditRules.SectionEnter(at, replaced, EnterPressed());
+                    row.EnterAt = enter ? at : -1;
+                    row.EnterReplaced = enter ? replaced : null;
                 }
                 else if (!row.Item.IsSection && _settings.ShiftEnterNewline && EnterPressed())
                 {
-                    int at = InsertedAt(row.LastText, text);
+                    int at = InsertedAt(row.LastText, text, out var replaced);
                     if (at >= 0 && text[at] == '\n')
                     {
                         row.FinishPending = true;
                         row.EnterAt = at;
+                        row.EnterReplaced = replaced;
                     }
                 }
             }
@@ -572,31 +584,33 @@ namespace ProbablyStolenTodo
             Input.GetKey(KeyCode.Return) || Input.GetKey(KeyCode.KeypadEnter)
             || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter); // 按太快、同一幀就放開時 GetKey 可能已經是 false
 
-        static readonly char[] Newlines = { '\n', '\v', '\r' };
+        static readonly char[] Newlines = EditRules.Newlines;
 
-        /// <summary>after 比 before 剛好多一個換行字元時，回傳它的位置；否則 -1。</summary>
-        static int InsertedAt(string before, string after)
-        {
-            if (after.Length != before.Length + 1) return -1;
-            int k = 0;
-            while (k < before.Length && after[k] == before[k]) k++; // 第一個不同的地方＝插入的位置
-            return Array.IndexOf(Newlines, after[k]) >= 0 ? k : -1;
-        }
+        /// <summary>
+        /// 這次剛好打了一個換行（沒選取時插入，或選取一段後換成換行）時，回傳它的位置與它換掉的原文；否則 -1。
+        /// 判斷在 <see cref="EditRules.InsertedNewlineAt"/>（離線測試測同一份）。
+        /// </summary>
+        static int InsertedAt(string before, string after, out string replaced) => EditRules.InsertedNewlineAt(before, after, out replaced);
 
-        /// <summary>按了結束編輯的鍵（見 <see cref="ValueChanged"/>）的列：拿掉那個換行、結束編輯。每幀在 Update 裡處理。</summary>
+        /// <summary>按了結束編輯的鍵（見 <see cref="ValueChanged"/>）的列：把那個換行換回原文、結束編輯。每幀在 Update 裡處理。</summary>
         void ProcessFinish()
         {
-            foreach (var r in _rows.ToArray())
+            // 平常沒有要結束的列：直接回去，不每幀複製一份列的陣列（foreach List 不配置記憶體）
+            bool any = false;
+            foreach (var r in _rows)
+                if (r.FinishPending) { any = true; break; }
+            if (!any) return;
+            foreach (var r in _rows.ToArray()) // 結束編輯會刪掉空白的列、自動新增會插入列（改到 _rows），所以照舊複製一份再走
             {
                 if (!r.FinishPending) continue;
                 r.FinishPending = false;
                 var t = r.Input.text ?? "";
-                var fixedText = t;
-                if (r.EnterAt >= 0 && r.EnterAt < t.Length && Array.IndexOf(Newlines, t[r.EnterAt]) >= 0)
-                    fixedText = t.Remove(r.EnterAt, 1); // Enter 插入的換行不要
+                // Enter 打的換行換回它換掉的原文（選取的字保留；沒選取時只是拿掉換行）。只換那一處：同一幀後面可能還有別的字進來
+                var fixedText = EditRules.UndoEnter(t, r.EnterAt, r.EnterReplaced);
                 if (r.Item.IsSection) fixedText = SectionName(fixedText);
-                bool byEnter = r.EnterAt >= 0; // 打了一個換行（不是貼上多行）
+                bool byEnter = r.EnterAt >= 0; // 判斷成剛好打了一個換行
                 r.EnterAt = -1;
+                r.EnterReplaced = null;
                 if (fixedText != t)
                 {
                     r.Input.SetTextWithoutNotify(fixedText);

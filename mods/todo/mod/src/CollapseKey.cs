@@ -27,28 +27,43 @@ namespace ProbablyStolenTodo
         /// <summary>隱藏有沒有生效：作用是隱藏、有鍵，而且存著隱藏。</summary>
         internal static bool HiddenActive => _settings != null && _settings.HiddenActive(_key != KeyCode.None);
 
-        /// <summary>遊戲的按鍵綁定擷取得到的鍵：鍵盤鍵，加上遊戲 VERSION 100-Rev9 起的 Mouse1～Mouse6（判斷在 Hotkey.Bindable）。</summary>
-        static bool Bindable(KeyCode k) => Hotkey.Bindable((int)k);
+        /// <summary>
+        /// 遊戲的按鍵綁定擷取得到的鍵：鍵盤鍵，加上遊戲 VERSION 100-Rev9 起的 Mouse1～Mouse6（判斷在 Hotkey.Bindable），
+        /// 再排除遊戲保留的鍵（<see cref="Reserved"/>）。
+        /// </summary>
+        static bool Bindable(KeyCode k) => Hotkey.Bindable((int)k) && !Reserved(k);
 
         /// <summary>
-        /// Init 時：讀 settings.json 的 hotkey。看不懂或是 1.0.x 的組合鍵就當成沒有，記一次 log（hotkey 本身不改檔）。
+        /// 遊戲保留、不給綁的鍵（KeyBindHelper.IsReserved：Escape、滑鼠左鍵）。從選項綁不到，手改 settings.json 才會碰到。
+        /// 判斷不了時當成不是保留鍵（和 2.2.1 以前一樣），不讓讀設定整個失敗。
+        /// </summary>
+        static bool Reserved(KeyCode k)
+        {
+            try { return KeyBindHelper.IsReserved(k); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>
+        /// Init 時：讀 settings.json 的 hotkey。看不懂、是遊戲保留的鍵（Escape）或是 1.0.x 的組合鍵就當成沒有，記一次 log（hotkey 本身不改檔）。
         /// 接著：鍵讀不到或作用不是隱藏時，存著的隱藏清掉並寫回（不然之後重新綁鍵時懸浮單會突然不見）。
+        /// 判斷在 Hotkey.Load（離線測試測同一份）。
         /// </summary>
         internal static void Init(Settings settings, Action save)
         {
             _settings = settings;
             _save = save;
             var s = settings.Hotkey;
-            switch (Hotkey.Parse<KeyCode>(s, Bindable, out _key))
+            var result = Hotkey.Load<KeyCode>(settings, k => Hotkey.Bindable((int)k), Reserved, out _key, out bool hiddenCleared);
+            switch (result)
             {
                 case Hotkey.Result.Combo:
                     TodoMod.Log.Warning($"settings.json 的快捷鍵「{s}」是組合鍵：遊戲的按鍵綁定只能單鍵，當成沒有（請在「選項 → 按鍵綁定」重新設定）");
                     break;
                 case Hotkey.Result.Invalid:
-                    TodoMod.Log.Warning($"settings.json 的快捷鍵「{s}」看不懂（要是遊戲按鍵綁定設得出來的 KeyCode 名稱，例如 BackQuote、F6、Mouse3），當成沒有");
+                    TodoMod.Log.Warning($"settings.json 的快捷鍵「{s}」看不懂或是遊戲保留的鍵（要是遊戲按鍵綁定設得出來的 KeyCode 名稱，例如 BackQuote、F6、Mouse3），當成沒有");
                     break;
             }
-            if (ClearStaleHidden())
+            if (hiddenCleared)
             {
                 SaveSettings("清掉隱藏");
                 TodoMod.Log.Msg(_key == KeyCode.None ? "沒有簡易待辦的鍵：懸浮單改回顯示（藏起來就叫不回來）" : "鍵的作用不是隱藏：懸浮單改回顯示");
@@ -103,7 +118,7 @@ namespace ProbablyStolenTodo
         static void SaveSettings(string what)
         {
             try { _save?.Invoke(); }
-            catch (Exception e) { TodoMod.Log.Warning($"{what}失敗（這次遊戲照樣用新的值）：{e.Message}"); }
+            catch (Exception e) { TodoMod.Log.Warning($"{what}失敗（這次遊戲照樣用新的值）：{LogPaths.Hide(e.Message)}"); }
         }
     }
 }

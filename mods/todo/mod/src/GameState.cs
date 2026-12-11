@@ -151,7 +151,7 @@ namespace ProbablyStolenTodo
                     if (f != null) return f;
                 }
             }
-            catch (Exception e) { TodoMod.Log.Warning($"取得遊戲字型失敗，改用 TMP 預設字型：{e.Message}"); }
+            catch (Exception e) { TodoMod.Log.Warning($"取得遊戲字型失敗，改用 TMP 預設字型：{LogPaths.Hide(e.Message)}"); }
             return TMP_Settings.defaultFontAsset;
         }
 

@@ -21,6 +21,8 @@
     <Compile Include="..\src\LocPick.cs" Link="LocPick.cs" />
     <Compile Include="..\src\InputRules.cs" Link="InputRules.cs" />
     <Compile Include="..\src\SlotOps.cs" Link="SlotOps.cs" />
+    <Compile Include="..\src\EditRules.cs" Link="EditRules.cs" />
+    <Compile Include="..\src\LogPaths.cs" Link="LogPaths.cs" />
   </ItemGroup>
 
   <ItemGroup>

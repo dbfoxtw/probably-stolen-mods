@@ -3,7 +3,7 @@ Probably Stolen 簡易待辦 mod（Simple To-Do） v{version}
 
 在店裡顯示一張懸浮單，記待辦和筆記，每個存檔各一份。
 2.0.0 以前叫「待辦清單」（To-Do List）。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/488?tab=bugs
@@ -67,7 +67,7 @@ Probably Stolen Simple To-Do mod v{version}
 
 A floating list in your store for to-dos and notes, with a separate list for each save.
 Called To-Do List before 2.0.0.
-Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+Supported game version: full release 1.0 (VERSION 101-REV5)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome

@@ -13,7 +13,7 @@ namespace ProbablyStolenTodo
         static void Safe(string what, Action a)
         {
             try { a(); }
-            catch (Exception e) { TodoMod.Log.Error($"懸浮單（{what}）出錯：{e}"); }
+            catch (Exception e) { TodoMod.Log.Error($"懸浮單（{what}）出錯：{LogPaths.Hide(e)}"); }
         }
 
         static RectTransform NewRect(string name, Transform parent)
@@ -134,7 +134,7 @@ namespace ProbablyStolenTodo
                 nav.mode = Navigation.Mode.None;
                 s.navigation = nav;
             }
-            catch (Exception e) { TodoMod.Log.Warning($"關閉 UGUI 導覽失敗：{e.Message}"); }
+            catch (Exception e) { TodoMod.Log.Warning($"關閉 UGUI 導覽失敗：{LogPaths.Hide(e.Message)}"); }
         }
 
         static void Stretch(RectTransform rt, float left, float bottom, float right, float top)

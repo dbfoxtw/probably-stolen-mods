@@ -53,6 +53,8 @@ namespace ProbablyStolenTodo
         public void Init(ModManifest manifest)
         {
             Log.Attach(new ModLog(manifest));
+            // log 裡的例外訊息去掉存檔資料夾（含使用者名稱）用；LogPaths 不碰 Unity，路徑從這裡給
+            LogPaths.SaveRoot = Application.persistentDataPath;
             // ModData 的讀寫 Init 就能用（路徑只看存檔資料夾，不查 ModLoader.Mods）
             _store = new TodoStore(new ModDataFiles(), Log);
             _settings = _store.LoadSettings();
@@ -89,7 +91,7 @@ namespace ProbablyStolenTodo
         public void OnEnable()
         {
             try { CollapseKey.AddKeyBind(); }
-            catch (Exception e) { Log.Warning($"加進按鍵綁定失敗（簡易待辦的鍵照樣是 settings.json 的 {CollapseKey.Key}，只是不能在選項裡改）：{e.Message}"); }
+            catch (Exception e) { Log.Warning($"加進按鍵綁定失敗（簡易待辦的鍵照樣是 settings.json 的 {CollapseKey.Key}，只是不能在選項裡改）：{LogPaths.Hide(e.Message)}"); }
         }
 
         /// <summary>
@@ -99,7 +101,7 @@ namespace ProbablyStolenTodo
         public void OnDisable()
         {
             try { _panel?.FlushEdits(); }
-            catch (Exception e) { Log.Warning($"關遊戲前存檔失敗：{e.Message}"); }
+            catch (Exception e) { Log.Warning($"關遊戲前存檔失敗：{LogPaths.Hide(e.Message)}"); }
             if (_debug) Log.Msg(InputBlocker.Stats());
             Ready = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -109,7 +111,7 @@ namespace ProbablyStolenTodo
             ModHook.OnGoingSleepLate -= GameHooks.OnSleepLate;
             ModHook.OnWakingUpEarly -= GameHooks.OnWakeEarly;
             try { ModHelper.RemoveGameOptions(ModId); }
-            catch (Exception e) { Log.Warning($"拿掉按鍵綁定失敗：{e.Message}"); }
+            catch (Exception e) { Log.Warning($"拿掉按鍵綁定失敗：{LogPaths.Hide(e.Message)}"); }
         }
 
         /// <summary>
@@ -144,7 +146,7 @@ namespace ProbablyStolenTodo
                 if (names.Count != expected) Log.Warning($"攔截的方法和預期的不同（預期 {expected} 個，掛上 {names.Count} 個）：{string.Join("、", names)}");
                 else Log.Msg($"已攔截 {names.Count} 個方法：{string.Join("、", names)}");
             }
-            catch (Exception e) { Log.Warning($"列出攔截的方法失敗：{e.Message}"); }
+            catch (Exception e) { Log.Warning($"列出攔截的方法失敗：{LogPaths.Hide(e.Message)}"); }
             GameHooks.DeleteHooked = deleteClicked && showDialog;
             GameHooks.DuplicateHooked = duplicateClicked && cacheEntry;
             Log.Msg($"攔截遊戲存檔：{(GameHooks.SaveHooked ? "成功" : "失敗")}；讀檔：{(GameHooks.LoadHooked ? "成功" : "失敗")}；"
@@ -161,7 +163,7 @@ namespace ProbablyStolenTodo
             if (_debugChecked || ModHelper.GetModFolder(ModId) == null) return;
             _debugChecked = true;
             try { _debug = ModHelper.ModFileExists(ModId, "debug"); }
-            catch (Exception e) { Log.Warning($"讀取除錯標記失敗：{e.Message}"); }
+            catch (Exception e) { Log.Warning($"讀取除錯標記失敗：{LogPaths.Hide(e.Message)}"); }
             if (_debug) Log.Msg("除錯模式：每分鐘把輸入攔截的統計寫進 log");
         }
 
@@ -173,7 +175,7 @@ namespace ProbablyStolenTodo
                 if (scene.name == GameState.StoreScene) _storeHandle = scene.handle;
                 OnStoreLoaded(scene.name);
             }
-            catch (Exception e) { Log.Error($"場景 {scene.name} 載入後的處理出錯：{e}"); }
+            catch (Exception e) { Log.Error($"場景 {scene.name} 載入後的處理出錯：{LogPaths.Hide(e)}"); }
         }
 
         void OnSceneUnloaded(Scene scene)
@@ -186,7 +188,7 @@ namespace ProbablyStolenTodo
                     Log.Warning(DayLog.UnloadOrder());
                 OnStoreUnloaded(scene.name);
             }
-            catch (Exception e) { Log.Error($"場景 {scene.name} 卸載時的處理出錯：{e}"); }
+            catch (Exception e) { Log.Error($"場景 {scene.name} 卸載時的處理出錯：{LogPaths.Hide(e)}"); }
         }
 
         /// <summary>最後一次載入的店鋪場景（Scene.handle）：卸載時比對順序。</summary>
@@ -202,7 +204,22 @@ namespace ProbablyStolenTodo
             // 攔截失敗時的退路（過 3 秒才信天數）從進店鋪重新起算：回主選單再讀同一場時不會重新綁定
             _bindTime = Time.unscaledTime;
             _untrustedWarned = false;
+            // 這次進店還沒認出是哪一場：回主選單時 _data 留著上一場的，讀檔中途出錯、認不出這一場（runID 是空的）時，
+            // 照舊顯示的話上一場的待辦會蓋在這一場上、還能編輯。Poll 認出槽號與 runID、_data 也對上之後才顯示
+            _recognized = false;
+            // 打開失敗（封存失敗、讀不了待辦檔或它的 .tmp、封存區搬不回來）不重試的紀錄只管這一次進店：下次進店再試
+            _openFailed = null;
         }
+
+        /// <summary>這次進店已經認出是哪一場，而且 _data 就是這一場的（Poll 設；OnStoreLoaded 清掉）。沒認出時懸浮單不顯示。</summary>
+        bool _recognized;
+
+        /// <summary>
+        /// 這次進店打開過、但沒綁定的槽號與 runID（<see cref="TodoStore.Open"/> 回傳 null：封存舊待辦失敗，待辦檔讀不了、讀不懂又沒能另存一份，
+        /// 上次沒寫完的 .tmp 讀不了，或封存區這場的待辦搬不回來）。
+        /// Poll 每 0.5 秒都會因為 _data 是 null 再叫 Bind，記下來就不每 0.5 秒重試封存、重寫警告；下次進店或收到讀檔通知（_reload）再試。
+        /// </summary>
+        (int slot, string runId)? _openFailed;
 
         void OnStoreUnloaded(string sceneName)
         {
@@ -244,8 +261,13 @@ namespace ProbablyStolenTodo
         /// <summary>
         /// 遊戲複製了存檔（讀檔畫面的複製，第 from 槽複製成第 to 槽，runID 相同）：待辦跟著複製。
         /// 複製的是資料檔（「跟著遊戲存檔」還沒寫的改動不算，和遊戲複製存檔檔案一致）。
+        /// 分區在新槽換了新的 id，原本摺著的分區在新槽也記成摺著（摺疊狀態是全域設定，之後兩槽各管各的）。
         /// </summary>
-        void OnSlotDuplicated(int from, int to) => _store.CopySlot(from, to);
+        void OnSlotDuplicated(int from, int to)
+        {
+            if (!_store.CopySlot(from, to, out var sectionIds)) return;
+            if (_settings.CopyCollapsed(sectionIds)) _store.SaveSettings(_settings);
+        }
 
         /// <summary>設定頁改了設定：存設定檔；從「跟著遊戲存檔」切回「馬上存」時，把還沒存的改動寫進去。</summary>
         void OnSettingsChanged()
@@ -282,8 +304,8 @@ namespace ProbablyStolenTodo
                 {
                     if (_panel != null && _panel.Alive)
                     {
-                        // 還沒綁定待辦、Esc 選單開著時不顯示，鍵也不觸發；其他時候照隱藏
-                        bool show = _data != null && !GameState.EscapeMenuOpen();
+                        // 還沒綁定待辦、這次進店還沒認出是哪一場（_recognized）、Esc 選單開著時不顯示，鍵也不觸發；其他時候照隱藏
+                        bool show = _recognized && _data != null && !GameState.EscapeMenuOpen();
                         _panel.SetVisible(show && !CollapseKey.HiddenActive);
                         // 鍵在這裡檢查（懸浮單藏著時也要收得到），而且在 SetVisible 之後：剛關掉 Esc 選單的那一幀，
                         // 摺疊要在已經顯示的單上做（和 2.1.0 以前在懸浮單的 Update 裡檢查時一樣）。一幀只檢查這一次
@@ -325,10 +347,18 @@ namespace ProbablyStolenTodo
                     _modsLogged = true;
                     LogOtherMods();
                 }
-                if (GameState.TryGetRun(out int slot, out string runId) && (_reload || _data == null || _data.Slot != slot || _data.RunId != runId))
+                if (GameState.TryGetRun(out int slot, out string runId))
                 {
-                    _reload = false;
-                    Bind(slot, runId);
+                    bool other = _data == null || _data.Slot != slot || _data.RunId != runId;
+                    // 這次進店對同一場打開失敗過（Open 回傳 null）：不每 0.5 秒重試、重寫警告，等讀檔通知（_reload）或下次進店
+                    bool failed = _openFailed.HasValue && _openFailed.Value.slot == slot && _openFailed.Value.runId == runId;
+                    if (_reload || (other && !failed))
+                    {
+                        _reload = false;
+                        Bind(slot, runId);
+                    }
+                    // 認出了這一場、_data 也是這一場的（原本就對上，或剛換成這一場）：這次進店起懸浮單才顯示
+                    if (_data != null && _data.Slot == slot && _data.RunId == runId) _recognized = true;
                 }
                 if (IsCurrentRun()) PollDay();
                 if (_data != null && !_noEventSystemLogged && UnityEngine.EventSystems.EventSystem.current == null)
@@ -346,7 +376,7 @@ namespace ProbablyStolenTodo
         /// <summary>每幀或每 0.5 秒都會跑到的地方出錯時，同一個錯誤只記一次，免得洗版。</summary>
         void LogOnce(string what, Exception e)
         {
-            var msg = $"{what}：{e}";
+            var msg = $"{what}：{LogPaths.Hide(e)}";
             if (msg == _lastError) return;
             _lastError = msg;
             Log.Error(msg);
@@ -380,10 +410,18 @@ namespace ProbablyStolenTodo
             _panel?.FlushEdits(); // 打到一半的字先存回原本那份（「跟著遊戲存檔」時只是記下改動，下面重新打開就丟掉了）
             _panel?.StopDragging(); // 正在拖的話，搬過的順序也存回原本那份
             if (_gate.Discard()) Log.Msg("跟著遊戲存檔：讀檔或換了存檔，丟掉還沒存的改動");
+            // null＝這一槽的舊待辦是別場遊戲的、封存失敗，待辦檔（或上次沒寫完的 .tmp）讀不了，或封存區這場的待辦搬不回來
+            // （Open 寫了警告）：不綁定，懸浮單和還沒綁定時一樣不顯示，免得第一次編輯就把舊待辦蓋掉、或封存的那份再也搬不回來
             _data = _store.Open(slot, runId);
             _day.Bound(); // 剛打開（或重新打開）這一槽：下次對照天數走讀檔的規則；開新遊戲那次的存檔通知不算這一晚的
             _bindTime = Time.unscaledTime;
             _panel?.SetData(_data);
+            if (_data == null)
+            {
+                _openFailed = (slot, runId);
+                return;
+            }
+            _openFailed = null;
             Log.Msg($"存檔槽 {slot}（runID {runId}）：{_data.Items.Count} 項");
         }
 

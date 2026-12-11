@@ -29,7 +29,10 @@ namespace ProbablyStolenTodo
         internal static Action Saved;
         /// <summary>遊戲剛讀完存檔（參數：true＝遊戲官方的 ModHook.OnGameLoadedLate，false＝攔 PlayerStore.LoadGame 的 postfix）。</summary>
         internal static Action<bool> Loaded;
-        /// <summary>睡覺（ModHook.OnGoingSleepEarly，夜裡結算一開始）、夜裡結算跑完（OnGoingSleepLate）、起床（OnWakingUpEarly）；決定 70、72。</summary>
+        /// <summary>
+        /// 睡覺（ModHook.OnGoingSleepEarly，夜裡結算一開始）、夜裡結算跑完（OnGoingSleepLate）、起床（OnWakingUpEarly）：
+        /// 起床時換日（存檔的通知沒到時的保險），三個一起分出夜裡有沒有出錯（寫診斷 log）。
+        /// </summary>
         internal static Action Slept, NightDone, Woke;
         /// <summary>玩家剛在遊戲裡刪掉第 N 槽的存檔。</summary>
         internal static Action<int> SlotDeleted;
@@ -99,7 +102,7 @@ namespace ProbablyStolenTodo
         {
             if (!TodoMod.Ready) return; // 遊戲在 Init 之前就掛上攔截
             try { a?.Invoke(); }
-            catch (Exception e) { TodoMod.Log.Error($"{what}的處理出錯：{e}"); }
+            catch (Exception e) { TodoMod.Log.Error($"{what}的處理出錯：{LogPaths.Hide(e)}"); }
         }
     }
 }

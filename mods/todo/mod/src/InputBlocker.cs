@@ -62,7 +62,7 @@ namespace ProbablyStolenTodo
             catch (Exception e)
             {
                 _over = false;
-                if (!_probeError) TodoMod.Log.Error($"判斷打字狀態失敗：{e}");
+                if (!_probeError) TodoMod.Log.Error($"判斷打字狀態失敗：{LogPaths.Hide(e)}");
                 _probeError = true;
             }
             _lastTypingFrame = InputRules.LastTypingFrame(f, focused, _lastTypingFrame);
@@ -78,7 +78,7 @@ namespace ProbablyStolenTodo
             catch (Exception e)
             {
                 _mouseDown = false;
-                if (!_mouseError) TodoMod.Log.Error($"讀取滑鼠按下失敗：{e}");
+                if (!_mouseError) TodoMod.Log.Error($"讀取滑鼠按下失敗：{LogPaths.Hide(e)}");
                 _mouseError = true;
             }
         }
@@ -95,7 +95,7 @@ namespace ProbablyStolenTodo
         static void Fail(string where, Exception e)
         {
             if (!_failed.Add(where)) return;
-            TodoMod.Log.Error($"擋輸入（{where}）出錯，這裡改成不擋：{e}");
+            TodoMod.Log.Error($"擋輸入（{where}）出錯，這裡改成不擋：{LogPaths.Hide(e)}");
         }
 
         // Patches.cs 的 prefix／postfix 轉呼叫這些。prefix 回傳 false＝不執行原本的方法（直接用 result）

@@ -16,20 +16,32 @@ namespace ProbablyStolenTodo.Verify
     {
         /// <summary>
         /// 資料檔放在一個資料夾（遊戲裡是 ModHelper 的 ModData）：讀寫方式照 ModHelper（UTF-8 沒有 BOM、子資料夾自己建、刪不存在的檔回 false）。
-        /// CrashOn：寫這個檔時只寫一半就丟例外，模擬寫到一半遊戲當掉。FailOn：寫這個檔時什麼都沒寫就丟例外（例如檔案被鎖住）。
+        /// CrashOn：寫這個檔時只寫一半就丟例外，模擬寫到一半遊戲當掉。FailOn：寫這個檔時什麼都沒寫就丟例外（例如檔案被鎖住）。ReadFailOn：讀這個檔時丟例外。
         /// </summary>
         sealed class FolderFiles : IDataFiles
         {
             readonly string _root;
-            public string CrashOn, FailOn;
+            public string CrashOn, FailOn, ReadFailOn;
+            /// <summary>DeleteFailOn：刪這個檔時丟例外。ExistsFailOn：查這個開頭的路徑在不在時丟例外（模擬意料之外的錯誤）。</summary>
+            public string DeleteFailOn, ExistsFailOn;
+            /// <summary>位元組寫入一律丟例外（讀不懂的檔改名保留失敗）。</summary>
+            public bool FailBytes;
 
             public FolderFiles(string root) => _root = root;
 
             string Full(string path) => Path.Combine(_root, path.Replace('/', Path.DirectorySeparatorChar));
 
-            public bool Exists(string path) => File.Exists(Full(path));
+            public bool Exists(string path)
+            {
+                if (ExistsFailOn != null && path.StartsWith(ExistsFailOn, StringComparison.Ordinal)) throw new IOException("模擬查不了");
+                return File.Exists(Full(path));
+            }
 
-            public string Read(string path) => File.Exists(Full(path)) ? File.ReadAllText(Full(path)) : null;
+            public string Read(string path)
+            {
+                if (path == ReadFailOn) throw new IOException("模擬讀不了");
+                return File.Exists(Full(path)) ? File.ReadAllText(Full(path)) : null;
+            }
 
             public void Write(string path, string text)
             {
@@ -50,11 +62,13 @@ namespace ProbablyStolenTodo.Verify
             {
                 var full = Full(path);
                 Directory.CreateDirectory(Path.GetDirectoryName(full));
+                if (FailBytes) throw new IOException("模擬寫不進去");
                 File.WriteAllBytes(full, bytes ?? new byte[0]);
             }
 
             public bool Delete(string path)
             {
+                if (path == DeleteFailOn) throw new IOException("模擬刪不掉");
                 if (!File.Exists(Full(path))) return false;
                 File.Delete(Full(path));
                 return true;
@@ -254,10 +268,13 @@ namespace ProbablyStolenTodo.Verify
             FollowGame(Path.Combine(dir, "gate"));
             SettingsPage(Path.Combine(dir, "settings"));
             InputRulesCheck();
+            EditRulesCheck();
             SlotDeleteFlow();
             SlotDuplicateFlow();
             StringsTest();
             LocPickTest();
+            LogPathsTest();
+            LogPathsSourceTest();
         }
 
         /// <summary>
@@ -334,12 +351,120 @@ namespace ProbablyStolenTodo.Verify
             Check(File.Exists(P("archive/slot_17_runA.json")) && !File.Exists(P("slot_17.json")), "封存到 archive/ 子資料夾");
             Check(Names(store.Open(17, "runA").Items) == "A" && !File.Exists(P("archive/slot_17_runA.json")), "從 archive/ 搬回來");
 
-            // 封存的時候新的檔寫不進去：舊的留著，不會兩邊都沒有
+            // 封存的時候新的檔寫不進去：舊的留著，不會兩邊都沒有；這次不綁定（回傳 null），新的一場編輯了也不會蓋掉舊的
+            var before17 = File.ReadAllText(P("slot_17.json"), Encoding.UTF8);
             files.CrashOn = "archive/slot_17_runA.json.tmp";
             var b = store.Open(17, "runB");
             files.CrashOn = null;
-            Check(b.Items.Count == 0 && File.Exists(P("slot_17.json")) && log.Lines.Any(l => l.StartsWith("[錯誤] 封存 slot_17.json 失敗", StringComparison.Ordinal)),
-                  "封存失敗時正式檔留著");
+            Check(b == null && File.Exists(P("slot_17.json")) && log.Lines.Any(l => l.StartsWith("[錯誤] 封存 slot_17.json 失敗", StringComparison.Ordinal)),
+                  "封存失敗時正式檔留著、不綁定（拿不到可以編輯的資料）");
+            Check(log.Lines.Any(l => l.StartsWith("[警告] 第 17 槽換了另一場遊戲，但舊的待辦封存失敗：slot_17.json 留著沒動；這次不顯示待辦", StringComparison.Ordinal)),
+                  "封存失敗時寫警告（哪一槽、舊檔留著、這次不顯示）");
+            Check(File.ReadAllText(P("slot_17.json"), Encoding.UTF8) == before17 && !File.Exists(P("archive/slot_17_runA.json")),
+                  "封存失敗後舊的 slot_17.json 內容沒變");
+            // 之後封存成功（下次進店或讀檔再試）：照常綁定，舊的封存起來，新的一場編輯後寫進 slot_17.json
+            var b2 = store.Open(17, "runB");
+            Check(b2 != null && b2.RunId == "runB" && b2.Items.Count == 0 && Names(Store(dir, log).Open(17, "runA").Items) == "A",
+                  "之後封存成功：照常綁定，舊的封存起來、讀回那一場時搬得回來");
+            b2 = store.Open(17, "runB");
+            b2.Items.Add(Item(TodoItem.KindTodo, "B"));
+            Check(store.Save(b2) && Names(Store(dir, log).Open(17, "runB").Items) == "B" && File.Exists(P("archive/slot_17_runA.json")),
+                  "之後封存成功：新的一場編輯後照常存，舊的在封存區");
+
+            // 連續兩次寫檔失敗：第一次 .tmp 寫成、正式檔寫到一半壞掉（.tmp 是唯一完整的一份），第二次寫 .tmp 又寫到一半。
+            // 寫新的之前先用留下的 .tmp 把正式檔寫回，兩份不會一起沒了：讀回來是第一次寫的內容
+            var f40 = store.Open(40, "r40");
+            f40.Items.Add(Item(TodoItem.KindTodo, "原本"));
+            store.Save(f40);
+            f40.Items.Add(Item(TodoItem.KindTodo, "第一次"));
+            files.CrashOn = "slot_40.json";
+            Check(!store.Save(f40) && File.Exists(P("slot_40.json.tmp")), "連續失敗：第一次正式檔寫到一半，.tmp 留著");
+            f40.Items.Add(Item(TodoItem.KindTodo, "第二次"));
+            files.CrashOn = "slot_40.json.tmp";
+            Check(!store.Save(f40), "連續失敗：第二次寫 .tmp 寫到一半，Save 回傳 false");
+            files.CrashOn = null;
+            Check(Names(Store(dir, log).Open(40, "r40").Items) == "原本,第一次" && !File.Exists(P("slot_40.json.tmp")),
+                  "連續兩次寫檔失敗：讀回來是第一次寫的內容，沒丟");
+
+            // 上次的 .tmp 寫回正式檔也失敗：這次不寫新的、回傳 false，.tmp 原樣留著；之後寫得進去時先復原再寫，最後的改動也在
+            var f41 = store.Open(41, "r41");
+            f41.Items.Add(Item(TodoItem.KindTodo, "原本"));
+            store.Save(f41);
+            f41.Items.Add(Item(TodoItem.KindTodo, "第一次"));
+            files.CrashOn = "slot_41.json";
+            store.Save(f41);
+            files.CrashOn = null;
+            var tmp41 = File.ReadAllText(P("slot_41.json.tmp"), Encoding.UTF8);
+            f41.Items.Add(Item(TodoItem.KindTodo, "第二次"));
+            files.FailOn = "slot_41.json";
+            Check(!store.Save(f41) && File.ReadAllText(P("slot_41.json.tmp"), Encoding.UTF8) == tmp41
+                  && log.Lines.Any(l => l.StartsWith("[錯誤] 寫入 slot_41.json 先不寫：上次沒寫完的 slot_41.json.tmp 還沒寫回", StringComparison.Ordinal)),
+                  "寫回正式檔失敗：這次不寫新的、回傳 false、.tmp 原樣留著");
+            files.FailOn = null;
+            Check(Names(Store(dir, log).Open(41, "r41").Items) == "原本,第一次", "寫回失敗後讀：用留著的 .tmp（第一次的內容）");
+            Check(store.Save(f41) && Names(Store(dir, log).Open(41, "r41").Items) == "原本,第一次,第二次" && !File.Exists(P("slot_41.json.tmp")),
+                  "之後寫得進去：最後的改動也存進去、沒有留下 .tmp");
+
+            // 讀 .tmp 本身失敗（例如被別的程式占著）：不知道裡面是什麼，這次不寫、.tmp 原樣留著
+            var f42 = store.Open(42, "r42");
+            f42.Items.Add(Item(TodoItem.KindTodo, "原本"));
+            store.Save(f42);
+            File.WriteAllText(P("slot_42.json.tmp"), "{\"slot\":42,\"runId\":\"r42\",\"items\":[{\"text\":\"暫存\"}]}", Encoding.UTF8);
+            files.ReadFailOn = "slot_42.json.tmp";
+            Check(!store.Save(f42) && File.ReadAllText(P("slot_42.json.tmp"), Encoding.UTF8).Contains("暫存")
+                  && log.Lines.Any(l => l.StartsWith("[錯誤] 寫入 slot_42.json 先不寫：讀不了上次沒寫完的 slot_42.json.tmp", StringComparison.Ordinal)),
+                  "讀不了 .tmp：這次不寫、.tmp 原樣留著");
+            files.ReadFailOn = null;
+            Check(Names(Store(dir, log).Open(42, "r42").Items) == "暫存" && !File.Exists(P("slot_42.json.tmp")), "讀得到之後：照常用 .tmp 復原");
+
+            // 正式檔一直寫不進去（唯讀、被占著），.tmp 寫得進去：正式檔完好，每次照常寫新的 .tmp（新的內容包含舊 .tmp 的改動）。
+            // 連續存三次、重開讀回第三次的內容（不會因為 .tmp 寫不回去就整次不寫，「馬上存」關遊戲才不會丟）
+            var f43 = store.Open(43, "r43");
+            f43.Items.Add(Item(TodoItem.KindTodo, "原本"));
+            store.Save(f43);
+            files.FailOn = "slot_43.json";
+            for (int i = 1; i <= 3; i++)
+            {
+                f43.Items.Add(Item(TodoItem.KindTodo, $"第{i}次"));
+                Check(!store.Save(f43) && File.ReadAllText(P("slot_43.json.tmp"), Encoding.UTF8).Contains($"第{i}次"),
+                      $"正式檔一直寫不進去：第 {i} 次存，Save 回傳 false、新的 .tmp 照常寫");
+            }
+            files.FailOn = null;
+            Check(!log.Lines.Any(l => l.StartsWith("[錯誤] 寫入 slot_43.json 先不寫", StringComparison.Ordinal)), "正式檔完好時不會「先不寫」");
+            Check(Names(Store(dir, log).Open(43, "r43").Items) == "原本,第1次,第2次,第3次" && !File.Exists(P("slot_43.json.tmp"))
+                  && File.ReadAllText(P("slot_43.json"), Encoding.UTF8).Contains("第3次"), "正式檔一直寫不進去、連續存三次：重開讀回第三次的內容、寫回正式檔");
+
+            // 讀不了待辦檔（讀檔本身失敗，例如被別的程式占著）：不綁定（回傳 null）、原檔不動、寫警告；讀得到之後照常
+            var f44 = store.Open(44, "r44");
+            f44.Items.Add(Item(TodoItem.KindTodo, "原本"));
+            store.Save(f44);
+            var before44 = File.ReadAllText(P("slot_44.json"), Encoding.UTF8);
+            files.ReadFailOn = "slot_44.json";
+            Check(store.Open(44, "r44") == null && File.ReadAllText(P("slot_44.json"), Encoding.UTF8) == before44, "讀不了待辦檔：不綁定、原檔不動");
+            Check(log.Lines.Any(l => l.StartsWith("[警告] 第 44 槽的待辦檔 slot_44.json 讀不了（或讀不懂又沒能另存一份，或上次沒寫完的暫存檔讀不了）：檔案都留著沒動；這次不顯示待辦", StringComparison.Ordinal)),
+                  "讀不了待辦檔：寫警告（哪一槽、原檔留著、這次不顯示）");
+            Check(store.Open(44, "r44-new") == null && !File.Exists(P("archive/slot_44_r44.json")), "讀不了待辦檔、又換了另一場：照樣不綁定、不封存");
+            files.ReadFailOn = null;
+            Check(Names(store.Open(44, "r44").Items) == "原本", "讀得到之後：照常綁定");
+
+            // 讀不懂、改名保留又失敗：原檔是唯一的一份，不綁定、原檔不動
+            File.WriteAllText(P("slot_45.json"), "{ 壞", Encoding.UTF8);
+            files.FailBytes = true;
+            Check(store.Open(45, "r45") == null && File.ReadAllText(P("slot_45.json"), Encoding.UTF8) == "{ 壞"
+                  && !Files(dir).Any(f => f.StartsWith("slot_45.broken-", StringComparison.Ordinal)), "讀不懂、改名保留又失敗：不綁定、原檔不動");
+            files.FailBytes = false;
+            // 讀不懂、改名保留成功：壞檔已經留了一份，照舊給空的一份
+            var r45 = store.Open(45, "r45");
+            Check(r45 != null && r45.Items.Count == 0 && !File.Exists(P("slot_45.json"))
+                  && Files(dir).Any(f => f.StartsWith("slot_45.broken-", StringComparison.Ordinal)), "讀不懂、改名保留成功：照舊給空的一份");
+
+            // 設定檔也一樣：.tmp 還在時寫新的設定前先復原
+            File.WriteAllText(P("settings.json"), "{ \"fontScale\": 1", Encoding.UTF8);
+            File.WriteAllText(P("settings.json.tmp"), "{\"fontScale\":120}", Encoding.UTF8);
+            files.CrashOn = "settings.json.tmp";
+            Check(!store.SaveSettings(new Settings { FontScale = 90 }), "設定檔：寫新的 .tmp 寫到一半，回傳 false");
+            files.CrashOn = null;
+            Check(store.LoadSettings().FontScale == 120 && !File.Exists(P("settings.json.tmp")), "設定檔：寫新的之前先用 .tmp 復原，沒丟");
 
             // 封存區的檔還留著寫到一半的 .tmp：搬回來時照樣用 .tmp 的內容
             File.WriteAllText(P("archive/slot_19_r19.json"), "{ 半截", Encoding.UTF8);
@@ -351,8 +476,240 @@ namespace ProbablyStolenTodo.Verify
             Check(store.Open(20, "r20").Items.Count == 0 && File.Exists(P("archive/slot_20_r20.json")) && !File.Exists(P("slot_20.json")),
                   "封存區的檔讀不懂：留在封存區、不搬");
 
+            TmpLocked(dir, files, store, log);
+            ArchiveLocked(dir, files, store, log);
+            ReviewFixes(dir, files, store, log);
+
             Check(!Files(dir).Any(f => f.EndsWith(".tmp", StringComparison.Ordinal)), "復原後沒有留下暫存檔");
             if (_fail > 0) foreach (var l in log.Lines) Console.WriteLine(l);
+        }
+
+        /// <summary>
+        /// 正式檔 A、上次沒寫完的 .tmp 是 A、B（寫正式檔失敗留下的）：.tmp 比正式檔新。
+        /// </summary>
+        static void NewerTmp(string dir, FolderFiles files, TodoStore store, int slot, string runId)
+        {
+            var d = store.Open(slot, runId);
+            d.Items.Add(Item(TodoItem.KindTodo, "A"));
+            store.Save(d);
+            d.Items.Add(Item(TodoItem.KindTodo, "B"));
+            files.FailOn = $"slot_{slot}.json";
+            store.Save(d);
+            files.FailOn = null;
+            var main = File.ReadAllText(Path.Combine(dir, $"slot_{slot}.json"), Encoding.UTF8);
+            var tmp = File.ReadAllText(Path.Combine(dir, $"slot_{slot}.json.tmp"), Encoding.UTF8);
+            Check(main.Contains("\"A\"") && !main.Contains("\"B\"") && tmp.Contains("\"B\""), $"第 {slot} 槽：正式檔是 A、.tmp 是 A、B");
+        }
+
+        /// <summary>
+        /// 上次沒寫完的 .tmp 讀不了（被防毒、雲端同步占著）：它可能比正式檔新，打開不綁定、複製存檔不複製，原檔與 .tmp 都不動。
+        /// 用正式檔綁定的話，之後寫檔時 .tmp（那時讀得到）先寫回正式檔、再被記憶體裡的舊清單蓋掉，.tmp 多的那幾項就沒了。
+        /// </summary>
+        static void TmpLocked(string dir, FolderFiles files, TodoStore store, ListLog log)
+        {
+            string P(string name) => Path.Combine(dir, name);
+            string Text(string name) => File.ReadAllText(P(name), Encoding.UTF8);
+
+            // 打開：不綁定（回傳 null）、正式檔與 .tmp 不動、有警告；讀得到之後用 .tmp（A、B），加 C 存檔後重開是 A、B、C
+            NewerTmp(dir, files, store, 46, "r46");
+            var main46 = Text("slot_46.json");
+            var tmp46 = Text("slot_46.json.tmp");
+            int n = log.Lines.Count;
+            files.ReadFailOn = "slot_46.json.tmp";
+            Check(store.Open(46, "r46") == null && Text("slot_46.json") == main46 && Text("slot_46.json.tmp") == tmp46,
+                  "讀不了 .tmp：不綁定、正式檔與 .tmp 都不動");
+            var lines = log.Lines.Skip(n).ToList();
+            Check(lines.Any(l => l.StartsWith("[錯誤] 讀不了 slot_46.json.tmp（模擬讀不了）：上次沒寫完的暫存檔", StringComparison.Ordinal))
+                  && lines.Any(l => l.StartsWith("[警告] 第 46 槽的待辦檔 slot_46.json 讀不了", StringComparison.Ordinal)),
+                  "讀不了 .tmp：寫錯誤（哪個暫存檔）與警告（哪一槽、這次不顯示）");
+            Check(!lines.Any(l => l.Contains("照常讀")), "讀不了 .tmp：不再寫「照常讀正式檔」");
+            Check(store.Open(46, "r46-new") == null && !File.Exists(P("archive/slot_46_r46.json")) && Text("slot_46.json.tmp") == tmp46,
+                  "讀不了 .tmp、又換了另一場：照樣不綁定、不封存");
+            files.ReadFailOn = null;
+            var g46 = store.Open(46, "r46");
+            Check(g46 != null && Names(g46.Items) == "A,B" && !File.Exists(P("slot_46.json.tmp")), "讀得到之後：用 .tmp 復原（A、B）");
+            g46.Items.Add(Item(TodoItem.KindTodo, "C"));
+            Check(store.Save(g46) && Names(Store(dir, log).Open(46, "r46").Items) == "A,B,C" && !File.Exists(P("slot_46.json.tmp")),
+                  "讀得到之後加 C 存檔：重開是 A、B、C，B 沒丟、沒有留下 .tmp");
+
+            // 複製存檔：來源的 .tmp 讀不了時不複製（回傳 false）、目的槽沒有任何檔、來源不動；讀得到之後照常複製（含 .tmp 的 B）
+            NewerTmp(dir, files, store, 47, "r47");
+            var main47 = Text("slot_47.json");
+            var tmp47 = Text("slot_47.json.tmp");
+            n = log.Lines.Count;
+            files.ReadFailOn = "slot_47.json.tmp";
+            Check(!store.CopySlot(47, 48, out var ids48) && ids48.Count == 0
+                  && !Files(dir).Any(f => f.StartsWith("slot_48", StringComparison.Ordinal))
+                  && Text("slot_47.json") == main47 && Text("slot_47.json.tmp") == tmp47,
+                  "複製存檔、來源的 .tmp 讀不了：不複製、目的槽沒有檔、來源不動");
+            Check(log.Lines.Skip(n).Any(l => l.StartsWith("[警告] 複製存檔：讀不了 slot_47.json.tmp", StringComparison.Ordinal)),
+                  "複製存檔、來源的 .tmp 讀不了：寫警告");
+            files.ReadFailOn = null;
+            Check(store.CopySlot(47, 48, out _) && Names(store.Open(48, "r47").Items) == "A,B", "讀得到之後照常複製（含 .tmp 裡的 B）");
+        }
+
+        /// <summary>
+        /// 封存區有這場遊戲的待辦、這次搬不回來（封存檔或它的 .tmp 讀不了、slot_N.json 寫不進去）：不綁定、封存檔不動，下次再試。
+        /// 給空清單的話，第一次編輯就寫出同一個 runId 的 slot_N.json，封存區那份再也不會搬回來。
+        /// </summary>
+        static void ArchiveLocked(string dir, FolderFiles files, TodoStore store, ListLog log)
+        {
+            string P(string name) => Path.Combine(dir, name);
+            string Text(string name) => File.ReadAllText(P(name), Encoding.UTF8);
+            bool NoSlot(int slot) => !File.Exists(P($"slot_{slot}.json")) && !File.Exists(P($"slot_{slot}.json.tmp"));
+
+            // 封存檔的 .tmp 讀不了：不搬、不綁定、封存檔與它的 .tmp 不動；讀得到之後照 .tmp 的內容搬回
+            File.WriteAllText(P("archive/slot_49_r49.json"), "{\"slot\":49,\"runId\":\"r49\",\"items\":[{\"text\":\"A\"}]}", Encoding.UTF8);
+            File.WriteAllText(P("archive/slot_49_r49.json.tmp"), "{\"slot\":49,\"runId\":\"r49\",\"items\":[{\"text\":\"A\"},{\"text\":\"B\"}]}", Encoding.UTF8);
+            var arch49 = Text("archive/slot_49_r49.json");
+            var archTmp49 = Text("archive/slot_49_r49.json.tmp");
+            int n = log.Lines.Count;
+            files.ReadFailOn = "archive/slot_49_r49.json.tmp";
+            Check(store.Open(49, "r49") == null && Text("archive/slot_49_r49.json") == arch49 && Text("archive/slot_49_r49.json.tmp") == archTmp49 && NoSlot(49),
+                  "封存檔的 .tmp 讀不了：不搬、不綁定、封存檔與 .tmp 不動");
+            Check(log.Lines.Skip(n).Any(l => l.StartsWith("[警告] 第 49 槽這場遊戲的待辦從封存區（archive/slot_49_r49.json）搬不回來", StringComparison.Ordinal)),
+                  "封存檔的 .tmp 讀不了：寫警告（哪一槽、在封存區、這次不顯示）");
+            files.ReadFailOn = null;
+            Check(Names(store.Open(49, "r49").Items) == "A,B" && !File.Exists(P("archive/slot_49_r49.json")) && !File.Exists(P("archive/slot_49_r49.json.tmp")),
+                  "讀得到之後：照 .tmp 的內容搬回（A、B）");
+
+            // 封存檔讀不了（被占著）：不綁定、封存檔不動、沒有產生 slot_N.json；讀得到之後搬回
+            File.WriteAllText(P("archive/slot_50_r50.json"), "{\"slot\":50,\"runId\":\"r50\",\"items\":[{\"text\":\"封存的\"}]}", Encoding.UTF8);
+            var arch50 = Text("archive/slot_50_r50.json");
+            n = log.Lines.Count;
+            files.ReadFailOn = "archive/slot_50_r50.json";
+            Check(store.Open(50, "r50") == null && Text("archive/slot_50_r50.json") == arch50 && NoSlot(50),
+                  "封存檔讀不了：不綁定、封存檔不動、沒有產生 slot_50.json");
+            var lines = log.Lines.Skip(n).ToList();
+            Check(lines.Any(l => l.StartsWith("[警告] 讀不了 archive/slot_50_r50.json（模擬讀不了），不搬", StringComparison.Ordinal))
+                  && lines.Any(l => l.StartsWith("[警告] 第 50 槽這場遊戲的待辦從封存區（archive/slot_50_r50.json）搬不回來：封存區的檔留著沒動；這次不顯示待辦", StringComparison.Ordinal)),
+                  "封存檔讀不了：寫警告（讀不了哪個檔、哪一槽、這次不顯示）");
+            files.ReadFailOn = null;
+            Check(Names(store.Open(50, "r50").Items) == "封存的" && !File.Exists(P("archive/slot_50_r50.json")), "讀得到之後：搬回原本的項目");
+
+            // 搬回時 slot_N.json 寫不進去：不綁定、封存檔不動。.tmp 已經寫成，下次從 .tmp 復原出這場的待辦（封存區還留一份舊的副本）
+            File.WriteAllText(P("archive/slot_51_r51.json"), "{\"slot\":51,\"runId\":\"r51\",\"items\":[{\"text\":\"封存的\"}]}", Encoding.UTF8);
+            var arch51 = Text("archive/slot_51_r51.json");
+            files.FailOn = "slot_51.json";
+            Check(store.Open(51, "r51") == null && Text("archive/slot_51_r51.json") == arch51 && !File.Exists(P("slot_51.json")),
+                  "搬回時 slot_51.json 寫不進去：不綁定、封存檔不動");
+            files.FailOn = null;
+            var r51 = store.Open(51, "r51");
+            Check(r51 != null && Names(r51.Items) == "封存的" && File.Exists(P("slot_51.json")) && !File.Exists(P("slot_51.json.tmp")),
+                  "寫得進去之後：從 .tmp 復原出這場的待辦，項目沒丟");
+            Check(File.Exists(P("archive/slot_51_r51.json")), "寫得進去之後：封存區還留一份舊的副本（封存檔沒刪）");
+            r51.Items.Add(Item(TodoItem.KindTodo, "新的"));
+            Check(store.Save(r51) && Names(Store(dir, log).Open(51, "r51").Items) == "封存的,新的", "之後照常編輯、存檔");
+
+            // 換場的完整路徑：run1 有待辦 → 換 run2（run1 封存）→ 換回 run1 時封存檔被鎖：不綁定；這時 run2 已經封存、slot_52.json 不在，
+            // 下次打開 run1 再試一次搬回
+            var a52 = store.Open(52, "r52a");
+            a52.Items.Add(Item(TodoItem.KindTodo, "一"));
+            store.Save(a52);
+            var b52 = store.Open(52, "r52b");
+            Check(b52 != null && File.Exists(P("archive/slot_52_r52a.json")), "換場：run1 封存");
+            b52.Items.Add(Item(TodoItem.KindTodo, "二"));
+            store.Save(b52);
+            var arch52 = Text("archive/slot_52_r52a.json");
+            files.ReadFailOn = "archive/slot_52_r52a.json";
+            Check(store.Open(52, "r52a") == null && Text("archive/slot_52_r52a.json") == arch52, "換回 run1、封存檔被鎖：不綁定、封存檔不動");
+            Check(File.Exists(P("archive/slot_52_r52b.json")) && NoSlot(52), "換回 run1、封存檔被鎖：run2 已經封存，slot_52.json 不在");
+            files.ReadFailOn = null;
+            Check(Names(store.Open(52, "r52a").Items) == "一" && !File.Exists(P("archive/slot_52_r52a.json")), "解鎖後再打開 run1：搬回原本的項目");
+            Check(Names(store.Open(52, "r52b").Items) == "二", "再換回 run2：run2 的待辦也在");
+        }
+
+        /// <summary>
+        /// 2.2.2 只讀審查後的修正：兩份都寫成、只有刪 .tmp 失敗時算寫成；搬檔後來源的 .tmp 也刪掉；
+        /// Open 途中丟例外時不綁定；設定檔的 .tmp 讀不了時照常讀正式檔。
+        /// </summary>
+        static void ReviewFixes(string dir, FolderFiles files, TodoStore store, ListLog log)
+        {
+            string P(string name) => Path.Combine(dir, name);
+            string Text(string name) => File.ReadAllText(P(name), Encoding.UTF8);
+
+            // 寫檔：.tmp 與正式檔都寫成，最後刪 .tmp 丟例外：照樣算寫成（回傳 true），重開讀到新內容
+            var f53 = store.Open(53, "r53");
+            f53.Items.Add(Item(TodoItem.KindTodo, "原本"));
+            store.Save(f53);
+            f53.Items.Add(Item(TodoItem.KindTodo, "新"));
+            int n = log.Lines.Count;
+            files.DeleteFailOn = "slot_53.json.tmp";
+            Check(store.Save(f53), "刪 .tmp 失敗：兩份都寫成，Save 照樣回傳 true");
+            Check(log.Lines.Skip(n).Any(l => l.StartsWith("[警告] 刪除 slot_53.json.tmp 失敗", StringComparison.Ordinal))
+                  && !log.Lines.Skip(n).Any(l => l.StartsWith("[錯誤] 寫入 slot_53.json 失敗", StringComparison.Ordinal)),
+                  "刪 .tmp 失敗：只寫警告、不寫「寫入失敗」");
+            files.DeleteFailOn = null;
+            Check(Names(Store(dir, log).Open(53, "r53").Items) == "原本,新" && !File.Exists(P("slot_53.json.tmp")),
+                  "刪 .tmp 失敗後重開：讀到新內容（留下的 .tmp 和正式檔一樣，寫回後刪掉）");
+
+            // 搬檔：來源的 .tmp 讀得懂、寫回正式檔失敗（Kept）時封存，搬完來源與來源的 .tmp 都不在
+            var f55 = store.Open(55, "r55a");
+            f55.Items.Add(Item(TodoItem.KindTodo, "A"));
+            store.Save(f55);
+            f55.Items.Add(Item(TodoItem.KindTodo, "B"));
+            files.FailOn = "slot_55.json";
+            store.Save(f55); // 正式檔 A、.tmp 是 A、B
+            var b55 = store.Open(55, "r55b"); // 寫回正式檔還是失敗（Kept），用 .tmp 的內容封存
+            files.FailOn = null;
+            Check(b55 != null && !File.Exists(P("slot_55.json")) && !File.Exists(P("slot_55.json.tmp")),
+                  "來源的 .tmp 寫回失敗時封存：搬完 slot_55.json 與 slot_55.json.tmp 都不在");
+            Check(Text("archive/slot_55_r55a.json").Contains("\"B\""), "來源的 .tmp 寫回失敗時封存：封存的是 .tmp 的內容（A、B）");
+            Check(Names(store.Open(55, "r55a").Items) == "A,B", "換回那一場：搬回 A、B");
+
+            // 搬檔：來源正式檔唯讀（寫回、刪除都失敗），.tmp 比它新（A、B）時封存：來源刪不掉，.tmp 也留著；
+            // 還沒存新的一場就換回來時，從 .tmp 讀到 A、B（只刪 .tmp 的話只剩正式檔的 A）
+            var f56 = store.Open(56, "r56a");
+            f56.Items.Add(Item(TodoItem.KindTodo, "A"));
+            store.Save(f56);
+            f56.Items.Add(Item(TodoItem.KindTodo, "B"));
+            files.FailOn = "slot_56.json";
+            store.Save(f56); // 正式檔 A、.tmp 是 A、B
+            files.DeleteFailOn = "slot_56.json";
+            n = log.Lines.Count;
+            var b56 = store.Open(56, "r56b");
+            Check(b56 != null && Text("archive/slot_56_r56a.json").Contains("\"B\""), "來源刪不掉時封存：照樣封存 .tmp 的內容（A、B）、綁定新的一場");
+            Check(File.Exists(P("slot_56.json")) && File.Exists(P("slot_56.json.tmp")) && Text("slot_56.json.tmp").Contains("\"B\""),
+                  "來源刪不掉時封存：slot_56.json 與它的 .tmp（A、B）都留著");
+            Check(log.Lines.Skip(n).Any(l => l.StartsWith("[警告] 搬到 archive/slot_56_r56a.json 之後刪不掉 slot_56.json（兩份都在，slot_56.json.tmp 也留著）", StringComparison.Ordinal)),
+                  "來源刪不掉時封存：寫警告（.tmp 也留著）");
+            files.FailOn = null;
+            files.DeleteFailOn = null;
+            Check(Names(store.Open(56, "r56a").Items) == "A,B" && !File.Exists(P("slot_56.json.tmp")), "還沒存新的一場就換回來：從 .tmp 讀到 A、B");
+
+            // 搬檔：來源只有 .tmp（第一次寫正式檔就失敗）時封存：刪來源回傳「本來就不在」，.tmp 照樣刪掉
+            files.FailOn = "slot_57.json";
+            var f57 = store.Open(57, "r57a");
+            f57.Items.Add(Item(TodoItem.KindTodo, "A"));
+            store.Save(f57); // 只有 slot_57.json.tmp
+            var b57 = store.Open(57, "r57b");
+            files.FailOn = null;
+            Check(b57 != null && Text("archive/slot_57_r57a.json").Contains("\"A\""), "來源只有 .tmp 時封存：封存 .tmp 的內容");
+            Check(!File.Exists(P("slot_57.json")) && !File.Exists(P("slot_57.json.tmp")), "來源只有 .tmp 時封存：slot_57.json 與它的 .tmp 都不在");
+
+            // Open 途中丟例外（查封存區時）：不綁定、寫警告
+            n = log.Lines.Count;
+            files.ExistsFailOn = "archive/";
+            Check(store.Open(54, "r54") == null, "Open 途中丟例外：不綁定（回傳 null）");
+            files.ExistsFailOn = null;
+            Check(log.Lines.Skip(n).Any(l => l.StartsWith("[警告] 第 54 槽這場遊戲的待辦從封存區（archive/slot_54_r54.json）搬不回來（模擬查不了）：封存區的檔留著沒動；這次不顯示待辦", StringComparison.Ordinal)),
+                  "Open 途中丟例外：寫警告（哪一槽、原因、這次不顯示）");
+            var r54 = store.Open(54, "r54");
+            Check(r54 != null && r54.Items.Count == 0, "之後沒有例外：照常給空的一份");
+
+            // 設定檔：.tmp 讀不了時照常讀正式檔、寫警告、.tmp 不動；下次啟動時讀得到就用 .tmp 復原
+            // （同一次執行裡解鎖後第一次存設定，.tmp 那一次的改動會丟，見 LoadSettings 的註解）
+            File.WriteAllText(P("settings.json"), "{\"fontScale\":110}", Encoding.UTF8);
+            File.WriteAllText(P("settings.json.tmp"), "{\"fontScale\":130}", Encoding.UTF8);
+            n = log.Lines.Count;
+            files.ReadFailOn = "settings.json.tmp";
+            Check(store.LoadSettings().FontScale == 110 && Text("settings.json.tmp") == "{\"fontScale\":130}",
+                  "設定檔的 .tmp 讀不了：照常讀正式檔、.tmp 不動");
+            Check(log.Lines.Skip(n).Count(l => l.Contains("settings.json.tmp")) == 1
+                  && log.Lines.Skip(n).Any(l => l.StartsWith("[警告] 讀不了 settings.json.tmp（模擬讀不了），照常讀 settings.json", StringComparison.Ordinal)),
+                  "設定檔的 .tmp 讀不了：寫一行警告");
+            files.ReadFailOn = null;
+            Check(store.LoadSettings().FontScale == 130 && !File.Exists(P("settings.json.tmp")), "設定檔的 .tmp 讀得到之後（下次啟動）：用它復原");
         }
 
         /// <summary>
@@ -502,7 +859,7 @@ namespace ProbablyStolenTodo.Verify
             d.Items.Add(new TodoItem { Kind = TodoItem.KindDaily, Text = "每日", Done = true, DoneDay = 12 });
             d.LastResetDay = 12;
             store.Save(d);
-            Check(store.CopySlot(5, 8), "複製存檔：複製成功");
+            Check(store.CopySlot(5, 8, out _), "複製存檔：複製成功");
             var copy = Store(dir, log).Open(8, "r5");
             Check(Names(copy.Items) == "原本的,每日" && copy.Slot == 8 && copy.LastResetDay == 12 && copy.Items[0].Id == d.Items[0].Id
                   && File.ReadAllText(Path.Combine(dir, "slot_8.json"), Encoding.UTF8).Contains("\"slot\": 8"), "複製存檔：內容相同、槽號是新的");
@@ -514,20 +871,47 @@ namespace ProbablyStolenTodo.Verify
             Check(Names(Store(dir, log).Open(5, "r5").Items) == "原本的,每日", "複製存檔：改複製的那份不影響原本的");
             // 新槽號已經有檔：不蓋
             var before = File.ReadAllText(Path.Combine(dir, "slot_8.json"), Encoding.UTF8);
-            Check(!store.CopySlot(5, 8) && File.ReadAllText(Path.Combine(dir, "slot_8.json"), Encoding.UTF8) == before
+            Check(!store.CopySlot(5, 8, out _) && File.ReadAllText(Path.Combine(dir, "slot_8.json"), Encoding.UTF8) == before
                   && log.Lines.Any(l => l.StartsWith("[警告] 複製存檔：第 8 槽已經有待辦檔", StringComparison.Ordinal)), "複製存檔：新槽號已經有檔時不蓋");
             // 原本那一槽沒有待辦檔：什麼都不做
-            Check(!store.CopySlot(6, 9) && !File.Exists(Path.Combine(dir, "slot_9.json")), "複製存檔：原本那一槽沒有待辦檔時不做事");
+            Check(!store.CopySlot(6, 9, out _) && !File.Exists(Path.Combine(dir, "slot_9.json")), "複製存檔：原本那一槽沒有待辦檔時不做事");
             // 原本那一槽只剩寫到一半的 .tmp：照樣用 .tmp 復原再複製
             File.WriteAllText(Path.Combine(dir, "slot_10.json.tmp"), "{\"slot\":10,\"runId\":\"r10\",\"items\":[{\"text\":\"暫存\"}]}", Encoding.UTF8);
-            Check(store.CopySlot(10, 11) && Names(Store(dir, log).Open(11, "r10").Items) == "暫存", "複製存檔：來源用 .tmp 復原");
+            Check(store.CopySlot(10, 11, out _) && Names(Store(dir, log).Open(11, "r10").Items) == "暫存", "複製存檔：來源用 .tmp 復原");
             Check(!Files(dir).Any(f => f.EndsWith(".tmp", StringComparison.Ordinal)), "複製存檔：沒有留下暫存檔");
             // 來源是 version 2 的檔（還沒用這版存過）：複製出來的是搬好的新格式，勾著的每日待辦 doneDay＝來源的 lastResetDay
             File.WriteAllText(Path.Combine(dir, "slot_30.json"),
                 "{\"version\":2,\"slot\":30,\"runId\":\"r30\",\"lastResetDay\":20,\"items\":[{\"kind\":\"daily\",\"text\":\"澆水\",\"done\":true}]}", Encoding.UTF8);
-            var j31 = store.CopySlot(30, 31) ? File.ReadAllText(Path.Combine(dir, "slot_31.json"), Encoding.UTF8) : "";
+            var j31 = store.CopySlot(30, 31, out _) ? File.ReadAllText(Path.Combine(dir, "slot_31.json"), Encoding.UTF8) : "";
             Check(j31.Contains("\"version\": 3") && j31.Contains("\"doneDay\": 20") && j31.Contains("\"slot\": 31"),
                   "複製 version 2 的檔：複製出來是 version 3、勾著的每日待辦 doneDay＝lastResetDay");
+
+            // 分區換新的 id，摺疊狀態（全域設定、只用 id 查）跟著複製一份：之後一邊摺起、展開或刪掉分區，另一邊不跟著變
+            var s50 = store.Open(50, "r50");
+            var secA = new TodoItem { Kind = TodoItem.KindSection, Text = "甲區" };
+            var secB = new TodoItem { Kind = TodoItem.KindSection, Text = "乙區" };
+            s50.Items.Add(secA);
+            s50.Items.Add(Item(TodoItem.KindTodo, "甲的待辦"));
+            s50.Items.Add(secB);
+            store.Save(s50);
+            var settings = new Settings();
+            settings.CollapsedSections.Add(secA.Id); // 甲區摺著、乙區展開
+            Check(store.CopySlot(50, 51, out var ids) && ids.Count == 2, "複製存檔：兩個分區都換了 id");
+            var c51 = Store(dir, log).Open(51, "r50");
+            Check(Names(c51.Items) == "甲區,甲的待辦,乙區" && c51.Items[0].Id != secA.Id && c51.Items[2].Id != secB.Id && c51.Items[0].Id != c51.Items[2].Id
+                  && c51.Items[1].Id == s50.Items[1].Id, "複製存檔：兩槽的分區 id 不同，其他項目的 id 照抄");
+            Check(ids[0] == (secA.Id, c51.Items[0].Id) && ids[1] == (secB.Id, c51.Items[2].Id), "複製存檔：回傳舊 id → 新 id");
+            Check(Store(dir, log).Open(50, "r50").Items[0].Id == secA.Id, "複製存檔：原本那一槽的分區 id 不動");
+            Check(settings.CopyCollapsed(ids) && settings.CollapsedSections.Contains(secA.Id) && settings.CollapsedSections.Contains(c51.Items[0].Id)
+                  && !settings.CollapsedSections.Contains(c51.Items[2].Id), "複製存檔：原本摺著的分區在新槽也摺著，展開的照樣展開");
+            Check(!settings.CopyCollapsed(ids), "複製存檔：摺疊狀態已經複製過，不重複加、不用再寫設定");
+            // 懸浮單摺起或展開分區就是把 id 加進或拿掉（TodoPanel.SetCollapsed）
+            settings.CollapsedSections.Remove(c51.Items[0].Id);
+            settings.CollapsedSections.Add(c51.Items[2].Id);
+            Check(settings.CollapsedSections.Contains(secA.Id) && !settings.CollapsedSections.Contains(secB.Id),
+                  "複製後在新槽展開甲區、摺起乙區：原本那一槽的甲區照樣摺著、乙區照樣展開");
+            Check(!settings.CopyCollapsed(new List<(string, string)>()) && !settings.CopyCollapsed(null), "沒有分區：不用寫設定");
+            Check(!store.CopySlot(50, 51, out var none) && none.Count == 0, "複製失敗（新槽號已經有檔）：沒有要換的 id");
             if (_fail > 0) foreach (var l in log.Lines) Console.WriteLine(l);
         }
 
@@ -720,17 +1104,31 @@ namespace ProbablyStolenTodo.Verify
             Check(!m.ToggleHidden() && !m.Hidden && m.Collapsed, "按鍵：再按叫回來，回傳 false，摺疊不動");
             var n = S(Settings.KeyActionHide, false);
             Check(n.ToggleHidden() && !n.Collapsed, "按鍵：展開著藏起來，摺疊照樣是展開");
+
+            // 手改 settings.json 把鍵設成遊戲保留的 Escape、又藏著：讀設定時當成沒有鍵、清掉隱藏（CollapseKey.Init 接著寫回）
+            File.WriteAllText(path, "{\"hotkey\":\"Escape\",\"keyAction\":\"hide\",\"hidden\":true}", Encoding.UTF8);
+            var esc = store.LoadSettings();
+            Check(Hotkey.Load<FakeKey>(esc, FakeBindable, FakeReserved, out var escKey, out bool escCleared) == Hotkey.Result.Invalid
+                  && escKey == FakeKey.None && escCleared && !esc.HiddenActive(false), "設定檔的鍵是 Escape、hidden: true：當成沒有鍵，懸浮單恢復顯示");
+            store.SaveSettings(esc);
+            var escBack = store.LoadSettings();
+            Check(!escBack.Hidden && escBack.KeyHides && escBack.Hotkey == "Escape", "寫回後：hidden 清掉，作用與鍵的字不動");
         }
 
         /// <summary>
-        /// 離線測試用的按鍵列舉：照 UnityEngine.KeyCode 的數值抄幾個（None、Backspace、BackQuote、B、F6、LeftControl、Mouse0、Mouse1、Mouse3、Mouse6、JoystickButton0），
+        /// 離線測試用的按鍵列舉：照 UnityEngine.KeyCode 的數值抄幾個（None、Backspace、Escape、BackQuote、B、F6、LeftControl、Mouse0、Mouse1、Mouse3、Mouse6、JoystickButton0），
         /// mod 那邊的 Hotkey.Parse 拿真正的 KeyCode 當型別參數。
         /// </summary>
         enum FakeKey
         {
-            None = 0, Backspace = 8, BackQuote = 96, B = 98, F6 = 287, LeftControl = 306, Mouse0 = 323, Mouse1 = 324, Mouse3 = 326,
+            None = 0, Backspace = 8, Escape = 27, BackQuote = 96, B = 98, F6 = 287, LeftControl = 306, Mouse0 = 323, Mouse1 = 324, Mouse3 = 326,
             Mouse6 = 329, JoystickButton0 = 330,
         }
+
+        /// <summary>遊戲保留、不給綁的鍵（照遊戲 KeyBindHelper 的 reservedKeys：Escape、滑鼠左鍵）；CollapseKey 傳的是 KeyBindHelper.IsReserved。</summary>
+        static bool FakeReserved(FakeKey k) => k == FakeKey.Escape || k == FakeKey.Mouse0;
+
+        static bool FakeBindable(FakeKey k) => Hotkey.Bindable((int)k);
 
         /// <summary>摺疊整張的鍵在設定檔裡的文字（Hotkey）：單一個 KeyCode 名稱；1.0.x 的組合鍵、數字、亂打的字都當成沒有。</summary>
         static void Hotkeys()
@@ -752,6 +1150,20 @@ namespace ProbablyStolenTodo.Verify
                   && Parse("Mouse6", out _) == Hotkey.Result.Key, "滑鼠的 Mouse1～Mouse6 收（遊戲 Rev9 起綁得了）");
             Check(Parse("JoystickButton0", out _) == Hotkey.Result.Invalid, "搖桿鍵不收");
             Check(Hotkey.Format(FakeKey.BackQuote) == "BackQuote" && Hotkey.Format(FakeKey.None) == "", "寫回設定檔：KeyCode 名稱，沒有是空字串");
+
+            // 讀設定（CollapseKey.Init 叫的是同一份 Hotkey.Load）：遊戲保留的鍵也當成看不懂
+            Check(Parse("Escape", out _) == Hotkey.Result.Key, "Escape 是鍵盤鍵：只看擷取得到的話會收下（所以要另外排除保留鍵）");
+            Hotkey.Result Load(Settings s, out FakeKey k, out bool cleared) => Hotkey.Load<FakeKey>(s, FakeBindable, FakeReserved, out k, out cleared);
+            var esc = new Settings { Hotkey = "Escape", KeyAction = Settings.KeyActionHide, Hidden = true };
+            Check(Load(esc, out var ke, out bool escCleared) == Hotkey.Result.Invalid && ke == FakeKey.None, "設成 Escape：遊戲保留的鍵，當成沒有（改用預設的沒有鍵）");
+            Check(escCleared && !esc.Hidden && !esc.HiddenActive(false) && esc.Hotkey == "Escape", "設成 Escape、hidden: true：懸浮單恢復顯示（清掉隱藏），設定檔裡鍵的字不動");
+            var f6 = new Settings { Hotkey = "F6", KeyAction = Settings.KeyActionHide, Hidden = true };
+            Check(Load(f6, out var kf, out bool f6Cleared) == Hotkey.Result.Key && kf == FakeKey.F6 && !f6Cleared && f6.Hidden && f6.HiddenActive(true),
+                  "一般的鍵、hidden: true：照樣藏著");
+            var mouse = new Settings { Hotkey = "Mouse3" };
+            Check(Load(mouse, out var km, out _) == Hotkey.Result.Key && km == FakeKey.Mouse3, "滑鼠的 Mouse3 不是保留鍵：照樣收");
+            var collapse = new Settings { Hotkey = "Escape", KeyAction = Settings.KeyActionCollapse };
+            Check(Load(collapse, out var kc, out bool cc) == Hotkey.Result.Invalid && kc == FakeKey.None && !cc, "設成 Escape、作用是摺疊：當成沒有鍵，沒有要清的隱藏");
         }
 
         static TodoItem Item(string kind, string text, bool done = false) => new TodoItem { Kind = kind, Text = text, Done = done };
@@ -1513,13 +1925,210 @@ namespace ProbablyStolenTodo.Verify
             Check(!ops.EndDuplicate(out _, out _, out n) && n == 0, "複製：上一次結束後收到的不留到下一次");
         }
 
+        /// <summary>
+        /// 輸入框「剛好打了一個換行」的判斷（EditRules.InsertedNewlineAt，TodoPanel.Rows 用同一份）：沒選取時插入、選取一段或全部後換成換行都算，
+        /// 一併回傳被換掉的原文；結束編輯時換回去（EditRules.UndoEnter），選取的字保留、結果就是按 Enter 之前的原文。
+        /// 換行選 Shift+Enter 時，算了而且 Enter 按著才結束編輯。TMP 的貼上與輸入法送字都是一個字一個字觸發，遊戲裡不會一次多好幾個字；
+        /// 多字的那幾項是防禦性的。
+        /// </summary>
+        static void EditRulesCheck()
+        {
+            int At(string before, string after) => EditRules.InsertedNewlineAt(before, after, out _);
+            Eq(At("ab", "a\nb"), 1, "沒選取時在中間插入換行");
+            Eq(At("ab", "ab\n"), 2, "沒選取時在結尾插入換行");
+            Eq(At("", "\n"), 0, "空的輸入框按 Enter");
+            Eq(At("abcd", "a\nd"), 1, "選取一段（bc）後按 Enter：那段換成換行");
+            Eq(At("ab", "a\n"), 1, "選取結尾的一個字後按 Enter");
+            Eq(At("abc", "\n"), 0, "選取全部後按 Enter");
+            Eq(At("a\nb", "a\n"), 1, "選取的那段裡有換行（\\nb）也認得");
+            Eq(At("x\ny", "x\n\n"), 2, "選取換行後面的字後按 Enter");
+            Eq(At("a\n", "a\n\n"), 2, "在換行後面再打一個換行：位置和以前的判斷相同（最後面那個）");
+            Eq(At("ab", "a\vb"), 1, "Shift+Enter 的 \\v 也找得到（呼叫端再看是不是 \\n）");
+            Eq(At("ab", "a你b"), -1, "輸入法送一個字：不是換行");
+            Eq(At("ab", "a你好b"), -1, "一次多好幾個字（防禦性；遊戲裡一個字一個字進來）：不算");
+            Eq(At("abc", "a你好c"), -1, "選取後一次換成好幾個字（防禦性）：不算");
+            Eq(At("ab", "a\nxb"), -1, "一次多了含換行的好幾個字（防禦性）：不算");
+            Eq(At("abc", "a\nx\nc"), -1, "選取後一次換成含換行的好幾個字（防禦性）：不算");
+            Eq(At("abc", "a\n\nc"), -1, "選取後一次換成兩個換行（防禦性）：不算");
+            Eq(At("ab", "ab"), -1, "沒變");
+            Eq(At("abc", "ac"), -1, "刪字");
+            Eq(At(null, "\n"), 0, "原本是 null");
+            Eq(At("ab", null), -1, "新的是 null");
+
+            // 被換掉的原文與換回去（選取的字保留：結果就是按 Enter 之前的原文）
+            void Keep(string before, string after, string wantReplaced, string what)
+            {
+                int at = EditRules.InsertedNewlineAt(before, after, out var replaced);
+                Eq(replaced, wantReplaced, $"{what}：被換掉的原文");
+                Eq(EditRules.UndoEnter(after, at, replaced), before, $"{what}：換回去是原文");
+            }
+            Keep("ab", "a\nb", "", "沒選取時按 Enter");
+            Keep("", "\n", "", "空的輸入框按 Enter");
+            Keep("abcd", "a\nd", "bc", "選取一段後按 Enter");
+            Keep("週六前備好房租", "週六\n房租", "前備好", "選取中文的一段後按 Enter");
+            Keep("abc", "\n", "abc", "選取全部後按 Enter");
+            Keep("a\nb", "a\n", "\nb", "選取的那段裡有換行");
+            Keep("a\n", "a\n\n", "", "在換行後面再打一個換行");
+            EditRules.InsertedNewlineAt("ab", "a你b", out var none);
+            Check(none == null, "不是換行時被換掉的原文是 null");
+            // 判斷成按了 Enter 之後、結束編輯之前又進來別的字：只換回那一處，後面的字留著
+            Eq(EditRules.UndoEnter("a\nX", 1, "bc"), "abcX", "abc 選取 bc 按 Enter 後又進來 X：bc 換回去、X 照樣留著（只換那一處）");
+            Eq(EditRules.UndoEnter("abc", 1, "x"), "abc", "那個位置不是換行：原樣");
+            Eq(EditRules.UndoEnter("a\n", 5, ""), "a\n", "位置超出範圍：原樣");
+            Eq(EditRules.UndoEnter("a\n", -1, ""), "a\n", "沒有 Enter（-1）：原樣");
+            Eq(EditRules.UndoEnter(null, 0, "x"), "", "內容是 null：空字串");
+
+            // 分區名稱：插入的換行算不算按了 Enter（EditRules.SectionEnter）。取代了選取的字、Enter 沒按著＝貼上，不算
+            Check(EditRules.SectionEnter(0, "舊", true), "分區：全選後按 Enter（Enter 按著）：算，選取的字保留");
+            Check(!EditRules.SectionEnter(0, "舊", false), "分區：全選後貼上以換行開頭的字（Enter 沒按著）：不算");
+            Check(EditRules.SectionEnter(1, "", false), "分區：沒選取時貼上換行：算（和 2.2.1 一樣，拿掉換行）");
+            Check(EditRules.SectionEnter(1, "", true), "分區：沒選取時按 Enter：算");
+            Check(!EditRules.SectionEnter(-1, null, true) && !EditRules.SectionEnter(-1, null, false), "分區：沒插入剛好一個換行（-1）：不算");
+            // 整段走一次：全選「舊」貼上「\n新」，第一個字（換行）進來時判斷；不算的話結束時照分區名稱的規則（換行換成空白、去頭尾空白）
+            {
+                int at = EditRules.InsertedNewlineAt("舊", "\n", out var replaced);
+                bool enter = EditRules.SectionEnter(at, replaced, false);
+                var fin = EditRules.UndoEnter("\n新", enter ? at : -1, enter ? replaced : null);
+                Eq(fin.Replace('\n', ' ').Trim(), "新", "分區：全選「舊」貼上「\\n新」：結果是「新」，舊名稱沒被加回來");
+                enter = EditRules.SectionEnter(at, replaced, true);
+                Eq(EditRules.UndoEnter("\n", enter ? at : -1, enter ? replaced : null), "舊", "分區：全選「舊」按 Enter：名稱保留「舊」");
+            }
+        }
+
+        /// <summary>
+        /// log 裡的例外訊息去掉玩家的路徑（LogPaths.Hide，2.2.2 起，照視窗分頁 2.8.1 的 Rules.HidePaths 與它的測試）：存檔資料夾兩種斜線、
+        /// 不分大小寫都換成代稱，其他路徑裡的使用者資料夾用正規式換掉。
+        /// </summary>
+        static void LogPathsTest()
+        {
+            const string root = "C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen";
+            const string save = LogPaths.SaveFolderAlias, user = LogPaths.UserFolderAlias;
+            Eq(LogPaths.Hide(@"Sharing violation on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\dbfoxtw_todo\slot_132.json", root),
+               $@"Sharing violation on path {save}\ModData\dbfoxtw_todo\slot_132.json", "存檔資料夾：例外訊息是反斜線、Unity 給的是正斜線");
+            Eq(LogPaths.Hide("Could not find C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen/ModData/x.json", root),
+               $"Could not find {save}/ModData/x.json", "存檔資料夾：正斜線");
+            Eq(LogPaths.Hide(@"path c:\USERS\bob lee\appdata\locallow\questing goose studio\PROBABLY STOLEN\ModData\a", root),
+               $@"path {save}\ModData\a", "存檔資料夾：大小寫不同");
+            Eq(LogPaths.Hide(@"Access to the path ""C:/Users/Bob Lee/AppData/LocalLow/Questing Goose Studio/Probably Stolen\ModData\dbfoxtw_todo"" is denied.", root),
+               $@"Access to the path ""{save}\ModData\dbfoxtw_todo"" is denied.", "存檔資料夾：Path.Combine 接出來混著兩種斜線");
+            Eq(LogPaths.Hide(@"Sharing violation on path C:\Users\Bob Lee\Desktop\x.json", root),
+               $@"Sharing violation on path {user}\Desktop\x.json", "存檔資料夾以外：使用者資料夾換成代稱");
+            Eq(LogPaths.Hide(@"Access to the path 'd:/users/Alice/x' is denied.", null),
+               $"Access to the path '{user}/x' is denied.", "沒給存檔資料夾：照樣換使用者資料夾（正斜線、小寫）");
+            Eq(LogPaths.Hide(@"Access to the path ""C:\Users\Alice"" is denied.", null),
+               $@"Access to the path ""{user}"" is denied.", "路徑停在使用者資料夾本身：名稱到引號為止");
+            Eq(LogPaths.Hide(@"a C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\s.json b C:\Users\Bob Lee\Documents\t.txt", root),
+               $@"a {save}\ModData\s.json b {user}\Documents\t.txt", "存檔資料夾在使用者資料夾底下：先換存檔資料夾，其他的換使用者資料夾");
+            Eq(LogPaths.Hide("Unexpected character encountered while parsing value: n. Path '', line 1, position 2.", root),
+               "Unexpected character encountered while parsing value: n. Path '', line 1, position 2.", "沒有路徑的訊息原樣");
+            Eq(LogPaths.Hide("寫入 slot_9.json 失敗：磁碟滿了", root), "寫入 slot_9.json 失敗：磁碟滿了", "中文訊息、ModData 裡的相對路徑原樣");
+            Eq(LogPaths.Hide((string)null, root), "沒有訊息", "null 的訊息");
+            Eq(LogPaths.Hide("", root), "沒有訊息", "空的訊息");
+            Eq(LogPaths.Hide("x", ""), "x", "存檔資料夾是空字串：不換");
+            Eq(LogPaths.Hide(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\a", root + "/"),
+               $@"on path {save}\ModData\a", "存檔資料夾結尾多一條斜線也認得");
+            Eq(LogPaths.Hide(@"on path C:\Users\Bob.Lee(1)\AppData\LocalLow\Q\P\ModData\a", "C:/Users/Bob.Lee(1)/AppData/LocalLow/Q/P"),
+               $@"on path {save}\ModData\a", "存檔資料夾裡有正規式的特殊字元：照字面比對");
+            // 不含括號的例子：有括號時就算沒有 Regex.Escape，(1) 變成群組也比不到 (，那項會一直過
+            Check(!LogPaths.Hide(@"on path C:\Users\BobXLee\AppData\LocalLow\Q\P\ModData\a", "C:/Users/Bob.Lee/AppData/LocalLow/Q/P").Contains(save),
+                "存檔資料夾的 . 不當成任意字元");
+            Eq(LogPaths.Hide(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen Demo\x.json", root),
+               $@"on path {user}\AppData\LocalLow\Questing Goose Studio\Probably Stolen Demo\x.json", "存檔資料夾後面接著別的字（Probably Stolen Demo）：不當成存檔資料夾，只換使用者資料夾");
+            Eq(LogPaths.Hide(@"on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen", root),
+               "on path " + save, "存檔資料夾在訊息結尾");
+            Eq(LogPaths.Hide(@"Access to the path 'C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen' is denied.", root),
+               $"Access to the path '{save}' is denied.", "存檔資料夾後面接引號");
+            Eq(LogPaths.Hide(@"on path \\srv\home\bob\Probably Stolen\ModData\a", "//srv/home/bob/Probably Stolen"),
+               $@"on path {save}\ModData\a", "UNC 路徑的存檔資料夾（開頭兩條斜線）");
+            // 整個例外（型別、訊息、堆疊）與沒給存檔資料夾時用 SaveRoot
+            var old = LogPaths.SaveRoot;
+            try
+            {
+                LogPaths.SaveRoot = root;
+                var ex = new IOException(@"Sharing violation on path C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\dbfoxtw_todo\slot_9.json");
+                var shown = LogPaths.Hide(ex);
+                Check(shown.StartsWith("System.IO.IOException: Sharing violation on path " + save, StringComparison.Ordinal) && !shown.Contains("Bob"),
+                      $"整個例外：型別留著、路徑換成代稱（實際「{shown}」）");
+                Eq(LogPaths.Hide((Exception)null), "沒有訊息", "例外是 null");
+                Eq(LogPaths.Hide(@"on C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\a"), $@"on {save}\a", "只給訊息時用 SaveRoot");
+                // TodoStore 的 log 也經過它：寫檔失敗的訊息不帶使用者名稱
+                var log = new ListLog();
+                var store = new TodoStore(new ThrowFiles(@"C:\Users\Bob Lee\AppData\LocalLow\Questing Goose Studio\Probably Stolen\ModData\dbfoxtw_todo\slot_3.json"), log);
+                Check(!store.Save(new SlotData { Slot = 3, RunId = "r" }) && log.Lines.Count > 0 && log.Lines.All(l => !l.Contains("Bob"))
+                      && log.Lines.Any(l => l.Contains(save + @"\ModData")), "TodoStore 寫檔失敗：log 不帶使用者名稱，存檔資料夾換成代稱");
+            }
+            finally { LogPaths.SaveRoot = old; }
+        }
+
+        /// <summary>寫檔一律丟含完整路徑的 IO 例外（Mono 的例外訊息那樣），讀檔都是沒有檔案。</summary>
+        sealed class ThrowFiles : IDataFiles
+        {
+            readonly string _full;
+            public ThrowFiles(string full) => _full = full;
+            public bool Exists(string path) => false;
+            public string Read(string path) => null;
+            public void Write(string path, string text) => throw new IOException($"Sharing violation on path {_full}");
+            public byte[] ReadBytes(string path) => null;
+            public void WriteBytes(string path, byte[] bytes) => throw new IOException($"Sharing violation on path {_full}");
+            public bool Delete(string path) => false;
+        }
+
+        /// <summary>
+        /// 原始碼裡把例外寫進 log 的地方都經過 LogPaths.Hide（照視窗分頁的 HidePathsSourceTest）：.Message 一律包在 LogPaths.Hide( 裡、
+        /// 不直接印整個例外（{e}、e.ToString()）；TodoStore 的 log 只走 Info／Warn／Err（整行經過 LogPaths.Hide）。比對前先拿掉整行的註解。
+        /// </summary>
+        static void LogPathsSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src");
+            if (root == null) return;
+            string Read(string file) => string.Join("\n", File.ReadAllText(file).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            int files = 0;
+            foreach (var file in Directory.GetFiles(Path.Combine(root, "mod", "src"), "*.cs"))
+            {
+                var name = Path.GetFileName(file);
+                if (name == "LogPaths.cs") continue;
+                var src = Read(file);
+                files++;
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(src, @"\b\w+\.Message\b"))
+                {
+                    if (name == "TodoStore.cs") continue; // TodoStore 整行經過 Info／Warn／Err，下面另外查
+                    const string wrap = "LogPaths.Hide(";
+                    int s = Math.Max(0, m.Index - wrap.Length);
+                    Check(src.Substring(s, m.Index - s) == wrap, $"{name}：{m.Value} 經過 LogPaths.Hide（位置 {m.Index}）");
+                }
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(src, @"\{(e|e2|ex|be|inner)\}|\b(e|e2|ex|be|inner)\.ToString\(\)"))
+                    Check(false, $"{name}：不直接印整個例外（{m.Value}，位置 {m.Index}），改用 LogPaths.Hide(e)");
+            }
+            Check(files > 20, $"掃過 mod/src 的程式檔（{files} 個）");
+            var store = Read(Path.Combine(root, "mod", "src", "TodoStore.cs"));
+            int direct = System.Text.RegularExpressions.Regex.Matches(store, @"_log\.(Msg|Warning|Error)\(").Count;
+            Eq(direct, 3, "TodoStore.cs：直接寫 _log 的只有 Info／Warn／Err 三個");
+            Check(store.Contains("void Info(string s) => _log.Msg(LogPaths.Hide(s));") && store.Contains("void Warn(string s) => _log.Warning(LogPaths.Hide(s));")
+                  && store.Contains("void Err(string s) => _log.Error(LogPaths.Hide(s));"), "TodoStore.cs：Info／Warn／Err 整行經過 LogPaths.Hide");
+            var mod = Read(Path.Combine(root, "mod", "src", "TodoMod.cs"));
+            Check(mod.Contains("LogPaths.SaveRoot = Application.persistentDataPath;"), "TodoMod.Init：存檔資料夾交給 LogPaths");
+            Check(!Read(Path.Combine(root, "mod", "src", "LogPaths.cs")).Contains("Environment.") && !Read(Path.Combine(root, "mod", "src", "LogPaths.cs")).Contains("RegexOptions.Compiled"),
+                  "LogPaths：不用 System.Environment、正規式不用 Compiled");
+        }
+
+        /// <summary>mod 的資料夾（裡面有 mod/src/TodoStore.cs）：從執行檔與目前的資料夾往上找（私人 repo 與公開 repo 都一樣）。</summary>
+        static string FindModRoot()
+        {
+            foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+                for (var d = new DirectoryInfo(start); d != null; d = d.Parent)
+                    if (File.Exists(Path.Combine(d.FullName, "mod", "src", "TodoStore.cs"))) return d.FullName;
+            return null;
+        }
+
         static void Eq<T>(T actual, T expected, string what) =>
             Check(EqualityComparer<T>.Default.Equals(actual, expected), $"{what}（實際：{actual}，應該是：{expected}）");
 
         /// <summary>
         /// 介面字串（2.1.0 起在 Localization\*.csv）：資料夾裡每份 csv（en、zh、zh-Hant 一定要有，另有 6 種翻譯）的 key 和 en 一樣
         /// （單複數組照各語言的字形：en、de、fr、es 有 one、other，ru、pl 有 one、few、many，中文、日文只有 other）、
-        /// 佔位符和 en 一樣（單複數組的字形和 en 的 .other 比）；符號與按鍵名不進 csv；英文的單複數照決定 63 的定稿；
+        /// 佔位符和 en 一樣（單複數組的字形和 en 的 .other 比）；符號與按鍵名不進 csv；英文的單複數照 2.1.0 定稿的字；
         /// 幾條手寫繁中、簡中照 2.0.0 的原字。8 種語言齊不齊、缺字由根目錄的 tools/locale_check.py 查。
         /// </summary>
         static void StringsTest()
@@ -1560,7 +2169,7 @@ namespace ProbablyStolenTodo.Verify
             // 符號與按鍵名不分語言、留在程式裡
             foreach (var (lang, t) in tables)
                 Check(!t.Values.Any(v => v == "×" || v == "Enter" || v == "Shift+Enter"), $"{lang} 沒有放 ×、Enter、Shift+Enter");
-            // 決定 63 的定稿
+            // 2.1.0 定稿的字（英文的單複數、簡繁中）
             Eq(en.GetValueOrDefault("delete_section_ask.one"), "{0} still has {1} item.", "英文刪除分區的確認（1 項）");
             Eq(en.GetValueOrDefault("delete_section_ask.other"), "{0} still has {1} items.", "英文刪除分區的確認（其他）");
             Eq(zh.GetValueOrDefault("delete_section_ask.other"), "{0}里还有 {1} 项。", "簡中刪除分區的確認");
@@ -1624,7 +2233,7 @@ namespace ProbablyStolenTodo.Verify
             Check(!LocPick.UseZhHant(null, true, true), "還沒有語言：不用");
             Check(!LocPick.UseZhHant("", true, true), "語言是空字串：不用");
 
-            // 單複數的字形
+            // 單複數的字形（CLDR 的整數規則，照各語言的文法分）
             void Cat(string lang, int n, string want) => Eq(LocPick.PluralCategory(lang, n), want, $"{lang ?? "null"} 的 {n}");
             Cat("en", 0, "other");
             Cat("en", 1, "one");

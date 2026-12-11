@@ -1,5 +1,31 @@
 # 版本紀錄（Changelog）
 
+## v2.2.2（2026-12-12）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 在讀檔畫面複製存檔後，兩個存檔的分區各自記摺疊：以前在其中一個摺起或刪掉分區，另一個也跟著變（2.2.2 以前複製的存檔照舊共用）。
+- 「換行」設成 Shift+Enter 時，選取一段字再按 Enter 也會完成編輯，選取的字保留；以前會把選取的字換成換行、繼續編輯。分區名稱也一樣。
+- 待辦檔（或上次沒寫完的暫存檔）讀不了、同一格換了另一場遊戲而舊的待辦封存失敗，或封存的待辦搬不回來時，這次先不顯示待辦、檔案不動，下次進店或讀檔再試；以前會給一張空的清單，一編輯就把原檔蓋掉（或從此看不到封存的待辦）。
+- 寫檔連續失敗時，不再蓋掉唯一完整的暫存檔。
+- 讀檔中途出錯、認不出是哪一場時，不再顯示上一場的待辦。
+- 手改 settings.json 把鍵設成 Escape（遊戲保留的鍵）時當成沒設，懸浮單藏著的話會恢復顯示。
+- 遊戲 log 裡出錯訊息的路徑，把存檔資料夾、使用者資料夾換成代稱，貼到公開的地方不會露出 Windows 的使用者名稱。
+- 對應遊戲版本改成 VERSION 101-REV5。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- After duplicating a save on the load screen, each save keeps its own collapsed sections. Before, collapsing or deleting a section in one also changed the other (saves duplicated before 2.2.2 still share them).
+- With "New line" set to Shift+Enter, pressing Enter with text selected now finishes editing and keeps the selected text, instead of replacing it with a line break. Section names too.
+- If a list file (or its unfinished temporary file) can't be read, a slot now holds a different game and the old list can't be archived, or an archived list can't be moved back, the list isn't shown this time and the files are left untouched; it tries again the next time you enter the store or load. Before, an empty list was shown, and the first edit overwrote the file (or the archived list was never shown again).
+- Two failed writes in a row no longer overwrite the only complete temporary file.
+- If loading fails partway and the game can't be identified, the previous game's list is no longer shown.
+- If settings.json is edited by hand to set the key to Escape (reserved by the game), it is treated as unset, and a hidden list is shown again.
+- Error messages in the game's log replace the save folder and your user folder in file paths with placeholders, so your Windows user name isn't shown when you paste the log publicly.
+- Supported game version is now VERSION 101-REV5.
+
 ## v2.2.1（2026-12-05）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

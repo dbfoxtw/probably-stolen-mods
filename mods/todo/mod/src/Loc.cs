@@ -57,7 +57,7 @@ namespace ProbablyStolenTodo
             catch (Exception e)
             {
                 // 挑語言出錯時照遊戲的查法給字，懸浮單照樣建得起來；只記一次，免得每次取字都洗版
-                if (!_failed) TodoMod.Log.Warning($"取介面字串 {key} 時出錯，改用遊戲的查法（只記這一次）：{e.Message}");
+                if (!_failed) TodoMod.Log.Warning($"取介面字串 {key} 時出錯，改用遊戲的查法（只記這一次）：{LogPaths.Hide(e.Message)}");
                 _failed = true;
             }
             return ModHelper.GetLocalized(TodoMod.ModId, key, args);
@@ -103,7 +103,7 @@ namespace ProbablyStolenTodo
             }
             catch (Exception e)
             {
-                if (!_failed) TodoMod.Log.Warning($"取介面字串 {key}（{n}）時出錯，改用遊戲的查法（只記這一次）：{e.Message}");
+                if (!_failed) TodoMod.Log.Warning($"取介面字串 {key}（{n}）時出錯，改用遊戲的查法（只記這一次）：{LogPaths.Hide(e.Message)}");
                 _failed = true;
             }
             return ModHelper.GetLocalized(TodoMod.ModId, LocPick.PluralKey(key, LocPick.PluralCategory("en", n)), args);
@@ -126,7 +126,7 @@ namespace ProbablyStolenTodo
             if (ModHelper.GetModFolder(TodoMod.ModId) == null) return false;
             _longestChecked = true;
             try { _longest = ModHelper.ModFileExists(TodoMod.ModId, LongestFile); }
-            catch (Exception e) { TodoMod.Log.Warning($"讀取最長字串模式的標記失敗：{e.Message}"); }
+            catch (Exception e) { TodoMod.Log.Warning($"讀取最長字串模式的標記失敗：{LogPaths.Hide(e.Message)}"); }
             if (_longest) TodoMod.Log.Msg("最長字串模式：介面字串都改顯示英文、德文、法文、西文、俄文、波蘭文裡最寬的那個");
             return _longest;
         }

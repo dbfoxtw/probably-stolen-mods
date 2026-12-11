@@ -52,7 +52,7 @@ namespace ProbablyStolenTodo
                 if (_noInput.HasValue) return _noInput.Value;
                 bool found = false;
                 try { found = ModHelper.ModDataFileExists(TodoMod.ModId, "noinput"); }
-                catch (Exception e) { Failures.Add($"讀取 noinput 失敗（照樣攔截輸入）：{e.Message}"); }
+                catch (Exception e) { Failures.Add($"讀取 noinput 失敗（照樣攔截輸入）：{LogPaths.Hide(e.Message)}"); }
                 _noInput = found;
                 return found;
             }
@@ -66,7 +66,7 @@ namespace ProbablyStolenTodo
         {
             if (ex == null) return null;
             var inner = ex is HarmonyException && ex.InnerException != null ? ex.InnerException : ex;
-            Failures.Add($"{what}：{inner.GetType().Name}: {inner.Message}");
+            Failures.Add($"{what}：{inner.GetType().Name}: {LogPaths.Hide(inner.Message)}");
             return null;
         }
     }

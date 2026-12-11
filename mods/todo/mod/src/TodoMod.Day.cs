@@ -122,9 +122,9 @@ namespace ProbablyStolenTodo
         void LogOtherMods()
         {
             try { Log.Msg(DayLog.ModList(GameState.LoadedMods())); }
-            catch (Exception e) { Log.Warning($"列出載入的 mod 失敗（每日待辦的診斷用）：{e.Message}"); }
+            catch (Exception e) { Log.Warning($"列出載入的 mod 失敗（每日待辦的診斷用）：{LogPaths.Hide(e.Message)}"); }
             try { Log.Msg(DayLog.PatchSummary(GameState.DayPatches(), HarmonyId)); }
-            catch (Exception e) { Log.Warning($"列出別的 mod 的攔截失敗（每日待辦的診斷用）：{e.Message}"); }
+            catch (Exception e) { Log.Warning($"列出別的 mod 的攔截失敗（每日待辦的診斷用）：{LogPaths.Hide(e.Message)}"); }
         }
     }
 }

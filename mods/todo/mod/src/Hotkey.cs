@@ -50,6 +50,21 @@ namespace ProbablyStolenTodo
 
         const int Mouse0 = 323, Mouse6 = 329;
 
+        /// <summary>
+        /// 讀設定檔裡的鍵（CollapseKey.Init）：照 <see cref="Parse{T}"/>，可以用的鍵是遊戲的按鍵綁定擷取得到的（bindable），
+        /// 而且不是遊戲保留的（reserved：遊戲的 KeyBindHelper.IsReserved，Escape 與滑鼠左鍵）。保留鍵從選項綁不到（遊戲擋），
+        /// 只有手改 settings.json 才會碰到；綁成 Escape 的話，每按一次 Esc（關視窗、開選單）懸浮單就跟著摺疊或藏起來，所以照看不懂的鍵當成沒有。
+        /// 接著照 <see cref="Settings.ClearStaleHidden"/> 清掉不成立的隱藏（沒有鍵就叫不回來）：hiddenCleared＝清了，呼叫端要寫回 settings.json。
+        /// 保留鍵由呼叫端用委派傳進來，離線測試不碰遊戲的類別。
+        /// </summary>
+        public static Result Load<T>(Settings settings, Func<T, bool> bindable, Func<T, bool> reserved, out T key, out bool hiddenCleared)
+            where T : struct, Enum
+        {
+            var r = Parse(settings.Hotkey, k => bindable(k) && !reserved(k), out key);
+            hiddenCleared = settings.ClearStaleHidden(!key.Equals(default(T)));
+            return r;
+        }
+
         /// <summary>存進設定檔的字串：KeyCode 的名稱，None（default）是空字串。</summary>
         public static string Format<T>(T key) where T : struct, Enum => key.Equals(default(T)) ? "" : key.ToString();
     }
