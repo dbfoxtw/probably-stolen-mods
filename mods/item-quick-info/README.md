@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)（訂閱就好，見下面「安裝」）、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Item Quick Info 的最新版，標記 `item-quick-info-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -135,7 +135,6 @@
 - **飼料還撐幾晚**假設之後每晚的動物都和現在一樣：之後生出來、長大、死掉的不算。
 - **原因與收支**只看機器裡現在的東西：接了進料斗的機器，材料格空著時會寫缺料、收支也不扣今晚的耗電，就算料斗晚上會補上。
 - **電流轉換器的電費**是每台各自的價錢，好幾台加起來，可能和遊戲晚上實際收的差一點。
-- 預設分支（VERSION 100-REV13）上，反應爐不顯示存的電。
 - 名稱或資訊框比物品寬時（長名稱、大字）會伸出物品外，蓋住旁邊的物品；物品在格子邊緣時，伸出去太多的部分會被裁掉。名稱在物品上方時，一格高的物品的名稱和資訊框會疊在一起。「長文字換行」開著時，窄的物品上長名稱會變成好幾行，蓋住上下的物品。
 - 名稱位置選「資訊框」、資訊框高到物品的上緣時，右上角的狀態圖示可能蓋住第一行名稱的最後一個字。
 - 取過名的模組，加成寫在最上面那一排時（例如橫放的 L、T 形），名稱可能蓋住加成。
@@ -152,7 +151,7 @@
 
 一般玩家請看上面的「安裝」，不需要建置。
 
-需要 Windows、Python 3.10 以上（只用標準函式庫）、.NET SDK 8 以上，以及 beta 分支 VERSION 100-REV15 以後的遊戲（編譯時參考遊戲的 `Probably Stolen_Data\Managed`，只讀；有幾處用到 REV15 新加的方法，建好的 mod 裝在 REV13 上照樣能跑）。
+需要 Windows、Python 3.10 以上（只用標準函式庫）、.NET SDK 8 以上，以及 VERSION 101-REV5 以後的遊戲（編譯時參考遊戲的 `Probably Stolen_Data\Managed`，只讀）。
 
 原始碼在合併的 repo [dbfoxtw/probably-stolen-mods](https://github.com/dbfoxtw/probably-stolen-mods) 的 `mods/item-quick-info` 資料夾：先 `git clone https://github.com/dbfoxtw/probably-stolen-mods.git`，以下的指令都在 `mods\item-quick-info` 資料夾裡執行。
 
@@ -170,7 +169,7 @@
 
 ## English
 
-A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen; release to hide. Machines also get status icons. Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Item Quick Info, tagged `item-quick-info-v…`).
+A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen; release to hide. Machines also get status icons. Supported game version: full release 1.0 (VERSION 101-REV5). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Item Quick Info, tagged `item-quick-info-v…`).
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues), a comment on the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or the Bugs tab on Nexus.
 
@@ -283,7 +282,6 @@ If the mod is both in your `Mods` folder and subscribed on the Workshop, the gam
 - **How many nights the feed lasts** assumes the animals stay the same every night: animals born, grown or dead later aren't counted.
 - **Reasons** and **tonight's net energy** only look at what's in the machine now: a machine fed by an Intake Hopper says No input while its input slot is empty, and its net energy leaves out tonight's use, even if the hopper will fill it at night.
 - **The Current Converter cost** is each machine's own price; added up, it can differ slightly from what the game charges at night.
-- On the default branch (VERSION 100-REV13), the reactor's stored charge isn't shown.
 - Names or info boxes wider than the item (long names, large text) stick out and cover the items next to it; on an item at the edge of a grid, what sticks out too far is cut off. With names at the top, the name and the info box of an item one cell high overlap. With Wrap long text on, a long name on a narrow item becomes several lines and covers the items above or below.
 - With Name position (info box shown) set to Info box, when the info box reaches the top of the item, the status icon can cover the last letter of the name's first line.
 - On a module you've named, the name can cover the bonus when the bonus sits on the top row (e.g. an L or T shape lying flat).
@@ -296,6 +294,6 @@ If the mod is both in your `Mods` folder and subscribed on the Workshop, the gam
 - "Container & Tab Switch" on the Steam Workshop also uses Tab: if you use both, change one of them to another key.
 - Other mods that also draw markers on items (e.g. ones that always show water levels or battery charge) may put theirs on the same item as this mod's.
 
-**Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\item-quick-info` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the game on the 100-REV15 beta or later, whose `Probably Stolen_Data\Managed` is referenced at build time; a few methods added in REV15 are used, and the built mod still runs on REV13). It installs into `Mods\dbfoxtw.item-quick-info\`; activate it on the Mods screen and restart the first time. Add `--game "game folder"` if the game is not in a default Steam library, and `--debug` to log, in `Player.log` in the save folder, how many info boxes were drawn and what the first 20 items show each time the info boxes appear. `uninstall.bat` removes it (settings and keys are kept). `python tools/install.py package` builds the player zip (its top level is the `dbfoxtw.item-quick-info` folder, the same content as on the Steam Workshop); `dotnet run --project mod\verify` runs the offline tests.
+**Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\item-quick-info` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the game on VERSION 101-REV5 or later, whose `Probably Stolen_Data\Managed` is referenced at build time). It installs into `Mods\dbfoxtw.item-quick-info\`; activate it on the Mods screen and restart the first time. Add `--game "game folder"` if the game is not in a default Steam library, and `--debug` to log, in `Player.log` in the save folder, how many info boxes were drawn and what the first 20 items show each time the info boxes appear. `uninstall.bat` removes it (settings and keys are kept). `python tools/install.py package` builds the player zip (its top level is the `dbfoxtw.item-quick-info` folder, the same content as on the Steam Workshop); `dotnet run --project mod\verify` runs the offline tests.
 
 **License:** MIT for the code in this folder (`mods/item-quick-info`). The game's text, names, and assets belong to Questing Goose Studio.
