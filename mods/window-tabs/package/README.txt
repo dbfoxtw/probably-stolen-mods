@@ -3,7 +3,7 @@ Probably Stolen 視窗分頁 mod（Window Tabs） v{version}
 
 把店裡的箱子、機器視窗疊成一個有分頁的視窗：抓著一個視窗的標題列拖到另一個視窗的標題列上
 就合併成分頁，點分頁切換，把分頁拖出來就拆開。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs
@@ -105,7 +105,7 @@ Probably Stolen Window Tabs mod v{version}
 
 Stack your shop's container and machine windows into one window with tabs: drag a window by its title bar
 onto another window's title bar to merge them, click a tab to switch, drag a tab out to split it off.
-Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta)
+Supported game version: full release 1.0 (VERSION 101-REV5)
 
 The code was written by AI (Claude); the feature design and in-game testing were done by the author.
 Bug reports are welcome
