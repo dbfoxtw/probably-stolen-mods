@@ -9,7 +9,7 @@ namespace ProbablyStolenTooltipDelay.Verify
 {
     /// <summary>
     /// 離線測試（不用開遊戲）：計時規則（TooltipGate）、提示訊息的秒數格式、
-    /// 熱鍵的寫法、撞到遊戲的鍵、兩個鍵重複、什麼時候重新解析（Hotkey、Keymap、KeyRules、KeymapCache）、儲物協調器上一幀在忙也擋（BusyLatch）、介面字串挑語言（LocPick）、9 個語系檔的 key 一致（tools/locale_check.py 在根目錄的 check 也會查，這裡先擋）。
+    /// 熱鍵的寫法、撞到遊戲的鍵、兩個鍵重複、什麼時候重新解析（Hotkey、Keymap、KeyRules、KeymapCache）、儲物協調器上一幀在忙也擋（BusyLatch）、介面字串挑語言（LocPick）、除錯模式列的 prefix 先後（PrefixOrder）、9 個語系檔的 key 一致（tools/locale_check.py 在根目錄的 check 也會查，這裡先擋）。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify -c Release
     /// 時間用 1/64 秒一幀（二進位剛好表示得出來，比較「剛好等滿」時不會被 float 的誤差干擾）。
     /// </summary>
@@ -54,6 +54,7 @@ namespace ProbablyStolenTooltipDelay.Verify
             KeymapCacheTest();
             BusyLatchTest();
             LocPickTest();
+            PrefixOrderTest();
             CsvTest();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
             return _fail == 0 ? 0 : 1;
@@ -885,6 +886,113 @@ namespace ProbablyStolenTooltipDelay.Verify
                     "繁中的隱藏鍵說明");
                 Eq(zt["cfg_next_delay"], "連續顯示的延遲（秒）", "繁中的第二個設定名稱");
             }
+        }
+
+        const string Us = "mod.dbfoxtw.tooltip-delay";
+
+        static PrefixInfo Pre(string owner, int priority, string method, bool skips, bool ours = false) =>
+            new PrefixInfo(owner, priority, method, skips, ours);
+
+        /// <summary>
+        /// 除錯模式列的 prefix 先後（PrefixOrder）：傳進來的已經照執行順序排好（實機是 Harmony 的 GetSortedPatchMethods），
+        /// 照那個順序列；結論只看會跳過原方法的（回傳 bool）裡我們排第幾。
+        /// Match：排好的方法對回註冊的 patch，同一個方法註冊多次、owner 或優先度不同時標成不明（GPT 發布審查 2026-12-13 #3）。
+        /// </summary>
+        static void PrefixOrderTest()
+        {
+            const string L = "攔截 ① ItemTooltipHandler.OnEventUpdate";
+            // 我們排第一：開發版（本機 Mods\）比 Workshop 的效能核心 0.5.3 先載入，800 對 800 同分時我們先
+            var first = PrefixOrder.Describe(L, new[]
+            {
+                Pre(Us, 800, "ItemTooltipPatch.Prefix", true, ours: true),
+                Pre("mod.psperf.core", 800, "TooltipThrottle.OnEventTimingPrefix", false),
+                Pre("mod.psperf.core", 200, "TooltipThrottle.SkipPrefix", true),
+            });
+            Eq(first.Length, 2, "印兩行（列表與結論）");
+            Eq(first[0], L + " 上的 prefix（照執行順序，3 個）：1. " + Us + " 優先度 800 ItemTooltipPatch.Prefix（會跳過原方法，我們）；"
+                + "2. mod.psperf.core 優先度 800 TooltipThrottle.OnEventTimingPrefix（不會跳過原方法）；3. mod.psperf.core 優先度 200 TooltipThrottle.SkipPrefix（會跳過原方法）",
+                "列表照傳進來的順序（不自己重排）");
+            Eq(first[1], L + " 的結論：會跳過原方法的 prefix 有 2 個，我們排第 1，每次都會先問到我們", "我們排第一的結論");
+
+            // 我們不是第一：效能核心 0.5.2 先載入的樣子（兩個都是預設 400，它先註冊）
+            var notFirst = PrefixOrder.Describe(L, new[]
+            {
+                Pre("mod.psperf.core", 400, "TooltipThrottle.SkipPrefix", true),
+                Pre(Us, 400, "ItemTooltipPatch.Prefix", true, ours: true),
+            });
+            Eq(notFirst[1], L + " 的結論：會跳過原方法的 prefix 有 2 個，我們排第 2；排在前面的：mod.psperf.core 優先度 400 TooltipThrottle.SkipPrefix，"
+                + "它們跳過原方法的幀我們不會被叫到", "我們不是第一時寫出排在前面的是誰");
+
+            // 照傳進來的順序算，不看優先度：例如 before 讓低優先度的排到前面時，照 Harmony 排好的結果
+            var byOrder = PrefixOrder.Describe(L, new[]
+            {
+                Pre("other", 100, "Other.Prefix", true),
+                Pre(Us, 800, "ItemTooltipPatch.Prefix", true, ours: true),
+            });
+            Check(byOrder[0].Contains("1. other 優先度 100 Other.Prefix"), "優先度低的排在前面時照樣列第 1（不自己重排）");
+            Check(byOrder[1].Contains("我們排第 2"), "排名照傳進來的順序");
+
+            // 不回傳 bool 的不算進排名：排在前面也不讓我們變成第 2
+            var probeAhead = PrefixOrder.Describe(L, new[]
+            {
+                Pre("other", 900, "Timer.Prefix", false),
+                Pre(Us, 800, "ItemTooltipPatch.Prefix", true, ours: true),
+            });
+            Check(probeAhead[0].Contains("1. other 優先度 900 Timer.Prefix（不會跳過原方法）"), "不跳過原方法的照樣列在前面");
+            Eq(probeAhead[1], L + " 的結論：會跳過原方法的 prefix 有 1 個，我們排第 1（只有我們），每次都會問到我們",
+                "不回傳 bool 的不算進會跳過的排名");
+
+            // 只有我們一個
+            var alone = PrefixOrder.Describe(L, new[] { Pre(Us, 800, "ItemTooltipPatch.Prefix", true, ours: true) });
+            Eq(alone[0], L + " 上的 prefix（照執行順序，1 個）：1. " + Us + " 優先度 800 ItemTooltipPatch.Prefix（會跳過原方法，我們）", "只有我們一個的列表");
+            Eq(alone[1], L + " 的結論：會跳過原方法的 prefix 有 1 個，我們排第 1（只有我們），每次都會問到我們", "只有我們一個的結論");
+
+            // 排好的方法對不回 Harmony 的 Patch（owner 是 null）：照實寫，照樣算進排名
+            var unmatched = PrefixOrder.Describe(L, new[]
+            {
+                Pre(null, 0, "Factory.Made", true),
+                Pre(Us, 800, "ItemTooltipPatch.Prefix", true, ours: true),
+            });
+            Check(unmatched[0].Contains("1. （對不回 Harmony 的 patch，owner 與優先度不明）Factory.Made（會跳過原方法）"), "對不回的照順序列、註明");
+            Check(unmatched[1].Contains("我們排第 2；排在前面的：（對不回 Harmony 的 patch，owner 與優先度不明）Factory.Made"), "對不回的也算進排名");
+
+            // 找不到我們的（不該發生：攔截沒掛上）
+            var none = PrefixOrder.Describe(L, new[] { Pre("other", 400, "Other.Prefix", true) });
+            Eq(none[1], L + " 的結論：沒找到我們會跳過原方法的 prefix（攔截可能沒掛上）", "沒有我們的 prefix 時照實寫");
+            var empty = PrefixOrder.Describe(L, new PrefixInfo[0]);
+            Eq(empty[0], L + " 上的 prefix（照執行順序，0 個）：（無）", "一個 prefix 都沒有");
+            Eq(PrefixOrder.Describe(L, null)[0], L + " 上的 prefix（照執行順序，0 個）：（無）", "傳 null 當成沒有 prefix");
+            // Match：Harmony 排好的方法對回註冊的 patch（實機的鍵是 MethodInfo，這裡用字串代表）
+            static SortedMethod S(string key, bool skips = true, bool ours = false) => new SortedMethod(key, key, skips, ours);
+            static RegisteredPatch R(string key, string owner, int priority) => new RegisteredPatch(key, owner, priority);
+            // 正常：每個方法只註冊一次，排好的順序和註冊順序不同也照方法對
+            var normal = PrefixOrder.Match(new[] { S("Us.P", ours: true), S("Timing.P", skips: false), S("Skip.P") },
+                new[] { R("Skip.P", "mod.psperf.core", 200), R("Us.P", Us, 800), R("Timing.P", "mod.psperf.core", 800) });
+            Eq(string.Join(",", normal.Select(p => $"{p.Owner}/{p.Priority}/{p.Method}")),
+                Us + "/800/Us.P,mod.psperf.core/800/Timing.P,mod.psperf.core/200/Skip.P", "每個方法註冊一次：照方法對回 owner 與優先度");
+            Check(normal[0].Ours && normal[0].Skips && !normal[1].Skips, "是不是我們、會不會跳過照方法本身");
+            // GPT 發布審查 #3 的例子：A 用 200 先註冊 M、B 用 900 再註冊 M、我們 800；Harmony 排成 M(B)、我們、M(A)
+            var dup = PrefixOrder.Match(new[] { S("M"), S("Us.P", ours: true), S("M") },
+                new[] { R("M", "A", 200), R("M", "B", 900), R("Us.P", Us, 800) });
+            Check(dup[0].Owner == null && dup[2].Owner == null, "同一個方法註冊兩次、owner 與優先度不同：兩個位置都標成不明");
+            Check(dup[0].Unknown != null && dup[0].Unknown.Contains("同一個方法註冊了 2 次"), "不明的原因寫出註冊了幾次");
+            Eq(dup[1].Owner + "/" + dup[1].Priority, Us + "/800", "不明的方法不影響別的方法的對應");
+            var dupText = PrefixOrder.Describe(L, dup);
+            Check(dupText[0].StartsWith(L + " 上的 prefix（照執行順序，3 個）：1. （同一個方法註冊了 2 次、owner 或優先度不同，對不出是哪一次，owner 與優先度不明）M（會跳過原方法）",
+                StringComparison.Ordinal), "不明的照 Harmony 的順序列、寫原因");
+            Check(dupText[1].Contains("我們排第 2"), "不明的照樣算進排名");
+            // 同一個方法註冊兩次、owner 與優先度完全相同：照常對
+            var same = PrefixOrder.Match(new[] { S("M"), S("M"), S("Us.P", ours: true) },
+                new[] { R("M", "A", 400), R("M", "A", 400), R("Us.P", Us, 800) });
+            Eq(string.Join(",", same.Select(p => p.Owner + "/" + p.Priority)), "A/400,A/400," + Us + "/800", "同一個方法兩筆完全相同：照常對");
+            // 只有優先度不同也算不明
+            var prio = PrefixOrder.Match(new[] { S("M"), S("M") }, new[] { R("M", "A", 400), R("M", "A", 600) });
+            Check(prio[0].Owner == null && prio[1].Owner == null, "同一個 owner、只有優先度不同也標成不明");
+            // 對不到任何註冊、排好的比註冊的多（理論上不會）：標成「對不回」
+            var miss = PrefixOrder.Match(new[] { S("X"), S("M"), S("M") }, new[] { R("M", "A", 400) });
+            Check(miss[0].Owner == null && miss[0].Unknown == PrefixOrder.NotFound, "對不到任何註冊的標成對不回");
+            Check(miss[1].Owner == "A" && miss[2].Owner == null && miss[2].Unknown == PrefixOrder.NotFound, "排好的比註冊的多：多出來的標成對不回");
+            Eq(PrefixOrder.Match(null, null).Count, 0, "沒有排好的方法時回傳空的");
         }
 
         /// <summary>csv 裡字面的反斜線加 n（ReadCsv 不換，比對原文用）。</summary>

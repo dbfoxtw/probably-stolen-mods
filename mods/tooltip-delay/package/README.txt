@@ -3,9 +3,9 @@ Probably Stolen 提示框延遲 mod（Tooltip Delay） v{version}
 
 滑鼠在同一個物品或物件上停一下（預設 0.5 秒）才顯示提示框，滑過裝滿東西的箱子時提示框不再閃個不停。
 另有兩個選用的按鍵：隱藏物品與物件的提示框、暫時關掉延遲。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/1677?tab=bugs
  或 https://github.com/dbfoxtw/probably-stolen-mods/issues）。
 
@@ -77,9 +77,9 @@ Probably Stolen Tooltip Delay mod v{version}
 Tooltips wait until the mouse stays on the same item or object for a moment (0.5 seconds by default),
 so they stop flashing on and off as you move across full containers.
 Two optional keys hide item and object tooltips or turn the delay off for a while.
-Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+Supported game version: full release 1.0 (VERSION 101-REV5)
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author.
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
 (https://www.nexusmods.com/probablystolen/mods/1677?tab=bugs
  or https://github.com/dbfoxtw/probably-stolen-mods/issues).

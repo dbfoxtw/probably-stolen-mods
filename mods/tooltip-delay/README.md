@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：滑鼠在同一個物品或物件上停一下（預設 0.5 秒）才顯示提示框，滑過裝滿東西的箱子時提示框不再閃個不停。另有兩個選用的按鍵：隱藏物品與物件的提示框、暫時關掉延遲。
 
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3849176286)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1677)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Tooltip Delay 的最新版，標記 `tooltip-delay-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -108,7 +108,7 @@
 
 ## English
 
-A mod for *Probably Stolen*: tooltips wait until the mouse stays on the same item or object for a moment (0.5 seconds by default), so they stop flashing on and off as you move across full containers. Two optional keys hide item and object tooltips or turn the delay off for a while. Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3849176286), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1677) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Tooltip Delay, tagged `tooltip-delay-v…`).
+A mod for *Probably Stolen*: tooltips wait until the mouse stays on the same item or object for a moment (0.5 seconds by default), so they stop flashing on and off as you move across full containers. Two optional keys hide item and object tooltips or turn the delay off for a while. Supported game version: full release 1.0 (VERSION 101-REV5). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3849176286), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1677) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Tooltip Delay, tagged `tooltip-delay-v…`).
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/1677?tab=bugs).
 

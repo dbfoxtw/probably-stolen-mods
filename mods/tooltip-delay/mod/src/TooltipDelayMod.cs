@@ -17,8 +17,8 @@ namespace ProbablyStolenTooltipDelay
     {
         /// <summary>manifest.xml 的 ID（也是 Mods\ 底下的資料夾名稱）；ModHelper、ModConfig 都用它找這個 mod。</summary>
         internal const string ModId = "dbfoxtw.tooltip-delay";
-        /// <summary>遊戲替這個 mod PatchAll 用的 Harmony id（ModLoader：「mod.」＋ID）。</summary>
-        const string HarmonyId = "mod." + ModId;
+        /// <summary>遊戲替這個 mod PatchAll 用的 Harmony id（ModLoader：「mod.」＋ID）；除錯模式列 prefix 的先後也用它找自己掛上的方法。</summary>
+        internal const string HarmonyId = "mod." + ModId;
 
         internal static readonly ModLogger Log = new ModLogger();
         /// <summary>計時規則與熱鍵切過的狀態（隱藏、延遲開關只存在記憶體）。</summary>
@@ -30,6 +30,8 @@ namespace ProbablyStolenTooltipDelay
 
         /// <summary>除錯標記讀過了沒（Init 時讀不到 mod 資料夾，見 EnsureDebugFlag）。</summary>
         static bool _debugChecked;
+        /// <summary>除錯標記讀過了（Debug 是最後的值）：攔截列 prefix 的先後要等到這時候（Patches.LogPrefixOrderOnce）。</summary>
+        internal static bool DebugChecked => _debugChecked;
         static readonly HashSet<string> _errorsLogged = new HashSet<string>();
 
         public void Init(ModManifest manifest)

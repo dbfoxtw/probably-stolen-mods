@@ -1,5 +1,19 @@
 # 版本紀錄（Changelog）
 
+## v1.0.2（2026-12-13）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 提示框延遲現在比其他 mod 先處理提示框，避免效能相關的 mod 跳過提示框更新時，造成提示框出不來。
+- 原始碼：從原始碼裝的開發版（`install.bat`）開著除錯模式時，log 會寫出提示框的兩個攔截點上各個 mod 的 prefix 先後，方便查和別的 mod 的衝突。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- Tooltip Delay now handles tooltips before other mods, so performance mods that skip tooltip updates no longer keep tooltips from showing.
+- Source code: with the development build installed from source (`install.bat`), debug mode writes the order of every mod's prefixes on the two tooltip patch points to the log, to help track down conflicts with other mods.
+
 ## v1.0.1（2026-12-02）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
