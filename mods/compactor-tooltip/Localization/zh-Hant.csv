@@ -1,0 +1,3 @@
+# 手寫的繁中（台灣用語）：遊戲是中文、繁中 mod（dbfoxtw.zh-hant）有在跑時，mod 的 Loc 用這份。格式：key,值
+# key 和 en.csv、zh.csv 一樣（tools/locale_check.py 要求）。{0} 是遊戲的材料名稱，要留著。
+no_room,{0}：沒有空位

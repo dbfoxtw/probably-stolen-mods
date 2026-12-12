@@ -1,0 +1,3 @@
+# Text of this mod for ru (ModHelper.GetLocalized). Format: key,value
+# 從 en.csv 的定稿由 AI 翻譯（沒有母語者看過）。key 和 en.csv 一樣；{0} 是遊戲的材料名稱，要留著。
+no_room,{0}: нет места

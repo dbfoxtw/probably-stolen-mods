@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 離線測試：挑出提示要寫的那一行（TooltipLines.Pick，含原版遇不到的 3 塊以上）、併入時有沒有空位（MergeHasRoom）、拖曳時要不要自己補提示（DragRules）、介面字串挑語言（LocPick）、語系檔的 key
+       （不用開遊戲、不需要遊戲的組件）。
+       執行方式見 Program.cs 開頭 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\src\TooltipLines.cs" Link="TooltipLines.cs" />
+    <Compile Include="..\src\DragRules.cs" Link="DragRules.cs" />
+    <Compile Include="..\src\LocPick.cs" Link="LocPick.cs" />
+  </ItemGroup>
+
+</Project>

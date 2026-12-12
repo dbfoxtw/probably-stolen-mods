@@ -1,0 +1,3 @@
+# Text of this mod (ModHelper.GetLocalized). Format: key,value
+# no_room: the warning line under the block counts when the tool has no room for a new block of this material. {0} is the game's material name; keep it.
+no_room,{0}: no room

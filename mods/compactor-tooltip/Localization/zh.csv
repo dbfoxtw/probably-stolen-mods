@@ -1,0 +1,3 @@
+# Text of this mod for zh (ModHelper.GetLocalized). Format: key,value
+# no_room：放不下新的壓塊時的那行。{0} 是遊戲的材料名稱，要留著。
+no_room,{0}：没有空位
