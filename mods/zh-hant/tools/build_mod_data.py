@@ -1,6 +1,8 @@
 r"""組出 mod 要放進 mod 資料夾的 data\（<遊戲>\Mods\dbfoxtw.zh-hant\data\）的資料：翻譯規則（data/）加上 OpenCC s2tw 字典。
 
 翻譯規則不含遊戲原文（見 data/ 各檔開頭的說明），mod 在遊戲裡讀簡中字串表、逐條即時翻譯。
+例外是 old-items.tsv：存檔裡舊版的物品文字（遊戲讀檔照拿到物品時的簡中設回去），是官方改字串表以前的簡中原句，
+mod 把它們對到現在的譯文；放進 mod 包與公開 repo 經過作者同意。
 OpenCC 字典取自 Python 套件 OpenCC（pip install OpenCC==1.4.2）附的 .ocd2，用套件內的 opencc_dict 轉成文字檔。
 
 用法：python tools/build_mod_data.py [翻譯規則資料夾，預設 data] [輸出資料夾，預設 build/mod-data]
@@ -23,8 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OPENCC_DICTS = ["CJK_Compatibility_Ideographs", "STPhrases", "STPhrases_GeneratedFromRegionalPhrases",
                 "STCharacters", "TWVariantsPhrases", "TWVariants"]  # 要和 mod/src/OpenCC.cs 一致
 DATA_FILES = ["terms.tsv", "overrides.tsv", "args.tsv", "hardcoded.tsv", "indent.tsv", "tables.txt"]
-# 選用的：沒有 fills.tsv 時缺翻改顯示英文；overrides-old.tsv 只在要支援另一條 Steam 分支（舊版遊戲、原文不同）時才有
-OPTIONAL_FILES = ["fills.tsv", "overrides-old.tsv"]
+# 選用的：沒有 fills.tsv 時缺翻改顯示英文；overrides-old.tsv 只在要支援另一條 Steam 分支（舊版遊戲、原文不同）時才有；
+# 沒有 old-items.tsv（存檔裡舊版的物品文字）時，以前拿到的物品照舊走後備轉換
+OPTIONAL_FILES = ["fills.tsv", "overrides-old.tsv", "old-items.tsv"]
 
 
 def export_opencc(out: Path) -> None:

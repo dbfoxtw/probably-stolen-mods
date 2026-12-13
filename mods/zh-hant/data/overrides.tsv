@@ -335,9 +335,9 @@ Dialogue	dialog_loan_shark_intro_10	d004e4d5625a7984	2	3	手上	11	12		14	16		19
 Dialogue	dialog_mentor_afterhours_5	e9f1b9d64154437b	0	3	晚上	4	5	門是	7	8		10	10	的
 Dialogue	dialog_mentor_afterhours_6	f0b8a38d1d3acda6	4	6	就沒辦	7	8	那麼	12	14	還	18	19	個
 Dialogue	dialog_mentor_bargain_3	ddf93783fefb7d61	5	6	讓價給	8	10		11	12	這	13	17	跟他	19	22	拿到	27	28	就	29	31	變多
-Dialogue	dialog_mentor_bargain_4	685a6c9fc6721f1d	8	11	他的	15	17	變多
+Dialogue	dialog_mentor_bargain_4	685a6c9fc6721f1d	0	2		7	7	的話	8	11	他的	15	17	跟著變多
 Dialogue	dialog_mentor_bargain_5	6b067fa01d8332fc	14	16	這	17	19	跟他	21	24	拿到	31	32	變
-Dialogue	dialog_mentor_bargain_6	32d97f73f1025b5c	8	11	他的	15	16	變
+Dialogue	dialog_mentor_bargain_6	32d97f73f1025b5c	0	2		7	7	的話	8	11	他的	15	16	跟著變
 Dialogue	dialog_mentor_bargain_7	0f080c1e4a737534	18	19	但如果	20	22	要求	31	32		33	33	他們接不接受就要看	35	38	他們	40	41		44	53	了
 Dialogue	dialog_mentor_display_case_reminder_5	5bd74a320a0fdedf	0	1	兩種都	3	9	一直擺在	11	13	櫃裡
 Dialogue	dialog_mentor_intro2_7	a087389637bd7e21	3	4	幫	7	8	好	9	10	天送	12	15	了
@@ -414,7 +414,7 @@ Dialogue	dialog_eleanor_scav_2	d13d30da9f2cefa1	1	2	存
 Dialogue	dialog_eleanor6_6	8afeec0a2a7d868f	15	16	存
 Dialogue	dialog_case_enjoyer_open_2	1022aa9df8e5cc77	0	2	金	3	5	金	6	8	金
 Dialogue	dialog_cheng2_9	e58ebdbf74cb25da	0	3	而且	6	10	買不起
-Dialogue	dialog_georgio_assist_4	9fbd157c881c61b8	0	1		3	5	喬治奧可以	8	10		11	21	幫你一	22	25	。
+Dialogue	dialog_georgio_assist_4	9fbd157c881c61b8	0	1		5	6	喬治奧在	11	11	幫人	13	23	
 Dialogue	dialog_georgio_backpack_2	8b8160f4e4e27fdf	6	7		8	9		18	19	脫
 Dialogue	dialog_georgio_luck_intro_1	059ac0d330b51104	10	12	生意
 Dialogue	dialog_georgio_luck_intro_3	d33d7093b9b20c9e	0	1	看	11	12	第	14	16	免費
@@ -426,7 +426,7 @@ Dialogue	dialog_serpico7_choice_sec	38d2a60fd2d26568	27	28	階
 Dialogue	dialog_wanted2_return_1	f5c567d80afe2a7e	16	18	得很
 Dialogue	dialog_wanted6_finale_4	c983761aebe04612	0	1	來
 Dialogue	dialog_wanted8_vandal_2	6c988cb83583cdfb	1	2	叫	10	11	
-Dialogue	dialog_eleanor_threat_5	6666f8efc87ec2c3	2	2	是	6	7	東西
+Dialogue	dialog_eleanor_threat_5	6666f8efc87ec2c3	0	0	只要	1	2		6	7	東西
 Dialogue	dialog_eleanor_uncle_3	950554bea98c6d18	1	1	是	2	5	一直	7	8	到
 Dialogue	dialog_eleanor_warned_leave	75833b4c86597d72	2	6	想清楚了
 Dialogue	dialog_hypertech_smuggler_1	3056d458570f0941	10	13	速戰速決
@@ -442,9 +442,14 @@ Dialogue	dialog_wanted8_vandal_1	d7fc16d14ad0af0b	4	5	幫	8	9	重新上	10	14	�
 Dialogue	dialog_eleanor_warned_4	873e6da0daf30aa9	4	6	需要一	9	14	消化
 Dialogue	dialog_serpico7_4	cf2d6e7c047303c5	0	1	但	2	3		5	5	就這樣	6	11	去	14	16	，而且這座太空	17	23	上	26	28	不知道還能相信誰
 Dialogue	dialog_wanted8_return_1	c0a3d2c5a7cbdc1a	3	5		6	6	居然真的	8	9	
-Dialogue	dialog_wanted6_thanks	2fb636fe2e1ddea4	5	12	這一放	17	18	會	25	26		32	35	
+Dialogue	dialog_wanted6_thanks	2fb636fe2e1ddea4	4	4	說不定就因為	5	12		13	20		22	26	人能逃過	32	37	這一劫
 Dialogue	dialog_serpico7_5	f38a05027b006b78	1	3	在	4	5		7	7	後面	8	12	應該聽過不少	14	22	
 Dialogue	dialog_eleanor_uncle_handed	577c36fc1dbe62fb	9	9	別想私吞。你瞞	10	13	過	14	17	
+Dialogue	dialog_hospital_admin_4	1c434ad0db84d90f	9	11		12	12	想
+Dialogue	dialog_minor_conspiracy_3	f9824d7ee1296fa2	0	1	整	5	7		10	11	場
+Dialogue	dialog_story_scrap_seller_2	31e4b6f142b0d80b	5	8		10	10	的話
+Dialogue	dialog_georgio_assist_2	378a9262e8c4876f	5	17		20	21	可是最厲害的拾荒者！
+Dialogue	dialog_georgio_assist_3	b5b306a7affeb566	6	11	同行
 Item	item_trigger_group_desc	634749a731ff88f7	19	20	扣
 Item	item_compensator_desc	7d3f342d856e866a	7	8	透
 Item	item_stock_desc	27994f0175cb17f0	1	2	用於
@@ -829,7 +834,7 @@ Mechanic	mech_end_lou_debt_desc	06f9e38019ad1328	17	18	算	19	19	這筆
 Mechanic	mech_mind_reprogrammer_charge_hint	749de5f8c948471a	1	2	它
 Mechanic	mech_module_programmer_hypertech_upgrade_hint	2c1102781a98f787	1	2	它	19	20	會	28	29		30	30	電量
 Mechanic	mech_nightlog_vandalized_john_smith	d4b5aed2a0249b69	24	25	幾
-Mechanic	request_medshortage_ul_title	a3819f866ba5b842	3	4	綜合
+Mechanic	request_medshortage_ul_title	0d2f1968aa105ab6
 Mechanic	event_lou_admiral_desc	40e3a8d29bb599c0	3	6		11	11	共和國	28	28	到	46	47		48	48	著	57	59	大搖大擺地	66	67	面	76	80		82	85	她數槍	89	91	然
 NewGame	fence_gear5	0e486e24078ef708	15	17	使用
 NewGame	gunsmith_body	60bb2125ebd052b3	76	77	透	78	79	為

@@ -133,10 +133,13 @@ namespace ProbablyStolenZhHant
                 // 有給另一條 Steam 分支的逐條修正（overrides-old.tsv）時，數字另外列，log 看得出這份資料支援兩版遊戲
                 Msg($"載入翻譯資料：OpenCC {tr.OpenCCEntries} 詞、術語 {tr.TermCount}、逐條修正 {tr.OverrideCount}" +
                     $"{(tr.OldOverrideCount > 0 ? $"（另有舊版遊戲用的 {tr.OldOverrideCount} 條）" : "")}、" +
-                    $"缺翻補譯文 {tr.Fills.Count} 條＋參照字串表 {tr.FillRefCount} 條、補佔位符 {tr.ArgCount} 條、導師筆記縮排 {tr.IndentCount} 篇（{sw.ElapsedMilliseconds} ms）{(_debug ? "；除錯模式" : "")}");
+                    $"缺翻補譯文 {tr.Fills.Count} 條＋參照字串表 {tr.FillRefCount} 條、補佔位符 {tr.ArgCount} 條、導師筆記縮排 {tr.IndentCount} 篇、舊版物品文字 {tr.OldItems.Count} 條（{sw.ElapsedMilliseconds} ms）{(_debug ? "；除錯模式" : "")}");
                 // indent.tsv 讀不懂的行：只略過那一行（那一篇照原樣不縮排），其他照用；Load 只跑一次，每行只記一次
                 foreach (var bad in tr.IndentBadLines)
                     Warning($"indent.tsv 有一行讀不懂，略過（那一篇照原樣不縮排）：{bad.Replace("\t", "<Tab>")}");
+                // old-items.tsv 讀不懂的行：只略過那一行（那句舊的物品文字照舊走後備轉換），其他照用
+                foreach (var bad in tr.OldItemBadLines)
+                    Warning($"old-items.tsv 有一行讀不懂，略過（那句舊的物品文字照舊走後備轉換）：{bad.Replace("\t", "<Tab>")}");
                 // terms.tsv 第三欄寫錯的行：換詞照用，只是那個詞不當詞觸發（別的 mod 一行只有這個詞、沒有簡體專用字時不轉）
                 foreach (var bad in tr.BadTermMarks)
                     Warning($"terms.tsv 第三欄只能是「觸發」或空白，略過這個標記（換詞照用）：{bad.Replace("\t", "<Tab>")}");
@@ -379,6 +382,14 @@ namespace ProbablyStolenZhHant
             // 只有舊版那份的對不上不算暫停（給另一版遊戲的），只在上面那行計數
             if (Tr.StaleOverrides.Count > 0)
                 Warning($"原文已變動、暫停套用的逐條修正 {Tr.StaleOverrides.Count} 條：{string.Join("、", Tr.StaleOverrides.GetRange(0, Math.Min(10, Tr.StaleOverrides.Count)))}");
+            // 存檔裡舊版的物品文字（old-items.tsv）：收進整句對照、對到現在譯文的條數（101-Rev5 是 89 條，和 old-items.tsv 的行數相同）。
+            // 跑在舊版遊戲上時，有些就是現在的原文（不用另外收），數字會變少
+            if (Tr.OldItems.Count > 0)
+                Msg($"舊版物品文字 {conv.OldItemCount} 條（old-items.tsv 共 {Tr.OldItems.Count} 條" +
+                    $"{(conv.OldItemCurrent > 0 ? $"；就是這版原文的 {conv.OldItemCurrent} 條" : "")}" +
+                    $"{(conv.OldItemNoKey > 0 ? $"；這版沒有那個 key 的 {conv.OldItemNoKey} 條" : "")}）");
+            if (conv.OldItemClashes.Count > 0)
+                Warning($"舊版物品文字撞到現在的原文、以現在的字串表為準的 {conv.OldItemClashes.Count} 條：{string.Join("、", conv.OldItemClashes.GetRange(0, Math.Min(10, conv.OldItemClashes.Count)))}");
             // 導師筆記的段落縮排：使用者發版前從 log 確認篇數（正式版 100-Rev12 是套用 17 篇、英文沒縮排 1 篇）。
             // 縮排在逐條翻譯時加（Translate）；打開筆記時另外認篇、換成現在的內文（MentorNotePatch）。
             // 段數和英文不同的（遊戲改了筆記）照原樣顯示，每篇只列一次。

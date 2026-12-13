@@ -1,0 +1,90 @@
+# 存檔裡舊版的物品文字（遊戲讀檔照拿到時的簡中設回去）：表<Tab>key<Tab>那個 key 以前的簡中原句。mod 對到這個 key 現在的譯文
+Item	item_metal_scanner_desc	一种能提高你在拾荒时发现贵重物品几率的设备。（你同时只能获得一台拾荒扫描仪的增益效果。）
+Item	item_lottery_ticket_flavor	如果中了头奖，足以让你在安全舒适的上层区度过余生。
+Item	item_lottery_ticket_old_flavor	一张中了头奖的彩票，足以让你在安全舒适的上层区度过余生。
+Item	item_welder_flavor	高频点火等离子切割机。经过精密制造以保证稳定性，切割速度快、威力大且切口平整。
+Item	item_welder_desc	能够用来拆解损坏的机器以回收废金属。携带此物品时，在垃圾场拾荒将获得10%的额外废金属产量。
+Item	item_wire_cutter_flavor	弹簧装置确保了良好的杠杆作用，减轻使用者的手部负担，而柔软的橡胶手柄则提供了出色的抓握力与舒适度。
+Item	item_wire_cutter_desc	能够用来拆解损坏的机器以回收线缆。携带此物品时，在垃圾场拾荒将获得10%的额外线缆产量。
+Item	item_sec_box_desc	一个上锁的板条箱，标签上写着归空间站治安部军械库所有。里面装满了物资。需要识别卡才能打开。
+Item	item_eng_box_desc	一个上锁的板条箱，标签上写着归空间站工程铸造厂所有。里面装满了物资。需要钥匙卡才能打开。
+Item	item_med_box_desc	一个上锁的板条箱，标签上写着归空间站医疗舱所有。里面装满了物资。需要识别卡才能打开。
+Item	item_evidence_box_desc	一个上锁的板条箱，标签上写着归空间站治安部证物库所有。内含贵重物品。需要钥匙卡才能打开。
+Item	item_service_box_desc	一个坚固的板条箱，标签上写着归空间站后勤服务部所有。里面装满了物资。需要钥匙卡才能打开。
+Item	item_junk_flavor	损坏的废料和毫无用处的垃圾。几乎无法回收，完全一文不值。
+Item	item_printer_plastic_desc	用于3D打印机的优质耗材，尽可能地利用回收废旧塑料加工而成。 
+Item	item_unlicensed_phagimycin_pill_flavor	一种强效抗生素。这批药由地下实验室非法生产，未经卡迈克尔专利许可。
+Item	item_zerochew_flavor	会被一些下层区居民用来少吃几顿正餐，好省下信用点。而在上层区，这东西则被包装成“纤体-X”减肥药进行营销。
+Item	item_pink_injector_desc	奥克西莫是一种合法但危险的药物，用于缓解剧痛并产生快感。由于过度开具处方，奥克西莫成瘾和过量使用的情况极为普遍。
+Item	item_kitchen_knife_flavor	一把不锈钢刀具。请置于儿童以及心怀鬼胎之人接触不到的地方。
+Item	item_stun_baton_desc	配有晕眩和致命两种模式的标准制式电击棍。负责维持空间站秩序的治安部警官的日常防身武器。
+Item	item_energy_credit_flavor	为了减少浪费，一次性电池已被共和国认定为非法。
+Item	item_tutorial_book_desc	专门收集整理导师给你的所有便签的册子。非常方便！
+Item	item_tutorial_book_desc	专门收集整理导师给你的所有笔记的册子。非常方便！
+Item	item_cigarette_guide_desc	帮助识别假冒海明威香烟的指南。
+Item	item_stamp_guide_desc	实用的指南，用于从赝品中辨别出真正的食品券。
+Item	item_trashcan_desc	里面的物品将在夜间被永久移除——只要你支付了清洁服务费。
+Item	item_sci_keycard_desc	供研发部使用的一次性钥匙卡。可开启需要科研部权限的锁。
+Item	item_card_pharma_name	名片（药商）
+Item	item_printer_chip_small_bottle_name	3D打印机芯片（x{0} 小塑料瓶）
+Item	item_module_extractor_desc	允许你将卡住的模组从机器中取出而避免造成损坏。可使用{0}次。可以使用电子元件进行部分翻修。
+Item	item_module_extractor_advanced_desc	允许你将卡住的模组从机器中取出而避免造成损坏。这款高级型号在使用时不会产生损耗。
+Item	item_processed_juice_desc	一盒加工果汁。所有的天然糖分都已被提取出来，换成了精制糖。含有0.1%的真果汁！
+Item	item_bottled_water_name	瓶装水（标准）
+Item	item_small_bottled_water_name	瓶装水（小）
+Item	item_mini_bottle_name	瓶装水（微型）
+Item	item_large_bottled_water_name	瓶装水（大）
+Item	item_water_jug_name	桶装水
+Item	item_cat_bar_flavor	裹着巧克力的威化棒。虽然设计初衷是为了分享，但大多都是被一个人孤独地吃掉。
+Item	item_cup_noodle_desc	内含一次性无明火加热器。只需加水即可加热烹饪。
+Item	item_scav_journal_flavor	   我已经深入废弃区。空间站的其他地方早被搜刮得一干二净，可这里……不一样。那些传闻我都听过，不过到目前为止，找到的东西确实不错。只是空气中始终笼罩着一种诡异的压迫感，仿佛有什么看不见的东西正潜伏在视线之外。
+Item	item_alarm_instruction_flavor	[模组影响]：\n效率影响功耗\n性能影响防盗率加成\n质量无影响
+Item	item_desequencer_desc	需要一块解序器芯片和一张识别卡。需要能量。彻夜工作。
+Item	item_modified_access_card_name	篡改识别卡
+Item	item_desequencer_instruction_flavor	[模组影响]：\n效率影响功耗\n性能影响速度\n质量无影响\n插入解序器和识别卡。需要能量。耗时一夜。
+Item	item_evaporator_instruction_flavor	[模组影响]：\n效率影响功耗\n性能影响每晚蒸发量\n质量影响蒸气捕获量\n提供电力和水容器后，机器会在夜间运作。
+Item	item_furnace_instruction_flavor	[模组影响]：\n效率影响功耗\n性能无影响\n质量影响纯度上限
+Item	item_bottle_printer_flavor	预设了程序的3D打印机，能够制造小型水瓶。
+Item	item_recharger_desc	能量电池的充电设备。只要支付了电力服务费，就会缓慢地为能量电池充电。夜间运行。
+Item	item_projector_instruction_flavor	[模组影响]：\n效率影响功耗\n性能影响吸引力（系数：0.25）\n质量影响吸引力（系数：0.5）
+Item	item_3d_printer_instruction_flavor	[模组影响]：\n 效率影响功耗\n性能影响打印速度\n 质量影响适用物品的打印质量（系数：0.5）
+Item	item_3d_printer_instruction_flavor	[模组影响]：\n 效率影响功耗\n 性能影响打印速度\n 质量影响适用物品的打印质量（系数：0.5）
+Item	item_3d_printer_instruction_flavor	[模组影响]：\n  效率：功耗\n  性能：打印速度\n  质量（系数：0.5）：适用物品的打印质量
+Item	item_hydroponic_instruction_flavor	[模组影响]：\n 效率影响功耗\n性能影响生长速度（系数：0.5）\n质量影响产量上限（系数：0.5）
+Item	item_hydroponic_instruction_flavor	[模组影响]：\n 效率影响功耗\n 性能影响生长速度（系数：0.5）\n 质量影响产量上限（系数：0.5）
+Item	item_moisture_farm_instruction_short	此机器通过从大气中收集水分来生产水，并将其储存在所提供的容器中。需要能量充足的电源。此过程耗时一整夜。此机器可通过模组进行升级。
+Item	item_moisture_farm_instruction_flavor	[模组影响]：\n效率影响功耗\n性能影响产量\n质量影响纯度
+Item	item_water_purifier_desc	净化置入储水容器中的内容物。需要能量。用于为能量电池充电的设备。夜间运行。
+Item	item_water_purifier_instruction_flavor	[模组影响]：\n效率影响功耗\n性能影响每晚去除量\n质量影响纯度上限（系数：0.5）
+Item	item_water_purifier_instruction_short	这台机器可以净化放入容器中的水，对污染严重的水尤其有效。运行时需要有充足的电源，净化过程在夜间进行。安装模组可以提升机器性能。
+Item	item_aug_scanner_desc	用于以100%的准确率确认疑似改造体的身份。
+Item	item_age_well_instruction_flavor	[模组影响]：\n效率影响功耗\n性能影响功耗\n质量：每125质量额外陈化1天\n在提供电力和一瓶已发酵完成的葡萄酒时会彻夜工作。
+Item	item_fridge_desc	可在夜间冰镇饮品。冰镇后的商品可以卖出更高的价格。葡萄酒和未密封的水不受影响。
+Item	item_beis_icecream_desc	放入冰箱冷冻后，可以更高的价格出售。冷冻过程耗时一夜。
+Item	item_dna_manipulator_instruction_flavor	应用：将已写入特性的DNA数据盘放入输入槽，将目标放入目标槽。目标会获得盘中的特性。若目标已具有该特性，则使其提升1级。每次成功应用后，数据盘的可用次数都会减少1次。\n提取：将空白DNA数据盘放入输出槽，将目标放入目标槽。系统会随机将目标的一项特性复制到数据盘上，并销毁目标，除非机器装有基因稳定模组。也可使用已写有目标所具备特性的数据盘代替空白盘，这次提取会增加该盘的使用次数。\n每次编辑都会增加目标的基因热度。热度和复杂度越高，下一次编辑就越慢，风险也越高，这种影响会持续到目标成熟。开启基因扫描仪可查看目标的基因信息。\n模组：基因稳定模组可让目标在提取后保留下来。特性筛选模组可将随机提取范围限定为正面或负面特性。精准提取模组在已写入特性的数据盘上使用后，可定向提取该特性。\n输出：每次操作后，数据盘都会弹出至输出托盘。切换机器开关可改为让数据盘留在原槽位。\n[模组影响]：\n效率影响功耗\n性能影响操作速度（系数0.5）\n质量影响成功率（系数0.5）
+Item	item_printer_module_cnc_desc	与金属打印模组配合使用后，可让打印机使用枪械框架和枪械零件芯片。
+Item	item_debris_pile_rest_desc	只要你留在店内睡觉、不外出，就会花些时间清理杂物。
+Item	item_current_converter_desc	直接从下层区的电网取电，代替电池给任意机器供电。要通电，得支付每晚的“电流转换器”服务费。
+Item	item_lou_bomb_armed_name	已激活的塑性炸药
+Item	item_lou_bomb_armed_desc	这是卢藏起来的东西。计时器显示，它会在午夜爆炸。你最好赶紧把它拆了。
+Item	item_lou_bomb_fake_name	假塑性炸药
+Item	item_lou_bomb_fake_desc	这是卢藏起来的炸弹，不过里面好像根本没装炸药。
+Item	item_lou_old_orders_name	共和国旧军令
+Item	item_lou_old_orders_desc	一张发黄发脆的纸，看起来被反复折起又展开过很多次。这是一份多年前写给卢的书面命令，顶部仍能看出一枚褪色的共和国印章。
+Item	item_lou_old_orders_flavor	共和国联合特种作战司令部，优先命令\n致：应急响应小队队长 卢\n\n别再拖延时间，立即执行此命令。带领你的小队启动研究船伊卡洛斯号的自毁程序。破坏所有逃生舱，不准任何伊卡洛斯号的幸存者随你的小队一同逃离。照做，否则我就送你上军事法庭。\n\n（签名已褪色，无法辨认。）
+Item	item_lou_toy_box_flavor	看起来是用治安部的物证柜改装的。里面的东西最好一样都别碰。
+Item	item_liquid_luck_name	液体好运
+Item	item_liquid_luck_flavor	三天内运气百分百暴涨！乔治奥亲口担保！喝起来一股铁锈水味。
+Item	item_self_refilling_perfume_name	“同步”自动补充神经活性香水
+Item	item_self_refilling_perfume_desc	使用后，与当前顾客的交易收益将提升15%。你同时只能获得一种香水效果的增益。会自动补充。
+Item	item_self_refilling_perfume_flavor	“同步”香水的高端版本。瓶盖里的密封储液仓会慢慢合成新的一剂，所以瓶子永远不会真正见底。
+Item	item_storage_bay_expansion_kit_desc	对储藏区使用可增加两个储物标签页，对储藏区（扩建）使用则增加一个。
+Item	item_storage_coordinator_name	储物协调器
+Item	item_storage_coordinator_desc	把容器和机器分配到预设里，再给每个预设设一个快捷键，就能一键打开。
+Item	item_hypertech_electronic_flavor	电子技术的最前沿。整个空间站没人造得出来。
+Item	item_hypertech_electronic_desc	用于升级某些超科技物品或为其充能。
+Item	item_hypertech_power_cell_name	超科技能源单元
+Item	item_hypertech_power_cell_desc	一种实验性的能源单元，本身不储存电量。只要机器的耗电不超过它的额定输出，就能无限期为其供电。耗电超过额定值的机器则完全得不到电力。
+Item	item_turbo_booster_hypertech_desc	一种由能量电池供能的涡轮增压器。它每个周期都会充能，并储存多余的电量。充满后，可立即完成机器当前的周期。
+Item	item_mind_reprogrammer_name	心智重编程器
+Item	item_mind_reprogrammer_desc	可以移除或添加某些特性。消耗电子元件（超科技）为它充能。每次使用后都需要一段时间来重置。

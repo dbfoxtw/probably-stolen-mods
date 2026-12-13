@@ -16,6 +16,7 @@ namespace ProbablyStolenZhHant
     /// 打開導師筆記時另外認篇、換成現在的內文（PrepareNote，見 MentorNote.cs）；每日新聞的開頭空白換成縮排（IndentNews，見 News.cs）。
     /// 玩家把單位改成英文時（Units），最後再把譯文裡數字後面的中文單位換回英文；預設都用中文，結果和 text/zh-Hant 相同。
     /// mod 附的資料只有 OpenCC 字典、術語表、修正片段，不含遊戲原文；原文在執行時才從字串表讀取。
+    /// 例外是存檔裡舊版的物品文字（old-items.tsv，OldItems）：官方改字串表以前的簡中原句，執行時的字串表已經沒有，只能附上。
     /// </summary>
     public sealed class Translator
     {
@@ -165,6 +166,19 @@ namespace ProbablyStolenZhHant
                 if (TryParseIndent(line.Split('\t'), out var name, out var ind)) t._indents[name] = ind;
                 else t.IndentBadLines.Add(line);
             }
+            // 表<Tab>key<Tab>那個 key 以前的簡中原句（可以沒有這個檔：以前拿到的物品照舊走後備轉換）。
+            // 讀不懂的行只略過那一行（記進 OldItemBadLines，ZhHantMod 印警告），同 indent.tsv：只影響舊存檔裡的那件物品，
+            // 不能因為一行壞掉讓 Load 失敗、整場不翻譯。舊句子只有空白的也算壞行：收進整句對照的話，
+            // 提示框裡的空白片段（RichTextBuilder.AddEmptyLine 的 <size=14px> </size>）都會被換掉（tools/old_items.py 產生時就擋）
+            foreach (var line in OpenCC.Lines(read("old-items.tsv")))
+            {
+                if (line.Trim().Length == 0 || line.TrimStart().StartsWith("#")) continue;
+                var p = line.Split('\t');
+                var src = p.Length == 3 ? Unescape(p[2]) : "";
+                if (p.Length == 3 && p[0].Trim().Length > 0 && p[1].Trim().Length > 0 && src.Trim().Length > 0)
+                    t.OldItems.Add((p[0].Trim(), p[1].Trim(), src));
+                else t.OldItemBadLines.Add(line);
+            }
             // 每篇內文對應的標題（UI/intel_mentor_note_X_body → UI/intel_mentor_note_X_title）：打開筆記時用標題認篇
             foreach (var name in t._indents.Keys)
                 if (name.EndsWith(BodySuffix, StringComparison.Ordinal))
@@ -214,6 +228,15 @@ namespace ProbablyStolenZhHant
 
         /// <summary>indent.tsv 裡讀不懂、略過的行（其他行照用）。</summary>
         public readonly List<string> IndentBadLines = new List<string>();
+
+        /// <summary>
+        /// 存檔裡舊版的物品文字（old-items.tsv：表、key、那個 key 以前的簡中原句）。遊戲讀檔時把物品的名稱、短說明、flavor
+        /// 照拿到那時的簡中設回去（SaveManager；LocHelper.RelocalizeIfMissing 只修缺翻訊息），官方之後改了字串表，舊物品就一直顯示舊句子，
+        /// 整句對照查不到、只剩後備轉換。TextConverter.Build 把每條當成那個 key 的另一個原文，對到那個 key 現在的譯文（存檔不動）。
+        /// </summary>
+        public readonly List<(string table, string key, string src)> OldItems = new List<(string, string, string)>();
+        /// <summary>old-items.tsv 裡讀不懂、略過的行（其他行照用）。</summary>
+        public readonly List<string> OldItemBadLines = new List<string>();
 
         // 導師筆記的段落縮排（2026-11-07）：英文幾乎每段開頭空一格當縮排，簡中只有第一段開頭有一個半形空格，中文看不出分段。
         // 只有英文那一段有縮的，中文的同一段才縮一個字寬（使用者 2026-11-07 實機看過，兩個字太寬）；哪幾段由 tools/export_mod_data.py

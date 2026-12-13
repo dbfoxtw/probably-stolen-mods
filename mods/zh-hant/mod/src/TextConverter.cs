@@ -88,6 +88,13 @@ namespace ProbablyStolenZhHant
         public long Calls, ExactHits, TemplateHits, FallbackHits, CacheHits, Skipped, HardcodedHits, Ticks;
         /// <summary>多行整句在組合文字裡對上的次數（TryMultiline），離線驗證確認每條多行整句都真的走到這裡。</summary>
         public long MultilineHits;
+        /// <summary>
+        /// 照原文行長分配譯文以後要不要做避頭尾（FixLineBreaks）。mod 一律開著；離線驗證另建一個關掉的轉換器，比較修前修後。
+        /// 轉換結果有快取，轉過字以後再改這個不會重算
+        /// </summary>
+        internal bool LineBreakRules = true;
+        /// <summary>避頭尾讓前一行讓字下去的次數、把標點吊回上一行的次數、兩種都做不到而照原樣的次數（離線驗證統計用）。</summary>
+        internal long LineBreakShifts, LineBreakHangs, LineBreakUnfixed;
         public int ExactCount => _exact.Count;
         /// <summary>載入的寫死英文規則數（「=表/key」參照找不到而略過的不算），log 用來確認 hardcoded.tsv 有載入。</summary>
         public int HardcodedCount => _hardcoded.Count;
@@ -105,6 +112,14 @@ namespace ProbablyStolenZhHant
         public int Conflicts { get; private set; }
         /// <summary>多行整句的索引收了幾條（見 TryMultiline）。</summary>
         public int MultilineCount { get; private set; }
+        /// <summary>存檔裡舊版的物品文字（Translator.OldItems）收進整句對照的條數；log 用來核對（101-Rev5 是 89 條）。</summary>
+        public int OldItemCount { get; private set; }
+        /// <summary>舊版物品文字裡，這版字串表沒有那個 key（或那條是空的）、沒有現在的譯文可以對的條數。</summary>
+        public int OldItemNoKey { get; private set; }
+        /// <summary>舊版物品文字裡，就是那個 key 現在的原文的條數（官方改回去了，或跑的是舊版遊戲）：整句對照本來就有，不用另外收。</summary>
+        public int OldItemCurrent { get; private set; }
+        /// <summary>舊版物品文字撞到別的 key 現在的原文（或兩個 key 的舊句子相同、現在的譯文不同）、沒收的（「表/key（原因）」），預期是空的。</summary>
+        public readonly List<string> OldItemClashes = new List<string>();
         /// <summary>多行整句裡沒收進索引的（「原文開頭（原因）」：譯文行數不同、空行對不上、去掉換行後和別句相同），預期是空的。</summary>
         public readonly List<string> MultilineSkipped = new List<string>();
 
@@ -113,6 +128,17 @@ namespace ProbablyStolenZhHant
         {
             var list = new List<KeyValuePair<string, string>>();
             foreach (var t in _plainTemplates) list.Add(new KeyValuePair<string, string>(t.Source, t.Target));
+            return list;
+        }
+
+        /// <summary>短詞表（_phrases、_plainPhrases、_freePlainPhrases）裡的每個詞（可能重複），離線驗證確認存檔裡舊版的物品文字一條都沒進去。</summary>
+        internal List<string> PhraseKeys()
+        {
+            var list = new List<string>();
+            foreach (var d in new[] { _phrases, _plainPhrases })
+                foreach (var l in d.Values)
+                    foreach (var kv in l) list.Add(kv.Key);
+            list.AddRange(_freePlainPhrases);
             return list;
         }
 
@@ -168,6 +194,10 @@ namespace ProbablyStolenZhHant
             {
                 if (split && !string.IsNullOrEmpty(s) && s != d) TryAdd(zhExact, s, d);
             }
+            // 舊版物品文字（見下面）用：每個 key 現在的原文與三個開關都開時的譯文、現在的原文（含去掉 Text Animator 標籤的）是哪個 key 的
+            var srcByKey = new Dictionary<string, string>(StringComparer.Ordinal);
+            var zhByKey = split ? new Dictionary<string, string>(StringComparer.Ordinal) : byKey;
+            var keyBySrc = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (table, key, src) in entries)
             {
                 if (string.IsNullOrEmpty(src)) continue;
@@ -178,6 +208,11 @@ namespace ProbablyStolenZhHant
                     names.Add(StripAnimTags(src));
                 }
                 byKey[table + "/" + key] = dst;
+                srcByKey[table + "/" + key] = src;
+                if (split) zhByKey[table + "/" + key] = zhDst;
+                if (!keyBySrc.ContainsKey(src)) keyBySrc[src] = table + "/" + key;
+                var stripped = StripAnimTags(src);
+                if (!keyBySrc.ContainsKey(stripped)) keyBySrc[stripped] = table + "/" + key;
                 if (table == "UI" && key.StartsWith(CapKeyPrefix, StringComparison.Ordinal) && src != dst) TryAdd(c._caps, src, dst);
                 c.EntryCount++;
                 foreach (var ch in dst) outChars.Add(ch);
@@ -190,6 +225,52 @@ namespace ProbablyStolenZhHant
                     zhText.Append(zhDst).Append('\n');
                     AddZh(src, zhDst);
                     AddZh(StripAnimTags(src), StripAnimTags(zhDst));
+                }
+            }
+            // 存檔裡舊版的物品文字（old-items.tsv）：遊戲讀檔時物品的名稱、短說明、flavor 照拿到那時的簡中設回去，官方改了字串表以後
+            // 舊物品顯示舊句子。每條當成那個 key 的另一個原文，對到那個 key 現在的譯文（上面 Translate 的結果：自動轉換＋逐條修正＋縮排＋單位，
+            // 和新拿到的物品一模一樣），收進整句對照。之後的多行索引、樣板（舊句子的 {0}）、拼接的開頭索引都從 _exact 建，
+            // 所以逐行（多行說明書在提示框裡）、代入數字、拼在提示框裡都走和現在的條目一樣的路，不另開一條。
+            // 只收整句：每次設文字的成本只是對照表多了這幾十條，沒命中的字串不多做事。
+            // 舊句子不進短詞表（下面建短詞時跳過 oldSrcs，使用者 2026-12-13 定）：舊名稱「桶装水」是一般詞，進了短詞表，
+            // 別的 mod 的簡中、玩家打的簡體裡的「用这个桶装水」也會被換成「用這個水桶」。代價是舊名稱夾在一整句裡時
+            // （標籤印表機取過名的「自訂名 (原名)」、別的 mod 拼進句子的名稱）照舊走後備轉換、顯示舊名稱的自動轉換；
+            // 遊戲用 {0} 樣板代入名稱的句子不受影響（代入的值會再整句查表）。例外是樣板在 {0} 後面接全形左括號、名稱本身也有的
+            // （沒收清單「{0}（{1}信用点）」配「名片（药商）」）：樣板切在名稱裡的括號，代入的值不是整個名稱，和沒有 old-items.tsv 時一樣
+            // 顯示自動轉換（樣板比對本來的限制，進不進短詞表都一樣）
+            // 舊句子是現在某一條的原文時以現在的字串表為準：同一個 key 的（官方改回去了、或跑的是舊版遊戲）本來就有，不用收；
+            // 別的 key 的（不該發生，tools/old_items.py 產生時就排除了）不收、記進 OldItemClashes。
+            // 字串表還沒載入的暫用轉換器沒有現在的譯文，全部算「沒有這個 key」，不收
+            var oldOwner = new Dictionary<string, string>(StringComparer.Ordinal); // 舊句子 → 對到的 表/key
+            var oldSrcs = new HashSet<string>(StringComparer.Ordinal); // 收進整句對照的舊句子（含去掉標籤的）：建短詞時跳過
+            foreach (var (table, key, src) in tr.OldItems)
+            {
+                var name = table + "/" + key;
+                if (!byKey.TryGetValue(name, out var dst)) { c.OldItemNoKey++; continue; }
+                if (srcByKey[name] == src) { c.OldItemCurrent++; continue; }
+                var stripped = StripAnimTags(src);
+                if (keyBySrc.TryGetValue(src, out var other) || keyBySrc.TryGetValue(stripped, out other))
+                {
+                    if (other == name) c.OldItemCurrent++; // 去掉標籤後就是這個 key 現在的原文
+                    else c.OldItemClashes.Add($"{name}（舊句子是 {other} 現在的原文）");
+                    continue;
+                }
+                if (oldOwner.TryGetValue(src, out var prev))
+                {
+                    if (byKey[prev] != dst) c.OldItemClashes.Add($"{name}（舊句子和 {prev} 的相同、現在的譯文不同）");
+                    continue;
+                }
+                oldOwner[src] = name;
+                c.OldItemCount++;
+                oldSrcs.Add(src);
+                oldSrcs.Add(stripped);
+                Add(src, dst);
+                Add(stripped, StripAnimTags(dst));
+                if (split)
+                {
+                    var zd = zhByKey[name];
+                    AddZh(src, zd);
+                    AddZh(stripped, StripAnimTags(zd));
                 }
             }
             foreach (var f in tr.Fills.Values)
@@ -285,9 +366,11 @@ namespace ProbablyStolenZhHant
             }
             foreach (var ns in noSpaceClash) c._exactNoSpace.Remove(ns);
             c.BuildMultiline();
-            // 短詞（名稱、狀態等）：整句查不到時用來分詞，處理遊戲自己拼接的字串。照三個開關都開時的內容建（見上面 zhExact）
+            // 短詞（名稱、狀態等）：整句查不到時用來分詞，處理遊戲自己拼接的字串。照三個開關都開時的內容建（見上面 zhExact）。
+            // 存檔裡舊版的物品文字不收（見上面 oldSrcs）
             foreach (var kv in zhExact)
             {
+                if (oldSrcs.Contains(kv.Key)) continue;
                 if (kv.Key.Length >= 2 && kv.Key.Length <= 12 && !PhraseExclude.IsMatch(kv.Key))
                 {
                     // 「退出」「配置」「支付」這類原文也是正常的繁中詞、會出現在別的譯文裡，換掉會誤傷，所以只收譯文裡沒出現過的。
@@ -691,6 +774,8 @@ namespace ProbablyStolenZhHant
                         for (int k = u; k <= v; k++) sb.Append(tokens[units[k]]);
                         var r = LookupJoined(sb.ToString(), templates);
                         if (r == null) continue;
+                        // 避頭尾的行長上限：分配前（下面會拿掉分不到字的段前面的換行）原文最長那行的字數
+                        int limit = OrigLineMax(tokens, units, u, v);
                         int pos = 0;
                         for (int k = u; k <= v; k++)
                         {
@@ -711,6 +796,9 @@ namespace ProbablyStolenZhHant
                             // （2.3.0 垃圾桶的說明原文斷成兩行，譯文一行放得下，說明和「點兩下以打開」中間空了一行）
                             if (piece.Length == 0 && br >= 0) tokens[br] = "";
                         }
+                        // 照原長分配不管標點，遊戲斷行的地方常常變成行首是「。」「）」（電擊警棍「…HARM（傷害」／「）兩種模式…」），
+                        // 分好以後再做一次避頭尾。拼起來查整句時丟掉了換行，這一段裡的換行都是遊戲斷行插的
+                        FixLineBreaks(tokens, units, u, v, limit, null);
                         joinedTo = v;
                     }
                     if (joinedTo >= 0) break;
@@ -1055,7 +1143,7 @@ namespace ProbablyStolenZhHant
         /// 最後一段後面的空白原樣留著，其中原文本身的頭尾空白換成譯文的。有一段跨過原文的換行（不是遊戲組的，例如別人把整句去掉換行設成一行）、
         /// 或譯文有字的那一行一段都沒有時，不採用、傳回 false
         /// </summary>
-        static bool SplitMultiline(MultiLine m, List<string> tokens, List<int> units, int u, int v, int a, List<int> starts)
+        bool SplitMultiline(MultiLine m, List<string> tokens, List<int> units, int u, int v, int a, List<int> starts)
         {
             int n = v - u + 1;
             // 各段的原文在 Flat 裡的終點：下一段跳過了遊戲拿掉的空格時只到那個空格前面，最後一段到結尾（後面的空白不算）
@@ -1064,12 +1152,16 @@ namespace ProbablyStolenZhHant
                 ends[j] = Math.Min(j + 1 < n ? starts[j + 1] : m.Flat.Length, starts[j] + tokens[units[u + j]].Length - (j == 0 ? a : 0));
             var pieces = new string[n];
             var dropBreak = new bool[n];
+            var srcLine = new int[n]; // 每段是原文第幾行：避頭尾只動同一行原文裡遊戲斷行的地方，原文的換行是作者分的行
             int k = 0;
             for (int line = 0; line < m.Dst.Length; line++)
             {
                 int lineEnd = m.LineStart[line + 1], first = k;
                 for (; k < n && starts[k] < lineEnd; k++)
+                {
                     if (ends[k] > lineEnd) return false;
+                    srcLine[k] = line;
+                }
                 var dst = m.Dst[line];
                 if (first == k)
                 {
@@ -1086,6 +1178,8 @@ namespace ProbablyStolenZhHant
                 }
             }
             if (k < n) return false;
+            // 避頭尾的行長上限：分配前（下面會拿掉分不到字的段前面的換行）原文最長那行的字數
+            int limit = OrigLineMax(tokens, units, u, v);
             for (int j = 0; j < n; j++)
             {
                 var t = tokens[units[u + j]];
@@ -1111,7 +1205,331 @@ namespace ProbablyStolenZhHant
                     for (int x = units[u + j] - 1; x > units[u + j - 1]; x--)
                         if (tokens[x] == "\n") { tokens[x] = ""; break; }
             }
+            // 原文太長的行被遊戲斷開的地方，照原長分配後一樣可能行首是標點（DNA 編輯器說明「…到目標成熟」／「。開啟基因掃描器…」）
+            FixLineBreaks(tokens, units, u, v, limit, srcLine);
             return true;
+        }
+
+        // ===== 避頭尾（2026-12-13） =====
+        // 遊戲的 RichTextBuilder 照寬度在字裡插換行、不避開標點（簡中原版也一樣），mod 再照原文每一行的長度把譯文分回去，
+        // 譯文的標點位置和原文不同，斷行的地方常常變成行首是「。」「）」（實機：電擊警棍「…HARM（傷害」／「）兩種模式…」、
+        // 一次性鑰匙卡「…權限的鎖」／「。」）。分好以後在遊戲斷行的地方調整換行的位置，見 FixLineBreaks
+
+        /// <summary>行首不能放的收尾標點（全形）：一律算。</summary>
+        const string NoStartFull = "）］｝」』】〕〉》、。，．：；！？…‥％";
+        /// <summary>
+        /// 行首不能放的收尾標點（半形）：前一個字是中文時才算，英文與數字（「0.25」「HARM)」）不動。
+        /// 例外是 %：前面是數字時也算（見 NoLineStart）
+        /// </summary>
+        const string NoStartHalf = ")]},.:;!?%";
+        /// <summary>行尾不能放的開頭括號（全形與半形）。</summary>
+        const string NoEnd = "（［｛「『【〔〈《([{";
+        /// <summary>
+        /// 讓前一行讓字下去最多多試幾個（超出行長上限要往後推時，從超出的字數起再多試這麼多）、吊回上一行的標點最多幾個。
+        /// 連續標點（「。」」）兩三個就夠；再多是排版本身的問題，不硬改
+        /// </summary>
+        const int MaxShift = 3;
+        /// <summary>
+        /// 成對出現、只管樣式的標籤：換行前後只有這些標籤、而且兩邊開著的一樣時，字搬過換行不會換色或換粗細。
+        /// 遊戲的 RichTextBuilder 每行各包一組 color、b、i、u、s，同一段文字被斷開的兩行標籤一樣
+        /// </summary>
+        static readonly HashSet<string> StyleTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "color", "b", "i", "u", "s", "size", "font", "mark", "alpha", "cspace", "mspace", "voffset", "sup", "sub",
+            "smallcaps", "lowercase", "uppercase", "allcaps", "link", "style", "indent", "line-height", "margin", "align",
+        };
+
+        /// <summary>
+        /// 第 u～v 段剛照原文的行長分好譯文：在遊戲斷行的地方做避頭尾（行首不是收尾標點、行尾不是開頭括號）。只動換行的位置，不改字、不增刪字。
+        /// - 優先讓前一行最後的字移到下一行開頭（跟標點一起；連續標點、讓完前一行又以開頭括號結尾的，多讓幾個）：前一行只會變短，
+        ///   不會超過遊戲斷行的寬度；吊標點的話前一行會比遊戲排的寬。
+        /// - 下一行因此變長、超過原文最長那行的字數時，在它後面那個斷行的地方再讓字下去（一樣要合避頭尾），一行一行往後推；
+        ///   推不下去（後面是原文的換行、換了顏色、已經是最後一行）就接受，那一行比原文最長的行多一兩個字（TMP 不自動換行；物品提示框的寬度上限連標籤一起數，多一兩個字放得下）。
+        /// - 讓不了（前一行會讓空、要讓的字是空白或標籤、讓了 MaxShift 個還是不合格）才把行首連續的標點吊回上一行；
+        ///   下一行因此空了、那一行到下一個換行之間只剩樣式標籤時，連遊戲插的換行一起拿掉（不然多一行空行；有 sprite 等標記時留著）。吊不了就照原樣。
+        /// - 只動中間只有樣式標籤與一個換行、而且兩邊開著的標籤一樣的地方（同一段文字被遊戲斷開），字不會搬過顏色或粗體的邊界；
+        ///   srcLine 不是 null 時（多行說明）只動同一行原文裡的換行：原文本來的換行是作者分的行，不動。
+        /// - 讓的字不拆開英數字：讓完前一行以英數字結尾、下一行也以英數字開頭時，整串英數字一起讓下去（「目前模式HARM」／「：」
+        ///   只讓「M」會變成「HAR」／「M：」）；小數、千分位、數字和 % 也算同一串（「0.25」不拆成「0.」／「25」），
+        ///   前面不是英數字的正負號與乘號和後面的數字（「+5」「-0.5」「×6」）、數字中間的時間、比例、範圍、運算符號（「12:30」「75/15」「1-8」）
+        ///   也是（見 SplitsRun）；整串超過 MaxShift 個就改吊標點。
+        /// - 半形的收尾標點只有前一個字是中文時才算行首標點，英數字後面的（「HARM」／「)」）不動；只有 % 前面是數字時也算：
+        ///   遊戲自己會斷在數字和 % 中間（精密工具「…成功率提高20」／「%。…」），整串數字一起讓下去（「…成功率提高」／「20%。…」），
+        ///   超過 MaxShift 個就把「%。」吊回上一行（見 NoLineStart）。
+        /// limit 是呼叫端在分配前算的行長上限（OrigLineMax）：分配時分不到字的段，前面的換行會被拿掉，之後再算的話那段原本整行的字數
+        /// 會加進上一行，上限變大、該往後推的沒推（審查時 UI/book_ingot_s2_body 寬度 40 修後第二行 27 字）。
+        /// 大部分的拼接沒有要處理的標點，先粗看一遍就回去
+        /// </summary>
+        void FixLineBreaks(List<string> tokens, List<int> units, int u, int v, int limit, int[] srcLine)
+        {
+            if (!LineBreakRules || v <= u) return;
+            bool any = false;
+            for (int k = u; k <= v && !any; k++)
+            {
+                var t = tokens[units[k]];
+                if (t.Length == 0) continue;
+                any = k > u && (NoStartFull.IndexOf(t[0]) >= 0 || NoStartHalf.IndexOf(t[0]) >= 0) || k < v && NoEnd.IndexOf(t[t.Length - 1]) >= 0;
+            }
+            if (!any) return;
+
+            // 每段在畫面上的第幾行（前面有幾個換行），與第 u～v 段那裡開著哪些樣式標籤
+            var lineOf = new int[units.Count];
+            var style = new string[v - u + 1];
+            var stack = new List<string>();
+            int line = 0, ui = 0;
+            for (int t = 0; t < tokens.Count && ui < units.Count; t++)
+            {
+                if (t == units[ui])
+                {
+                    lineOf[ui] = line;
+                    if (ui >= u && ui <= v) style[ui - u] = string.Concat(stack);
+                    ui++;
+                    continue;
+                }
+                var x = tokens[t];
+                if (x == "\n") { line++; continue; }
+                var name = TagName(x);
+                if (name == null || !StyleTags.Contains(name)) continue;
+                if (x[1] != '/') { stack.Add(x); continue; }
+                for (int i = stack.Count - 1; i >= 0; i--)
+                    if (string.Equals(TagName(stack[i]), name, StringComparison.OrdinalIgnoreCase)) { stack.RemoveAt(i); break; }
+            }
+
+            // 每一行現在的字數（同一行在這幾段以外的字也算）
+            int first = lineOf[u], last = lineOf[v];
+            var lineLen = new int[last - first + 1];
+            int i0 = u, i1 = v;
+            while (i0 > 0 && lineOf[i0 - 1] == first) i0--;
+            while (i1 + 1 < units.Count && lineOf[i1 + 1] == last) i1++;
+            for (int i = i0; i <= i1; i++)
+                lineLen[lineOf[i] - first] += VisibleLength(tokens[units[i]]);
+
+            int prev = -1;
+            for (int k = u; k <= v; k++)
+            {
+                var b = tokens[units[k]];
+                if (b.Length == 0) continue;
+                if (prev < 0) { prev = k; continue; }
+                int ka = prev;
+                prev = k;
+                int br = BreakBetween(tokens, units[ka], units[k]);
+                if (br < 0 || style[ka - u] != style[k - u] || (srcLine != null && srcLine[ka - u] != srcLine[k - u])) continue;
+                var a = tokens[units[ka]];
+                int la = lineOf[ka] - first, lb = lineOf[k] - first;
+                int excess = Math.Max(0, lineLen[la] - limit);
+                bool bad = BadBreak(a, b);
+                if (!bad && excess == 0) continue;
+                // 前一行超出上限（前一個斷行讓字下來的）時多讓幾個字下去；讓不了就只管避頭尾
+                int d = FindShift(a, b, excess);
+                if (d < 0 && excess > 0) d = FindShift(a, b, 0);
+                if (d > 0)
+                {
+                    var moved = a.Substring(a.Length - d);
+                    tokens[units[ka]] = a.Substring(0, a.Length - d);
+                    tokens[units[k]] = moved + b;
+                    int m = VisibleLength(moved);
+                    lineLen[la] -= m;
+                    lineLen[lb] += m;
+                    if (bad) LineBreakShifts++;
+                    continue;
+                }
+                if (!bad) continue;
+                if (!TryHang(a, b, out int h))
+                {
+                    LineBreakUnfixed++;
+                    continue;
+                }
+                tokens[units[ka]] = a + b.Substring(0, h);
+                tokens[units[k]] = b.Substring(h);
+                lineLen[la] += h;
+                lineLen[lb] -= h;
+                LineBreakHangs++;
+                if (h == b.Length)
+                {
+                    // 下一行只有標點、吊上去以後空了：那一行沒有別的東西的話，遊戲插的換行一起拿掉。下一個斷行接在前一行後面。
+                    // 只看文字不夠：那一行還有 <sprite> 這類看得到的標記時拿掉換行，它會併到上一行（審查發現）
+                    if (OnlyStyleUntilBreak(tokens, br)) tokens[br] = "";
+                    prev = ka;
+                }
+            }
+        }
+
+        /// <summary>a 接在 b 前面、中間是換行時，b 的行首是收尾標點，或 a 的行尾是開頭括號。</summary>
+        static bool BadBreak(string a, string b) =>
+            a.Length > 0 && (NoEnd.IndexOf(a[a.Length - 1]) >= 0 || b.Length > 0 && NoLineStart(b[0], a[a.Length - 1]));
+
+        /// <summary>
+        /// ch 不能放在行首：全形的收尾標點、前一個字 prev 是中文的半形收尾標點，或前一個字是數字的半形 %。
+        /// % 前面是數字也算，是因為遊戲自己會斷在數字和 % 中間（實機：精密工具的說明原文第一行「…成功率提高20」剛好排滿，
+        /// 下一行是「%。…」），不算的話 mod 照遊戲的斷法不動；算了就整串數字一起讓下去（SplitsRun），
+        /// 數字太長讓不下去就把「%。」吊回上一行
+        /// </summary>
+        static bool NoLineStart(char ch, char prev) =>
+            NoStartFull.IndexOf(ch) >= 0 || NoStartHalf.IndexOf(ch) >= 0 && IsCjk(prev) || ch == '%' && IsAsciiDigit(prev);
+
+        /// <summary>半形標點的前一個字算不算中文：漢字、全形標點與符號（「」）。」「：」）、刪節號。</summary>
+        static bool IsCjk(char ch) => IsHan(ch) || ch >= 0x3000 && ch <= 0x303F || ch >= 0xFF00 && ch <= 0xFFEF || ch == '…' || ch == '‥';
+
+        /// <summary>
+        /// 從 a 的結尾讓 d 個字到 b 的開頭，讓完兩邊都合格（BadBreak 不成立）的最小 d（從 min 起，最多多試 MaxShift 個）；
+        /// min 是 0 而且本來就合格時傳回 0。a 要留下看得到的字，讓的字不能是空白或標籤，也不拆開代理字元對與一串英數字
+        /// （切點兩邊是同一串的不算，要整串一起讓；小數、百分比、正負號與乘號接數字、時間與比例也算一串，見 SplitsRun）。找不到傳回 -1
+        /// </summary>
+        static int FindShift(string a, string b, int min)
+        {
+            for (int d = 0; d <= min + MaxShift && d < a.Length; d++)
+            {
+                if (d > 0)
+                {
+                    // b 開頭是標記（譯文裡的縮排 <space=1em> 等）：讓下去的字會排在標記前面，縮排跑到字後面，不讓
+                    if (b.Length > 0 && b[0] == '<') return -1;
+                    char c = a[a.Length - d];
+                    if (char.IsWhiteSpace(c) || c == '<' || c == '>') return -1;
+                    if (char.IsLowSurrogate(c)) continue;
+                    if (SplitsRun(a, b, a.Length - d)) continue;
+                }
+                if (d < min) continue;
+                var rest = a.Substring(0, a.Length - d);
+                if (!HasVisibleText(rest)) return -1;
+                if (!BadBreak(rest, a.Substring(a.Length - d) + b)) return d;
+            }
+            return -1;
+        }
+
+        static bool IsAsciiAlnum(char c) => c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z';
+        static bool IsAsciiDigit(char c) => c >= '0' && c <= '9';
+
+        /// <summary>正負號（含減號 U+2212）與乘號（U+00D7）：緊接在數字前面、前面那個字不是英數字時，和後面的數字算同一串（SplitsRun）。</summary>
+        const string SignChars = "+-\u2212\u00D7";
+        /// <summary>兩個數字中間算同一串的符號：時間、比例、範圍、運算（「12:30」「75/15」「1-8」「2×3」；SplitsRun）。</summary>
+        const string JoinBetweenDigits = ":/+-\u2212\u00D7";
+
+        /// <summary>
+        /// a 接著 b（中間是換行）看成一串字時，在第 p 個字前面斷開會不會拆開同一串：兩邊都是英數字（「HAR」／「M」）；
+        /// 數字中間的小數點、千分位逗號（「0.」／「25」、「0」／「.25」、「1,」／「250」）；數字和後面的 %（「25」／「%」：半形的 % 前面是數字時
+        /// 也不能放行首（NoLineStart），切在這裡讓完也不合格；這裡先擋掉，數字和 % 一起讓、不單獨試）。全形的 ％ 本來就不能放行首，不用另外管。
+        /// 遊戲自己斷在數字和 % 中間時（「提高20」／「%。」），切點往前找到數字前面（「提高」／「20%。」）才不算拆開。
+        /// 以前只看兩邊都是英數字，讓兩個字時切點落在小數點後面，「係數0.25」／「）」變成「係數0.」／「25）」（GPT 審查 2026-12-13-1404-release #3）。
+        /// 正負號與乘號（SignChars）緊接在數字前面、前面那個字不是英數字（開頭也算）時，切在符號和數字之間也算拆開（「效果为+」／「5」、
+        /// 「数量×」／「6」）；切在符號前面（「效果为」／「+5」）可以。前面是英數字的（「HP-5」「A+3」）是連字號或算式，只看英數字。
+        /// 兩個數字中間的 JoinBetweenDigits（「12:30」「75/15」「1-8」）切在符號前後都算拆開，同小數點（只讀審查 2026-12-13，
+        /// 改版前就會拆開：「效果为-」／「0.5」、「时间12:」／「30」）
+        /// </summary>
+        static bool SplitsRun(string a, string b, int p)
+        {
+            char l = CharAt(a, b, p - 1), r = CharAt(a, b, p);
+            if (IsAsciiAlnum(l) && IsAsciiAlnum(r)) return true;
+            if (IsAsciiDigit(l) && r == '%') return true;
+            if (IsAsciiDigit(l) && (r == '.' || r == ',') && IsAsciiDigit(CharAt(a, b, p + 1))) return true;
+            if ((l == '.' || l == ',') && IsAsciiDigit(r) && IsAsciiDigit(CharAt(a, b, p - 2))) return true;
+            if (SignChars.IndexOf(l) >= 0 && IsAsciiDigit(r) && !IsAsciiAlnum(CharAt(a, b, p - 2))) return true;
+            if (IsAsciiDigit(l) && JoinBetweenDigits.IndexOf(r) >= 0 && IsAsciiDigit(CharAt(a, b, p + 1))) return true;
+            return JoinBetweenDigits.IndexOf(l) >= 0 && IsAsciiDigit(r) && IsAsciiDigit(CharAt(a, b, p - 2));
+        }
+
+        /// <summary>a 接著 b 看成一串字時的第 i 個字；超出範圍傳回 '\0'。</summary>
+        static char CharAt(string a, string b, int i) =>
+            i < 0 ? '\0' : i < a.Length ? a[i] : i - a.Length < b.Length ? b[i - a.Length] : '\0';
+
+        /// <summary>
+        /// 第 u～v 段所在的那幾行（同一行在這幾段以外的字也算），現在（分配前）最長那行的字數：避頭尾的行長上限。
+        /// 要在分配前算：分配時分不到字的段，前面的換行會被拿掉
+        /// </summary>
+        static int OrigLineMax(List<string> tokens, List<int> units, int u, int v)
+        {
+            int t0 = units[u], t1 = units[v];
+            while (t0 > 0 && tokens[t0 - 1] != "\n") t0--;
+            while (t1 + 1 < tokens.Count && tokens[t1 + 1] != "\n") t1++;
+            int max = 0, cur = 0;
+            for (int t = t0; t <= t1; t++)
+            {
+                if (tokens[t] == "\n")
+                {
+                    max = Math.Max(max, cur);
+                    cur = 0;
+                    continue;
+                }
+                cur += VisibleLength(tokens[t]);
+            }
+            return Math.Max(max, cur);
+        }
+
+        /// <summary>換行 br 之後到下一個換行（或結尾）之間只有樣式標籤或空字串：那一行畫面上什麼都沒有，拿掉 br 不會把東西併到上一行。</summary>
+        static bool OnlyStyleUntilBreak(List<string> tokens, int br)
+        {
+            for (int t = br + 1; t < tokens.Count && tokens[t] != "\n"; t++)
+            {
+                var x = tokens[t];
+                if (x.Length == 0) continue;
+                var name = TagName(x);
+                if (name == null || !StyleTags.Contains(name)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>b 開頭連續的收尾標點吊回 a 的結尾要幾個字（1～MaxShift，吊完 b 的開頭不能是空白）；吊不了傳回 false。</summary>
+        static bool TryHang(string a, string b, out int n)
+        {
+            n = 0;
+            while (n < b.Length && NoLineStart(b[n], n == 0 ? a[a.Length - 1] : b[n - 1])) n++;
+            if (n == 0 || n > MaxShift) return false;
+            return n == b.Length || !char.IsWhiteSpace(b[n]);
+        }
+
+        /// <summary>兩段文字中間是一個換行、其他只有樣式標籤（或已經拿掉的空字串）時，傳回那個換行的位置；不是傳回 -1。</summary>
+        static int BreakBetween(List<string> tokens, int ta, int tb)
+        {
+            int br = -1;
+            for (int t = ta + 1; t < tb; t++)
+            {
+                var x = tokens[t];
+                if (x.Length == 0) continue;
+                if (x == "\n")
+                {
+                    if (br >= 0) return -1;
+                    br = t;
+                    continue;
+                }
+                var name = TagName(x);
+                if (name == null || !StyleTags.Contains(name)) return -1;
+            }
+            return br;
+        }
+
+        /// <summary>標籤（「&lt;color=#fff&gt;」「&lt;/b&gt;」）的名稱；不是標籤傳回 null。</summary>
+        static string TagName(string x)
+        {
+            if (x.Length < 3 || x[0] != '<' || x[x.Length - 1] != '>') return null;
+            int s = x[1] == '/' ? 2 : 1, e = s;
+            while (e < x.Length - 1 && x[e] != '=' && x[e] != ' ') e++;
+            return e > s ? x.Substring(s, e - s) : null;
+        }
+
+        /// <summary>畫面上的字數：標籤不算、控制字元不算（同遊戲 RichTextBuilder 的 GetLength）。</summary>
+        static int VisibleLength(string s)
+        {
+            int n = 0;
+            bool tag = false;
+            foreach (var c in s)
+            {
+                if (c == '<') { tag = true; continue; }
+                if (c == '>') { tag = false; continue; }
+                if (!tag && !char.IsControl(c)) n++;
+            }
+            return n;
+        }
+
+        /// <summary>標籤以外有不是空白的字。</summary>
+        static bool HasVisibleText(string s)
+        {
+            bool tag = false;
+            foreach (var c in s)
+            {
+                if (c == '<') { tag = true; continue; }
+                if (c == '>') { tag = false; continue; }
+                if (!tag && !char.IsWhiteSpace(c)) return true;
+            }
+            return false;
         }
 
         /// <summary>從 s 的 p 起切 len 個字，切點落在標籤（譯文的縮排 &lt;space=1em&gt;）中間時移到標籤後面，傳回調整後的長度。</summary>
