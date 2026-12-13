@@ -281,10 +281,10 @@ namespace ProbablyStolenZhHant
             if (split)
                 foreach (var f in tr.ChineseFillValues) zhText.Append(f).Append('\n');
             var zhOut = zhText.ToString();
-            Add("简体中文", "繁體中文"); // 語言選單（寫死在程式裡）
-            Add("Simplified Chinese", "Traditional Chinese"); // 主選單右上角的語言下拉選單
-            AddZh("简体中文", "繁體中文");
-            AddZh("Simplified Chinese", "Traditional Chinese");
+            // 語言名稱不在這裡換（2026-12-13 起）：以前有「简体中文→繁體中文」（Demo 的中文語言選單）與
+            // 「Simplified Chinese→Traditional Chinese」（正式版主選單的語言下拉選單）兩條整句對照，但別的 mod 的字也會被換
+            // （Real Time Clock 自己的語言選單「繁體中文」「简体中文」兩個選項都變成繁體中文、关系网拓展說明的「支持简体中文」）。
+            // 正式版遊戲裡已經沒有「简体中文」；下拉選單改由 LocaleDropdownPatch 只換那個選單
 
             // 簡體專用字：單獨轉換會變、而且沒出現在任何譯文裡；含這些字的字串才需要轉換
             for (int ch = 0; ch <= char.MaxValue; ch++)

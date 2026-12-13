@@ -90,6 +90,8 @@ namespace ProbablyStolenZhHant
             }
             catch (Exception e) { Warning($"列出攔截的方法失敗：{e.Message}"); }
             if (!TextAnimatorPatch.Found) Warning($"找不到 Text Animator 的 {TextAnimatorPatch.Target}，打字機效果可能失效");
+            if (!LocaleDropdownPatch.Found)
+                Warning($"找不到 {LocaleDropdownPatch.Target.Replace(':', '.')} 或它的 localeDropdown 欄位，主選單的語言下拉選單照遊戲顯示 {LocaleDropdownPatch.From}");
             if (!MentorNotePatch.Found) Warning($"找不到 {MentorNotePatch.Target.Replace(':', '.')}，導師筆記的行距不調整");
             if (!NewsPatch.Found) Warning($"找不到 {NewsPatch.Target.Replace(':', '.')}，每日新聞的開頭不縮排");
             if (!MissingTranslations.GetPatch.Found)

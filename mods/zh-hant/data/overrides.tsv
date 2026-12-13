@@ -51,7 +51,7 @@ Dialogue	dialog_minor_peat_4	e5e0e73f99aa1334	10	11	裡
 Dialogue	dialog_minor_conspiracy_5	1a577223475deb5f
 Dialogue	dialog_minor_ul_servant_6	e313e9f48f7fff92	8	8	道	9	10	
 Dialogue	dialog_info_shady_line2_4	ee4f118ec9afd6ca	0	2	說不定
-Dialogue	dialog_morning_hitman_1	26615c8c31741d23	3	4	託
+Dialogue	dialog_morning_hitman_1	1557da9045861339
 Dialogue	dialog_deal_done_12	cbe12df39475f6aa	3	4	改天
 Dialogue	dialog_util_shutter_3	e257db82f65ae6c9	3	6	禮貌
 Dialogue	dialog_arrest_client_5	fc21e49fc5a15d2e	1	2	什麼
@@ -914,7 +914,7 @@ UI	lease_body	ccb2563696fd5763	4	8	當事人	73	75		224	226	驅逐	285	287	驅�
 UI	book_ribwich_section7_body	e77c800f4d0925d5	26	26	果沒有	28	30		31	31	貼紙
 UI	book_water_s3_body3	c72dc72168ee0b98	39	39	棄
 UI	intel_mentor_note_shotgun_body	8b6bdc9480feed47	82	83	並	117	118		194	195	分	221	222	訊
-UI	ui_loan_contract_interest	71350fc2de9b8464	16	17	週
+UI	ui_loan_contract_interest	5d4d833748ef12dc
 UI	ui_mind_reprogrammer_add	7a8a11ead50742a2	0	1		2	2	入
 UI	ui_mods_cap_dynamic_code	669a399123f7208d	0	2	執行	8	9	程式
 UI	ui_mods_cap_files	28b1dd71e7ad9a99	14	16	檔案

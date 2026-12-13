@@ -128,4 +128,98 @@ namespace ProbablyStolenZhHant
 
         static void Prefix(ref string __0) => ZhHantMod.ConvertFirst(ref __0);
     }
+
+    /// <summary>
+    /// 主選單右上角的語言下拉選單：遊戲把語言名稱寫死成英文（MainMenuUIController.LOCALE_DROPDOWN，zh 那項是 Simplified Chinese），
+    /// 選單建好（HandleLocaleDropdown）以後把那一項改成 Traditional Chinese。以前在 TextConverter 用整句對照換，
+    /// 別的 mod 整格寫 Simplified Chinese 的字也會被換（例如自己的語言選單同時列簡、繁兩項，會變成兩個 Traditional Chinese），
+    /// 2026-12-13 起改成只換這個選單。
+    /// 時機：mod 只在 ModLoader.Awake 載入、PatchAll（第一次在 mod 管理畫面啟用時遊戲只標記要重開，重開才載入），
+    /// 主選單的 Start 等在地化初始化完才建選單，所以攔得到；遊戲裡回主選單是新的 MainMenuUIController，Start 再跑一次、這裡也再換一次。
+    /// 選單已經有 Traditional Chinese（官方之後加了繁中那一項）時不改，免得出現兩個同名的選項，log 記一次。
+    ///
+    /// 目標用字串找、找不到就略過（同 NewsPatch）：MainMenuUIController 是遊戲自己的類別，改版時可能改名或改簽名；
+    /// 用字串的 AccessTools 不算 reflection-external（check 的「官方掃描」確認）。
+    /// 遊戲的型別只在 Rename 的本體裡用、不寫在 Prepare、Find 與 Postfix 的簽名上：官方拿掉或改名時，Mono 在載入簽名或 JIT
+    /// 那個方法時就丟 TypeLoadException（在 try 外面），PatchAll 失敗、整個 mod 不能啟用。Rename 只在 Prepare 確認過方法與
+    /// localeDropdown 欄位都在、Harmony 真的呼叫 Postfix 時才 JIT（欄位不見時 JIT 會丟例外，所以 Prepare 先查）。
+    /// </summary>
+    [HarmonyPatch]
+    static class LocaleDropdownPatch
+    {
+        /// <summary>給 log 看的名稱（AccessTools 的「型別:成員」寫法）。</summary>
+        internal const string Target = "MainMenuUIController:HandleLocaleDropdown";
+        internal const string From = "Simplified Chinese";
+        internal const string To = "Traditional Chinese";
+        internal static bool Found;
+
+        static bool _errorLogged, _missingLogged, _officialLogged;
+
+        static MethodBase Find()
+        {
+            // 帶參數型別（沒有參數）：遊戲之後加了多載時，不帶型別會丟 AmbiguousMatchException、被當成找不到
+            try { return AccessTools.Method(Target, Type.EmptyTypes); }
+            catch (Exception) { return null; }
+        }
+
+        static bool HasField()
+        {
+            try
+            {
+                var menu = AccessTools.TypeByName("MainMenuUIController");
+                return menu != null && AccessTools.Field(menu, "localeDropdown") != null;
+            }
+            catch (Exception) { return false; }
+        }
+
+        static bool Prepare()
+        {
+            Found = Find() != null && HasField();
+            return Found;
+        }
+
+        static MethodBase TargetMethod() => Find();
+
+        /// <summary>
+        /// __instance 寫成 object（不寫 MainMenuUIController，理由見類別說明），Rename 裡才轉型。
+        /// 選單是主選單 Start 裡建的，出錯不能讓例外往上丟到主選單（後面還有歡迎面板等）：接住、只記一次。
+        /// </summary>
+        static void Postfix(object __instance)
+        {
+            try { Rename(__instance); }
+            catch (Exception e)
+            {
+                if (!_errorLogged) ZhHantMod.Warning($"改語言下拉選單失敗，照遊戲原樣顯示 {From}：{e.Message}");
+                _errorLogged = true;
+            }
+        }
+
+        static void Rename(object instance)
+        {
+            // Unity 物件不用 ?.：它繞過 Unity 對已銷毀物件的 == null 判斷
+            var menu = instance as MainMenuUIController;
+            if (menu == null) return;
+            var dropdown = menu.localeDropdown;
+            if (dropdown == null) return;
+            TMP_Dropdown.OptionData target = null;
+            foreach (var option in dropdown.options)
+            {
+                if (option.text == To)
+                {
+                    if (!_officialLogged) ZhHantMod.Warning($"語言下拉選單已經有「{To}」（可能是官方的繁中），「{From}」照原樣不改");
+                    _officialLogged = true;
+                    return;
+                }
+                if (option.text == From) target = option;
+            }
+            if (target == null)
+            {
+                if (!_missingLogged) ZhHantMod.Warning($"語言下拉選單裡沒有「{From}」，不改（遊戲可能改了語言名稱）");
+                _missingLogged = true;
+                return;
+            }
+            target.text = To;
+            dropdown.RefreshShownValue(); // 目前選中的就是這項時，選單上那一格也要換
+        }
+    }
 }
