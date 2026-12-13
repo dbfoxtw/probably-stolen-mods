@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace ProbablyStolenCloseAllWindows
 {
@@ -140,5 +142,62 @@ namespace ProbablyStolenCloseAllWindows
         /// 選好、放開（Selected）時鍵沒按著，照常一鍵關（遊戲的儲物協調器也不管選取）。
         /// </summary>
         internal static bool MultiSelectBlocks(bool hasSelection, bool mouseHeld) => hasSelection && mouseHeld;
+
+        /// <summary>
+        /// settings.json 的 key 對到哪一個按鍵名稱（2.3.1 起，GPT 發布審查 2026-12-13-1214-release #3）：只收剛好是一個名稱的（不分大小寫、
+        /// 前後空白不算），回傳 names 裡那個名稱原本的寫法；對不到回傳 null。不用 Enum.TryParse：它也收逗號分隔的多個名稱、把數值做 OR
+        /// （「A,B」＝97|98＝99，就是 C，還通過 IsDefined），也收「+99」這種數字字串。names 由呼叫的人給（遊戲裡是 Enum.GetNames(typeof(KeyCode))），
+        /// 這裡不碰 Unity，離線測試直接測。
+        /// </summary>
+        internal static string MatchKeyName(string s, IEnumerable<string> names)
+        {
+            s = (s ?? "").Trim();
+            if (s.Length == 0 || names == null) return null;
+            foreach (var n in names)
+                if (string.Equals(n, s, StringComparison.OrdinalIgnoreCase)) return n;
+            return null;
+        }
+
+        /// <summary>例外訊息裡存檔資料夾換成的代稱（HidePaths）。</summary>
+        internal const string SaveFolderAlias = "<存檔資料夾>";
+
+        /// <summary>例外訊息裡使用者資料夾（X:\Users\名稱）換成的代稱（HidePaths）。</summary>
+        internal const string UserFolderAlias = "<使用者資料夾>";
+
+        /// <summary>
+        /// X:\Users\名稱、X:/Users/名稱（不分大小寫）。名稱到下一個斜線、引號或換行為止（路徑停在使用者資料夾本身時，
+        /// 例外訊息通常用引號把路徑括起來）。不用 RegexOptions.Compiled：那會在執行時產生程式碼，只在讀寫失敗時用，不在意速度。
+        /// 已知的限制（照視窗分頁 2.8.1 搬來，那邊只讀審查提的；只影響存檔資料夾以外的路徑，鎖檔與 settings.json 都在存檔資料夾底下，
+        /// HidePaths 先換掉了）：名稱裡有 ' 時只換到 ' 前面（C:\Users\O'Brien → 代稱'Brien）；同一行第一個路徑停在使用者資料夾本身、
+        /// 後面沒有斜線時，名稱一路吃到下一個斜線，第二個路徑的名稱會露出來。之後拿到別處用要知道。
+        /// </summary>
+        static readonly Regex UserFolder = new Regex(@"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'""\r\n]+",
+                                                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// 讀寫檔案失敗的例外訊息去掉玩家的路徑（2.3.1 起，GPT 整個審查 2026-12-05 主線補的第 1 條，照視窗分頁 2.8.1）：Mono 的 IO 例外訊息含完整路徑
+        /// （「Sharing violation on path C:\Users\名稱\AppData\LocalLow\…\slot_132.json」），玩家回報問題時會貼 Player.log，
+        /// 遊戲自己不寫使用者路徑。鎖檔（LockStore、LockSession）與 settings.json（Settings）讀寫失敗的警告都經過它。
+        /// saveRoot 是存檔資料夾（Application.persistentDataPath，由碰 Unity 的呼叫端給；null 或空的就只換使用者資料夾）：
+        /// Unity 給的是正斜線、例外訊息是反斜線（Path.Combine 接出來的還可能混著），所以每個分隔符兩種都認，也不分大小寫（Windows 的路徑不分）。
+        /// 先換存檔資料夾（比較具體，換完剩下的是 ModData\… 這種看得出是哪個檔的相對路徑），再用正規式把其他路徑裡的使用者資料夾換掉。
+        /// 不用 System.Environment 找使用者資料夾：官方掃描可能把它算成要宣告的權限或可疑的呼叫。
+        /// null 或空的訊息回傳「沒有訊息」（警告裡還看得出有這回事）。
+        /// </summary>
+        internal static string HidePaths(string message, string saveRoot)
+        {
+            if (string.IsNullOrEmpty(message)) return "沒有訊息";
+            var s = message;
+            var parts = (saveRoot ?? "").Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length > 0)
+            {
+                var lead = saveRoot.StartsWith("\\", StringComparison.Ordinal) || saveRoot.StartsWith("/", StringComparison.Ordinal) ? @"[\\/]+" : "";
+                // 結尾要接斜線、引號或訊息結束：不然「…\Probably Stolen Demo\x」會被換成「代稱 Demo\x」，看起來像別的資料夾
+                var pattern = lead + string.Join(@"[\\/]+", parts.Select(Regex.Escape)) + @"(?=[\\/'""]|$)";
+                // 代稱裡沒有 $，不用另外跳脫取代字串
+                s = Regex.Replace(s, pattern, SaveFolderAlias, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            }
+            return UserFolder.Replace(s, UserFolderAlias);
+        }
     }
 }

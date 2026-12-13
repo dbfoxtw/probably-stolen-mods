@@ -38,9 +38,12 @@ namespace ProbablyStolenCloseAllWindows
         {
             Log.Attach(new ModLog(manifest));
             Settings.Init();
+            // 檔案清單：讀回 null 時確認檔案真的不在（LockStore.ConfirmMissing）；存檔資料夾：警告裡的路徑換成代稱（Rules.HidePaths）
             Locks.Init(new LockStore(name => ModHelper.ReadModDataFileText(ModId, name),
                                      (name, text) => ModHelper.WriteModDataFileText(ModId, name, text),
-                                     w => Log.Warning(w)));
+                                     w => Log.Warning(w),
+                                     () => ModHelper.ListModDataFiles(ModId),
+                                     Application.persistentDataPath));
             // 每幀的工作（讀按鍵、放回 ESC 暫時移出的視窗）交給一個不隨場景銷毀的物件：官方的 IMod 沒有每幀的回呼
             var go = new GameObject("CloseAllWindows");
             UnityEngine.Object.DontDestroyOnLoad(go);

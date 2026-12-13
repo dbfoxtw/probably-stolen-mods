@@ -1,5 +1,27 @@
 # 版本紀錄（Changelog）
 
+## v2.3.1（2026-12-13）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 「關閉其他所有能用Esc關閉的」開著時，在太空站快速交通系統的畫面按一鍵關閉，會和按 Esc 一樣關掉它、回到店裡，遊戲開回來的視窗再照設定關（鎖住的照樣留著）；以前按了沒反應。移動中按了不動作。設定的說明也加上了太空站快速交通系統。
+- 鎖的紀錄檔暫時讀不到時（例如被防毒或同步軟體占著），鎖頭先不動作、每 5 秒再讀一次，讀得到就恢復；以前會當成沒有鎖，之後一點鎖頭就把原本的鎖蓋掉。
+- 手改 settings.json 把鍵設成遊戲保留的鍵（Esc、滑鼠左鍵），或寫了不是單一按鍵名稱的值（例如「A,B」、數字）時不採用，改用預設的 Backspace；以前「A,B」會被合成另一個鍵。
+- 遊戲 log 裡讀寫失敗的訊息，路徑中的存檔資料夾、使用者資料夾換成代稱，貼到公開的地方不會露出 Windows 的使用者名稱。
+- 賣掉、丟掉打開過的容器後，不再留著它的視窗的紀錄。
+- 對應遊戲版本改成 VERSION 101-REV5。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- With "Close everything else Esc can close" on, pressing the key on the Station Rapid Transit System screen now closes it the same way Esc does: you return to the shop, and the windows the game reopens are then closed as set (locked ones stay). Before, the key did nothing there. It still does nothing while you're traveling. The setting's description now lists the Station Rapid Transit System too.
+- If the lock file can't be read for a moment (e.g. it's held by antivirus or sync software), the padlocks don't work and the file is read again every 5 seconds until it can be read. Before, the mod treated it as no locks, and the next padlock click overwrote your saved locks.
+- If settings.json is edited by hand to set the key to one the game reserves (Esc, left mouse button), or to something that isn't a single key name (e.g. "A,B" or a number), it isn't used; the default Backspace is used instead. Before, "A,B" turned into a different key.
+- Error messages in the game's log replace the save folder and your user folder in file paths with placeholders, so your Windows user name isn't shown when you paste the log publicly.
+- The mod no longer keeps track of the windows of containers you sold or threw away.
+- Supported game version is now VERSION 101-REV5.
+
 ## v2.3.0（2026-11-14）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV14）

@@ -2,9 +2,9 @@ Probably Stolen 一鍵關窗 mod（Close All Windows） v{version}
 ==========================================================
 
 按一個鍵，一次關掉店裡開著的箱子和機器視窗；想留著的視窗用鎖頭鎖住。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV14）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/720?tab=bugs
  或 https://github.com/dbfoxtw/probably-stolen-mods/issues）。
 
@@ -32,7 +32,8 @@ ModConfigs\dbfoxtw.close-all-windows.json 與 ModData\dbfoxtw_close-all-windows 
   店裡固定的格子（主倉庫、展示櫃…）不會關。預設不用 Delete：遊戲預設的 Delete 會把滑鼠指著的物品丟進垃圾桶。
   打字中、拖著物品或面板、暫停選單或選項開著、正在設定按鍵時，按了不動作。
 - 範圍可以加大（設定，預設關）：「文件」類物品打開的紙張（報紙、便條、指南、名片…）；
-  其他所有 ESC 能關的（日曆、平板、電話、掃描器、結束營業、王爾德的人脈網路、其他 mod 允許 ESC 關的視窗…）。
+  其他所有 ESC 能關的（日曆、平板、電話、掃描器、結束營業、王爾德的人脈網路、太空站快速交通系統、
+  其他 mod 允許 ESC 關的視窗…）。
   暫停選單與選項不會關。關法和按 ESC 一樣（賣出確認關掉等於按「否」，結束營業關掉就是不睡覺）。
 - 鎖頭：每個箱子、機器視窗標題列的 × 左邊多一個鎖頭，點一下切換（淡色開鎖＝沒鎖，金色上鎖＝鎖住）。
   鎖住的視窗不會被一鍵關閉、ESC 關掉（ESC 會改關下一個沒鎖的），遊戲的 25 個視窗上限也會改關最舊、沒鎖的。
@@ -79,9 +80,9 @@ Probably Stolen Close All Windows mod v{version}
 
 Press one key to close all the container and machine windows in your shop,
 and lock the ones you want to keep open.
-Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV14 beta)
+Supported game version: full release 1.0 (VERSION 101-REV5)
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author.
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
 (https://www.nexusmods.com/probablystolen/mods/720?tab=bugs
  or https://github.com/dbfoxtw/probably-stolen-mods/issues).
@@ -119,7 +120,8 @@ Features
   or Options are open.
 - Wider scope (settings, off by default): papers opened from Document items (newspaper, notes, guides,
   business cards…); everything else Esc can close (calendar, tablet, phone, scanners, End the Day,
-  Wild's Network, other mods' windows that close on Esc…). The pause menu and Options are never closed.
+  Wild's Network, the Station Rapid Transit System, other mods' windows that close on Esc…).
+  The pause menu and Options are never closed.
   Each one is closed the way Esc would (the sale confirmation counts as "No"; closing End the Day just
   doesn't end the day).
 - Padlock: every container and machine window gets a padlock left of the × on its title bar; click it

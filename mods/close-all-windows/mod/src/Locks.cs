@@ -54,56 +54,81 @@ namespace ProbablyStolenCloseAllWindows
 
         static readonly Dictionary<PixelWindow, Icon> _icons = new Dictionary<PixelWindow, Icon>();
         static readonly HashSet<string> _errorsLogged = new HashSet<string>();
-        static LockStore _store;
-        static LockRecord _rec;
+        /// <summary>這場遊戲的鎖、讀不了時的重試、讀檔後待整理（LockStore.cs 的 LockSession，不碰 Unity）。</summary>
+        static LockSession _session;
         /// <summary>店裡的鎖頭目前照哪個「顯示鎖頭」的值擺的（SyncVisibility 比對；新建的鎖頭在 OnShow 直接照現在的設定）。</summary>
         static bool _shownSetting = true;
 
-        internal static void Init(LockStore store) => _store = store;
+        internal static void Init(LockStore store)
+        {
+            _session = new LockSession(store, w => CloseAllWindowsMod.Log.Warning(w), m => CloseAllWindowsMod.Log.Msg(m),
+                                       CloseAllWindowsMod.DebugLog, CloseAllWindowsMod.DataFolder)
+            {
+                Recovered = RefreshAll,
+            };
+        }
 
-        /// <summary>離開店鋪畫面：視窗都會重建，鎖頭的對照表與這場遊戲的資料一起丟掉。</summary>
+        /// <summary>
+        /// 離開店鋪畫面：視窗都會重建，鎖頭的對照表與這場遊戲的資料一起丟掉（鎖檔讀不了的話，下次用到時不等重試的時間；
+        /// 讀檔後待整理的也清掉，LockSession.Reset）。
+        /// </summary>
         internal static void Reset()
         {
             _icons.Clear();
-            _rec = null;
+            _session?.Reset();
             _shownSetting = Settings.ShowLocks;
         }
 
         /// <summary>
         /// 遊戲讀完存檔（ModHook.OnGameLoadedLate，在 PlayerStore.LoadGame 結尾）：重讀這場遊戲的鎖，丟掉編號大於
-        /// 物品編號計數器的（Rules.IsStale：今天才發的編號沒睡覺就讀檔，之後會發給別的物品）。只在這裡丟：
-        /// 讀檔完成前計數器可能還是上一場遊戲的值。
+        /// 物品編號計數器的（Rules.IsStale：今天才發的編號沒睡覺就讀檔，之後會發給別的物品）。只在這裡記計數器：
+        /// 讀檔完成前計數器可能還是上一場遊戲的值。鎖檔這時讀不了的話，之後重讀成功時才用這一刻的計數器整理（LockSession.OnGameLoaded）。
         /// </summary>
         internal static void OnGameLoaded()
         {
-            if (!CloseAllWindowsMod.Ready) return;
+            if (!CloseAllWindowsMod.Ready || _session == null) return;
             try
             {
-                _rec = null;
-                var r = Record();
-                if (r == null || !GameState.TryGetUniqueIdCounter(out int counter)) return;
-                int n = r.PruneStale(counter);
-                if (n == 0) return;
-                CloseAllWindowsMod.DebugLog($"讀檔：丟掉 {n} 個存檔裡還沒有的編號的鎖（計數器 {counter}）");
-                Save(r);
+                bool hasRun = GameState.TryGetRun(out int slot, out string runId);
+                int? counter = GameState.TryGetUniqueIdCounter(out int c) ? c : (int?)null;
+                _session.OnGameLoaded(hasRun, slot, runId, counter, Time.unscaledTime);
             }
             catch (Exception e) { CloseAllWindowsMod.Log.Error($"讀檔後整理鎖出錯：{e}"); }
         }
 
-        /// <summary>目前這場遊戲的鎖（槽位或 runID 變了就換一份）。遊戲還沒載入時回傳 null。</summary>
+        /// <summary>
+        /// 目前這場遊戲的鎖（槽位或 runID 變了就換一份）。遊戲還沒載入時回傳 null。
+        /// 鎖檔讀不了時也回傳 null、不快取（2.3.1 起，LockSession.Get）：呼叫的地方拿到 null 都當作沒鎖、點鎖頭不動作，
+        /// 不會寫檔蓋掉原本的鎖；隔幾秒用到時再讀，讀得到時 RefreshAll 把開著的視窗的鎖頭重畫。
+        /// </summary>
         static LockRecord Record()
         {
-            if (_store == null || !GameState.TryGetRun(out int slot, out string runId)) return null;
-            if (_rec != null && _rec.Slot == slot && _rec.RunId == runId) return _rec;
-            _rec = _store.Load(slot, runId);
-            CloseAllWindowsMod.DebugLog($"第 {slot} 槽鎖住的：{(_rec.Locked.Count == 0 ? "沒有" : string.Join("、", _rec.Locked))}");
-            return _rec;
+            if (_session == null || !GameState.TryGetRun(out int slot, out string runId)) return null;
+            return _session.Get(slot, runId, Time.unscaledTime);
         }
 
-        static void Save(LockRecord r)
+        /// <summary>
+        /// 鎖檔讀不了之後又讀得到時（LockSession.Recovered）：對照表裡還活著的鎖頭照讀到的鎖重畫一次，開著的視窗不用重開。
+        /// Refresh 會再叫 Record()，那時這一份已經記好了，不會再讀檔。「顯示鎖頭」關著時鎖頭都藏著，這裡不動：切回開著時 SyncVisibility
+        /// 照現在的鎖重畫（機器樣式與舊樣式都先 Refresh）。
+        /// </summary>
+        static void RefreshAll()
         {
-            try { _store.Save(r); }
-            catch (Exception e) { CloseAllWindowsMod.Log.Warning($"寫入 {CloseAllWindowsMod.DataFolder}\\{LockStore.FileName(r.Slot)} 失敗：{e.Message}"); }
+            if (!Settings.ShowLocks || _icons.Count == 0) return;
+            try
+            {
+                int n = 0;
+                foreach (var icon in new List<Icon>(_icons.Values))
+                {
+                    if (!icon.Alive) continue;
+                    var item = GameWindows.OwnerItem(icon.Window);
+                    if (item == null) continue;
+                    Refresh(icon, item);
+                    n++;
+                }
+                CloseAllWindowsMod.DebugLog($"鎖檔讀得到了：{n} 個視窗的鎖頭照讀到的鎖重畫");
+            }
+            catch (Exception e) { LogOnce("鎖檔恢復後重畫鎖頭", e); }
         }
 
         /// <summary>這場遊戲有沒有鎖住任何東西（ESC 與上限的攔截先看這個，沒有就照原版）。</summary>
@@ -179,6 +204,12 @@ namespace ProbablyStolenCloseAllWindows
                     }
                     else
                     {
+                        // 舊樣式也先照這個視窗現在的鎖換圖：藏著時鎖檔恢復的話 RefreshAll 不動（只讀審查後改），圖示會停在讀不了時的「沒鎖」
+                        if (show)
+                        {
+                            var item = GameWindows.OwnerItem(icon.Window);
+                            if (item != null) Refresh(icon, item);
+                        }
                         Place(icon);
                         n++;
                     }
@@ -239,8 +270,28 @@ namespace ProbablyStolenCloseAllWindows
                 _icons.Remove(w);
             }
             icon = w.style == WindowStyle.Machinery ? CreateHeaderButton(w, headerButtons) : CreateClassic(w, close, title);
-            if (icon != null) _icons[w] = icon;
+            if (icon != null)
+            {
+                DropDead();
+                _icons[w] = icon;
+            }
             return icon;
+        }
+
+        /// <summary>
+        /// 加新的一筆時順便拿掉對照表裡已經銷毀的視窗（2.3.1 起，GPT 整個審查 2026-12-05 #4）：賣掉、丟掉、拆掉打開過的容器時，
+        /// 遊戲銷毀它的視窗（PixelWindow.Destroy），對照表不會自己少一筆，一場遊戲下來會累積幾十到幾百個空殼。
+        /// 不多攔 PixelWindow.Destroy（要改 Patches.Expected、branch_compat.py 也要多對一個目標），加新的時掃一次就夠：
+        /// 沒有每幀掃對照表的地方，留著的只是記憶體。Alive 看的是 Unity 物件（== null 會認得已銷毀的）。先收集再刪，迭代時不改字典。
+        /// </summary>
+        static void DropDead()
+        {
+            List<PixelWindow> dead = null;
+            foreach (var kv in _icons)
+                if (!kv.Value.Alive) (dead ??= new List<PixelWindow>()).Add(kv.Key);
+            if (dead == null) return;
+            foreach (var w in dead) _icons.Remove(w);
+            CloseAllWindowsMod.DebugLog($"鎖頭的對照表拿掉 {dead.Count} 個已經銷毀的視窗");
         }
 
         /// <summary>
@@ -393,11 +444,13 @@ namespace ProbablyStolenCloseAllWindows
                     catch (Exception e) { LogOnce("播點擊聲", e); }
                 }
                 var item = GameWindows.OwnerItem(w);
-                var r = Record();
-                if (item == null || r == null) return;
-                int id = item.GetUniqueID(); // 鎖的時候才叫：沒有編號的物品這時才發一個（遊戲記視窗位置時也會叫）
-                bool locked = r.Toggle(id);
-                Save(r);
+                if (item == null || _session == null || !GameState.TryGetRun(out int slot, out string runId)) return;
+                // 鎖檔讀不了時（2.3.1 起）Toggle 不切換、不寫檔，回傳 null：還沒讀到原本的鎖就寫回的話會用空的一份蓋掉整槽。
+                // 這一下剛好讀到（恢復）時也回傳 null：鎖頭已經由 RefreshAll 重畫成真實的狀態，玩家看到再點（LockSession.Toggle）。
+                // 編號在讀得到時才拿（GetUniqueID：鎖的時候才叫，沒有編號的物品這時才發一個；遊戲記視窗位置時也會叫）
+                var result = _session.Toggle(slot, runId, Time.unscaledTime, () => item.GetUniqueID(), out int id);
+                if (result == null) return;
+                bool locked = result.Value;
                 Refresh(icon, item);
                 CloseAllWindowsMod.DebugLog($"{(locked ? "鎖住" : "解鎖")}：{w.titleString}（#{id}，{(icon.IsMachinery ? "機器樣式" : "舊樣式")}）");
             }

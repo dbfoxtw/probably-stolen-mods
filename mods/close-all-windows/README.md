@@ -2,11 +2,11 @@
 
 *Probably Stolen* 的 mod：按一個鍵，一次關掉店裡開著的箱子和機器視窗；想留著的視窗用鎖頭鎖住。
 
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV14）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829075091)（訂閱就好，見下面「安裝」）、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/720)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Close All Windows 的最新版，標記 `close-all-windows-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/720?tab=bugs)的 Bugs 分頁）。
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/720?tab=bugs)的 Bugs 分頁）。
 
 > A mod for *Probably Stolen*: press one key to close all the container and machine windows in your shop, and lock the ones you want to keep open. See [English](#english) below.
 
@@ -17,7 +17,7 @@
   - 打字中（遊戲或其他 mod 的輸入框）、拖著物品或一組物品、拖著面板、暫停選單或選項開著、正在設定按鍵時，按了不動作。
 - **範圍可以加大**（設定，預設關）：
   - **文件**：「文件」類物品打開的紙張，例如報紙、便條、指南、名片。
-  - **其他**：其他所有 ESC 能關的，例如日曆、平板、電話、掃描器、結束營業、王爾德的人脈網路，以及其他 mod 允許 ESC 關的視窗。暫停選單與選項不會關。
+  - **其他**：其他所有 ESC 能關的，例如日曆、平板、電話、掃描器、結束營業、王爾德的人脈網路、太空站快速交通系統，以及其他 mod 允許 ESC 關的視窗。暫停選單與選項不會關。
   - 關法和一個一個按 ESC 一樣，例如賣出確認關掉等於按「否」、結束營業關掉就是不睡覺，都可以重新打開。
 - **鎖頭**：每個箱子、機器視窗標題列的 × 左邊多一個鎖頭（這個 mod 加的），點一下切換，會有遊戲按鈕的「喀」一聲。
   - 沒鎖是淡色的開鎖，鎖住是金色的上鎖；滑鼠移上去會變清楚。
@@ -122,9 +122,9 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用；這一版起只
 
 ## English
 
-A mod for *Probably Stolen*: press one key to close all the container and machine windows in your shop, and lock the ones you want to keep open. Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV14 beta). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829075091), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/720) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Close All Windows, tagged `close-all-windows-v…`).
+A mod for *Probably Stolen*: press one key to close all the container and machine windows in your shop, and lock the ones you want to keep open. Supported game version: full release 1.0 (VERSION 101-REV5). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829075091), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/720) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Close All Windows, tagged `close-all-windows-v…`).
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/720?tab=bugs).
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/720?tab=bugs).
 
 **Features**
 
@@ -133,7 +133,7 @@ The code was written by AI (Claude); the feature design and in-game testing were
   - Nothing happens while you're typing (in the game's or another mod's text box), dragging an item or a group of items, dragging a panel, setting a key, or while the pause menu or Options are open.
 - **Wider scope** (settings, off by default):
   - **Documents**: papers opened from Document items, e.g. the newspaper, notes, guides, business cards.
-  - **Everything else**: everything else Esc can close, e.g. the calendar, tablet, phone, scanners, End the Day, Wild's Network, and other mods' windows that close on Esc. The pause menu and Options are never closed.
+  - **Everything else**: everything else Esc can close, e.g. the calendar, tablet, phone, scanners, End the Day, Wild's Network, the Station Rapid Transit System, and other mods' windows that close on Esc. The pause menu and Options are never closed.
   - Each one is closed the same way Esc would close it: closing the sale confirmation counts as "No", closing End the Day just doesn't end the day, and you can open them again.
 - **Padlock**: every container and machine window gets a padlock left of the × on its title bar (added by this mod). Click it to toggle; it clicks like the game's buttons.
   - Unlocked is a faint open padlock; locked is a gold closed padlock. Both brighten when you hover over them.

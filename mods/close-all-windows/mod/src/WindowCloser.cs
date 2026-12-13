@@ -8,6 +8,8 @@ namespace ProbablyStolenCloseAllWindows
     /// <summary>
     /// 一鍵關閉：照設定的三組範圍，把開著的東西各關一次（先拍快照再關，沒有迴圈，不會關不完卡住）。
     /// 每個都個別包例外：某個視窗的關閉回呼出錯，其他的照樣關。
+    /// 會把東西開回來的先關、再拍快照：交通地圖（第 0 步）回店時遊戲把出門前的視窗與面板開回來，營業結束畫面（第 2 步）
+    /// 關掉時把睡前收起來的面板開回來，開回來的再照範圍關。
     /// 除錯模式下把每個開著的視窗與面板、歸到哪一組、關不關寫進 log：只有實機才看得到的事（可不可移動、
     /// 固定格子、早上自動打開的日曆、停靠、文件面板）就靠這份清單。
     /// </summary>
@@ -29,8 +31,31 @@ namespace ProbablyStolenCloseAllWindows
                 }
             }
 
-            // 1. 格子視窗：和 ESC 一樣只看 canMove。有所屬物品的是箱子機器；對話選項、右鍵選單這類沒有的算「其他」
             var ui = StoreUIManager.Instance;
+
+            // 0. 交通地圖（算「其他」）：在拍視窗清單之前照 ESC 關（StoreUIManager.ResolveEscape 那段）。遊戲的 MapUIManager.CloseUI
+            //    會叫 EmporiumEntry.OnArriveStore 再 RestoreStoreUIAfterReturn，同一幀把出門前開著的視窗、面板開回來，第 1～4 步再照範圍關
+            //    （同營業結束畫面的做法，鎖住的留著，沒勾「關文件」時文件留著）。條件照 ResolveEscape：移動中、黑幕中不關（Esc 也不關）。
+            //    範圍不含「其他」時不動作：地圖開著時店裡的視窗本來就被遊戲收掉了（OnLeaveStore），按了沒反應是對的
+            if (TransitUI.IsOpen)
+            {
+                var map = MapUIManager.Instance;
+                if (map == null)
+                    log?.AppendLine("  交通地圖 → 找不到 MapUIManager，不關");
+                else if (!scope.Others)
+                    log?.AppendLine("  交通地圖 → 不關（範圍不含其他）");
+                else if (map.IsInTransit)
+                    log?.AppendLine("  交通地圖 → 移動中，不關");
+                else if (ui != null && ui.blackscreen != null && ui.blackscreen.gameObject.activeSelf)
+                    log?.AppendLine("  交通地圖 → 黑幕中，不關");
+                else
+                {
+                    log?.AppendLine("  交通地圖 → 關（回店；開回來的視窗與面板下面照範圍關）");
+                    Try("交通地圖", () => map.CloseUI());
+                }
+            }
+
+            // 1. 格子視窗：和 ESC 一樣只看 canMove。有所屬物品的是箱子機器；對話選項、右鍵選單這類沒有的算「其他」
             foreach (var w in GameWindows.VisibleWindows())
             {
                 if (!w.canMove)

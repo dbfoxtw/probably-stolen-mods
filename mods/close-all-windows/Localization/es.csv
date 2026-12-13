@@ -6,6 +6,6 @@ cfg_containers_tip,Cierra las ventanas de contenedores y máquinas, salvo las bl
 cfg_documents,Cerrar documentos
 cfg_documents_tip,Cierra también los papeles abiertos desde objetos de tipo Documento (periódico, notas, guías, tarjetas de visita…).
 cfg_others,Cerrar todo lo demás que cierra Esc
-cfg_others_tip,Cierra también todo lo demás que cierra Esc: calendario, tablet, teléfono, escáneres, Terminar el día, Red de contactos de Wild y las ventanas de otros mods que se cierran con Esc (no el menú de pausa ni Opciones).
+cfg_others_tip,Cierra también todo lo demás que cierra Esc: calendario, tablet, teléfono, escáneres, Terminar el día, Red de contactos de Wild, Red de transporte rápido de la estación y las ventanas de otros mods que se cierran con Esc (no el menú de pausa ni Opciones).
 cfg_show_locks,Mostrar candados
 cfg_show_locks_tip,Muestra el candado a la izquierda del botón de cerrar en las ventanas de contenedores y máquinas. Si lo desactivas, los candados se ocultan y todas las ventanas cuentan como desbloqueadas: Esc, la tecla «Cerrar todas las ventanas» y el límite de 25 ventanas las cierran como siempre. Las ventanas bloqueadas se recuerdan y vuelven a bloquearse al activarlo de nuevo.
