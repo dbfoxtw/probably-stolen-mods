@@ -94,6 +94,44 @@ namespace ProbablyStolenWindowGroups
         }
 
         /// <summary>
+        /// 群組清單的編號選單（2.7.0 起）：把 from 這組換到 to 這個編號。to 有視窗＝兩組對調，to 是空的＝搬過去、from 空出來；
+        /// 換的是視窗清單（WindowEntry 整個搬，位置、tabs、不認得的欄位都跟著）與 names 裡的名字，設定的按鍵不動（換完按 to 的叫出鍵叫出的就是搬過來的那組）。
+        /// 沒取名的組本來就不寫 names，名字自然跟著編號（「群組 4」搬到 3 就是「群組 3」）；兩組都沒名字時 names 不多建一份。
+        /// 搬到空的編號時，那個編號殘留的名字（手改過的檔、2.2.0 清空時沒刪的）一起換掉：搬過去的是 from 的名字（沒有就拿掉）。
+        /// from 沒有視窗、編號超出 1～GroupCount、from＝to 時不動，回傳 None（呼叫的人不寫檔）。不碰 Unity，離線測試直接測。
+        /// </summary>
+        public GroupMove MoveGroup(int from, int to)
+        {
+            if (from == to || from < 1 || to < 1 || from > Rules.GroupCount || to > Rules.GroupCount) return GroupMove.None;
+            var fromList = Get(from);
+            if (fromList.Count == 0) return GroupMove.None;
+            var toList = Get(to);
+            string kf = Key(from), kt = Key(to);
+            string fromName = Names != null && Names.TryGetValue(kf, out var fn) ? fn : null;
+            string toName = Names != null && Names.TryGetValue(kt, out var tn) ? tn : null;
+            bool swap = toList.Count > 0;
+            Groups[kt] = fromList;
+            if (swap) Groups[kf] = toList;
+            else Groups.Remove(kf); // 空出來：和清空一樣不留空的清單
+            // 名字照原本的字串搬（不在這裡整理：讀的時候 GetName 才整理，和其他地方一致）
+            PutName(kt, fromName);
+            PutName(kf, swap ? toName : null);
+            return swap ? GroupMove.Swapped : GroupMove.Moved;
+        }
+
+        /// <summary>寫進或拿掉一個名字；要拿掉而 names 本來就沒有時不建一份（沒名字的檔照舊不寫 names）。</summary>
+        void PutName(string key, string name)
+        {
+            if (name == null)
+            {
+                if (Names != null) Names.Remove(key);
+                return;
+            }
+            if (Names == null) Names = new Dictionary<string, string>();
+            Names[key] = name;
+        }
+
+        /// <summary>
         /// 讀檔後丟掉「存檔裡還沒發過」的編號（Rules.IsStale），回傳丟了幾個。一組的視窗因此全被丟掉、變空的時候，
         /// 那組的名字一起刪（和清空一致：空的組不會出現在群組清單，名字留著的話之後存同一組會冒出不相干的舊名字）。
         /// </summary>
@@ -112,6 +150,9 @@ namespace ProbablyStolenWindowGroups
             return n;
         }
     }
+
+    /// <summary>群組清單換編號的結果（GroupRecord.MoveGroup，2.7.0 起）：沒動、兩組對調、搬到空的編號。</summary>
+    enum GroupMove { None, Swapped, Moved }
 
     /// <summary>
     /// slot_&lt;N&gt;.json 的讀寫（照一鍵關窗的 LockStore）。檔案放在哪裡由呼叫端給的兩個函式決定：遊戲裡是 ModHelper 的 ModData

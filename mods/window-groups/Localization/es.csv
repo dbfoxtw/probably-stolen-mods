@@ -16,7 +16,7 @@ skipped_both,{0}: {1} sin encontrar, {2} sin poder abrirse
 # Mod settings window
 label_recall,Grupo {0}: recuperar
 label_save,Grupo {0}: guardar
-tip_recall,Tecla que recupera el grupo {0}: abre las ventanas de contenedores y máquinas de este grupo donde se guardaron.\nEj.: Ctrl+3, F5; vacío = sin usar
+tip_recall,Tecla que recupera el grupo {0}: abre las ventanas de contenedores y máquinas de este grupo donde se guardaron.\nEj.: Ctrl+3, F5 o el botón lateral del ratón Mouse4; vacío = sin usar
 tip_save,Tecla que guarda como grupo {0} las ventanas de contenedores y máquinas abiertas; si no hay ninguna abierta, vacía el grupo.\nEj.: Ctrl+Shift+3, Shift+F5; vacío = sin usar
 
 close_others_label,Cerrar las demás ventanas
@@ -32,7 +32,7 @@ tabs_label,Recordar pestañas de almacenaje
 tabs_tip,Al guardar un grupo, recuerda también qué pestaña muestra cada ventana y vuelve a ella al recuperarlo (pestañas de almacenaje y las pestañas de algunas ventanas de máquinas).\nSolo para los grupos guardados con esta opción activada.
 
 list_label,Lista de grupos
-list_tip,Tecla que abre la lista de grupos: muestra los grupos guardados; haz clic en un nombre para recuperar ese grupo, o renómbralo o bórralo.\nEj.: Ctrl+0; vacío = sin usar
+list_tip,Tecla que abre la lista de grupos: muestra los grupos guardados; haz clic en un nombre para recuperar ese grupo, o cámbiale el número, renómbralo o bórralo.\nEj.: Ctrl+0 o el botón lateral del ratón Mouse5; vacío = sin usar
 list_again_label,Lista: volver a pulsar
 list_again_tip,Con la lista de grupos abierta, volver a pulsar su tecla:\nClose = cierra la lista\nMove to mouse = la deja abierta y la mueve junto al ratón
 
@@ -51,3 +51,6 @@ delete_sure,¿Seguro?
 
 tip_head.one,{0}: {1} ventana
 tip_head.other,{0}: {1} ventanas
+
+number_tip,Mover a otro número: elige uno usado para intercambiar o uno vacío para mover el grupo allí
+number_empty,(vacío)

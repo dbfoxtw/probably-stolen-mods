@@ -2,11 +2,11 @@
 
 *Probably Stolen* 的 mod：把店裡開著的箱子、機器視窗和它們的位置存成群組，之後按一個鍵就全部叫回來、排回原位；也可以打開群組清單，點名字叫出。最多 20 組。
 
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829576864)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/804)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Window Groups 的最新版，標記 `window-groups-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/804?tab=bugs)的 Bugs 分頁）。
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/804?tab=bugs)的 Bugs 分頁）。
 
 > A mod for *Probably Stolen*: save the container and machine windows you have open, and where they are, as a group; press one key to bring them all back in place. Up to 20 groups. See [English](#english) below.
 
@@ -25,14 +25,15 @@
   - 放在別的箱子裡的箱子直接打開，不用先開外層。
   - 一次開好幾個視窗只響一次開啟音效。叫出成功時不跳提示，視窗排好就是結果。
   - **拖著物品時也能叫出**：拖著物品（或選好的一組物品）時按另一組的鍵，第 2 組打開（「關掉其他視窗」開著時第 1 組關掉），直接放進去。
-- **群組清單（預設 Ctrl+0，2.3.0 起）**：在滑鼠旁邊打開一個小視窗（遊戲機器視窗的樣式），列出存過的群組：名字、叫出的鍵（沒設鍵的寫「—」）、視窗數，以及「改名」「刪除」。還沒存過的組不列。
+- **群組清單（預設 Ctrl+0，2.3.0 起）**：在滑鼠旁邊打開一個小視窗（遊戲機器視窗的樣式），列出存過的群組：編號鈕、名字、叫出的鍵（沒設鍵的寫「—」）、視窗數，以及「改名」「刪除」。還沒存過的組不列。
   - **點名字＝按那組的叫出鍵**（含「再按一次」）。清單留著，可以接著點別組；滑鼠停在名字上會列出這組的視窗。
+  - **換編號（2.7.0 起）**：點每列最前面的編號鈕，列出 1～20：每項寫編號、那個編號的叫出鍵、名字（沒存過的寫「（空）」），目前這組標成淡黃。選有組的編號＝兩組對調，選空的＝搬過去、原本的編號空出來，選目前的編號＝不動。跟著換的是視窗、位置、記的分頁和名字，設定的按鍵不動：把一組換到 1 以後，按 Ctrl+1 叫出的就是它；沒取名的組，名字跟著新編號（「群組 4」搬到 3 就是「群組 3」）。不確認、不跳提示，選錯了再選回去。選單開著時按 Esc 或點選單外面，只收起選單。
   - **改名**：點「改名」後直接打字，最多 16 字，按 Enter 或「確定」存起來，Esc 取消；改到一半點了別的地方也會存。清空名字＝沒有名字。有名字時提示也會帶名字，例如「視窗群組 2「倉庫」已儲存（5 個視窗）」。重新儲存同一組時名字保留，清空那組時名字一起清掉。
   - **刪除**：點兩次確認（第一次變成「確定?」，滑鼠移開就取消），和沒開視窗時按儲存一樣清空那組。
   - 按住標題列可以拖到別處；下次打開照樣開在滑鼠旁邊。
   - 點清單外面不會關。點了箱子視窗、它蓋過清單時，點清單露出來的地方就回到最上面；整個被蓋住時按清單的鍵（設定「清單再按一次」：Close 先關再按一次重開，Move to mouse 直接移過來）。
   - 關掉：右上角的 ×、再按一次清單的鍵（Close 時）、Esc。Esc 照遊戲的順序：有選取、拖曳時先取消它們，再按才輪到關最上面的視窗，清單在最上面才關清單；改名時按 Esc 只取消改名。打開暫停選單、選項、結算畫面時清單也會關。
-  - 拖著物品、固定模式、儲物協調器或料斗正在挑選物品時開不了。清單開著時進入這些模式，清單留著，但點名字不會叫出（和按叫出鍵一樣）。
+  - 拖著物品、固定模式、儲物協調器或料斗正在挑選物品時開不了。清單開著時進入這些模式，清單留著，但點名字不會叫出（和按叫出鍵一樣）、編號鈕不開選單（開著的選單會收起來），滑鼠停在名字、編號鈕上也不顯示提示框，只留遊戲自己的說明；改名、刪除照常。
 - **找不到、打不開的**：賣掉、丟掉或帶出門的箱子這次跳過，但留在群組裡，之後帶回店裡下次叫出又會出現；暫時打不開的（例如上鎖的）也會跳過。提示「視窗群組 1：1 個找不到」或「1 個打不開」。全部都開不了時什麼都不動，開著的視窗不會被關掉。
 - **空的群組**（沒存過或清空了）：只提示「視窗群組 3 是空的」，什麼都不動。
 - **什麼時候不動作**：不在店裡（交通地圖開著、出門時）、在輸入框打字時（遊戲的或其他 mod 的）、拖著面板、拉框選取物品時、暫停選單或選項開著、在選項裡設定按鍵時、結算畫面、固定模式、儲物協調器或料斗正在挑選物品時。
@@ -60,13 +61,13 @@
 | 1～9 | `Ctrl+1`～`Ctrl+9` | `Ctrl+Shift+1`～`Ctrl+Shift+9` |
 | 10～20 | 空白（不使用） | 空白（不使用） |
 
-- **寫法**：修飾鍵（`Ctrl`、`Shift`、`Alt`）加主要的鍵，用 `+` 連起來，大小寫不拘，例如 `Ctrl+3`、`F5`、`Ctrl+Shift+3`、`Shift+F5`。主要的鍵用 Unity 的 KeyCode 名稱（`F1`、`Z`、`Keypad3`…），單寫一個數字 `3` 是鍵盤上排的 3。留空＝不使用。不能用滑鼠鍵。
+- **寫法**：修飾鍵（`Ctrl`、`Shift`、`Alt`）加主要的鍵，用 `+` 連起來，大小寫不拘，例如 `Ctrl+3`、`F5`、`Ctrl+Shift+3`、`Shift+F5`。主要的鍵用 Unity 的 KeyCode 名稱（`F1`、`Z`、`Keypad3`…），單寫一個數字 `3` 是鍵盤上排的 3。留空＝不使用。滑鼠側鍵也可以（2.7.0 起），名稱照遊戲「按鍵綁定」的寫法：`Mouse4`、`Mouse5`（例如 `Mouse4`、`Ctrl+Mouse5`）。左鍵、右鍵、中鍵不行。
 - **修飾鍵要完全一樣才算**：設了 `Ctrl+3`，按 Ctrl+Shift+3 不會觸發它。左右兩邊的 Ctrl、Shift、Alt 都可以。
 - 寫錯的那一欄當成沒填；同一個鍵設給兩個動作時只有前面那個有效（順序是群組清單、群組 1 叫出、群組 1 儲存、群組 2 叫出…）；設成遊戲自己也用的鍵（遊戲選項「按鍵綁定」裡的鍵，例如 Delete、P、K、空白鍵，以及 Esc、T、小鍵盤數字）照樣能用，但遊戲的功能也會一起動作。這三種情況都會在存檔資料夾的 `Player.log` 留警告（開頭是 `[Window Groups]:`）。
 - 單設一個數字鍵（例如 `3`）時，群組優先，工具箱那一格的快捷鍵就不能用了。
 - Demo 版在 `MelonPreferences.cfg` 的設定不會搬過來，正式版第一次用時是預設值。
 
-**實機測過的按鍵**：預設的 Ctrl+1～9／Ctrl+Shift+1～9、群組清單的 Ctrl+0，和下面的 F1～F11（群組 1～11）。其他按鍵與群組 12～20 沒有實機測過，請自行測試。有些組合鍵可能在進到遊戲之前就被別的程式攔走（作者的電腦上 Ctrl+Shift+0 就完全沒有反應），**按了沒反應就換一個鍵**。F12 是 Steam 的截圖鍵，不建議用。
+**實機測過的按鍵**：預設的 Ctrl+1～9／Ctrl+Shift+1～9、群組清單的 Ctrl+0、滑鼠側鍵（Mouse4、Ctrl+Mouse4、Ctrl+Mouse5），和下面的 F1～F11（群組 1～11）。其他按鍵與群組 12～20 沒有實機測過，請自行測試。有些組合鍵可能在進到遊戲之前就被別的程式攔走（作者的電腦上 Ctrl+Shift+0 就完全沒有反應），**按了沒反應就換一個鍵**。F12 是 Steam 的截圖鍵，不建議用。
 
 **改用 F1～F11**（F1～F11 叫出、Shift+F1～F11 儲存，共 11 組）：在設定視窗一欄一欄改也可以，或直接換掉設定檔：
 
@@ -186,9 +187,9 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用。
 
 ## English
 
-A mod for *Probably Stolen*: save the container and machine windows you have open, and where they are, as a group; press one key to bring them all back in place, or open the group list and click a name. Up to 20 groups. Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829576864), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/804) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Window Groups, tagged `window-groups-v…`).
+A mod for *Probably Stolen*: save the container and machine windows you have open, and where they are, as a group; press one key to bring them all back in place, or open the group list and click a name. Up to 20 groups. Supported game version: full release 1.0 (VERSION 101-REV5). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829576864), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/804) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Window Groups, tagged `window-groups-v…`).
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/804?tab=bugs).
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/804?tab=bugs).
 
 **Features**
 
@@ -205,14 +206,15 @@ The code was written by AI (Claude); the feature design and in-game testing were
   - A box inside another box opens directly, without opening the outer one first.
   - You hear the opening sound once, however many windows open. A successful recall shows no message: the windows are the result.
   - **Recall while dragging**: while dragging an item (or a selected group of items), press another group's key: group 2 opens (and group 1 closes, with "Close other windows" on), and you can drop them straight in.
-- **Group list (Ctrl+0 by default, from 2.3.0)**: opens a small window next to the mouse, styled like the game's machine windows, listing your saved groups: name, recall key ("—" if none), number of windows, plus Rename and Delete. Groups you haven't saved aren't listed.
+- **Group list (Ctrl+0 by default, from 2.3.0)**: opens a small window next to the mouse, styled like the game's machine windows, listing your saved groups: number button, name, recall key ("—" if none), number of windows, plus Rename and Delete. Groups you haven't saved aren't listed.
   - **Clicking a name is the same as pressing that group's recall key** (Press again included). The list stays open, so you can click another; hover a name to see the group's windows.
+  - **Change a number (from 2.7.0)**: click the number button at the start of a row to see the numbers 1–20, each with its recall key and name ("(empty)" if unused); the current group is highlighted in pale yellow. Pick a number that holds a group to swap the two, an empty one to move the group there (its old number becomes empty), or the current one to leave it. The windows, positions, remembered tabs and name move; the keys in the settings stay with the numbers, so after moving a group to 1, Ctrl+1 recalls it. An unnamed group takes its new number's name ("Group 4" moved to 3 becomes "Group 3"). There's no confirmation or message; if you pick the wrong one, pick it back. While the menu is open, Esc or a click outside it only closes the menu.
   - **Rename**: click Rename and type, up to 16 characters; Enter or OK saves, Esc cancels, and clicking elsewhere mid-edit saves too. Clearing the name removes it. A named group's messages show the name, e.g. Window group 2 "Storage" saved (5 windows). Saving the group again keeps the name; clearing the group removes it.
   - **Delete**: click twice to confirm (the first click turns it into "Sure?"; moving the mouse away cancels), which clears the group like saving with no windows open.
   - Drag the title bar to move it; it still opens next to the mouse next time.
   - Clicking outside doesn't close it. If a container window you clicked covers it, click the part of the list that shows to bring it back on top; if it's fully covered, press the list's key ("List: press again": Close closes it so the next press reopens it, Move to mouse brings it over).
   - To close it: the × at the top right, its key again (with Close), or Esc. Esc follows the game's order: it cancels a selection or drag first, then closes the topmost window, and closes the list only when the list is on top; while renaming, Esc only cancels the rename. Opening the pause menu, the options or the run summary closes it too.
-  - It can't be opened while dragging items, in Pin mode, or while the Storage Coordinator or a hopper is picking items. If you enter one of these with the list open, it stays open, but clicking a name doesn't recall (just like the keys).
+  - It can't be opened while dragging items, in Pin mode, or while the Storage Coordinator or a hopper is picking items. If you enter one of these with the list open, it stays open, but clicking a name doesn't recall (just like the keys), the number button doesn't open its menu (an open menu closes), and hovering a name or number button shows no tooltip, leaving only the game's own hint; Rename and Delete still work.
 - **Not found / can't be opened**: a box you sold, threw away or took out of the shop is skipped this time but stays in the group, so it comes back once it's in the shop again. Ones that can't be opened right now (e.g. locked) are skipped too. You'll see "Window group 1: 1 not found" or "1 can't be opened". If nothing in the group can be opened, nothing changes and your open windows stay.
 - **Empty group** (never saved, or cleared): just shows "Window group 3 is empty"; nothing changes.
 - **When the keys do nothing**: away from the shop (including while the transit map is open), while typing in a text box (the game's or another mod's), while dragging a panel, while drawing a selection box around items, with the pause menu or options open, while setting a key in the options, on the run summary, in Pin mode, or while the Storage Coordinator or a hopper is picking items.
@@ -238,13 +240,13 @@ The messages come from this mod, not the base game (they all start with "Window 
 | 1–9 | `Ctrl+1`–`Ctrl+9` | `Ctrl+Shift+1`–`Ctrl+Shift+9` |
 | 10–20 | empty (not used) | empty (not used) |
 
-- **Format**: modifiers (`Ctrl`, `Shift`, `Alt`) and a key joined with `+`, case-insensitive, e.g. `Ctrl+3`, `F5`, `Ctrl+Shift+3`, `Shift+F5`. The key is a Unity KeyCode name (`F1`, `Z`, `Keypad3`…); a single digit like `3` is the top-row 3. Empty = not used. Mouse buttons aren't supported.
+- **Format**: modifiers (`Ctrl`, `Shift`, `Alt`) and a key joined with `+`, case-insensitive, e.g. `Ctrl+3`, `F5`, `Ctrl+Shift+3`, `Shift+F5`. The key is a Unity KeyCode name (`F1`, `Z`, `Keypad3`…); a single digit like `3` is the top-row 3. Empty = not used. Mouse side buttons work too (from 2.7.0), named as in the game's Key Binds: `Mouse4` and `Mouse5` (e.g. `Mouse4`, `Ctrl+Mouse5`). The left, right and middle buttons can't be used.
 - **Modifiers must match exactly**: with `Ctrl+3` set, Ctrl+Shift+3 doesn't trigger it. Left and right Ctrl, Shift and Alt both work.
 - A field that can't be read counts as empty; a key set for two actions only works for the first one (in the order group list, group 1 recall, group 1 save, group 2 recall…); a key the game also uses (the keys under Key Binds in the game's options, such as Delete, P, K and Space, plus Esc, T and the numpad digits) still works, but the game's action happens too. All three leave a warning in `Player.log` in the save folder (lines starting with `[Window Groups]:`).
 - A bare digit (e.g. `3`) takes priority over the Toolbox shortcut for that slot.
 - Settings from the Demo's `MelonPreferences.cfg` aren't carried over; the full release starts from the defaults.
 
-**Tested in-game**: the default Ctrl+1–9 / Ctrl+Shift+1–9, the group list's Ctrl+0, and F1–F11 (groups 1–11) below. Other keys and groups 12–20 haven't been tested in-game; please try them yourself. Some key combinations may be taken by another program before they reach the game (on the author's PC, Ctrl+Shift+0 never does anything), so **if a key does nothing, pick another one**. F12 is Steam's screenshot key and isn't recommended.
+**Tested in-game**: the default Ctrl+1–9 / Ctrl+Shift+1–9, the group list's Ctrl+0, the mouse side buttons (Mouse4, Ctrl+Mouse4, Ctrl+Mouse5), and F1–F11 (groups 1–11) below. Other keys and groups 12–20 haven't been tested in-game; please try them yourself. Some key combinations may be taken by another program before they reach the game (on the author's PC, Ctrl+Shift+0 never does anything), so **if a key does nothing, pick another one**. F12 is Steam's screenshot key and isn't recommended.
 
 **Using F1–F11 instead** (F1–F11 recall, Shift+F1–F11 save, 11 groups): change the fields one by one in the settings window, or replace the settings file:
 

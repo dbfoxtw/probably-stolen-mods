@@ -3,9 +3,9 @@ Probably Stolen 視窗群組 mod（Window Groups） v{version}
 
 把店裡開著的箱子、機器視窗和它們的位置存成群組，之後按一個鍵就全部叫回來、排回原位；
 也可以打開群組清單，點名字叫出。最多 20 組。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/804?tab=bugs
  或 https://github.com/dbfoxtw/probably-stolen-mods/issues）。
 
@@ -39,13 +39,16 @@ ModConfigs\dbfoxtw.window-groups.json 與 ModData\dbfoxtw_window-groups 資料�
   全開就關（Close if all open）＝這組找得到、打得開的視窗都開著就關掉這組（多開的留著），少了任何一個就照常叫出；
   沒動才關（Close if unmoved）＝都開著、而且上次叫出後都沒移動過才關，動過就先排回原位；
   重新排好（Rearrange，2.0.0 以前的做法）＝每次都排回原位。關掉時不跳提示；一鍵關窗鎖住的預設也一起關。
-- 群組清單（預設 Ctrl+0，2.3.0 起）：在滑鼠旁邊打開小視窗，列出存過的群組（名字、叫出的鍵、視窗數）。
+- 群組清單（預設 Ctrl+0，2.3.0 起）：在滑鼠旁邊打開小視窗，列出存過的群組（編號、名字、叫出的鍵、視窗數）。
   點名字＝按那組的叫出鍵，清單留著，可以接著點別組；滑鼠停在名字上會列出這組的視窗。
+  每列最前面的編號鈕（2.7.0 起）列出 1～20：選有組的編號＝兩組對調，選空的＝搬過去。換的是視窗、位置、
+  記的分頁和名字，設定的按鍵不動（把一組換到 1 以後，按 Ctrl+1 叫出的就是它）。
   「改名」最多 16 字（Enter 或「確定」存、Esc 取消），提示也會帶名字，例如「視窗群組 2「倉庫」已儲存（5 個視窗）」；
   「刪除」點兩次確認，和沒開視窗時按儲存一樣清空那組。按住標題列可以拖到別處。
   點清單外面不會關；被箱子蓋住時點清單露出來的地方就回到最上面。關掉：×、再按一次清單的鍵、Esc
   （Esc 照遊戲的順序：先取消選取、拖曳，再關最上面的視窗，清單在最上面才關清單；改名時只取消改名）。
-  拖著物品、固定模式、儲物協調器或料斗正在挑選物品時開不了；清單開著時進入這些模式，清單留著但點名字不叫出。
+  拖著物品、固定模式、儲物協調器或料斗正在挑選物品時開不了；清單開著時進入這些模式，清單留著，
+  但點名字不叫出、編號鈕不開選單。
 - 找不到的（賣掉、丟掉、帶出門）、暫時打不開的（例如上鎖的）這次跳過，留在群組裡，並提示幾個找不到、
   幾個打不開；全部都開不了時什麼都不動。空的群組只提示「是空的」。
 - 不在店裡（交通地圖開著、出門時）、在輸入框打字、拖著面板、拉框選取物品、暫停選單或選項開著、在選項裡設定按鍵、結算畫面、
@@ -74,9 +77,11 @@ ModConfigs\dbfoxtw.window-groups.json 與 ModData\dbfoxtw_window-groups 資料�
 設定存在存檔資料夾的 ModConfigs\dbfoxtw.window-groups.json。
 - 寫法：修飾鍵（Ctrl、Shift、Alt）加主要的鍵，用 + 連起來，例如 Ctrl+3、F5、Ctrl+Shift+3、Shift+F5。
   主要的鍵用 Unity 的 KeyCode 名稱（F1、Z、Keypad3…），單寫一個數字是鍵盤上排的數字。留空＝不使用。
+  滑鼠側鍵也可以（2.7.0 起）：Mouse4、Mouse5（例如 Mouse4、Ctrl+Mouse5），左鍵、右鍵、中鍵不行。
 - 修飾鍵要完全一樣才算（設了 Ctrl+3，按 Ctrl+Shift+3 不會觸發）。
 - 寫錯的、重複的、和遊戲自己的鍵重疊的，會在存檔資料夾的 Player.log 留警告（開頭是 [Window Groups]:）。
-- 實機測過的按鍵：預設的 Ctrl+1～9／Ctrl+Shift+1～9、群組清單的 Ctrl+0，和下面的 F1～F11（群組 1～11）。
+- 實機測過的按鍵：預設的 Ctrl+1～9／Ctrl+Shift+1～9、群組清單的 Ctrl+0、滑鼠側鍵（Mouse4、Ctrl+Mouse4、
+  Ctrl+Mouse5），和下面的 F1～F11（群組 1～11）。
   其他按鍵與群組 12～20 沒有實機測過，請自行測試。有些組合鍵可能被別的程式攔走、進不到遊戲，
   按了沒反應就換一個鍵。F12 是 Steam 的截圖鍵，不建議用。
 - Demo 版在 MelonPreferences.cfg 的設定不會搬過來。
@@ -151,9 +156,9 @@ Probably Stolen Window Groups mod v{version}
 
 Save the container and machine windows you have open, and where they are, as a group; press one key
 to bring them all back in place, or open the group list and click a name. Up to 20 groups.
-Supported game version: full release 1.0 (VERSION 100-REV13; also the 100-REV16 beta)
+Supported game version: full release 1.0 (VERSION 101-REV5)
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author.
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
 (https://www.nexusmods.com/probablystolen/mods/804?tab=bugs
  or https://github.com/dbfoxtw/probably-stolen-mods/issues).
@@ -198,15 +203,19 @@ Features
   was moved since the last recall, otherwise put them back first; Rearrange (the behavior before 2.1.0) =
   put them back every time. Closing shows no message; windows locked with Close All Windows close too by default.
 - Group list (Ctrl+0 by default, from 2.3.0): opens a small window next to the mouse listing your saved groups
-  (name, recall key, number of windows). Clicking a name is the same as pressing that group's recall key;
+  (number, name, recall key, number of windows). Clicking a name is the same as pressing that group's recall key;
   the list stays open, so you can click another. Hover a name to see the group's windows.
+  The number button at the start of each row (from 2.7.0) lists 1-20: pick a used number to swap two groups,
+  or an empty one to move the group there. The windows, positions, remembered tabs and name move; the keys
+  in the settings stay with the numbers (after moving a group to 1, Ctrl+1 recalls it).
   Rename a group (up to 16 characters; Enter or OK saves, Esc cancels), and messages show the name, e.g.
   Window group 2 "Storage" saved (5 windows); Delete (click twice) clears the group. Drag the title bar to move it.
   Clicking outside doesn't close it; if a container covers it, click the part that shows to bring it back on top.
   Close it with the x, its key again or Esc (Esc follows the game's order: it cancels a selection or drag first,
   then closes the topmost window, the list only when it's on top; while renaming, Esc only cancels the rename).
   It can't be opened while dragging items, in Pin mode, or while the Storage Coordinator or a hopper is picking
-  items; if you enter one of these with the list open, it stays, but clicking a name doesn't recall.
+  items; if you enter one of these with the list open, it stays, but clicking a name doesn't recall
+  and the number button doesn't open its menu.
 - Windows that can't be found (sold, thrown away, taken out) or can't be opened right now (e.g. locked)
   are skipped but stay in the group, with a message saying how many; if nothing can be opened, nothing changes.
   An empty group just says it's empty.
@@ -244,11 +253,13 @@ Reset to Defaults brings back the defaults. Settings are kept in ModConfigs\dbfo
 in the save folder.
 - Format: modifiers (Ctrl, Shift, Alt) and a key joined with +, e.g. Ctrl+3, F5, Ctrl+Shift+3, Shift+F5.
   The key is a Unity KeyCode name (F1, Z, Keypad3...); a single digit is the top-row digit. Empty = not used.
+  Mouse side buttons work too (from 2.7.0): Mouse4 and Mouse5 (e.g. Mouse4, Ctrl+Mouse5);
+  not the left, right or middle button.
 - Modifiers must match exactly (with Ctrl+3 set, Ctrl+Shift+3 doesn't trigger it).
 - Unreadable, duplicate and game-reserved keys leave a warning in Player.log in the save folder
   (lines starting with [Window Groups]:).
-- Tested in-game: the default Ctrl+1-9 / Ctrl+Shift+1-9, the group list's Ctrl+0, and F1-F11 (groups 1-11) below. Other keys and
-  groups 12-20 haven't been tested in-game; please try them yourself. Some key combinations may be taken by
+- Tested in-game: the default Ctrl+1-9 / Ctrl+Shift+1-9, the group list's Ctrl+0, the mouse side buttons
+  (Mouse4, Ctrl+Mouse4, Ctrl+Mouse5) and F1-F11 (groups 1-11) below. Other keys and groups 12-20 haven't been tested in-game; please try them yourself. Some key combinations may be taken by
   another program before they reach the game; if a key does nothing, pick another one.
   F12 is Steam's screenshot key and isn't recommended.
 - Settings from the Demo's MelonPreferences.cfg aren't carried over.

@@ -49,5 +49,7 @@ namespace ProbablyStolenWindowGroups.Verify
         public string Delete => In(() => Strings.Delete);
         public string DeleteSure => In(() => Strings.DeleteSure);
         public string TooltipHead(string displayName, int count) => In(() => Strings.TooltipHead(displayName, count));
+        public string NumberTip => In(() => Strings.NumberTip);
+        public string MenuName(Rules.MenuEntry e) => In(() => Strings.MenuName(e));
     }
 }

@@ -32,6 +32,7 @@ namespace ProbablyStolenWindowGroups.Verify
             Console.OutputEncoding = Encoding.UTF8;
             Hotkeys();
             KeyNames();
+            MouseSideButtons();
             Keymaps();
             RulesTest();
             Locks();
@@ -53,8 +54,11 @@ namespace ProbablyStolenWindowGroups.Verify
             ListRows();
             ListPlacement();
             ListEscape();
+            ListMove();
+            ListMenu();
             ListAgainAndTips();
             CloseOthersTexts();
+            SideButtonTexts();
             LocPickTest();
             LocFiles();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
@@ -112,6 +116,108 @@ namespace ProbablyStolenWindowGroups.Verify
             Rules.IsParsableKeyName(name) && Enum.TryParse(name, true, out FakeKeyCode k) && Enum.IsDefined(typeof(FakeKeyCode), k) ? k.ToString() : null;
 
         static Hotkey P(string s, out string error) => Hotkey.Parse(s, Resolve, out error);
+
+        /// <summary>
+        /// 故意放水的 resolve：連 Unity 的滑鼠名稱 Mouse0～Mouse6 也收（像沒擋滑鼠鍵的 Enum.TryParse）。
+        /// 用來確認 Hotkey.Parse 不會把玩家寫的「Mouse＋數字」交給 resolve：玩家寫的 Mouse3 是遊戲的中鍵，不能變成 Unity 的 KeyCode.Mouse3。
+        /// </summary>
+        static string LeakyResolve(string name)
+        {
+            for (int i = 0; i <= 6; i++)
+                if (string.Equals(name, "Mouse" + i, StringComparison.OrdinalIgnoreCase)) return "Mouse" + i;
+            return Resolve(name);
+        }
+
+        /// <summary>
+        /// 滑鼠側鍵（2.7.0，照視窗分頁 2.4.0 的測試）：寫法照遊戲按鍵綁定的名稱 Mouse4～Mouse7，存成 Unity 的 KeyCode 名稱
+        /// Mouse3～Mouse6；左鍵、右鍵、中鍵與 8 以上不收、警告只收側鍵。41 欄都收：撞鍵、遊戲的按鍵綁定、操作提示讓開、清單的叫出鍵那欄。
+        /// </summary>
+        static void MouseSideButtons()
+        {
+            // 遊戲的名稱 → Unity 的名稱（遊戲 KeyBindHelper.KeyName：Mouse 4 = KeyCode.Mouse3）
+            for (int n = 4; n <= 7; n++)
+            {
+                var m = P("Mouse" + n, out var e);
+                Check(m != null && e == null, $"Mouse{n} 收下");
+                Eq(m?.Key, "Mouse" + (n - 1), $"Mouse{n} 對到 Unity 的 KeyCode.Mouse{n - 1}");
+                Eq(m?.Display(), "Mouse" + n, $"Mouse{n} 給玩家看的是遊戲的名稱");
+                Check(m != null && !m.Ctrl && !m.Shift && !m.Alt, $"Mouse{n} 沒有修飾鍵");
+            }
+            // 大小寫、中間的空白不拘
+            Eq(P("mouse5", out _)?.Key, "Mouse4", "大小寫不拘：mouse5");
+            Eq(P("MOUSE5", out _)?.Key, "Mouse4", "大小寫不拘：MOUSE5");
+            Eq(P("mouse 5", out _)?.Key, "Mouse4", "Mouse 和數字中間有空白：mouse 5");
+            Eq(P("Mouse 4", out _)?.Key, "Mouse3", "Mouse 4（遊戲選項顯示的樣子）");
+            Eq(P("  Ctrl + Mouse 7 ", out _)?.ToString(), "Ctrl+Mouse6", "前後與加號旁的空白");
+            // 可以加修飾鍵，修飾鍵照舊要完全相同
+            var cm = P("Ctrl+Mouse5", out var err);
+            Check(cm != null && err == null && cm.Ctrl && !cm.Shift && !cm.Alt && cm.Key == "Mouse4", "Ctrl+Mouse5：Ctrl 加 Unity 的 Mouse4");
+            Eq(cm?.Display(), "Ctrl+Mouse5", "Ctrl+Mouse5 給玩家看的是遊戲的名稱（不是 Ctrl+Mouse4）");
+            Eq(cm?.ToString(), "Ctrl+Mouse4", "正式寫法（比對重複用）是 Unity 的名稱");
+            Check(cm != null && cm.ModifiersMatch(true, false, false), "按 Ctrl 時 Ctrl+Mouse5 成立");
+            Check(cm != null && !cm.ModifiersMatch(false, false, false), "單按側鍵時 Ctrl+Mouse5 不成立");
+            Check(cm != null && !cm.ModifiersMatch(true, true, false), "按 Ctrl+Shift 時 Ctrl+Mouse5 不成立");
+            Check(!P("Mouse5", out _).ModifiersMatch(true, false, false), "按著 Ctrl 時單獨的 Mouse5 不成立");
+            Eq(P("shift+alt+mouse6", out _)?.Display(), "Shift+Alt+Mouse6", "多個修飾鍵加側鍵");
+            Eq(P("Strg+Mouse4", out _)?.Display(), "Ctrl+Mouse4", "Strg 加側鍵：給玩家看照舊是 Ctrl");
+            // 左鍵、右鍵、中鍵與 8 以上：那欄不使用、警告只收側鍵
+            foreach (var bad in new[] { "Mouse0", "Mouse1", "Mouse2", "Mouse3", "Mouse8", "Mouse9", "Mouse10", "mouse 3", "Ctrl+Mouse3", "Mouse99999999999" })
+            {
+                Check(P(bad, out err) == null && err != null, $"{bad} 不收");
+                Check(err != null && err.Contains("只收側鍵") && err.Contains("Mouse4～Mouse7"), $"{bad} 的警告寫明只收側鍵 Mouse4～Mouse7");
+            }
+            // resolve 就算收 Unity 的滑鼠名稱，玩家寫的 Mouse3（遊戲的中鍵）也不會變成 Unity 的 Mouse3
+            Check(Hotkey.Parse("Mouse3", LeakyResolve, out err) == null && err != null, "Mouse3 不會被當成 Unity 的 KeyCode.Mouse3 收下");
+            Check(Hotkey.Parse("Mouse0", LeakyResolve, out err) == null && err != null, "Mouse0 不會被當成 Unity 的左鍵收下");
+            Eq(Hotkey.Parse("Mouse4", LeakyResolve, out _)?.Key, "Mouse3", "Mouse4 照遊戲的名稱換算，不是 Unity 的 Mouse4");
+            // 不是「Mouse＋數字」的照舊交給 resolve（不存在的鍵、一般的警告）
+            Check(P("MouseLeft", out err) == null && err != null && !err.Contains("只收側鍵"), "MouseLeft 不是遊戲的名稱：一般的「不是可以用的按鍵」");
+            Check(P("Mouse", out err) == null && err != null, "只寫 Mouse：不收");
+            Check(P("Mouse4a", out err) == null && err != null, "Mouse4a：不收");
+            // 數字前面補 0 照樣收（int.TryParse 收得下；刻意的）
+            Eq(P("Mouse04", out _)?.Key, "Mouse3", "Mouse04 照 Mouse4 收");
+            Eq(P("Mouse 0004", out _)?.Display(), "Mouse4", "Mouse 0004 照 Mouse4 收、顯示成 Mouse4");
+            // Tab、全形空白分隔也行（Trim 去掉的空白都算）
+            Eq(P("Mouse\t4", out _)?.Key, "Mouse3", "Mouse 和數字中間是 Tab：照收");
+            Eq(P("Mouse" + (char)0x3000 + "5", out _)?.Key, "Mouse4", "Mouse 和數字中間是全形空白：照收");
+            // Mouse+4：「+」切開後 Mouse 被當成修飾鍵，警告寫它不是修飾鍵
+            Check(P("Mouse+4", out err) == null && err != null && err.Contains("「Mouse」不是修飾鍵"), "Mouse+4：不收，警告「Mouse」不是修飾鍵");
+            // 一般的警告也提到側鍵的寫法
+            Check(P("Ctrl+Foo", out err) == null && err != null && err.Contains("Mouse4～Mouse7"), "寫錯的鍵：警告裡寫可以用側鍵 Mouse4～Mouse7");
+
+            // Keymap：41 欄都收；Mouse4 和 mouse 4 算同一個鍵
+            var entries = Rules.WithListEntry("Mouse5", Defaults()).ToList();
+            entries[1] = ("Group1Recall", 1, false, "Mouse4");
+            entries[2] = ("Group1Save", 1, true, "Ctrl+Mouse4");
+            entries[3] = ("Group2Recall", 2, false, "mouse 4"); // 和 Group1Recall 一樣
+            entries[40] = ("Group20Save", 20, true, "Shift+Mouse7");
+            var map = Keymap.Build(entries, Resolve, GameDefaults());
+            Check(map.Bindings.Any(b => b.IsList && b.Key.Key == "Mouse4" && b.Key.Display() == "Mouse5"), "清單的鍵可以是側鍵 Mouse5");
+            Check(map.Bindings.Any(b => b.Entry == "Group1Recall" && b.Key.Key == "Mouse3"), "叫出鍵可以是側鍵 Mouse4");
+            Check(map.Bindings.Any(b => b.Entry == "Group1Save" && b.Key.ToString() == "Ctrl+Mouse3"), "儲存鍵也收側鍵（Ctrl+Mouse4）");
+            Check(map.Bindings.Any(b => b.Entry == "Group20Save" && b.Key.Display() == "Shift+Mouse7"), "第 20 組的儲存鍵也收");
+            Check(!map.Bindings.Any(b => b.Entry == "Group2Recall") && map.Warnings.Any(w => w.Contains("Group2Recall") && w.Contains("Group1Recall")),
+                "Mouse4 和 mouse 4 算同一個鍵：後面的不使用並警告");
+            Eq(map.Warnings.Count, 1, "只有重複的那句警告（遊戲預設的按鍵綁定沒有側鍵）");
+            // 清單的叫出鍵那欄（Settings.RecallKeys 用的同一個函式）寫遊戲的名稱
+            var recall = Rules.RecallKeyDisplays(map.Bindings);
+            Eq(recall.TryGetValue(1, out var k1) ? k1 : null, "Mouse4", "清單的叫出鍵那欄寫 Mouse4（遊戲的名稱）");
+            Check(!recall.ContainsKey(2), "重複的側鍵那組沒有叫出鍵（清單寫「—」）");
+            // 寫成左鍵、中鍵：那欄不使用、警告只收側鍵
+            entries = Defaults().ToList();
+            entries[0] = ("Group1Recall", 1, false, "Mouse1");
+            entries[1] = ("Group1Save", 1, true, "Ctrl+Mouse3");
+            map = Keymap.Build(entries, Resolve, GameDefaults());
+            Check(!map.Bindings.Any(b => b.Group == 1) && map.Warnings.Count(w => w.Contains("只收側鍵")) == 2, "Mouse1、Ctrl+Mouse3：不使用、警告只收側鍵");
+            // 遊戲的按鍵綁定：預設沒有側鍵、不警告；玩家把翻轉綁到側鍵（Unity 的 Mouse3＝遊戲的 Mouse 4）時照 Unity 的名稱比、警告
+            Check(Rules.GameKeyUse("Mouse3", GameDefaults()) == null, "遊戲預設的按鍵綁定沒有側鍵：不警告");
+            var rebound = GameDefaults().Select(b => b.id == "flip_item" ? (b.id, "Mouse3") : b).ToList();
+            map = Keymap.Build(new List<(string, int, bool, string)> { ("Group1Recall", 1, false, "Mouse4") }, Resolve, rebound);
+            Check(map.Warnings.Any(w => w.Contains("Group1Recall") && w.Contains("flip_item")), "玩家把翻轉綁到 Mouse 4：設成 Mouse4 的群組警告");
+            // 操作提示讓開：主要的鍵用 Unity 的名稱和遊戲綁的鍵比
+            Check(Rules.BlocksControlHints("Mouse3", "Mouse3"), "操作提示綁 Mouse 4、群組是 Mouse4：讓開");
+            Check(!Rules.BlocksControlHints("Mouse3", "O"), "操作提示是預設的 O、群組是 Mouse4：不用讓");
+        }
 
         static void Hotkeys()
         {
@@ -1088,8 +1194,10 @@ namespace ProbablyStolenWindowGroups.Verify
             Eq(zht.ListLabel, "群組清單", "繁中：設定標籤");
             Eq(zhs.ListLabel, "窗口组列表", "簡中：設定標籤");
             Eq(en.ListLabel, "Group list", "英文：設定標籤");
-            Eq(zht.ListTip, "打開群組清單的按鍵：列出存過的群組，點名字叫出那組，也能改名、刪除。\n例如 Ctrl+0；留空＝不使用", "繁中：設定說明（例子另起一行）");
-            Eq(en.ListTip, "Key that opens the group list: shows the saved groups; click a name to recall that group, or rename or delete it.\nE.g. Ctrl+0; empty = not used", "英文：設定說明（例子另起一行）");
+            // 2.7.0：加「換編號」，例子加滑鼠側鍵 Mouse5
+            Eq(zht.ListTip, "打開群組清單的按鍵：列出存過的群組，點名字叫出那組，也能換編號、改名、刪除。\n例如 Ctrl+0，或滑鼠側鍵 Mouse5；留空＝不使用", "繁中：設定說明（例子另起一行）");
+            Eq(en.ListTip, "Key that opens the group list: shows the saved groups; click a name to recall that group, or change its number, rename or delete it.\nE.g. Ctrl+0, or the mouse side button Mouse5; empty = not used", "英文：設定說明（例子另起一行）");
+            Eq(zhs.ListTip, "打开窗口组列表的按键：列出保存过的窗口组，点名字调出那一组，也能换编号、改名、删除。\n例如 Ctrl+0，或鼠标侧键 Mouse5；留空＝不使用", "簡中：設定說明（定稿）");
             Check(zhs.ListTip.Contains("调出") && zhs.ListTip.Contains("保存") && zhs.ListTip.Contains("删除") && zhs.ListTip.Contains("Ctrl+0"), "簡中：設定說明用簡中用語（调出、保存、删除）");
             foreach (var txt in new[] { zht.ListLabel, zht.ListTip, zht.ListTitle, zht.ListEmpty, zht.DisplayName(1, null), zht.WindowCount(2), zht.Delete, zht.DeleteSure, zht.RenameOk, zht.TooltipHead("x", 2), zht.Saved(1, 2, "x") })
                 Check(!txt.Contains("窗口") && !txt.Contains("组") && !txt.Contains("个") && !txt.Contains("删") && !txt.Contains("确") && !txt.Contains("开"), $"繁中清單的字沒有簡體字：{txt}");
@@ -1165,6 +1273,123 @@ namespace ProbablyStolenWindowGroups.Verify
             Eq(Rules.DecideEscape(true, true, true, false), Rules.EscapeChoice.AlreadyCanceled, "輸入框這一幀已經取消改名：用掉、清單留著");
             Eq(Rules.DecideEscape(true, true, false, false), Rules.EscapeChoice.AlreadyCanceled, "已經取消改名的那一幀，就算清單已經不在也用掉");
             Eq(Rules.DecideEscape(true, true, true, true), Rules.EscapeChoice.AlreadyCanceled, "已經取消改名優先於改名中");
+            // 2.7.0 起編號選單：開著時 Esc 只關選單、清單留著；這一幀已經被別的路收掉的也用掉
+            Eq(Rules.DecideEscape(true, false, true, false, true, false), Rules.EscapeChoice.CloseMenu, "編號選單開著：只關選單、清單留著");
+            Eq(Rules.DecideEscape(true, false, true, true, true, false), Rules.EscapeChoice.CloseMenu, "選單與改名都成立時先關選單（最上面的先收）");
+            Eq(Rules.DecideEscape(true, false, true, false, false, true), Rules.EscapeChoice.MenuAlreadyClosed, "選單這一幀已經收起來了：用掉、清單留著");
+            Eq(Rules.DecideEscape(true, false, false, false, false, true), Rules.EscapeChoice.MenuAlreadyClosed, "選單這一幀已經收起來了，就算清單已經不在也用掉");
+            Eq(Rules.DecideEscape(false, false, true, false, true, false), Rules.EscapeChoice.Ignore, "沒按 Esc：選單開著也不管");
+            Eq(Rules.DecideEscape(true, false, true, false, false, false), Rules.EscapeChoice.Ignore, "選單沒開、沒改名：照遊戲的順序");
+            Eq(Rules.DecideEscape(true, true, true, false, true, false), Rules.EscapeChoice.AlreadyCanceled, "輸入框這一幀已經取消改名：照舊用掉");
+            Eq(Rules.DecideEscape(true, false, false, false, true, false), Rules.EscapeChoice.Ignore, "清單沒開（選單的旗標殘留）：不管，照遊戲");
+
+            // 選了選單一項之後的那一下（審查後加）：雙擊間隔內、沒移動超過 8 像素才吃掉
+            Eq(Rules.DoubleClickInterval(0.5f), 0.5f, "雙擊間隔：用遊戲的");
+            Eq(Rules.DoubleClickInterval(0f), 0.3f, "雙擊間隔：遊戲的拿不到（0）用 0.3 秒");
+            Eq(Rules.DoubleClickInterval(-1f), 0.3f, "雙擊間隔：不合理的值用 0.3 秒");
+            Check(Rules.SwallowAfterMenuPick(0.1f, 0.3f, 0f, 0f), "0.1 秒、沒動：吃掉");
+            Check(Rules.SwallowAfterMenuPick(0.3f, 0.3f, 3f, 4f), "剛好在間隔上、動了 5 像素：吃掉");
+            Check(Rules.SwallowAfterMenuPick(0.2f, 0.3f, 8f, 0f), "剛好 8 像素：吃掉");
+            Check(!Rules.SwallowAfterMenuPick(0.31f, 0.3f, 0f, 0f), "超過間隔：照常");
+            Check(!Rules.SwallowAfterMenuPick(0.1f, 0.3f, 6f, 6f), "動了 8.5 像素：照常（移到別處點）");
+            Check(!Rules.SwallowAfterMenuPick(0.1f, 0.3f, 0f, -40f), "往下移了一列：照常");
+            Check(!Rules.SwallowAfterMenuPick(-0.1f, 0.3f, 0f, 0f), "時間倒退（不該發生）：照常");
+
+            // 呼叫它的那條路（MenuPickGuard：GroupList.PressSwallowed 每幀問一次；FilterPress、雙擊、清單按鈕、選後擋點擊層都拿同一個結果）
+            // 幀編號：選的那一幀是 100，之後的判斷用 101 以後（選的那一幀的按下不算，下面另外測）
+            var guard = new MenuPickGuard();
+            Check(!guard.Armed && !guard.Evaluate(1, 0f, 0.3f, true, 0f, 0f), "沒選過：不等、不吃");
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(guard.Armed, "選了一項：開始等第二下");
+            Check(!guard.Evaluate(101, 10.05f, 0.3f, false, 103f, 200f) && guard.Armed, "間隔內、原地、沒按：不吃，繼續等");
+            Check(guard.Evaluate(102, 10.2f, 0.3f, true, 104f, 197f), "間隔內、沒移動超過 8 像素就按下：吃掉");
+            Check(!guard.Armed, "吃掉之後不再等");
+            Check(!guard.Evaluate(103, 10.25f, 0.3f, true, 100f, 200f), "第三下：照常（只吃一下）");
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(!guard.Evaluate(101, 10.4f, 0.3f, false, 100f, 200f) && !guard.Armed, "過了間隔還沒按：不再等");
+            Check(!guard.Evaluate(102, 10.41f, 0.3f, true, 100f, 200f), "過了間隔後按：照常");
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(!guard.Evaluate(101, 10.05f, 0.3f, false, 100f, 240f) && !guard.Armed, "滑鼠移開超過門檻：不再等");
+            Check(!guard.Evaluate(102, 10.1f, 0.3f, true, 100f, 200f), "移開又回到原處按：照常（不再等了，和擋點擊層的說法一致）");
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(!guard.Evaluate(101, 10.1f, 0.3f, true, 100f, 230f) && !guard.Armed, "第一下按在別處：照常，也不再等");
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(!guard.Evaluate(101, 9.9f, 0.3f, true, 100f, 200f) && !guard.Armed, "時間倒退（不該發生）：照常、不再等");
+            guard.Arm(100, 10f, 100f, 200f);
+            guard.Disarm();
+            Check(!guard.Armed && !guard.Evaluate(101, 10.1f, 0.3f, true, 100f, 200f), "Disarm（清單關掉）：不再等");
+
+            // 選的那一幀的按下不算（GPT 審查 2026-12-13-2126-release #3）：按下與放開在同一幀時，那一幀稍後讀到的「按下了」是選的那一下本身
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(!guard.Evaluate(100, 10f, 0.3f, true, 100f, 200f) && guard.Armed, "選的那一幀按下：不吃、還在等");
+            Check(guard.Evaluate(101, 10.1f, 0.3f, true, 101f, 200f), "接著下一幀在間隔內、原地按下：吃掉（真正的第二下照常擋）");
+            Check(!guard.Armed, "同一幀不算之後吃掉第二下：不再等");
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(!guard.Evaluate(100, 10f, 0.3f, false, 100f, 200f) && guard.Armed, "選的那一幀沒按：照舊，還在等");
+            guard.Arm(100, 10f, 100f, 200f);
+            Check(!guard.Evaluate(100, 10f, 0.3f, true, 100f, 200f) && guard.Armed, "選的那一幀按下（又一次）：不吃、還在等");
+            Check(!guard.Evaluate(101, 10.4f, 0.3f, false, 100f, 200f) && !guard.Armed, "之後過了間隔還沒按：不再等");
+            Check(!guard.Evaluate(102, 10.45f, 0.3f, true, 100f, 200f), "過了間隔才按：照常");
+            guard.Arm(100, 10f, 100f, 200f);
+            guard.Arm(105, 10.2f, 100f, 200f);
+            Check(!guard.Evaluate(105, 10.2f, 0.3f, true, 100f, 200f) && guard.Armed, "又選了一次：不算的是新選的那一幀");
+            // 10.45：從新選的 10.2 算是 0.25（間隔內），從舊的 10.0 算是 0.45（超過）——Arm 沒更新時間的話這條會失敗
+            Check(guard.Evaluate(106, 10.45f, 0.3f, true, 100f, 200f), "又選了一次：間隔從新選的那一刻算，下一幀原地按下吃掉");
+
+            // 吃掉的那一下，從按下到那顆鍵放開（ClickSwallow：GroupList.SwallowingClicks；GPT 審查 2026-12-13-2218-release #2、#3）
+            // Query(幀, 擋的那顆鍵這一幀放開了, 按著)
+            var sw = new ClickSwallow();
+            Check(!sw.Active && !sw.Query(1, false, true) && !sw.Query(1, true, false), "沒開始：不擋");
+            Check(!sw.IsButton(0) && !sw.IsButton(1), "沒開始：哪顆鍵都不是擋的那顆");
+            sw.Start(0, 200);
+            Check(sw.Query(200, false, true), "按下那一幀：擋");
+            Check(sw.Query(201, false, true) && sw.Query(205, false, true), "按著：擋");
+            Check(sw.Query(206, true, false), "放開那一幀：擋（清單按鈕的點擊回呼在這一幀才來）");
+            Check(sw.Query(206, true, false) && sw.Query(206, true, false), "放開那一幀再問：答案一樣");
+            Check(!sw.Query(207, false, false) && !sw.Active, "放開的下一幀：不擋、結束");
+            Check(!sw.Query(208, false, true), "結束之後再按下：不擋");
+            // #2：第 R 幀放開、第 R+1 幀又按下（按著），以前要等某一幀所有鍵都沒按著才清，第三下也被擋
+            sw.Start(0, 300);
+            Check(sw.Query(301, false, true) && sw.Query(302, true, false), "按著、第 302 幀放開：擋");
+            Check(!sw.Query(303, false, true), "第 303 幀又按下（按著）：不擋（下一下照常，#2）");
+            Check(!sw.Query(304, false, true) && !sw.Query(305, true, false), "之後一直連點：都不擋");
+            // 按下與放開在同一幀（幀率很低、點得很快）
+            sw.Start(1, 400);
+            Check(sw.Query(400, true, false), "按下與放開同一幀：那一幀擋");
+            Check(sw.Query(400, true, false), "同一幀再問：答案一樣");
+            Check(!sw.Query(401, false, false), "下一幀：不擋");
+            // 放開那一幀沒人問到（失焦這類），之後問到時那顆鍵沒按著
+            sw.Start(0, 500);
+            Check(sw.Query(501, false, true), "按著：擋");
+            Check(!sw.Query(510, false, false) && !sw.Active, "放開那一幀沒人問，之後問到時沒按著：不擋、結束");
+            // 按下的那一幀 held 是 false（不該發生）：照樣擋，因為是按下那一幀
+            sw.Start(2, 600);
+            Check(sw.Query(600, false, false), "按下那一幀沒按著（不該發生）：照樣擋");
+            Check(sw.Query(600, false, false), "按下那一幀再問：答案一樣");
+            Check(sw.Query(601, false, true), "之後按著：照樣擋");
+            // 按著的同一幀問兩次
+            Check(sw.Query(602, false, true) && sw.Query(602, false, true), "按著的同一幀問兩次：答案一樣");
+            // #3：擋右鍵時，左鍵放開不是擋的那顆（選後擋點擊層不拆）
+            sw.Start(1, 700);
+            Check(!sw.IsButton(0), "擋右鍵時：左鍵不是擋的那顆（#3）");
+            Check(sw.IsButton(1), "擋右鍵時：右鍵是擋的那顆");
+            Check(!sw.IsButton(2), "擋右鍵時：中鍵不是擋的那顆");
+            Eq(sw.Button, 1, "擋的是右鍵");
+            sw.Stop();
+            Check(!sw.Active && !sw.Query(701, false, true) && !sw.IsButton(1), "Stop（清單關掉）之後：不擋，右鍵也不是擋的那顆");
+            // 又開始一次：放開的幀從頭記
+            sw.Start(0, 800);
+            Check(sw.Query(801, true, false) && !sw.Query(802, false, false), "結束後又開始一次：照新的那一下算");
+            sw.Start(0, 900);
+            Check(sw.Query(900, false, true) && sw.Query(901, false, true), "結束後又開始一次：按著照樣擋");
+            // 不經過 Stop 直接重新開始（只讀審查後補）：Start 沒把放開的幀清掉的話，第 1000 幀會被當成「放開之後」
+            sw.Start(0, 950);
+            Check(sw.Query(951, true, false), "記下第 951 幀放開");
+            sw.Start(0, 1000);
+            Check(sw.Query(1000, false, true) && sw.Query(1001, false, true), "沒 Stop 就重新開始：上一次記的放開幀不留到新的一次");
+            // 放開那一幀，擋的那顆鍵照樣是「擋的那顆」（選後擋點擊層在這一幀收到它的放開，靠這個決定拆）
+            sw.Start(1, 1100);
+            Check(sw.Query(1105, true, false) && sw.IsButton(1) && !sw.IsButton(0), "放開那一幀：右鍵仍是擋的那顆、左鍵不是");
 
             // 參數順序：外出、結算畫面、設定按鍵、暫停選單、選項。圖釘、協調器、漏斗開始挑選時不關，不在參數裡
             string R(int on) => Rules.ListCloseReason(on == 0, on == 1, on == 2, on == 3, on == 4);
@@ -1174,6 +1399,186 @@ namespace ProbablyStolenWindowGroups.Verify
             Check(R(2) != null && R(2).Contains("設定按鍵"), "選項正在設定按鍵：關");
             Check(R(3) != null && R(3).Contains("暫停選單"), "暫停選單開著：關");
             Check(R(4) != null && R(4).Contains("選項開著"), "選項開著：關");
+        }
+
+        /// <summary>
+        /// 群組清單的換編號（2.7.0，GroupRecord.MoveGroup）：對調、搬到空的、選自己、名字跟著走、沒名字的不多寫 names、
+        /// tabs 與不認得的欄位保留（寫檔讀回也在）；「再按一次」的記憶跟著內容走（Rules.RemapGroupKeys／RemapGroup）。
+        /// </summary>
+        static void ListMove()
+        {
+            var files = new Dictionary<string, string>();
+            var store = new GroupStore(name => files.TryGetValue(name, out var t) ? t : null, (name, text) => files[name] = text, _ => { });
+            var r = store.Load(5, "run");
+            var tabbed = new WindowEntry { Id = 11, X = 1, Y = 2, Title = "儲藏區", Tabs = "2", Extra = new Dictionary<string, JToken> { ["future"] = 7 } };
+            r.Set(1, new[] { tabbed, new WindowEntry { Id = 12, X = 3, Y = 4, Title = "櫃台" } });
+            r.Set(3, new[] { new WindowEntry { Id = 31 } });
+            r.Set(4, new[] { new WindowEntry { Id = 41 } });
+            r.SetName(1, "倉庫");
+            r.SetName(3, "機器");
+
+            // 對調：視窗清單（位置、分頁、不認得的欄位）與名字一起換
+            Eq(r.MoveGroup(1, 3), GroupMove.Swapped, "1 換到有組的 3：對調");
+            Check(r.Get(3).Select(e => e.Id).SequenceEqual(new[] { 11, 12 }) && r.Get(1).Select(e => e.Id).SequenceEqual(new[] { 31 }), "對調：兩組的視窗清單互換（順序不變）");
+            Check(r.Get(3)[0].X == 1 && r.Get(3)[0].Y == 2 && r.Get(3)[0].Tabs == "2", "對調：位置與分頁跟著走");
+            Check(r.Get(3)[0].Extra != null && (int)r.Get(3)[0].Extra["future"] == 7, "對調：不認得的欄位跟著走");
+            Eq(r.GetName(3), "倉庫", "對調：名字跟著內容到 3");
+            Eq(r.GetName(1), "機器", "對調：3 的名字到 1");
+            // 有名字和沒名字的對調：沒取名的組名字跟著編號
+            Eq(r.MoveGroup(1, 4), GroupMove.Swapped, "1（機器）和 4（沒名字）對調");
+            Eq(r.GetName(4), "機器", "有名字的那組換到 4，名字跟著");
+            Eq(r.GetName(1), null, "沒取名的那組換到 1：沒有名字（顯示成群組 1）");
+            Check(r.Get(1).Single().Id == 41 && r.Get(4).Single().Id == 31, "對調後內容正確");
+
+            // 搬到空的：原本的編號空出來，不留空的清單
+            Eq(r.MoveGroup(4, 9), GroupMove.Moved, "4 換到空的 9：搬過去");
+            Check(r.Get(9).Single().Id == 31 && r.Get(4).Count == 0, "搬過去：內容在 9，4 空了");
+            Check(!r.Groups.ContainsKey("4"), "搬走後原本的編號不留空的清單（和清空一樣）");
+            Eq(r.GetName(9), "機器", "搬過去：名字跟著");
+            Eq(r.GetName(4), null, "搬過去：原本的編號沒有名字");
+
+            // 不動的情況：選自己、編號超出、從空的組
+            Eq(r.MoveGroup(9, 9), GroupMove.None, "選自己的編號：不動");
+            Eq(r.MoveGroup(9, 0), GroupMove.None, "目標 0：不動");
+            Eq(r.MoveGroup(9, 21), GroupMove.None, "目標 21：不動");
+            Eq(r.MoveGroup(0, 9), GroupMove.None, "來源 0：不動");
+            Eq(r.MoveGroup(5, 9), GroupMove.None, "來源是空的組：不動");
+            Check(r.Get(9).Single().Id == 31 && r.GetName(9) == "機器", "不動的時候資料沒變");
+
+            // 搬到空的編號，那裡殘留舊名字（手改的檔、2.2.0 清空時沒刪的）：換成搬過去那組的，沒名字就拿掉
+            r.SetName(15, "殘留");
+            Eq(r.MoveGroup(1, 15), GroupMove.Moved, "沒名字的 1 搬到空的 15");
+            Eq(r.GetName(15), null, "空的編號殘留的名字不會冒出來");
+            r.SetName(16, "殘留");
+            Eq(r.MoveGroup(9, 16), GroupMove.Moved, "有名字的 9 搬到空的 16");
+            Eq(r.GetName(16), "機器", "殘留的名字換成搬過去那組的");
+
+            // 目標在檔案裡是空陣列或 null、又殘留名字（手改的檔）：當成空的，搬過去、名字換掉
+            foreach (var target in new[] { "[]", "null" })
+            {
+                files["slot_7.json"] = "{\"version\":1,\"slot\":7,\"runId\":\"run\",\"groups\":{\"1\":[{\"id\":5,\"x\":1,\"y\":2}],\"5\":" + target +
+                                       "},\"names\":{\"1\":\"甲\",\"5\":\"殘留\"}}";
+                var hand = store.Load(7, "run");
+                Eq(hand.MoveGroup(1, 5), GroupMove.Moved, $"目標是 \"5\": {target}：當成空的，搬過去");
+                Check(hand.Get(5).Single().Id == 5 && hand.Get(1).Count == 0 && !hand.Groups.ContainsKey("1"), $"目標是 {target}：內容搬到 5、1 空出來");
+                Eq(hand.GetName(5), "甲", $"目標是 {target}：殘留的名字換成搬過去那組的");
+                Eq(hand.GetName(1), null, $"目標是 {target}：1 沒有名字");
+            }
+
+            // 寫檔、讀回：視窗、分頁、不認得的欄位、名字都在
+            store.Save(r);
+            var back = store.Load(5, "run");
+            Check(back.Get(3).Select(e => e.Id).SequenceEqual(new[] { 11, 12 }) && back.Get(3)[0].Tabs == "2", "讀回：3 的視窗與分頁");
+            Check(back.Get(3)[0].Extra != null && (int)back.Get(3)[0].Extra["future"] == 7, "讀回：不認得的欄位還在");
+            Eq(back.GetName(3), "倉庫", "讀回：名字");
+            Check(back.Get(15).Single().Id == 41 && back.Get(16).Single().Id == 31 && back.Get(1).Count == 0 && back.Get(9).Count == 0, "讀回：搬過的編號");
+            var json = JObject.Parse(files["slot_5.json"]);
+            Check(json["groups"]?["1"] == null && json["groups"]?["9"] == null, "空出來的編號不寫進 groups");
+
+            // 兩組都沒名字：換來換去 names 不多建一份，檔案照舊不寫 names
+            var plain = store.Load(6, "run");
+            plain.Set(2, new[] { new WindowEntry { Id = 21 } });
+            plain.Set(7, new[] { new WindowEntry { Id = 71 } });
+            Eq(plain.MoveGroup(2, 7), GroupMove.Swapped, "沒名字的兩組對調");
+            Eq(plain.MoveGroup(7, 12), GroupMove.Moved, "沒名字的搬到空的");
+            Check(plain.Names == null, "沒名字的組換編號：不多建 names");
+            store.Save(plain);
+            Check(JObject.Parse(files["slot_6.json"]).Property("names") == null, "沒名字的檔照舊不寫 names");
+
+            // 「再按一次」的記憶跟著內容走（Groups._recalled、_pendingGroup）
+            var mem = new Dictionary<int, string> { [1] = "a", [3] = "c", [5] = "e" };
+            Rules.RemapGroupKeys(mem, 1, 3, GroupMove.Swapped);
+            Check(mem.Count == 3 && mem[3] == "a" && mem[1] == "c" && mem[5] == "e", "對調：兩組的記憶互換，別組不動");
+            mem = new Dictionary<int, string> { [1] = "a", [5] = "e" };
+            Rules.RemapGroupKeys(mem, 1, 3, GroupMove.Swapped);
+            Check(mem.Count == 2 && mem[3] == "a" && !mem.ContainsKey(1), "對調時只有一組有記憶：跟著換過去，另一組沒有");
+            mem = new Dictionary<int, string> { [2] = "b", [8] = "過時的" };
+            Rules.RemapGroupKeys(mem, 2, 8, GroupMove.Moved);
+            Check(mem.Count == 1 && mem[8] == "b", "搬到空的：記憶跟過去，空的那組過時的記憶丟掉");
+            mem = new Dictionary<int, string> { [8] = "過時的" };
+            Rules.RemapGroupKeys(mem, 2, 8, GroupMove.Moved);
+            Check(mem.Count == 0, "搬到空的、只有目標有舊紀錄：舊紀錄丟掉，什麼都不留");
+            mem = new Dictionary<int, string> { [2] = "b" };
+            Rules.RemapGroupKeys(mem, 2, 8, GroupMove.None);
+            Check(mem.Count == 1 && mem[2] == "b", "沒換：記憶不動");
+            Eq(Rules.RemapGroup(1, 1, 3, GroupMove.Swapped), 3, "待記的組 1 對調到 3");
+            Eq(Rules.RemapGroup(3, 1, 3, GroupMove.Swapped), 1, "待記的組 3 對調到 1");
+            Eq(Rules.RemapGroup(5, 1, 3, GroupMove.Swapped), 5, "別組不動");
+            Eq(Rules.RemapGroup(1, 1, 3, GroupMove.Moved), 3, "搬過去：待記的組跟著");
+            Eq(Rules.RemapGroup(3, 1, 3, GroupMove.Moved), 0, "搬過去：空的那組待記的丟掉");
+            Eq(Rules.RemapGroup(1, 1, 3, GroupMove.None), 1, "沒換：不動");
+        }
+
+        /// <summary>
+        /// 編號選單（2.7.0）：1～20 每項的叫出鍵與名字（空的寫「（空）」）、三語系的字、位置（開在編號鈕下面，放不下開在上面）、
+        /// 一次看得到幾項（放不下 20 項才捲動）。
+        /// </summary>
+        static void ListMenu()
+        {
+            var counts = new Dictionary<int, int> { [1] = 3, [3] = 2, [5] = 0, [20] = 1 };
+            var names = new Dictionary<int, string> { [1] = "  倉庫 ", [5] = "殘留的名字" };
+            var keys = new Dictionary<int, string> { [1] = "Ctrl+1", [5] = "Mouse4", [20] = "" };
+            var menu = Rules.BuildMenuEntries(g => counts.TryGetValue(g, out var c) ? c : 0, g => names.TryGetValue(g, out var n) ? n : null, keys);
+            Eq(menu.Count, 20, "1～20 每個編號一項");
+            Check(menu.Select(e => e.Group).SequenceEqual(Enumerable.Range(1, 20)), "照編號排");
+            Check(menu[0].Used && menu[0].Name == "倉庫" && menu[0].Key == "Ctrl+1", "有視窗、有名字（照整理）、有叫出鍵");
+            Check(menu[2].Used && menu[2].Name == null && menu[2].Key == null, "有視窗、沒名字、沒叫出鍵");
+            Check(!menu[4].Used && menu[4].Name == null && menu[4].Key == "Mouse4", "沒視窗的編號：殘留的名字不列，叫出鍵照列");
+            Check(menu[19].Used && menu[19].Key == null, "叫出鍵是空字串：當成沒有（顯示「—」）");
+            Check(!menu[1].Used, "沒存過的編號：空的");
+            Eq(Rules.BuildMenuEntries(_ => 0, _ => null, null).Count(e => e.Used), 0, "沒有叫出鍵的資料、一組都沒有也不壞");
+
+            var en = LangTexts.For(Lang.En);
+            var zht = LangTexts.For(Lang.ZhHant);
+            var zhs = LangTexts.For(Lang.ZhHans);
+            Eq(zht.MenuName(menu[0]), "倉庫", "繁中：有名字寫名字");
+            Eq(zht.MenuName(menu[2]), "群組 3", "繁中：沒名字寫群組 N（和清單一樣）");
+            Eq(zht.MenuName(menu[4]), "（空）", "繁中：空的編號寫（空）");
+            Eq(zhs.MenuName(menu[4]), "（空）", "簡中：空的編號寫（空）");
+            Eq(zhs.MenuName(menu[2]), "窗口组 3", "簡中：沒名字寫窗口组 N");
+            Eq(en.MenuName(menu[4]), "(empty)", "英文：空的編號寫 (empty)");
+            Eq(en.MenuName(menu[2]), "Group 3", "英文：沒名字寫 Group N");
+            // 編號鈕的提示框
+            Eq(zht.NumberTip, "換到別的編號：選有組的＝對調，選空的＝搬過去", "繁中：編號鈕的提示框");
+            Eq(zhs.NumberTip, "换到别的编号：选有组的＝对调，选空的＝搬过去", "簡中：編號鈕的提示框");
+            Eq(en.NumberTip, "Move to another number: pick a used one to swap, an empty one to move there", "英文：編號鈕的提示框");
+            Check(!zht.NumberTip.Contains("换") && !zht.NumberTip.Contains("别") && !zht.NumberTip.Contains("调") && !zht.NumberTip.Contains("过"), "繁中編號鈕的字沒有簡體字");
+
+            // 位置（圖層座標，範圍 -960～960、-540～540；編號鈕左上 (100,200)、左下 (100,168)）
+            const float minX = -960, minY = -540, maxX = 960, maxY = 540;
+            Eq(Rules.PlaceMenu(100, 200, 168, 300, 400, minX, minY, maxX, maxY), (100f, 166f), "平常：開在編號鈕下面（空 2）、左邊對齊");
+            Eq(Rules.PlaceMenu(100, -300, -332, 300, 400, minX, minY, maxX, maxY), (100f, 102f), "下面放不下、上面放得下：開在編號鈕上面");
+            Eq(Rules.PlaceMenu(100, 200, 168, 300, 1060, minX, minY, maxX, maxY), (100f, 528f), "上下都放不下：照下面的位置往內推（蓋到按鈕）");
+            Eq(Rules.PlaceMenu(800, 200, 168, 300, 400, minX, minY, maxX, maxY), (652f, 166f), "靠右邊：往左推到離邊 8");
+            // 一次看得到幾項：20 項的高（20×32＋19×2＋上下各 6＝690）放得下就不捲動
+            Eq(Rules.MenuVisibleRows(1064), 20, "1080 高的畫面：20 項都放得下（不捲動）");
+            Eq(Rules.MenuVisibleRows(690), 20, "剛好放得下 20 項");
+            Eq(Rules.MenuVisibleRows(689), 19, "差一點：捲動，看得到 19 項");
+            Eq(Rules.MenuVisibleRows(400), 11, "400 高：看得到 11 項");
+            Eq(Rules.MenuVisibleRows(50), Rules.MenuMinVisibleRows, "很矮也至少看得到 5 項");
+        }
+
+        /// <summary>
+        /// 2.7.0 的設定說明9 種語言都看：叫出鍵的例子有側鍵 Mouse4、群組清單鍵的有 Mouse5、儲存鍵不舉側鍵；
+        /// 編號鈕的提示框與「（空）」有字、一行、夠短。按鍵名稱與 Mouse4、Mouse5 不翻。
+        /// </summary>
+        static void SideButtonTexts()
+        {
+            foreach (var lang in new[] { "en", "zh", "zh-Hant", "ja", "de", "ru", "fr", "es", "pl" })
+            {
+                var st = LangTexts.For(lang);
+                var recall = st.ConfigTip(3, false).Split('\n');
+                var save = st.ConfigTip(3, true);
+                var list = st.ListTip.Split('\n');
+                Check(recall.Length == 2 && recall[1].Contains("Mouse4") && !recall[1].Contains("Mouse5") && recall[1].Contains("Ctrl+3") && recall[1].Contains("F5"),
+                    $"{lang}：叫出鍵的例子有 Ctrl+3、F5 與側鍵 Mouse4");
+                Check(!save.Contains("Mouse"), $"{lang}：儲存鍵的例子不舉側鍵");
+                Check(list.Length == 2 && list[1].Contains("Mouse5") && !list[1].Contains("Mouse4") && list[1].Contains("Ctrl+0"), $"{lang}：群組清單鍵的例子有 Ctrl+0 與側鍵 Mouse5");
+                var tip = st.NumberTip;
+                Check(!string.IsNullOrEmpty(tip) && tip != "number_tip" && !tip.Contains("\n"), $"{lang}：編號鈕的提示框有字、一行：{tip}");
+                var empty = st.MenuName(new Rules.MenuEntry { Group = 4, Used = false });
+                Check(!string.IsNullOrEmpty(empty) && empty != "number_empty" && empty.Length <= 10, $"{lang}：空的編號那欄有字、夠短：{empty}");
+            }
         }
 
         /// <summary>設定「清單再按一次」與設定說明的寫法（換行、{0}、不寫預設）。</summary>
@@ -1199,10 +1604,11 @@ namespace ProbablyStolenWindowGroups.Verify
             Eq(en.ListAgainTip, "When the group list is open, pressing its key again:\nClose = close the list\nMove to mouse = keep it open and move it next to the mouse", "英文：清單再按一次的說明（定稿）");
             Eq(zhs.ListAgainTip, "列表打开时再按一次窗口组列表的按键：\nClose＝关掉列表\nMove to mouse＝不关，把列表移到鼠标旁边", "簡中：清單再按一次的說明（定稿）");
             // 2.6.0 起不寫「先關掉其他箱子、機器視窗」：設定「關掉其他視窗」關著時不關，改由那個設定的說明講
-            Eq(zht.ConfigTip(3, false), "叫出視窗群組 3 的按鍵：把這組的箱子、機器視窗開在存的位置。\n例如 Ctrl+3、F5；留空＝不使用", "繁中：叫出的說明（{0} 套得進去、例子另起一行）");
-            Eq(en.ConfigTip(3, false), "Key that recalls group 3: opens this group's container/machine windows where they were saved.\nE.g. Ctrl+3, F5; empty = not used", "英文：叫出的說明（2.6.0 起不寫關掉其他視窗）");
+            // 2.7.0 起叫出的例子加滑鼠側鍵 Mouse4，儲存的照舊（不鼓勵單獨一顆側鍵當儲存）
+            Eq(zht.ConfigTip(3, false), "叫出視窗群組 3 的按鍵：把這組的箱子、機器視窗開在存的位置。\n例如 Ctrl+3、F5，或滑鼠側鍵 Mouse4；留空＝不使用", "繁中：叫出的說明（{0} 套得進去、例子另起一行）");
+            Eq(en.ConfigTip(3, false), "Key that recalls group 3: opens this group's container/machine windows where they were saved.\nE.g. Ctrl+3, F5, or the mouse side button Mouse4; empty = not used", "英文：叫出的說明（2.6.0 起不寫關掉其他視窗）");
             Eq(en.ConfigTip(12, true), "Key that saves the open container/machine windows as group 12; with none open, it clears the group.\nE.g. Ctrl+Shift+3, Shift+F5; empty = not used", "英文：儲存的說明（{0} 套得進去）");
-            Eq(zhs.ConfigTip(7, false), "调出窗口组 7 的按键：把这一组的箱子、机器窗口打开在保存的位置。\n例如 Ctrl+3、F5；留空＝不使用", "簡中：叫出的說明（{0} 套得進去）");
+            Eq(zhs.ConfigTip(7, false), "调出窗口组 7 的按键：把这一组的箱子、机器窗口打开在保存的位置。\n例如 Ctrl+3、F5，或鼠标侧键 Mouse4；留空＝不使用", "簡中：叫出的說明（{0} 套得進去）");
             Eq(zht.CloseLockedTip, "有裝一鍵關窗 mod 時才有作用。\n再按一次關掉這組時，鎖住的視窗也關；只在「再按一次」選了 Close if all open 或 Close if unmoved 時。", "繁中：也關鎖住的（開頭寫要有一鍵關窗 mod）");
             Eq(en.CloseLockedTip, "Only works with the Close All Windows mod installed.\nWhen pressing the recall key again closes the group, also close its locked windows; only when \"Press again\" is Close if all open or Close if unmoved.", "英文：也關鎖住的");
             Eq(zht.TabsTip, "儲存群組時也記下每個視窗選的分頁，叫出時切回去（儲物分頁，以及有些機器視窗裡的分頁）。\n只對開著這個設定時儲存的群組有作用。", "繁中：也記儲物分頁（縮短）");

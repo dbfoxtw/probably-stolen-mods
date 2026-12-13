@@ -21,6 +21,8 @@ namespace ProbablyStolenWindowGroups
         /// 這一幀按下的群組按鍵（沒有就是 null）。修飾鍵要完全相同才算；左右兩邊都算。
         /// 一幀只算一次：mod 的每幀元件和遊戲的 StoreUIManager.Update 誰先跑不一定，兩邊都問這裡。
         /// 選項正在擷取按鍵（和擷取結束的那一幀）時一律沒有（官方指南要求，遊戲自己的快捷鍵也是這樣）。
+        /// 滑鼠側鍵（2.7.0 起）走同一條路：舊的 Input 系統的 anyKeyDown 對滑鼠鍵也成立，GetKeyDown 收 KeyCode.Mouse3～Mouse6（照視窗分頁 2.4.0）。
+        /// 滑鼠在群組清單上時 GroupList.FilterPress 只把滑鼠鍵從遊戲的輸入處理器拿掉，這裡直接讀 UnityEngine.Input，側鍵照常成立。
         /// </summary>
         internal static Binding Pressed()
         {

@@ -11,7 +11,7 @@ skipped_locked,{0}：{2} 个打不开
 skipped_both,{0}：{1} 个找不到、{2} 个打不开
 label_recall,窗口组 {0}：调出
 label_save,窗口组 {0}：保存
-tip_recall,调出窗口组 {0} 的按键：把这一组的箱子、机器窗口打开在保存的位置。\n例如 Ctrl+3、F5；留空＝不使用
+tip_recall,调出窗口组 {0} 的按键：把这一组的箱子、机器窗口打开在保存的位置。\n例如 Ctrl+3、F5，或鼠标侧键 Mouse4；留空＝不使用
 tip_save,把打开的箱子、机器窗口保存为窗口组 {0} 的按键；没有打开窗口时按下＝清空这一组。\n例如 Ctrl+Shift+3、Shift+F5；留空＝不使用
 close_others_label,关掉其他窗口
 close_others_tip,调出一组时，关掉不在这一组的窗口。\n这个设置关闭时，只开这一组，其他窗口留着。
@@ -22,7 +22,7 @@ close_locked_tip,装了一键关窗 mod 时才有作用。\n再按一次关掉�
 tabs_label,也记储物标签页
 tabs_tip,保存窗口组时也记下每个窗口选的标签页，调出时切回去（储物标签页，以及有些机器窗口里的标签页）。\n只对开着这个设置时保存的窗口组有效。
 list_label,窗口组列表
-list_tip,打开窗口组列表的按键：列出保存过的窗口组，点名字调出那一组，也能改名、删除。\n例如 Ctrl+0；留空＝不使用
+list_tip,打开窗口组列表的按键：列出保存过的窗口组，点名字调出那一组，也能换编号、改名、删除。\n例如 Ctrl+0，或鼠标侧键 Mouse5；留空＝不使用
 list_again_label,列表再按一次
 list_again_tip,列表打开时再按一次窗口组列表的按键：\nClose＝关掉列表\nMove to mouse＝不关，把列表移到鼠标旁边
 list_title,窗口组
@@ -34,3 +34,5 @@ rename_ok,确定
 delete,删除
 delete_sure,确定？
 tip_head.other,{0}：{1} 个窗口
+number_tip,换到别的编号：选有组的＝对调，选空的＝搬过去
+number_empty,（空）

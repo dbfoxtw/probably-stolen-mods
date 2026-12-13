@@ -9,7 +9,8 @@ namespace ProbablyStolenWindowGroups
     /// 主選單的模組管理畫面裡有這個 mod 的設定視窗）。最前面是 2.6.0 加的「關掉其他視窗」（開關），接著 2.1.0 加的「再按一次」（下拉）、
     /// 「也關鎖住的」「也記儲物標籤頁」（開關），2.3.0 加的「群組清單」（文字欄，預設 Ctrl+0）與「清單再按一次」（下拉），
     /// 後面 20 組各有「叫出」「儲存」兩個文字欄，共 40 個，留空＝不使用。
-    /// 寫法和 Demo 的 MelonPreferences 一樣（Ctrl+3、F5、Ctrl+Shift+F1；Hotkey.Parse）。
+    /// 寫法和 Demo 的 MelonPreferences 一樣（Ctrl+3、F5、Ctrl+Shift+F1；Hotkey.Parse）；2.7.0 起 41 欄都另外收滑鼠側鍵 Mouse4～Mouse7
+    /// （遊戲按鍵綁定的名稱，可以加修飾鍵：Ctrl+Mouse5）。
     /// 不用遊戲「選項 → 按鍵綁定」（ModHelper.AddGameOptionKeyBind）：它只擷取單一個鍵，表達不了 Ctrl+1 這種組合。
     /// 記憶體裡的值每次被問時比對，玩家在設定視窗按套用就生效（不標 requiresRestart）。
     /// 關著遊戲也能直接改那個 JSON（遊戲只在 mod 載入時讀一次），說明附的 F1～F11 設定就是這樣用。
@@ -160,6 +161,8 @@ namespace ProbablyStolenWindowGroups
         /// Unity 的 KeyCode 名稱 → 正式的名稱；不能用的回傳 null：不存在、數字開頭（Enum.TryParse 會把「12345」這種沒定義的值也收下）、
         /// 含逗號（2.6.0 起；Enum.TryParse 當成旗標的組合，A,B 會變成 C）、None、滑鼠鍵、搖桿鍵、修飾鍵本身（修飾鍵要寫在「+」前面）。
         /// 前面那段不碰 Unity 的檢查在 Rules.IsParsableKeyName（離線測試）。
+        /// 2.7.0 起收的滑鼠側鍵不經過這裡：Hotkey.Parse 先把「Mouse＋數字」照遊戲按鍵綁定的名稱換成 Unity 的名稱（Mouse4 → Mouse3），
+        /// 這裡照舊擋掉所有 Unity 的滑鼠名稱，當第二道關：玩家寫的 Mouse3 是遊戲的中鍵，不能被當成 Unity 的 KeyCode.Mouse3（側鍵）收下。
         /// </summary>
         static string Resolve(string name)
         {

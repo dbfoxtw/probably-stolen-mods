@@ -79,7 +79,7 @@ namespace ProbablyStolenWindowGroups
         /// <summary>
         /// PatchAll 是遊戲做的，這裡只把結果寫進 log：預期 Patches.Expected 個方法（ToolboxHelper.HandleHotkeys、
         /// StoreUIManager.ToggleControlHintOverlay、StoreUIManager.ResolveEscape、StoreUIManager.CloseTopmostEscapeTarget、
-        /// CustomUIManager.HandleEscape、InputActionHandler.UpdatePress、StoreUIManager.TryTrashHoveredItem）。目標不見了 PatchAll 會丟例外、整個 mod 不能啟用，所以數到的不同只會是
+        /// CustomUIManager.HandleEscape、InputActionHandler.UpdatePress、StoreUIManager.TryTrashHoveredItem；2.7.0 起另有 InputActionHandler.UpdateMouseScroll、CustomEventHandler.HandleDoubleClickEvent）。目標不見了 PatchAll 會丟例外、整個 mod 不能啟用，所以數到的不同只會是
         /// 遊戲改了 Harmony 的行為，寫警告。
         /// </summary>
         static void LogPatches()

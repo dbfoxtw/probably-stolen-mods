@@ -1,5 +1,23 @@
 # 版本紀錄（Changelog）
 
+## v2.7.0（2026-12-13）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 群組清單每列最前面多了編號鈕：點開列出 1～20（每項寫編號、叫出的鍵、名字，沒存過的寫「（空）」）。選有組的編號＝兩組對調，選空的＝搬過去、原本的編號空出來。跟著換的是視窗、位置、記的分頁和名字，設定的按鍵不動：把一組換到 1 以後，按 Ctrl+1 叫出的就是它。
+- 按鍵欄可以用滑鼠側鍵 Mouse4、Mouse5（照遊戲按鍵綁定的名稱，可以加修飾鍵，例如 Mouse4、Ctrl+Mouse5）：20 組的叫出、儲存和群組清單的鍵都可以。叫出鍵與群組清單鍵的說明加上側鍵的例子。
+- 固定模式、儲物協調器或料斗正在挑選物品時，滑鼠停在群組清單的名字上，不再跳出 mod 的提示框（以前會和遊戲的說明疊成兩個框）。
+- 對應遊戲版本改成 VERSION 101-REV5。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- Each row of the group list now starts with a number button. It opens the numbers 1–20, each with its recall key and name ("(empty)" if unused). Pick a number that holds a group to swap the two, or an empty one to move the group there (its old number becomes empty). The windows, positions, remembered tabs and name move; the keys in the settings stay with the numbers, so after moving a group to 1, Ctrl+1 recalls it.
+- Key fields accept the mouse side buttons Mouse4 and Mouse5 (named as in the game's Key Binds, with or without modifiers, e.g. Mouse4, Ctrl+Mouse5): all 20 groups' recall and save keys and the group list key. The recall and group list key descriptions now include a side-button example.
+- In Pin mode, or while the Storage Coordinator or a hopper is picking items, hovering a name in the group list no longer shows the mod's tooltip as a second box over the game's own.
+- Supported game version is now VERSION 101-REV5.
+
 ## v2.6.1（2026-12-06）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 100-REV16）

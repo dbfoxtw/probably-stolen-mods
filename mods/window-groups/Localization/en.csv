@@ -37,11 +37,12 @@ skipped_both,{0}: {1} not found, {2} can't be opened
 # - dropdown choices one per line as "Choice = meaning"; the choice names (Rearrange, Close if all open, Close if unmoved, Close,
 #   Move to mouse) stay in English exactly as written, because the game shows the stored English value in the dropdown;
 # - key examples go on their own last line and stay as they are (Ctrl+3, F5, Ctrl+Shift+3, Shift+F5, Ctrl+0; write Ctrl, not Strg);
+#   the mouse side buttons Mouse4 and Mouse5 are the names shown in the game's key bindings: keep them in English, translate only "the mouse side button";
 # - never say which option is the default (the window has a reset button); name other mods as mods ("the Close All Windows mod").
 # label_recall / label_save / tip_recall / tip_save: {0} = group number (1-20). The examples do not follow the group number on purpose.
 label_recall,Group {0}: recall
 label_save,Group {0}: save
-tip_recall,Key that recalls group {0}: opens this group's container/machine windows where they were saved.\nE.g. Ctrl+3, F5; empty = not used
+tip_recall,Key that recalls group {0}: opens this group's container/machine windows where they were saved.\nE.g. Ctrl+3, F5, or the mouse side button Mouse4; empty = not used
 tip_save,Key that saves the open container/machine windows as group {0}; with none open, it clears the group.\nE.g. Ctrl+Shift+3, Shift+F5; empty = not used
 
 # "Close other windows" switch: the first setting in the window, above "Press again". The label sits to the left of the switch: keep it short.
@@ -64,11 +65,11 @@ tabs_tip,When saving a group, also remember which tab each window shows, and swi
 
 # "Group list" key and the "List: press again" dropdown (choices Close / Move to mouse stay in English).
 list_label,Group list
-list_tip,Key that opens the group list: shows the saved groups; click a name to recall that group, or rename or delete it.\nE.g. Ctrl+0; empty = not used
+list_tip,Key that opens the group list: shows the saved groups; click a name to recall that group, or change its number, rename or delete it.\nE.g. Ctrl+0, or the mouse side button Mouse5; empty = not used
 list_again_label,List: press again
 list_again_tip,When the group list is open, pressing its key again:\nClose = close the list\nMove to mouse = keep it open and move it next to the mouse
 
-# Group list window (opened in the shop with Ctrl+0). Each row: name button, recall key, window count, Rename, Delete.
+# Group list window (opened in the shop with Ctrl+0). Each row: number button (see number_tip below), name button, recall key, window count, Rename, Delete.
 # The columns grow to fit the text, but the list should stay small: keep these short, especially the small buttons.
 # list_title: the window's title (the mod's name). list_empty: the only line when no group has been saved yet.
 # group_fallback: the name shown for a group without a name; {0} = group number.
@@ -91,3 +92,10 @@ delete_sure,Sure?
 # Plural group, n = number of windows. {0} = the group's name as shown in the list, {1} = number of windows.
 tip_head.one,{0}: {1} window
 tip_head.other,{0}: {1} windows
+
+# Number button and its menu (each row of the group list starts with a button showing the group's number and a down arrow).
+# number_tip: tooltip of that button (one line; the tooltip box grows and wraps by itself). Choosing a number that holds a group
+# swaps the two groups; choosing an empty number moves the group there (its old number becomes empty).
+# number_empty: shown in the menu's name column for a number that holds no group. Small space: keep it as short as "(empty)".
+number_tip,Move to another number: pick a used one to swap, an empty one to move there
+number_empty,(empty)

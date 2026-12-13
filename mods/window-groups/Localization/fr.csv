@@ -12,7 +12,7 @@ skipped_locked,{0} : {2} impossible(s) à ouvrir
 skipped_both,{0} : {1} introuvable(s), {2} impossible(s) à ouvrir
 label_recall,Groupe {0} : rappeler
 label_save,Groupe {0} : enregistrer
-tip_recall,Touche qui rappelle le groupe {0} : ouvre les fenêtres de conteneurs et de machines de ce groupe là où elles ont été enregistrées.\nEx. : Ctrl+3, F5 ; vide = désactivé
+tip_recall,Touche qui rappelle le groupe {0} : ouvre les fenêtres de conteneurs et de machines de ce groupe là où elles ont été enregistrées.\nEx. : Ctrl+3, F5, ou le bouton latéral de la souris Mouse4 ; vide = désactivé
 tip_save,Touche qui enregistre dans le groupe {0} les fenêtres de conteneurs et de machines ouvertes ; si aucune n'est ouverte, elle vide le groupe.\nEx. : Ctrl+Shift+3, Shift+F5 ; vide = désactivé
 close_others_label,Fermer les autres fenêtres
 close_others_tip,Lors du rappel d'un groupe, ferme les fenêtres qui n'en font pas partie.\nQuand ce réglage est désactivé, seul ce groupe s'ouvre et les autres fenêtres restent ouvertes.
@@ -23,7 +23,7 @@ close_locked_tip,Ne fonctionne qu'avec le mod Close All Windows installé.\nQuan
 tabs_label,Mémoriser les onglets de rangement
 tabs_tip,En enregistrant un groupe, mémorise aussi l'onglet affiché par chaque fenêtre, et y revient lors du rappel (onglets de rangement, et onglets de certaines fenêtres de machines).\nSeulement pour les groupes enregistrés pendant que ce réglage est activé.
 list_label,Liste des groupes
-list_tip,Touche qui ouvre la liste des groupes : affiche les groupes enregistrés ; cliquez sur un nom pour rappeler ce groupe, ou renommez-le ou supprimez-le.\nEx. : Ctrl+0 ; vide = désactivé
+list_tip,Touche qui ouvre la liste des groupes : affiche les groupes enregistrés ; cliquez sur un nom pour rappeler ce groupe, ou changez son numéro, renommez-le ou supprimez-le.\nEx. : Ctrl+0, ou le bouton latéral de la souris Mouse5 ; vide = désactivé
 list_again_label,Liste : nouvel appui
 list_again_tip,Quand la liste des groupes est ouverte, un nouvel appui sur sa touche :\nClose = ferme la liste\nMove to mouse = la garde ouverte et la déplace à côté de la souris
 list_title,Groupes de fenêtres
@@ -37,3 +37,5 @@ delete,Supprimer
 delete_sure,Sûr ?
 tip_head.one,{0} : {1} fenêtre
 tip_head.other,{0} : {1} fenêtres
+number_tip,Déplacer vers un autre numéro : choisissez-en un utilisé pour échanger, un vide pour y déplacer le groupe
+number_empty,(vide)

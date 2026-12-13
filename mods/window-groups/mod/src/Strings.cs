@@ -86,5 +86,13 @@ namespace ProbablyStolenWindowGroups
         public static string DeleteSure => Loc.Get("delete_sure");
         /// <summary>名字按鈕的提示框第一行（「倉庫：4 個視窗」）；displayName 是清單顯示的名字（DisplayName），照個數分單複數。</summary>
         public static string TooltipHead(string displayName, int count) => Loc.Plural("tip_head", count, displayName, count);
+
+        // 2.7.0 起：群組清單每列前面的編號鈕與它的選單
+        /// <summary>編號鈕的提示框：光看選單不一定知道選空的就是搬過去。</summary>
+        public static string NumberTip => Loc.Get("number_tip");
+        /// <summary>
+        /// 選單裡一項的名字那欄：有視窗的寫清單顯示的名字（沒取名寫「群組 N」，DisplayName），沒視窗的寫「（空）」。
+        /// </summary>
+        public static string MenuName(Rules.MenuEntry e) => e.Used ? DisplayName(e.Group, e.Name) : Loc.Get("number_empty");
     }
 }

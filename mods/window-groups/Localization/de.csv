@@ -16,7 +16,7 @@ skipped_both,{0}: {1} nicht gefunden, {2} nicht zu öffnen
 
 label_recall,Gruppe {0}: abrufen
 label_save,Gruppe {0}: speichern
-tip_recall,Taste, die Gruppe {0} abruft: öffnet die Behälter- und Gerätefenster dieser Gruppe dort, wo sie gespeichert wurden.\nZ. B. Ctrl+3, F5; leer = nicht belegt
+tip_recall,Taste, die Gruppe {0} abruft: öffnet die Behälter- und Gerätefenster dieser Gruppe dort, wo sie gespeichert wurden.\nZ. B. Ctrl+3, F5 oder die Maus-Seitentaste Mouse4; leer = nicht belegt
 tip_save,Taste, die die offenen Behälter- und Gerätefenster als Gruppe {0} speichert; ist keines offen, wird die Gruppe geleert.\nZ. B. Ctrl+Shift+3, Shift+F5; leer = nicht belegt
 
 close_others_label,Andere Fenster schließen
@@ -32,7 +32,7 @@ tabs_label,Lagerreiter merken
 tabs_tip,Merkt sich beim Speichern einer Gruppe auch, welchen Reiter jedes Fenster zeigt, und wechselt beim Abrufen wieder dorthin (Lagerreiter und die Reiter mancher Gerätefenster).\nNur für Gruppen, die gespeichert wurden, während dies eingeschaltet war.
 
 list_label,Gruppenliste
-list_tip,Taste, die die Gruppenliste öffnet: zeigt die gespeicherten Gruppen; klick auf einen Namen, um diese Gruppe abzurufen, oder benenne sie um oder lösche sie.\nZ. B. Ctrl+0; leer = nicht belegt
+list_tip,Taste, die die Gruppenliste öffnet: zeigt die gespeicherten Gruppen; klick auf einen Namen, um diese Gruppe abzurufen, oder ändere ihre Nummer, benenne sie um oder lösche sie.\nZ. B. Ctrl+0 oder die Maus-Seitentaste Mouse5; leer = nicht belegt
 list_again_label,Liste: erneut drücken
 list_again_tip,Ist die Gruppenliste offen, bewirkt erneutes Drücken ihrer Taste:\nClose = die Liste schließen\nMove to mouse = offen lassen und neben die Maus verschieben
 
@@ -50,3 +50,6 @@ delete_sure,Sicher?
 
 tip_head.one,{0}: {1} Fenster
 tip_head.other,{0}: {1} Fenster
+
+number_tip,Auf eine andere Nummer verschieben: eine belegte wählen, um zu tauschen, eine leere, um die Gruppe dorthin zu verschieben
+number_empty,(leer)

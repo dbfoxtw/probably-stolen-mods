@@ -442,6 +442,113 @@ namespace ProbablyStolenWindowGroups
             return map;
         }
 
+        // ---------------- 群組清單的編號選單（2.7.0 起） ----------------
+
+        /// <summary>編號選單的一項：1～20 每個編號一項（GroupList 的編號鈕點開後列出來）。</summary>
+        internal sealed class MenuEntry
+        {
+            public int Group;
+            /// <summary>這個編號的叫出鍵給玩家看的寫法；沒設、寫錯、重複的是 null（顯示成「—」，和清單的叫出鍵那欄一樣）。</summary>
+            public string Key;
+            /// <summary>玩家取的名字（整理過）；沒取名或沒存視窗是 null。</summary>
+            public string Name;
+            /// <summary>這個編號存了視窗（選它＝對調）；沒有的選它＝搬過去，名字那欄寫「（空）」。</summary>
+            public bool Used;
+        }
+
+        /// <summary>
+        /// 編號選單的 1～20 項：叫出鍵用清單那欄同一份（recallKeys＝RecallKeyDisplays 的結果，Settings.RecallKeys），
+        /// 名字只在有視窗時列（沒視窗的組不會留名字，萬一資料檔殘留也不顯示：那個編號是空的）。
+        /// </summary>
+        internal static List<MenuEntry> BuildMenuEntries(Func<int, int> count, Func<int, string> name, IReadOnlyDictionary<int, string> recallKeys)
+        {
+            var list = new List<MenuEntry>();
+            for (int g = 1; g <= GroupCount; g++)
+            {
+                bool used = count(g) > 0;
+                var e = new MenuEntry { Group = g, Used = used, Name = used ? NormalizeName(name(g)) : null };
+                if (recallKeys != null && recallKeys.TryGetValue(g, out var k) && !string.IsNullOrEmpty(k)) e.Key = k;
+                list.Add(e);
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// 換編號之後，以群組編號為 key 的記憶換到哪個編號（「再按一次」的記憶跟著內容走）：from 的換到 to；
+        /// 對調時 to 的換到 from；搬到空的編號時 to 原本的（空的組不該有記憶，有也是過時的）丟掉，回傳 0。其他編號不變。
+        /// </summary>
+        internal static int RemapGroup(int group, int from, int to, GroupMove move)
+        {
+            if (move == GroupMove.None) return group;
+            if (group == from) return to;
+            if (group == to) return move == GroupMove.Swapped ? from : 0;
+            return group;
+        }
+
+        /// <summary>同上，整份以群組編號為 key 的記憶（Groups._recalled）一起換：照 RemapGroup，換到 0 的丟掉。</summary>
+        internal static void RemapGroupKeys<T>(IDictionary<int, T> map, int from, int to, GroupMove move)
+        {
+            if (map == null || move == GroupMove.None) return;
+            bool hasFrom = map.TryGetValue(from, out var vFrom);
+            bool hasTo = map.TryGetValue(to, out var vTo);
+            map.Remove(from);
+            map.Remove(to);
+            if (hasFrom) map[to] = vFrom;
+            if (hasTo && move == GroupMove.Swapped) map[from] = vTo;
+        }
+
+        /// <summary>編號選單的上下留白（單位同清單）與項目的間距、高度（機器樣式按鈕的高度）。</summary>
+        internal const float MenuPadding = 6f, MenuSpacing = 2f, MenuRowHeight = 32f;
+        /// <summary>選單和編號鈕之間空多少（往下開時在按鈕下面、往上開時在按鈕上面）。</summary>
+        internal const float MenuGap = 2f;
+        /// <summary>畫面太矮、要捲動時至少看得到幾項。</summary>
+        internal const int MenuMinVisibleRows = 5;
+
+        /// <summary>
+        /// 編號選單一次看得到幾項：20 項都放得下（available 是圖層範圍的高扣掉離邊）就不捲動；放不下就捲動，看得到的項數取放得下的最多（至少 MenuMinVisibleRows）。
+        /// </summary>
+        internal static int MenuVisibleRows(float available)
+        {
+            float perRow = MenuRowHeight + MenuSpacing;
+            int n = (int)Math.Floor((available - 2 * MenuPadding + MenuSpacing) / perRow);
+            return Math.Max(MenuMinVisibleRows, Math.Min(GroupCount, n));
+        }
+
+        /// <summary>
+        /// 編號選單的位置（左上角，座標同 PlaceList：圖層 RectTransform 的本地座標、y 往上）：左邊對齊編號鈕，先試開在按鈕下面；
+        /// 下面放不下而上面放得下就開在按鈕上面；都放不下照下面的位置往內推（ClampTopLeft，會蓋到按鈕）。
+        /// </summary>
+        internal static (float left, float top) PlaceMenu(float buttonLeft, float buttonTop, float buttonBottom, float width, float height,
+                                                          float minX, float minY, float maxX, float maxY)
+        {
+            float top = buttonBottom - MenuGap;
+            if (top - height < minY + ListEdgeMargin)
+            {
+                float above = buttonTop + MenuGap + height;
+                if (above <= maxY - ListEdgeMargin) top = above;
+            }
+            return ClampTopLeft(buttonLeft, top, width, height, minX, minY, maxX, maxY);
+        }
+
+        /// <summary>遊戲的雙擊間隔拿不到（或不合理）時用的秒數。</summary>
+        internal const float DefaultDoubleClickSeconds = 0.3f;
+
+        /// <summary>
+        /// 選了選單一項之後的那一下，滑鼠最多移動多少螢幕像素還算「同一個位置的雙擊」：Unity EventSystem 預設的拖曳門檻（pixelDragThreshold）是 10，
+        /// 取小一點，手抖的雙擊算進來，移到別列（一列 32 單位、1080p 下至少 32 像素）去點的不算。
+        /// </summary>
+        internal const float MenuPickMaxMove = 8f;
+
+        /// <summary>雙擊間隔：遊戲的（ItemMouseDoubleClickHandler.doubleclickTimeThresholdSeconds）大於 0 就用它，不然用 DefaultDoubleClickSeconds。</summary>
+        internal static float DoubleClickInterval(float gameSeconds) => gameSeconds > 0f ? gameSeconds : DefaultDoubleClickSeconds;
+
+        /// <summary>
+        /// 選了選單一項之後的第一下按下要不要整個吃掉（審查後加，GroupList.PressSwallowed）：在雙擊間隔內（elapsed 秒，含剛好等於）、
+        /// 滑鼠和選的時候相比沒移動超過 MenuPickMaxMove 像素（dx、dy）才算是雙擊的第二下。
+        /// </summary>
+        internal static bool SwallowAfterMenuPick(float elapsed, float interval, float dx, float dy) =>
+            elapsed >= 0f && elapsed <= interval && dx * dx + dy * dy <= MenuPickMaxMove * MenuPickMaxMove;
+
         /// <summary>這一幀的 Esc 要不要被群組清單用掉（GroupList.ConsumeEscape）。</summary>
         internal enum EscapeChoice
         {
@@ -451,19 +558,29 @@ namespace ProbablyStolenWindowGroups
             AlreadyCanceled,
             /// <summary>改名中：取消改名、用掉，清單留著。</summary>
             CancelRename,
+            /// <summary>2.7.0 起：編號選單開著：只關選單、用掉，清單留著。</summary>
+            CloseMenu,
+            /// <summary>2.7.0 起：編號選單這一幀已經收起來了（Esc 之前先收的）：用掉，清單留著，這一幀遊戲的 Esc 不動作。</summary>
+            MenuAlreadyClosed,
         }
 
         /// <summary>
-        /// Esc 的判斷表（改名中 Esc 只取消改名），照順序：沒按 Esc → 不管；輸入框這一幀已經取消了改名 → 用掉；
-        /// 清單沒開 → 不管；改名中 → 取消改名；其他 → 不管。
-        /// 只有改名的 Esc 由清單自己用掉；其他的照遊戲 ResolveEscape 的順序（先取消確認框、選取、多選、拖曳……），
+        /// Esc 的判斷表（改名中 Esc 只取消改名；編號選單開著時 Esc 只關選單），照順序：沒按 Esc → 不管；
+        /// 輸入框這一幀已經取消了改名 → 用掉；編號選單這一幀已經收起來了 → 用掉；清單沒開 → 不管；編號選單開著 → 關選單；改名中 → 取消改名；其他 → 不管。
+        /// 只有改名與編號選單的 Esc 由清單自己用掉；其他的照遊戲 ResolveEscape 的順序（先取消確認框、選取、多選、拖曳……），
         /// 關清單在它最後的 CloseTopmostEscapeTarget 那一步做（GroupList.CloseIfTopmost）。
+        /// 選單開著時不會在改名（點編號鈕時先結束改名），兩個都成立時選單優先：先收最上面的東西。
+        /// menuClosedThisFrame：選單這一幀已經被別的路收掉（點了選單外面、清單重畫），兩個 Update 誰先跑不一定，
+        /// 照改名的「輸入框已經取消了」一樣用掉，不讓同一幀的 Esc 再去關清單或箱子。
         /// </summary>
-        internal static EscapeChoice DecideEscape(bool backDown, bool renameCanceledThisFrame, bool listOpen, bool editing)
+        internal static EscapeChoice DecideEscape(bool backDown, bool renameCanceledThisFrame, bool listOpen, bool editing,
+                                                  bool menuOpen = false, bool menuClosedThisFrame = false)
         {
             if (!backDown) return EscapeChoice.Ignore;
             if (renameCanceledThisFrame) return EscapeChoice.AlreadyCanceled;
+            if (menuClosedThisFrame) return EscapeChoice.MenuAlreadyClosed;
             if (!listOpen) return EscapeChoice.Ignore;
+            if (menuOpen) return EscapeChoice.CloseMenu;
             if (editing) return EscapeChoice.CancelRename;
             return EscapeChoice.Ignore;
         }
@@ -475,6 +592,7 @@ namespace ProbablyStolenWindowGroups
         ///   改名、刪除也還能用。
         /// 點清單外面、別的輸入框拿到焦點都不關（別的輸入框原本是代替讀不到的「點外面」）。
         /// 圖釘模式、儲物協調器或漏斗開始挑選也不關；這些模式中照舊開不了清單、點名字不叫出（GameWindows.CanAct）。
+        /// 2.7.0 起這些模式中編號鈕不開選單、模式開始時開著的編號選單收起來（GroupList.PickModeActive），改名、刪除照常。
         /// 用 Esc 退出它們時，遊戲的 QuickChooseHandler 照樣叫 ResolveEscape（不看它們有沒有用掉 Esc），清單在最上面就一起關，
         /// 和遊戲最上面的箱子一樣；照遊戲，不另外處理（用 P 或右鍵退出時清單留著）。
         /// </summary>
@@ -523,6 +641,121 @@ namespace ProbablyStolenWindowGroups
         /// </summary>
         internal static float SnapToPixel(float v, float scaleFactor) =>
             scaleFactor > 0f ? (float)Math.Round(v * scaleFactor) / scaleFactor : v;
+    }
+
+    /// <summary>
+    /// 選了編號選單的一項之後，等「雙擊的第二下」（2.7.0 起；只讀審查與 GPT 審查 2026-12-13-2020-release #1）。不碰 Unity，離線測試直接測。
+    /// 選的時候 Arm（時間、滑鼠的螢幕位置）；之後每幀（GroupList.PressSwallowed，一幀只叫一次）用 Evaluate 問這一幀的按下要不要整個吃掉。
+    /// 判斷只有一種：Rules.SwallowAfterMenuPick（雙擊間隔內、沒移動超過 MenuPickMaxMove）。條件不成立了（過了間隔或滑鼠移開）就不再等，
+    /// 之後回到原處按也不吃；成立時第一次按下就吃掉並不再等，不管那一下吃不吃都只判斷一次。
+    /// 選的那一幀的按下不算（當成沒按，GPT 審查 2026-12-13-2126-release #3）：選單項目的點擊回呼在放開時才來，按下與放開落在同一幀時
+    /// （幀率很低、點得很快），同一幀稍後讀到的「這一幀按下了」是選的那一下本身，算進去的話防護一開始就用掉，真正的第二下沒擋到。
+    /// 幀編號由呼叫的人（Time.frameCount）傳進來，這裡照樣不碰 Unity。
+    /// 遊戲的輸入處理器（FilterPress）、遊戲的另一條雙擊、清單的按鈕與「選後擋點擊層」（EventSystem 的點擊，GroupListPickBlocker）都問同一個結果，說法不會不同。
+    /// 吃掉之後到那顆鍵放開為止由 ClickSwallow 接手（下面）。
+    /// </summary>
+    sealed class MenuPickGuard
+    {
+        bool _armed;
+        float _time, _x, _y;
+        int _frame;
+
+        /// <summary>還在等第二下。</summary>
+        public bool Armed => _armed;
+
+        /// <summary>選了一項：從這一幀、這一刻、這個位置開始等。</summary>
+        public void Arm(int frame, float now, float x, float y)
+        {
+            _armed = true;
+            _frame = frame;
+            _time = now;
+            _x = x;
+            _y = y;
+        }
+
+        public void Disarm() => _armed = false;
+
+        /// <summary>
+        /// 這一幀：frame＝這一幀的幀編號，pressed＝這一幀按下了滑鼠（左、中、右鍵），x、y＝滑鼠的螢幕位置。回傳這一下要不要吃掉。
+        /// 沒按下時，條件已經不成立（過了間隔、滑鼠移開）就不再等；按下時不管吃不吃都不再等。選的那一幀的按下當成沒按（見類別的說明）。
+        /// </summary>
+        public bool Evaluate(int frame, float now, float interval, bool pressed, float x, float y)
+        {
+            if (!_armed) return false;
+            if (frame == _frame) pressed = false;
+            bool inside = Rules.SwallowAfterMenuPick(now - _time, interval, x - _x, y - _y);
+            if (!pressed)
+            {
+                if (!inside) _armed = false;
+                return false;
+            }
+            _armed = false;
+            return inside;
+        }
+    }
+
+    /// <summary>
+    /// 吃掉的那一下（MenuPickGuard 判定要吃掉的「雙擊的第二下」）從按下到放開的這段時間（2.7.0 起；GPT 審查 2026-12-13-2218-release #2、#3）。
+    /// 不碰 Unity，離線測試直接測。吃掉時 Start（哪顆鍵、按下的那一幀）；之後每次有人問「這一幀還擋不擋」（GroupList.SwallowingClicks →
+    /// Query，那顆鍵這一幀放開了、按著，由呼叫的人從 Input 讀進來）：遊戲的輸入處理器、遊戲另一條雙擊、丟垃圾鍵、滾輪、清單的按鈕與
+    /// 選後擋點擊層都問它，說法一致。
+    /// 為什麼記住是哪顆鍵、放開的那一幀：
+    /// - 以前是「某一幀左右中鍵都沒按著、也沒剛放開才不擋」。吃掉的那一下第 R 幀放開、下一下剛好第 R+1 幀按下時，那一幀還有鍵按著，
+    ///   下一下（之後沒有空白幀的每一下也一樣）都被擋掉（#2）。現在只看擋的那顆鍵：放開那一幀照樣擋（清單按鈕的點擊回呼在放開那一幀才來，
+    ///   要照樣吃掉），下一幀起不再擋，下一幀起按下的照常（就算緊接著按下）。
+    /// - 按著吃掉的右鍵（或中鍵）時，左鍵按下又放開，選後擋點擊層不能因為左鍵放開就拆掉：右鍵還按著，遊戲的輸入處理器這邊還在擋，
+    ///   EventSystem 那邊卻不擋了，兩邊說法不同（#3）。所以擋點擊層只在擋的那顆鍵放開時拆（IsButton）。
+    /// 放開的那一幀沒被任何人問到（失焦這類）：之後問到時那顆鍵沒按著、也不是按下的那一幀，就當成已經放開、不再擋；
+    /// 那時又按下了（held 是 true）的話分不出來，那一下也照樣擋到再放開（遊戲與 EventSystem 兩邊都擋，說法一致；只讀審查後寫明）。
+    /// 同一幀問很多次答案一樣：同一幀的 up、held 不變，第一次問到 up 記下放開的幀之後，同一幀再問走「還是那一幀」那條，照樣是 true。
+    /// </summary>
+    sealed class ClickSwallow
+    {
+        bool _on;
+        int _button, _downFrame, _upFrame = -1;
+
+        /// <summary>還在擋（不推進狀態；要照這一幀的輸入判斷用 Query）。</summary>
+        public bool Active => _on;
+
+        /// <summary>擋的是哪顆鍵（0 左、1 右、2 中）；沒在擋時沒有意義。</summary>
+        public int Button => _button;
+
+        /// <summary>吃掉了一下：button（0 左、1 右、2 中）在 frame 這一幀按下。</summary>
+        public void Start(int button, int frame)
+        {
+            _on = true;
+            _button = button;
+            _downFrame = frame;
+            _upFrame = -1;
+        }
+
+        /// <summary>不再擋（清單關掉、那顆鍵放開之後）。</summary>
+        public void Stop()
+        {
+            _on = false;
+            _upFrame = -1;
+        }
+
+        /// <summary>button 是不是正在擋的那顆鍵（沒在擋時都不是）。選後擋點擊層收到放開時用：別顆鍵放開不拆。</summary>
+        public bool IsButton(int button) => _on && button == _button;
+
+        /// <summary>
+        /// 這一幀還擋不擋：frame＝這一幀的幀編號，up＝擋的那顆鍵這一幀放開了，held＝擋的那顆鍵這一幀按著。
+        /// 已經記了放開的幀：這一幀在那之後就結束、不擋，還是那一幀就擋。還沒記放開：這一幀放開了就記下、擋；
+        /// 那顆鍵沒按著也沒放開、而且不是按下的那一幀（放開的那一幀沒人問到）就結束、不擋；其他（按著、或按下的那一幀）擋。
+        /// </summary>
+        public bool Query(int frame, bool up, bool held)
+        {
+            if (!_on) return false;
+            if (_upFrame >= 0)
+            {
+                if (frame > _upFrame) { Stop(); return false; }
+                return true;
+            }
+            if (up) { _upFrame = frame; return true; }
+            if (!held && frame != _downFrame) { Stop(); return false; }
+            return true;
+        }
     }
 
     /// <summary>設定「再按一次」。</summary>

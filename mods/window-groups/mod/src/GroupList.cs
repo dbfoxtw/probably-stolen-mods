@@ -21,10 +21,14 @@ namespace ProbablyStolenWindowGroups
     ///   丟垃圾鍵在清單上不動作（攔 StoreUIManager.TryTrashHoveredItem）。「在清單上」看 EventSystem 最上面的命中物（MouseOverList）。
     /// - closeOnEscape 開著（一鍵關窗照舊把它當「其他」關），但 Esc 照遊戲 StoreUIManager.ResolveEscape 的順序：先取消確認框、選取、多選、
     ///   拖曳……（物品的右鍵選單不管 Esc），最後的 CloseTopmostEscapeTarget 那一步，清單在最上面（OnTop：焦點編號）就由這裡正式關掉（CloseIfTopmost，Patches.cs）。
-    ///   只有改名的 Esc 由清單自己用掉（ConsumeEscape）：那一幀 HandleEscape、ResolveEscape 都不跑。
+    ///   只有改名的 Esc（2.7.0 起另有收起編號選單的 Esc）由清單自己用掉（ConsumeEscape）：那一幀 HandleEscape、ResolveEscape 都不跑。
     ///   兩個 Update 與 EventSystem（輸入框自己處理 Esc）誰先跑不一定，所以每個入口都問同一個 ConsumeEscape，第一次問的那個動手，
     ///   同一幀之後的都拿同一個答案。HandleEscape 跑的時候清單的 closeOnEscape 暫時關掉（BeforeFrameworkEscape），一個 Esc 只關一樣東西。
     /// - 點清單外面不關：點了箱子視窗，它照遊戲的方式升到清單上面；點了清單一律排回最上面（Tick）。
+    /// - 2.7.0 起每列最前面有編號鈕：點開自己做的編號選單（不用遊戲的下拉，理由在 OpenMenu），
+    ///   選了別的編號就對調或搬過去（Groups.MoveFromList）。選單開著時 Esc 只關選單、點選單外面只關選單，那一下不交給遊戲。
+    ///   圖釘、儲物協調器、漏斗挑選中編號鈕不開選單、模式開始時收起選單：那些挑選直接讀 Esc、右鍵、左鍵，和選單會打架。
+    ///   這些模式中清單上的提示框（編號鈕、名字鈕）也停用：不然和遊戲自己的說明疊成兩個框。
     /// </summary>
     static class GroupList
     {
@@ -36,6 +40,21 @@ namespace ProbablyStolenWindowGroups
         /// 字比這個寬（英文、長名字）時照內容加寬，每列同一欄一樣寬。
         /// </summary>
         const float NameWidth = 150f, KeyWidth = 64f, CountWidth = 44f, SmallButtonWidth = 56f, Spacing = 8f;
+        /// <summary>編號鈕（2.7.0 起）的寬度下限；實際照 1～20 最寬的數字＋箭頭加寬，每列一樣寬。</summary>
+        const float NumberWidth = 48f;
+        /// <summary>
+        /// 編號鈕的往下箭頭（2.7.0 起）：自己畫的 5×3 像素圖放大 2 倍（機器樣式的 sprite 也是 2 倍），和數字之間空 4。
+        /// 不用「▾」這類字：西文字型（NotoSans-Medium SDF，靜態字集）沒有 ▾ ▼ ∨，日文字型沒有 ▾ ˅，缺字會顯示成空白（tools/game_fonts.json）。
+        /// </summary>
+        const float ArrowWidth = 10f, ArrowHeight = 6f, ArrowGap = 4f;
+        /// <summary>編號選單每項的三欄（編號、叫出鍵、名字）之間空多少；名字那欄的寬度下限（「（空）」也不會太窄）。</summary>
+        const float MenuColumnGap = 12f, MenuNameMinWidth = 96f;
+        /// <summary>
+        /// 選單開著時擋點擊的那層（透明、接得到射線）的邊長：以清單為中心蓋過整個畫面（圖層的範圍一般是 1920×1080 上下，清單在畫面裡的任何位置都蓋得到）。
+        /// </summary>
+        const float MenuBlockerSize = 20000f;
+        /// <summary>選單裡目前這組那項的底色（乘在按鈕圖上，看得出是哪一項）：機器樣式分頁標題被指著時的淡黃（MachineryStyle.TAB_TEXT_HOVER）。</summary>
+        static Color MenuCurrentTint => MachineryStyle.TAB_TEXT_HOVER;
         /// <summary>機器樣式按鈕的高度（CustomUIMachineryStyle 的 ButtonHeight）；輸入框也設成一樣高，改名時那列不會跳。</summary>
         const float RowHeight = 32f;
         /// <summary>機器樣式按鈕左右各 12 的內距（CreateButton 的 HorizontalLayoutGroup），量字之後加上這個；多 2 免得剛好被切到。</summary>
@@ -54,6 +73,8 @@ namespace ProbablyStolenWindowGroups
         sealed class Row
         {
             public Rules.ListRow Data;
+            /// <summary>2.7.0 起最前面的編號鈕（點開編號選單）。</summary>
+            public CustomUIElement Number;
             public CustomUIElement Name, Input, Key, Count, RenameButton, DeleteButton;
             /// <summary>刪除按了一次、等第二次確認（變紅「確定？」）。</summary>
             public bool Armed;
@@ -96,6 +117,52 @@ namespace ProbablyStolenWindowGroups
         static bool _escSuspended;
         /// <summary>Esc 在 CloseTopmostEscapeTarget 那一步關掉清單的那一幀（CloseIfTopmost）：同一幀的 HandleEscape 不跑。清單關掉時不清。</summary>
         static int _escClosedFrame = -1;
+
+        // 編號選單（2.7.0 起）：清單的根物件底下兩個物件，選單本身與它下面一層蓋滿畫面、透明的擋點擊層（_menuBlocker）。
+        // 掛在根物件底下，MouseOverList 的射線打到它們就算在清單上（FilterPress、BlocksTrash、點了清單排回最上面都照舊）。
+        /// <summary>編號選單開著（物件 Destroy 要到這一幀結束才生效，所以另外記，不看物件在不在）。</summary>
+        static bool _menuOpen;
+        static GameObject _menu, _menuBlocker;
+        /// <summary>選單是從哪一組的編號鈕打開的（選了別的編號就把這組換過去）。</summary>
+        static int _menuGroup;
+        /// <summary>
+        /// 選單收起來的那一幀：點了選單外面的那一下（EventSystem 可能比遊戲的輸入處理器先跑、先把選單收掉）照樣不交給遊戲（FilterPress），
+        /// 同一幀的 Esc 也不再交給遊戲（Rules.DecideEscape 的 MenuAlreadyClosed）。
+        /// </summary>
+        static int _menuClosedFrame = -1;
+        /// <summary>箭頭的圖（第一次用到時畫，之後共用；被卸載了就重畫）。</summary>
+        static Sprite _arrow;
+        /// <summary>
+        /// 選了選單一項之後的下一下點擊（只讀審查、GPT 審查 2026-12-13-2020-release #1 後加）：雙擊選單的項目時，第二下會落到重畫後的清單
+        /// （同一個位置可能換成了別組的名字鈕，等於多叫出一組）、底下的遊戲物品，或選單底下的遊戲視窗 UI（箱子的 ×、機器分頁：
+        /// TreeNodeRender.OnPointerClick，EventSystem 的點擊）。選了一項時記下時間與滑鼠位置（_pickGuard），之後第一次按下滑鼠時判斷一次
+        /// （Rules.SwallowAfterMenuPick：在遊戲的雙擊間隔內、滑鼠沒移動超過 Rules.MenuPickMaxMove），成立就把這一下整個吃掉：
+        /// 遊戲的輸入處理器照「在清單上」擋（FilterPress、雙擊的 BlocksDoubleClick），清單自己的按鈕在放開時的點擊不動作，
+        /// EventSystem 的按下、放開、點擊由「選後擋點擊層」（_pickBlocker）收下。吃掉之後到放開為止由 _clickSwallow 記著（SwallowingClicks）：
+        /// 記住是哪顆鍵，那顆鍵放開的下一幀起不再擋，下一幀起按下的照常（就算緊接著按下）（GPT 審查 2026-12-13-2218-release #2）。
+        /// 不用「擋點擊層留到下一次放開才拆」：那樣過了雙擊間隔、或滑鼠移開很遠的下一下也會被吃掉。
+        /// </summary>
+        static readonly MenuPickGuard _pickGuard = new MenuPickGuard();
+        static readonly ClickSwallow _clickSwallow = new ClickSwallow();
+        static bool _swallowPress;
+        static int _swallowEvalFrame = -1;
+        /// <summary>
+        /// 選後擋點擊層（CreatePickBlocker）：自己的螢幕空間覆蓋 Canvas，蓋在所有遊戲介面上面，只在吃掉的那一下（從按下到那顆鍵放開）接射線。
+        /// 不掛在清單底下：清單重畫、收選單不拆它；清單關掉（Cleanup）、等完第二下（Tick）、擋的那顆鍵放開（GroupListPickBlocker）時才拆。
+        /// </summary>
+        static GameObject _pickBlocker;
+        /// <summary>
+        /// 清單上的提示框（編號鈕、名字鈕）現在停用中：固定、儲物協調器、漏斗挑選模式中停用，免得和遊戲自己的說明
+        /// （TooltipManager）疊成兩個框（編號鈕的事在這些模式中也做不到）。儲物協調器設定按鍵時遊戲沒有說明框，照同一個判斷（PickModeActive）一起停用。
+        /// Tick 看到狀態變了才套用，Build 建好列時照這個值套用，Cleanup 清回 false（下次開清單照常）。
+        /// </summary>
+        static bool _tipsOff;
+        /// <summary>
+        /// 選後擋點擊層 Canvas 的 sortingOrder：要蓋過遊戲的 FloatingWindowCanvas（螢幕空間覆蓋，建立時是 3，之後每進一次店鋪畫面、
+        /// 已經在的覆蓋 Canvas 各加 1，UIFamilyLayer.EnsureCanvas）、框架的 overlay 層（CustomUIManager 900）與簡易待辦的懸浮單（32000）；
+        /// 本 mod 的提示（32100）沒有 GraphicRaycaster，不接射線，排在它下面也沒關係。
+        /// </summary>
+        const int PickBlockerSortingOrder = 32050;
 
         /// <summary>清單開著（框架的視窗還在、看得到）。</summary>
         internal static bool IsOpen => _window != null && _window.IsAlive && _window.IsVisible;
@@ -224,6 +291,7 @@ namespace ProbablyStolenWindowGroups
         /// </summary>
         static void MoveToMouse()
         {
+            CloseMenu("清單移到滑鼠旁邊"); // 選單是照編號鈕的位置開的，清單搬走就收掉（2.7.0 起）
             var mouse = Input.mousePosition;
             Place(new Vector2(mouse.x, mouse.y));
             BringToFront();
@@ -297,6 +365,7 @@ namespace ProbablyStolenWindowGroups
 
         static void Cleanup()
         {
+            CloseMenu("清單關掉了", markFrame: false); // 清單關掉（任何原因）時選單一起收（2.7.0 起）；根物件銷毀時它們本來就跟著銷毀
             _window = null;
             Dragging = false;
             _hitFrame = -1;
@@ -308,6 +377,10 @@ namespace ProbablyStolenWindowGroups
             _closeReason = null;
             _relayoutPending = false;
             _swallowGroup = 0;
+            _pickGuard.Disarm();
+            _clickSwallow.Stop();
+            DestroyPickBlocker();
+            _tipsOff = false; // 列都跟著清單銷毀了；下次開清單新建的提示框照常（開清單時本來就不在挑選模式中，CanAct）
         }
 
         /// <summary>存了或清空了群組（Groups）：清單開著就重畫，左上角不動。</summary>
@@ -323,6 +396,8 @@ namespace ProbablyStolenWindowGroups
             var rec = Groups.Current();
             if (rec == null) { Close("遊戲的資料不見了或群組檔讀不了"); return; }
             if (_editing != null) EndEdit(true, "清單要重畫");
+            // 編號選單掛在根物件底下（不在 ContentRoot 裡），ClearContainer 清不到：先收掉，不留孤兒物件（2.7.0 起）
+            CloseMenu("清單要重畫");
             // 捲動區重建後回到原本捲到的位置（存了、刪了，清單重畫但不跳回最上面）
             var oldScroll = _window.ContentRoot.GetComponentInChildren<ScrollRect>(true);
             float? scrollPos = oldScroll != null ? oldScroll.verticalNormalizedPosition : (float?)null;
@@ -364,6 +439,14 @@ namespace ProbablyStolenWindowGroups
                 var row = new Row { Data = d };
                 b.BeginRow(Spacing, TextAnchor.MiddleLeft);
 
+                // 編號鈕（2.7.0 起）：這組的編號加往下的箭頭，點開編號選單；提示框說選有組的＝對調、空的＝搬過去
+                b.AddButton(g.ToString(System.Globalization.CultureInfo.InvariantCulture), () => NumberClicked(g));
+                row.Number = b.Last;
+                NoNavigation(row.Number);
+                Plain(row.Number, HorizontalAlignmentOptions.Center);
+                AddArrow(row.Number);
+                row.Number.SetTooltip(Rules.EscapeRichText(Strings.NumberTip));
+
                 b.AddButton(Strings.DisplayName(g, d.Name), () => NameClicked(g));
                 row.Name = b.Last;
                 Plain(row.Name, HorizontalAlignmentOptions.Left);
@@ -394,6 +477,29 @@ namespace ProbablyStolenWindowGroups
                 _rows.Add(row);
             }
             if (_scroll) b.End();
+            // 挑選模式中重畫（在清單上刪除；改名不重畫，EndEdit 的 SetTooltip 沿用同一個元件、enabled 不變）：新建的提示框觸發元件照目前的狀態停用
+            if (_tipsOff) ApplyTips(true);
+        }
+
+        /// <summary>
+        /// 停用或開回清單上的提示框：編號鈕、名字鈕的 CustomUITooltipTrigger（框架 SetTooltip 加的）。
+        /// 停用時它的 OnDisable 會叫 CustomUIManager.HideTooltip(this)，正顯示著的提示框馬上收起；停用的元件也收不到 OnPointerEnter，
+        /// 不會再跳出來。開回來時滑鼠要重新移進按鈕才顯示（OnPointerEnter 只在移進時送）。
+        /// </summary>
+        static void ApplyTips(bool off)
+        {
+            foreach (var r in _rows)
+            {
+                SetTipEnabled(r.Number, !off);
+                SetTipEnabled(r.Name, !off);
+            }
+        }
+
+        static void SetTipEnabled(CustomUIElement e, bool on)
+        {
+            if (e == null || e.root == null) return;
+            var t = e.root.GetComponent<CustomUITooltipTrigger>();
+            if (t != null && t.enabled != on) t.enabled = on;
         }
 
         /// <summary>
@@ -406,6 +512,60 @@ namespace ProbablyStolenWindowGroups
             e.text.parseCtrlCharacters = false;
             e.text.enableWordWrapping = false;
             e.text.horizontalAlignment = align;
+        }
+
+        /// <summary>
+        /// 編號鈕的往下箭頭（2.7.0 起）：按鈕的 HorizontalLayoutGroup 裡、數字後面加一張自己畫的小圖（ArrowSprite），顏色同按鈕的字。
+        /// 畫不出來（不該發生）就只有數字，點了照樣開選單。
+        /// </summary>
+        static void AddArrow(CustomUIElement e)
+        {
+            if (e == null || e.root == null) return;
+            var sprite = ArrowSprite();
+            if (sprite == null) return;
+            var hlg = e.root.GetComponent<HorizontalLayoutGroup>();
+            if (hlg != null) hlg.spacing = ArrowGap;
+            var go = new GameObject("arrow", typeof(RectTransform));
+            go.transform.SetParent(e.root.transform, false);
+            var img = go.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = Image.Type.Simple;
+            img.raycastTarget = false;
+            img.color = MachineryStyle.BUTTON_TEXT;
+            var le = go.AddComponent<LayoutElement>();
+            le.minWidth = le.preferredWidth = ArrowWidth;
+            le.minHeight = le.preferredHeight = ArrowHeight;
+        }
+
+        /// <summary>
+        /// 往下的三角形（5×3 像素，上面一排 5 格、中間 3 格、下面 1 格；白色，用 Image.color 上色）。不從檔案讀（只透過 ModHelper 讀檔，
+        /// 而且就幾個像素），第一次用到時畫；HideAndDontSave：換場景時 Unity 卸載沒人用的資源不會把它卸掉。點取樣（Point），放大 2 倍不糊。
+        /// </summary>
+        static Sprite ArrowSprite()
+        {
+            if (_arrow != null) return _arrow;
+            try
+            {
+                const int w = 5, h = 3;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+                {
+                    name = "WindowGroups_Arrow",
+                    filterMode = FilterMode.Point,
+                    wrapMode = TextureWrapMode.Clamp,
+                    hideFlags = HideFlags.HideAndDontSave,
+                };
+                var px = new Color32[w * h];
+                for (int y = 0; y < h; y++)       // y＝0 是最下面一排
+                    for (int x = 0; x < w; x++)
+                        px[y * w + x] = Math.Abs(x - w / 2) <= y ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                _arrow = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+                _arrow.name = "WindowGroups_Arrow";
+                _arrow.hideFlags = HideFlags.HideAndDontSave;
+            }
+            catch (Exception e) { WindowGroupsMod.DebugLog($"畫編號鈕的箭頭失敗（只顯示數字）：{e.Message}"); }
+            return _arrow;
         }
 
         /// <summary>名字按鈕的字靠左（機器樣式的按鈕預設置中，示意圖的名字靠左）。</summary>
@@ -462,6 +622,12 @@ namespace ProbablyStolenWindowGroups
             else
             {
                 float name = NameWidth, key = KeyWidth, count = CountWidth, rename = SmallButtonWidth, del = SmallButtonWidth;
+                // 編號鈕（2.7.0 起）：1～20 都放得下（換編號後同一列的數字會變），數字＋箭頭＋按鈕左右的內距
+                float number = NumberWidth;
+                var firstNumber = _rows[0].Number;
+                for (int g = 1; g <= Rules.GroupCount; g++)
+                    number = Mathf.Max(number, TextWidth(firstNumber, g.ToString(System.Globalization.CultureInfo.InvariantCulture)) + ArrowGap + ArrowWidth + ButtonPadding);
+                number = Mathf.Ceil(number);
                 foreach (var r in _rows)
                 {
                     name = Mathf.Max(name, TextWidth(r.Name) + ButtonPadding);
@@ -474,6 +640,7 @@ namespace ProbablyStolenWindowGroups
                 name = Mathf.Ceil(name); key = Mathf.Ceil(key); count = Mathf.Ceil(count); rename = Mathf.Ceil(rename); del = Mathf.Ceil(del);
                 foreach (var r in _rows)
                 {
+                    Fixed(r.Number, number);
                     Fixed(r.Name, name);
                     Fixed(r.Input, name);
                     Fixed(r.Key, key);
@@ -481,7 +648,7 @@ namespace ProbablyStolenWindowGroups
                     Fixed(r.RenameButton, rename);
                     Fixed(r.DeleteButton, del);
                 }
-                contentWidth = name + key + count + rename + del + 4 * Spacing + (_scroll ? ScrollbarRoom : 0f);
+                contentWidth = number + name + key + count + rename + del + 5 * Spacing + (_scroll ? ScrollbarRoom : 0f);
             }
             float width = contentWidth + ChromeX;
             var title = _window.frame != null ? _window.frame.titleText : null;
@@ -597,6 +764,11 @@ namespace ProbablyStolenWindowGroups
         /// 遊戲找物品的射線（RenderHandler.RaycastElement）會穿過清單。雙擊處理器照遊戲 ItemSelectHandler 的做法叫 ConsumePress：
         /// 它看到這一幀的按下被用掉就整個重設，連上一下的記憶也清掉，放開時不會對之前點過的物品做「單擊互動」。
         /// 鍵盤的鍵照常（清單開著時群組的鍵照常、改名時 IsTyping 遊戲自己會擋）。放開不擋：沒收到按下的處理器沒有要收尾的。
+        /// 2.7.0 起編號選單開著時不管滑鼠在哪都擋（點選單外面只關選單，那一下不交給遊戲），選單在這一幀剛收掉的也擋：
+        /// EventSystem（擋點擊層收下那一下、收掉選單）和遊戲的輸入處理器誰先跑不一定。選單的擋點擊層蓋滿畫面，平常射線也會打到它；
+        /// 不只靠射線，是因為別的 Canvas（排序在清單上面的介面）可能蓋在它上面。
+        /// 選了選單一項之後吃掉的那一下，從按下到那顆鍵放開（SwallowingClicks）也擋：按著那一下時再按另一顆滑鼠鍵，EventSystem 那邊由選後擋點擊層收下，
+        /// 這裡的 MouseOverList 卻認不出選後擋點擊層（另一個根 Canvas），不擋的話那一下會交給遊戲（和 BlocksTrash、BlocksScroll 同一個說法；只讀審查後加）。
         /// </summary>
         internal static void FilterPress(InputActionHandler handler, ISet<KeyCode> keysPressed)
         {
@@ -606,26 +778,36 @@ namespace ProbablyStolenWindowGroups
                 bool mouse = false;
                 foreach (var k in MouseKeys)
                     if (keysPressed.Contains(k)) { mouse = true; break; }
-                if (!mouse || !MouseOverList()) return;
+                if (!mouse) return;
+                bool menu = _menuOpen || _menuClosedFrame == Time.frameCount || SwallowingClicks() || PressSwallowed();
+                if (!menu && !MouseOverList()) return;
                 if (handler is ItemMouseDoubleClickHandler doubleClick) doubleClick.ConsumePress();
                 else
                     foreach (var k in MouseKeys) keysPressed.Remove(k);
                 if (_filteredFrame != Time.frameCount)
                 {
                     _filteredFrame = Time.frameCount;
-                    WindowGroupsMod.DebugLog("滑鼠在群組清單上按下：不交給遊戲的物品操作");
+                    WindowGroupsMod.DebugLog(menu ? "編號選單開著時按了滑鼠：不交給遊戲的物品操作" : "滑鼠在群組清單上按下：不交給遊戲的物品操作");
                 }
             }
             catch (Exception e) { WindowGroupsMod.DebugLog($"擋清單上的滑鼠鍵出錯（照遊戲原本的處理）：{e.Message}"); }
         }
 
-        /// <summary>丟垃圾鍵（StoreUIManager.TryTrashHoveredItem 之前，Patches.cs）：滑鼠在清單上時不丟（它的射線會穿過清單、丟掉底下的物品）。</summary>
+        /// <summary>
+        /// 丟垃圾鍵（StoreUIManager.TryTrashHoveredItem 之前，Patches.cs）：滑鼠在清單上時不丟（它的射線會穿過清單、丟掉底下的物品）。
+        /// 2.7.0 起編號選單開著時也不丟（照「在清單上」一樣擋）；選了選單一項之後吃掉的那一下（從按下到那顆鍵放開）也不丟
+        /// （GPT 審查 2026-12-13-2126-release #1）：那時選單已經收掉，射線第一個命中物是選後擋點擊層（另一個根 Canvas、不在清單底下），
+        /// MouseOverList 認不出來，玩家把丟垃圾鍵改綁成滑鼠中鍵或右鍵時，會丟掉透明的擋點擊層底下的物品。
+        /// </summary>
         internal static bool BlocksTrash()
         {
             try
             {
-                if (!MouseOverList()) return false;
-                WindowGroupsMod.DebugLog("滑鼠在群組清單上：丟垃圾鍵不動作（不丟清單底下的物品）");
+                bool swallowing = SwallowingClicks() || PressSwallowed();
+                if (!_menuOpen && !swallowing && !MouseOverList()) return false;
+                WindowGroupsMod.DebugLog(_menuOpen ? "編號選單開著：丟垃圾鍵不動作"
+                    : swallowing ? "選了選單一項後吃掉的那一下：丟垃圾鍵不動作（不丟選後擋點擊層底下的物品）"
+                    : "滑鼠在群組清單上：丟垃圾鍵不動作（不丟清單底下的物品）");
                 return true;
             }
             catch { return false; }
@@ -647,6 +829,7 @@ namespace ProbablyStolenWindowGroups
         {
             try
             {
+                if (ClickSwallowed(Find(group)?.Name, "NameClicked")) return;
                 // 清單留著：可以接著點別組，再點同一組照「再按一次」的設定。叫出之後 Act 會把清單排回最上面。
                 // 名字按鈕不留在選取狀態：不然之後按 Enter／Space（遊戲的 Submit）會再點一次、又叫出或關掉那組
                 Deselect(Find(group)?.Name);
@@ -659,6 +842,7 @@ namespace ProbablyStolenWindowGroups
         {
             try
             {
+                if (ClickSwallowed(Find(group)?.RenameButton, "RenameClicked")) return;
                 var row = Find(group);
                 if (row == null) return;
                 if (_swallowGroup == group)
@@ -746,6 +930,7 @@ namespace ProbablyStolenWindowGroups
         {
             try
             {
+                if (ClickSwallowed(Find(group)?.DeleteButton, "DeleteClicked")) return;
                 var row = Find(group);
                 if (row == null) return;
                 if (!row.Armed)
@@ -762,6 +947,479 @@ namespace ProbablyStolenWindowGroups
                 Groups.ClearFromList(group); // 和沒開視窗時按儲存一樣清空（名字一起），提示「已清空」，清單重畫
             }
             catch (Exception e) { WindowGroupsMod.Log.Error($"群組清單刪除群組 {group} 出錯：{e}"); }
+        }
+
+        // ---------------- 編號選單（2.7.0 起） ----------------
+
+        /// <summary>
+        /// 點了編號鈕：打開編號選單（已經開著的話先收掉；同一組再點一下＝收起來）。改名到一半時先照存
+        /// （輸入框失去焦點時通常已經存好，這裡是保險：按下與放開在同一幀時 PollEdit 可能還沒看到），刪除的「確定？」變回來。
+        /// 改名的「吃掉放開時的點擊」（_swallowGroup）只在改名鈕上看，不會吃掉編號鈕的點擊。
+        /// 選單開著時擋點擊層蓋住整個清單，這顆按鈕點不到（點了是「點選單外面」，只收選單），所以平常不會走到「已經開著」那條。
+        /// 圖釘、儲物協調器、漏斗正在挑選時不開選單（PickModeActive），改名照存、刪除的確認變回來照做。
+        /// </summary>
+        static void NumberClicked(int group)
+        {
+            try
+            {
+                if (ClickSwallowed(Find(group)?.Number, "NumberClicked")) return;
+                var row = Find(group);
+                if (row == null) return;
+                // 不留在選取狀態：不然之後按 Enter／Space（遊戲的 Submit）會再點一次、又開選單
+                Deselect(row.Number);
+                if (_editing != null) EndEdit(true, "點了編號鈕");
+                DisarmAll();
+                // 圖釘、儲物協調器、漏斗挑選中不開選單（那些挑選直接讀 Esc、右鍵、左鍵，和選單會打架）。不跳提示，只寫除錯 log
+                if (PickModeActive())
+                {
+                    WindowGroupsMod.DebugLog("群組清單：圖釘模式中、儲物協調器正在挑選或設定按鍵、或漏斗正在挑選，編號鈕不開選單");
+                    return;
+                }
+                if (_menuOpen)
+                {
+                    bool same = _menuGroup == group;
+                    CloseMenu("又點了編號鈕");
+                    if (same) return;
+                }
+                OpenMenu(row);
+            }
+            catch (Exception e)
+            {
+                WindowGroupsMod.Log.Error($"群組清單打開編號選單出錯：{e}");
+                CloseMenu("打開時出錯"); // 建到一半壞掉：不留半個選單與擋點擊層
+            }
+        }
+
+        /// <summary>
+        /// 打開編號選單：1～20 每個編號一項（編號、叫出鍵、名字；空的寫「（空）」），目前這組的底色標出來。
+        /// 不用遊戲的下拉（CustomUIBuilder.AddDropdown）：機器樣式沒有下拉（CustomUIMachineryStyle.Create 回傳 null，改用一般的 prefab 再 Reskin，
+        /// 把裡面每一張圖都換成同一種底板，箭頭與勾勾會不見；遊戲自己也沒有在機器樣式的視窗用下拉），而且 TMP_Dropdown 展開時的 Blocker 掛在
+        /// 根 Canvas、不在清單底下，MouseOverList 打不到清單，標題要只顯示編號也得另外處理。這裡用框架的按鈕自己排，掛在清單的根物件底下：
+        /// - 擋點擊層：透明的 Image，蓋滿畫面、接得到射線，排在清單內容之後、選單之前。點選單外面（含清單自己的按鈕、標題列、×）就是點到它：
+        ///   只收選單（GroupListMenuBlocker），EventSystem 的點擊與拖曳都被它收下，遊戲的輸入處理器由 FilterPress 擋掉。
+        /// - 選單：機器樣式的外框圖（BevelFrame）＋垂直排版，每項是一顆機器樣式的按鈕，裡面三欄字；放不下 20 項時用框架的捲動區。
+        /// 位置照編號鈕：開在按鈕下面，下面放不下就開在上面（Rules.PlaceMenu）。
+        /// </summary>
+        static void OpenMenu(Row row)
+        {
+            var cm = CustomUIManager.Instance;
+            var rec = Groups.Current();
+            if (cm == null || rec == null) { WindowGroupsMod.DebugLog("群組清單：遊戲的資料不見了或群組檔讀不了，不開編號選單"); return; }
+            if (!IsOpen || row.Number == null || row.Number.Rect == null) return;
+            var rootRt = _window.Rect;
+            var parent = rootRt.parent as RectTransform;
+            if (parent == null) return;
+            var entries = Rules.BuildMenuEntries(g => rec.Get(g).Count, rec.GetName, Settings.RecallKeys());
+
+            _menuOpen = true;
+            _menuGroup = row.Data.Group;
+            _hitFrame = -1;
+
+            // 擋點擊層：以清單為中心、蓋滿畫面，透明但接得到射線
+            _menuBlocker = new GameObject("WindowGroups_NumberMenuBlocker", typeof(RectTransform));
+            _menuBlocker.transform.SetParent(rootRt, false);
+            var brt = (RectTransform)_menuBlocker.transform;
+            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
+            brt.anchoredPosition = Vector2.zero;
+            brt.sizeDelta = new Vector2(MenuBlockerSize, MenuBlockerSize);
+            var bimg = _menuBlocker.AddComponent<Image>();
+            bimg.color = new Color(0f, 0f, 0f, 0f);
+            bimg.raycastTarget = true;
+            _menuBlocker.AddComponent<GroupListMenuBlocker>().closesMenu = true;
+
+            // 選單本身：左上角當 pivot、錨在清單的左上角，anchoredPosition 就是相對清單左上角的位置
+            _menu = new GameObject("WindowGroups_NumberMenu", typeof(RectTransform));
+            _menu.transform.SetParent(rootRt, false);
+            var mrt = (RectTransform)_menu.transform;
+            mrt.anchorMin = mrt.anchorMax = mrt.pivot = new Vector2(0f, 1f);
+            var mimg = _menu.AddComponent<Image>();
+            mimg.sprite = MachineryStyle.BevelFrame; // 和框架的機器樣式面板（CustomUIMachineryStyle.CreatePanel）同一張圖、同一種切法
+            mimg.type = Image.Type.Sliced;
+            mimg.pixelsPerUnitMultiplier = 0.5f;
+            mimg.color = Color.white;
+            mimg.raycastTarget = true; // 點在項目之間的空隙也算在選單上，不是「選單外面」
+            _menu.AddComponent<GroupListMenuBlocker>(); // 收下點在空隙的那一下（不往上傳到清單外面的父物件），不收選單
+            var vlg = _menu.AddComponent<VerticalLayoutGroup>();
+            int pad = Mathf.RoundToInt(Rules.MenuPadding);
+            vlg.padding = new RectOffset(pad, pad, pad, pad);
+            vlg.spacing = Rules.MenuSpacing;
+            vlg.childAlignment = TextAnchor.UpperLeft;
+            vlg.childControlWidth = vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = vlg.childForceExpandHeight = false;
+
+            var pr = parent.rect;
+            int visible = Rules.MenuVisibleRows(pr.height - 2 * Rules.ListEdgeMargin);
+            bool scroll = visible < entries.Count;
+            var b = new CustomUIBuilder(cm, _window, mrt);
+            GameObject scrollGo = null;
+            if (scroll)
+            {
+                b.BeginScroll(visible * Rules.MenuRowHeight + (visible - 1) * Rules.MenuSpacing);
+                scrollGo = mrt.childCount > 0 ? mrt.GetChild(mrt.childCount - 1).gameObject : null;
+                var cvlg = b.CurrentContainer.GetComponent<VerticalLayoutGroup>();
+                if (cvlg != null) cvlg.spacing = Rules.MenuSpacing;
+            }
+            var items = new List<(Rules.MenuEntry entry, CustomUIElement button, TextMeshProUGUI key, TextMeshProUGUI name)>();
+            foreach (var en in entries)
+            {
+                int g = en.Group;
+                b.AddButton(g.ToString(System.Globalization.CultureInfo.InvariantCulture), () => MenuPicked(g));
+                var e = b.Last;
+                NoNavigation(e);
+                Plain(e, HorizontalAlignmentOptions.Right); // 數字靠右：1 和 20 的個位數對齊
+                var hlg = e.root != null ? e.root.GetComponent<HorizontalLayoutGroup>() : null;
+                if (hlg != null) { hlg.childAlignment = TextAnchor.MiddleLeft; hlg.spacing = MenuColumnGap; }
+                // 叫出鍵與名字：複製按鈕自己的字（字型、大小、顏色和數字一樣），名字照字面顯示（關掉 rich text，和清單一樣）
+                var key = CloneText(e, en.Key ?? Rules.NoKey);
+                var name = CloneText(e, Strings.MenuName(en));
+                if (!en.Used && name != null) name.color = MachineryStyle.BUTTON_TEXT_DISABLED; // 空的編號淡一點
+                if (g == _menuGroup && e.image != null) e.image.color = MenuCurrentTint; // 目前這組
+                items.Add((en, e, key, name));
+            }
+            if (scroll) b.End();
+
+            // 欄寬：每欄取最寬的字（先設字再量：繁中 mod 在 text 的 setter 就轉好了），每項一樣寬
+            float numW = 0f, keyW = 0f, nameW = MenuNameMinWidth;
+            foreach (var it in items)
+            {
+                numW = Mathf.Max(numW, TextWidth(it.button) + 2f);
+                if (it.key != null) keyW = Mathf.Max(keyW, it.key.GetPreferredValues().x + 2f);
+                if (it.name != null) nameW = Mathf.Max(nameW, it.name.GetPreferredValues().x + 2f);
+            }
+            numW = Mathf.Ceil(numW); keyW = Mathf.Ceil(keyW); nameW = Mathf.Ceil(nameW);
+            float itemW = Mathf.Ceil(numW + keyW + nameW + 2 * MenuColumnGap + ButtonPadding);
+            foreach (var it in items)
+            {
+                FixText(it.button != null ? it.button.text : null, numW);
+                FixText(it.key, keyW);
+                FixText(it.name, nameW);
+                it.button.SetFixedWidth(itemW);
+            }
+            if (scrollGo != null)
+            {
+                var le = scrollGo.GetComponent<LayoutElement>();
+                if (le == null) le = scrollGo.AddComponent<LayoutElement>();
+                le.minWidth = le.preferredWidth = itemW + ScrollbarRoom;
+                le.flexibleWidth = 0f;
+            }
+
+            // 大小：照排版量（先排一次量、設好大小再排一次，和清單的 Layout 一樣）
+            mrt.sizeDelta = new Vector2(itemW + 2 * pad, 100f);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(mrt);
+            float w = Mathf.Ceil(LayoutUtility.GetPreferredWidth(mrt)), h = Mathf.Ceil(LayoutUtility.GetPreferredHeight(mrt));
+            mrt.sizeDelta = new Vector2(w, h);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(mrt);
+
+            // 位置：在清單所在圖層的座標裡照編號鈕算（Rules.PlaceMenu），再換回相對清單左上角，對齊像素
+            var corners = new Vector3[4];
+            row.Number.Rect.GetWorldCorners(corners); // 0 左下、1 左上
+            Vector2 bl = parent.InverseTransformPoint(corners[0]), tl = parent.InverseTransformPoint(corners[1]);
+            var pos = Rules.PlaceMenu(bl.x, tl.y, bl.y, w, h, pr.xMin, pr.yMin, pr.xMax, pr.yMax);
+            Vector2 local = rootRt.InverseTransformPoint(parent.TransformPoint(new Vector3(pos.left, pos.top, 0f)));
+            var rr = rootRt.rect;
+            var at = local - new Vector2(rr.xMin, rr.yMax);
+            var canvas = rootRt.GetComponentInParent<Canvas>();
+            float scale = canvas != null ? canvas.scaleFactor : 1f;
+            mrt.anchoredPosition = new Vector2(Rules.SnapToPixel(at.x, scale), Rules.SnapToPixel(at.y, scale));
+
+            // 捲動時讓目前這組那項看得到（放在看得到的範圍中間附近）
+            if (scroll)
+            {
+                var sr = scrollGo != null ? scrollGo.GetComponentInChildren<ScrollRect>(true) : null;
+                if (sr != null)
+                {
+                    if (sr.content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
+                    int hidden = entries.Count - visible;
+                    int topIndex = Mathf.Clamp(_menuGroup - 1 - visible / 2, 0, hidden);
+                    sr.verticalNormalizedPosition = hidden > 0 ? 1f - (float)topIndex / hidden : 1f;
+                }
+            }
+            WindowGroupsMod.DebugLog($"群組清單：打開群組 {_menuGroup} 的編號選單（{(scroll ? $"捲動，看得到 {visible} 項" : "20 項")}），" +
+                                     $"左上角相對清單 ({mrt.anchoredPosition.x:0},{mrt.anchoredPosition.y:0})、大小 {w:0}×{h:0}");
+        }
+
+        /// <summary>選單一項裡的第二、三欄字：複製那顆按鈕自己的字（字型、大小、顏色一樣），照字面顯示、靠左、不換行。</summary>
+        static TextMeshProUGUI CloneText(CustomUIElement e, string s)
+        {
+            if (e == null || e.text == null || e.root == null) return null;
+            var go = UnityEngine.Object.Instantiate(e.text.gameObject, e.root.transform, false);
+            go.name = "label";
+            var t = go.GetComponent<TextMeshProUGUI>();
+            if (t == null) return null;
+            t.richText = false;
+            t.parseCtrlCharacters = false;
+            t.enableWordWrapping = false;
+            t.horizontalAlignment = HorizontalAlignmentOptions.Left;
+            t.text = s ?? "";
+            return t;
+        }
+
+        /// <summary>選單一欄字的寬度固定（按鈕的 HorizontalLayoutGroup 照 LayoutElement 排）。</summary>
+        static void FixText(TMP_Text t, float width)
+        {
+            if (t == null) return;
+            var le = t.GetComponent<LayoutElement>();
+            if (le == null) le = t.gameObject.AddComponent<LayoutElement>();
+            le.minWidth = le.preferredWidth = width;
+            le.flexibleWidth = 0f;
+        }
+
+        /// <summary>
+        /// 選了選單的一項：先收選單；選目前的編號＝什麼都不做；選別的就換（Groups.MoveFromList：有組＝對調、空的＝搬過去，
+        /// 清單重畫）。不確認、不跳提示。
+        /// </summary>
+        static void MenuPicked(int target)
+        {
+            try
+            {
+                // 同一幀先被別的路收掉（Esc、點了選單外面）時，Destroy 要到幀尾才生效、舊按鈕的點擊照樣會送到：不再換編號（審查後加）
+                if (!_menuOpen) return;
+                int from = _menuGroup;
+                CloseMenu($"選了 {target}");
+                // 下一下點擊在雙擊間隔內、沒移動的話整個吃掉（雙擊選單項目時第二下不落到重畫後的清單或遊戲上）
+                var mp = Input.mousePosition;
+                // 記下這一幀：按下與放開在同一幀時，這一幀的「按下了」是選的那一下本身，不算第二下（GPT 審查 2026-12-13-2126-release #3）
+                _pickGuard.Arm(Time.frameCount, Time.unscaledTime, mp.x, mp.y);
+                _swallowEvalFrame = -1; // 這一幀稍後問的要重新判斷（拿到的是「選的那一幀的按下不算」）
+                CreatePickBlocker(); // EventSystem 的點擊（選單底下的箱子 ×、機器分頁）也要擋：GPT 審查 2026-12-13-2020-release #1
+                if (target == from) { WindowGroupsMod.DebugLog($"群組清單：選了目前的編號 {from}，不動"); return; }
+                Groups.MoveFromList(from, target);
+            }
+            catch (Exception e) { WindowGroupsMod.Log.Error($"群組清單換編號出錯：{e}"); }
+        }
+
+        /// <summary>選單的項目與編號鈕不參與鍵盤導覽：按下時不變成 EventSystem 的選取（不會之後按 Enter／Space 又觸發），方向鍵也不會把選取導到擋點擊層底下的清單按鈕。</summary>
+        static void NoNavigation(CustomUIElement e)
+        {
+            if (e == null || e.button == null) return;
+            e.button.navigation = new Navigation { mode = Navigation.Mode.None };
+        }
+
+        /// <summary>
+        /// 這一幀的按下是不是「選了選單一項之後、要吃掉的那一下」（見 _pickGuard）。一幀只判斷一次（同一幀的 FilterPress、雙擊、清單按鈕、
+        /// 選後擋點擊層的射線過濾都拿同一個答案，誰先問都一樣：時間與滑鼠位置在同一幀裡不變）。選了之後第一次按下滑鼠（左、中、右鍵）時判斷，
+        /// 不管成不成立都只判斷這一次（選的那一幀的按下不算，是選的那一下本身）；過了雙擊間隔、或滑鼠移開超過門檻還沒按就不再等（MenuPickGuard，在 Rules.cs）。
+        /// 成立時記下按的是哪顆鍵（_clickSwallow.Start，左、右、中照順序第一個這一幀按下的），到那顆鍵放開為止清單按鈕的點擊也吃掉、
+        /// 選後擋點擊層也一直接射線（SwallowingClicks）。
+        /// </summary>
+        static bool PressSwallowed()
+        {
+            int f = Time.frameCount;
+            if (_swallowEvalFrame == f) return _swallowPress;
+            _swallowEvalFrame = f;
+            _swallowPress = false;
+            if (!_pickGuard.Armed) return false;
+            // 已經在圖釘、儲物協調器、漏斗的挑選模式中：不再等第二下（GPT 審查 2026-12-13-2218-release #1，Tick 也有同一段）。
+            // 這裡也看，是因為這一幀的輸入處理器、射線可能比 Tick 先問：只放在 Tick 的話，進模式後的下一幀先問的那一下照樣被吃（只讀審查後加）
+            if (PickModeActive())
+            {
+                _pickGuard.Disarm();
+                WindowGroupsMod.DebugLog("群組清單：選了選單一項後進了挑選模式，不再等雙擊的第二下");
+                return false;
+            }
+            try
+            {
+                int button = Input.GetMouseButtonDown(0) ? 0 : Input.GetMouseButtonDown(1) ? 1 : Input.GetMouseButtonDown(2) ? 2 : -1;
+                bool pressed = button >= 0;
+                var m = Input.mousePosition;
+                _swallowPress = _pickGuard.Evaluate(f, Time.unscaledTime, Rules.DoubleClickInterval(GameDoubleClickSeconds()), pressed, m.x, m.y);
+                if (_swallowPress)
+                {
+                    _clickSwallow.Start(button, f);
+                    WindowGroupsMod.DebugLog($"群組清單：選了選單一項後在雙擊間隔內、原地又按了滑鼠（雙擊的第二下，鍵 {button}），這一下不動作");
+                }
+            }
+            catch (Exception e)
+            {
+                _pickGuard.Disarm();
+                WindowGroupsMod.DebugLog($"判斷選單後的那一下出錯（照常處理）：{e.Message}");
+            }
+            return _swallowPress;
+        }
+
+        /// <summary>
+        /// 吃掉的那一下這一幀還擋不擋（ClickSwallow，在 Rules.cs；GPT 審查 2026-12-13-2218-release #2、#3）：照擋的那顆鍵這一幀放開了、按著問。
+        /// 從按下到那顆鍵放開的那一幀都擋（放開那一幀清單按鈕的點擊回呼照樣吃掉），下一幀起不再擋，下一幀起按下的照常（就算緊接著按下）；
+        /// 別顆鍵怎麼按都不影響。FilterPress、雙擊、丟垃圾鍵、滾輪、清單按鈕、選後擋點擊層與 Tick 都問這裡，同一幀問幾次答案都一樣
+        /// （Input 在同一幀不變）。Tick 每幀都會問，放開的那一幀通常記得到；萬一放開的那一幀沒人問到（失焦、別的每幀處理丟例外），之後問到時那顆鍵沒按著就當成已經放開；那時又按下了的話，那一下也照樣擋到再放開（兩邊說法一致）。
+        /// </summary>
+        static bool SwallowingClicks()
+        {
+            if (!_clickSwallow.Active) return false;
+            try
+            {
+                int b = _clickSwallow.Button;
+                return _clickSwallow.Query(Time.frameCount, Input.GetMouseButtonUp(b), Input.GetMouseButton(b));
+            }
+            catch (Exception e)
+            {
+                _clickSwallow.Stop();
+                WindowGroupsMod.DebugLog($"判斷吃掉的那一下放開了沒出錯（不再擋）：{e.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 選後擋點擊層（GPT 審查 2026-12-13-2020-release #1）：選了選單一項之後，選單與它的擋點擊層就收掉了，雙擊的第二下在 EventSystem 那邊
+        /// 會落到選單底下的遊戲視窗 UI（箱子的 × 是 closeCallback＋Hide、機器分頁是 Select，都是 TreeNodeRender.OnPointerClick），
+        /// 不經過 FilterPress、遊戲的雙擊這些路。所以另外建一層：
+        /// - 自己的根 Canvas（螢幕空間覆蓋、sortingOrder PickBlockerSortingOrder、有 GraphicRaycaster），整個畫面一張透明的 Image。
+        ///   清單在 paper 層，被升到 FloatingWindowCanvas 的箱子視窗會蓋在清單上面，掛在清單底下的層擋不到它們，所以不掛在清單底下。
+        /// - Image 上的 GroupListPickBlocker 是 ICanvasRaycastFilter：只有 PressSwallowed 成立的那一下（和 SwallowingClicks，到那顆鍵放開為止）接射線，
+        ///   射線發生時才判斷，EventSystem 與本 mod 的每幀誰先跑都一樣；平常（等第二下的這段時間滑鼠移動、懸停）射線照常穿過去。
+        /// - 收下的按下、放開、點擊、拖曳、滾輪都不往上傳；擋的那顆鍵放開時（OnPointerUp，別顆鍵放開不拆）拆掉，等不到第二下了（Tick）也拆。
+        /// </summary>
+        static void CreatePickBlocker()
+        {
+            DestroyPickBlocker();
+            try
+            {
+                _pickBlocker = new GameObject("WindowGroups_AfterPickBlocker", typeof(RectTransform));
+                var canvas = _pickBlocker.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = PickBlockerSortingOrder;
+                _pickBlocker.AddComponent<GraphicRaycaster>();
+                var layer = new GameObject("blocker", typeof(RectTransform));
+                layer.transform.SetParent(_pickBlocker.transform, false);
+                var rt = (RectTransform)layer.transform;
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
+                var img = layer.AddComponent<Image>();
+                img.color = new Color(0f, 0f, 0f, 0f);
+                img.raycastTarget = true;
+                layer.AddComponent<GroupListPickBlocker>();
+            }
+            catch (Exception e)
+            {
+                WindowGroupsMod.DebugLog($"建選後擋點擊層失敗（雙擊的第二下可能點到選單底下的遊戲視窗）：{e.Message}");
+                DestroyPickBlocker();
+            }
+        }
+
+        static void DestroyPickBlocker()
+        {
+            if (_pickBlocker != null) UnityEngine.Object.Destroy(_pickBlocker); // 幀尾才生效：這一幀還在處理的放開與點擊照樣收下
+            _pickBlocker = null;
+        }
+
+        /// <summary>選後擋點擊層這一刻要不要接射線（GroupListPickBlocker.IsRaycastLocationValid）：吃掉的那一下，從按下到那顆鍵放開。</summary>
+        internal static bool PickBlockerTakesRay()
+        {
+            try { return SwallowingClicks() || PressSwallowed(); }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// 選後擋點擊層收到滑鼠鍵放開（GroupListPickBlocker.OnPointerUp）：放開的是擋的那顆鍵（或已經不在擋了）才拆，之後的點擊照常。
+        /// 按著吃掉的右鍵（或中鍵）時左鍵按下又放開，不拆：右鍵還按著，遊戲的輸入處理器這邊還在擋（SwallowingClicks），
+        /// 拆了的話 EventSystem 那邊不擋，點箱子的 × 照樣關掉箱子，兩邊說法不同（GPT 審查 2026-12-13-2218-release #3）。
+        /// </summary>
+        internal static void PickBlockerReleased(PointerEventData eventData)
+        {
+            try
+            {
+                if (eventData != null && SwallowingClicks() && !_clickSwallow.IsButton(ButtonIndex(eventData.button)))
+                {
+                    WindowGroupsMod.DebugLog($"群組清單：按著吃掉的那一下時放開了別顆鍵（{eventData.button}），選後擋點擊層留著");
+                    return;
+                }
+            }
+            catch (Exception e) { WindowGroupsMod.DebugLog($"判斷放開的是哪顆鍵出錯（照樣拆掉選後擋點擊層）：{e.Message}"); }
+            WindowGroupsMod.DebugLog("群組清單：雙擊的第二下放開了，拆掉選後擋點擊層");
+            DestroyPickBlocker();
+        }
+
+        /// <summary>EventSystem 的滑鼠鍵換成 Input.GetMouseButton 的編號（0 左、1 右、2 中）。</summary>
+        static int ButtonIndex(PointerEventData.InputButton b) =>
+            b == PointerEventData.InputButton.Left ? 0 : b == PointerEventData.InputButton.Right ? 1 : 2;
+
+        /// <summary>遊戲雙擊物品的間隔（ItemMouseDoubleClickHandler.doubleclickTimeThresholdSeconds，場景資料裡設的）；拿不到回傳 0（Rules.DoubleClickInterval 改用預設）。</summary>
+        static float GameDoubleClickSeconds()
+        {
+            var h = ItemMouseDoubleClickHandler.current;
+            return h != null ? h.doubleclickTimeThresholdSeconds : 0f;
+        }
+
+        /// <summary>清單按鈕的點擊要不要吃掉（選了選單一項之後的那一下，見 _pickGuard）：吃掉時也把按鈕從選取拿掉。</summary>
+        static bool ClickSwallowed(CustomUIElement e, string what)
+        {
+            if (!SwallowingClicks() && !PressSwallowed()) return false;
+            Deselect(e);
+            WindowGroupsMod.DebugLog($"群組清單：選單後的那一下點到 {what}，不動作");
+            return true;
+        }
+
+        /// <summary>
+        /// 遊戲物品操作的滾輪（InputActionHandler.UpdateMouseScroll 之前，Patches.cs；審查後加）：編號選單開著、或滑鼠在清單上時不交給遊戲。
+        /// 遊戲找物品的射線（RenderHandler.RaycastElement）會穿過清單，不擋的話清單底下可捲動的格子（GameGridScrollableInventory）會跟著捲。
+        /// 清單自己的捲動區、選單的捲動走 EventSystem 的滾輪事件，不經過這裡，照常能捲。照簡易待辦的 InputBlocker.Scroll。
+        /// 選了選單一項之後吃掉的那一下（從按下到那顆鍵放開）按著時轉滾輪也擋（GPT 審查 2026-12-13-2126-release #1）：選單已經收掉，
+        /// 射線第一個命中物是選後擋點擊層（另一個根 Canvas、不在清單底下），MouseOverList 認不出來，不擋的話底下的格子會跟著捲。
+        /// </summary>
+        internal static bool BlocksScroll(Vector2 delta)
+        {
+            try
+            {
+                if (_window == null || delta.sqrMagnitude == 0f) return false;
+                return _menuOpen || SwallowingClicks() || PressSwallowed() || MouseOverList();
+            }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// 遊戲另一條雙擊的路（CustomEventHandler.HandleDoubleClickEvent 之前，Patches.cs；審查後加）：它自己讀 Input.GetMouseButtonDown、
+        /// 對射線打到的 TreeNodeRender 送雙擊（儲物分頁的改名這類），不經過輸入處理器，FilterPress 擋不到。編號選單開著、剛收起的那一幀、
+        /// 選單後要吃掉的那一下（從按下到那顆鍵放開，SwallowingClicks；理由同 FilterPress）、或滑鼠在清單上，而且這一幀有按下時：
+        /// 清掉它記的上一下（ClearDoubleClickTarget）並跳過（回傳 true）。
+        /// 其他時候照跑：它每幀還要累加雙擊的計時。照簡易待辦的 InputBlocker.DoubleClick。
+        /// </summary>
+        internal static bool BlocksDoubleClick()
+        {
+            try
+            {
+                if (_window == null) return false;
+                if (!(Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))) return false;
+                if (!(_menuOpen || _menuClosedFrame == Time.frameCount || SwallowingClicks() || PressSwallowed() || MouseOverList())) return false;
+                CustomEventHandler.ClearDoubleClickTarget();
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>擋點擊層被按下（GroupListMenuBlocker）：點了選單外面，只收選單，那一下由擋點擊層收下、不交給遊戲。</summary>
+        internal static void MenuOutsidePressed()
+        {
+            try
+            {
+                if (_menuOpen) CloseMenu("點了選單外面");
+            }
+            catch (Exception e) { WindowGroupsMod.DebugLog($"收編號選單出錯：{e.Message}"); }
+        }
+
+        /// <summary>
+        /// 收起編號選單（Esc、點了選單外面、選了一項、清單重畫、移動或關掉）。用 Destroy 不先 SetActive(false)：Destroy 要到這一幀結束才生效
+        /// （畫面更新之前），這一幀稍後才處理的點擊照樣打到擋點擊層、被它收下，不會落到底下的按鈕或箱子上。
+        /// 選單裡的按鈕是 EventSystem 的選取物件時清掉（不然它銷毀後還佔著選取）。markFrame：記下這一幀收過（FilterPress、Esc 用）；清單關掉時不用。
+        /// </summary>
+        static void CloseMenu(string why, bool markFrame = true)
+        {
+            bool was = _menuOpen;
+            _menuOpen = false;
+            if (was && markFrame) _menuClosedFrame = Time.frameCount;
+            try
+            {
+                var es = EventSystem.current;
+                var sel = es != null ? es.currentSelectedGameObject : null;
+                if (sel != null && _menu != null && sel.transform.IsChildOf(_menu.transform)) es.SetSelectedGameObject(null);
+            }
+            catch (Exception e) { WindowGroupsMod.DebugLog($"清掉選單的選取失敗：{e.Message}"); }
+            if (_menu != null) UnityEngine.Object.Destroy(_menu);
+            if (_menuBlocker != null) UnityEngine.Object.Destroy(_menuBlocker);
+            _menu = null;
+            _menuBlocker = null;
+            _hitFrame = -1;
+            if (was) WindowGroupsMod.DebugLog($"群組清單：收起編號選單（{why}）");
         }
 
         /// <summary>按鈕是 EventSystem 的選取物件時清掉（不然按 Enter／Space 會被當成 Submit 再點一次）。</summary>
@@ -794,6 +1452,9 @@ namespace ProbablyStolenWindowGroups
         /// 每幀（WindowGroupsMod.Tick，在店鋪畫面、處理按鍵之前）：視窗被別人關掉就清狀態；改名的輸入框失去焦點就結束改名；
         /// 改名的 Esc；外出、暫停選單、選項這些狀態就關掉（Rules.ListCloseReason）；點了清單就排回最上面（點清單外面不關）；
         /// 刪除的確認在滑鼠移開時取消；改完名字等滑鼠放開再重排欄寬。
+        /// 2.7.0 起另看編號選單：Esc 只關選單（ConsumeEscape）；按了滑鼠而射線打到的不是清單（別的 Canvas 蓋在擋點擊層上面）時也收掉選單；
+        /// 圖釘、儲物協調器、漏斗開始挑選時收掉選單、不再等選了一項之後的第二下（GPT 審查 2026-12-13-2218-release #1）、
+        /// 停用清單上的提示框，結束時開回來。
         /// </summary>
         internal static void Tick()
         {
@@ -808,12 +1469,40 @@ namespace ProbablyStolenWindowGroups
                     else { WindowGroupsMod.DebugLog("群組清單的視窗被銷毀了"); Cleanup(); }
                     return;
                 }
+                // 圖釘、儲物協調器、漏斗的挑選模式中（也看這個）。選了選單一項後還在等雙擊的第二下時進了這些模式，就不再等
+                // （GPT 審查 2026-12-13-2218-release #1）：那一下在模式中就是點物品（選單已經收起、物品看得到），和過了雙擊間隔再點一樣，
+                // 照遊戲處理；不然遊戲的挑選直接讀左鍵照樣挑到物品，mod 這邊卻把它當成第二下擋了輸入處理器與 EventSystem，兩邊說法不同。
+                // 放在這一幀判斷第二下（PressSwallowed）之前：這一幀還沒有人問過的話，之後問的都拿到「不吃」；已經在擋的那一下不中途取消。
+                bool picking = PickModeActive();
+                if (picking && _pickGuard.Armed)
+                {
+                    _pickGuard.Disarm();
+                    WindowGroupsMod.DebugLog("群組清單：選了選單一項後進了挑選模式，不再等雙擊的第二下");
+                }
+                // 選了選單一項之後的那一下：每幀判斷一次（過了雙擊間隔就不再等）；吃掉的那一下每幀也問一次（推進狀態，放開的那一幀通常記得到），
+                // 擋的那顆鍵放開的下一幀起不再擋，下一幀起按下的照常（就算緊接著按下）（GPT 審查 2026-12-13-2218-release #2）
+                PressSwallowed();
+                bool swallowing = SwallowingClicks();
+                // 等不到第二下了（過了間隔、滑鼠移開、第一下沒被吃掉、進了挑選模式），或吃掉的那一下已經放開：拆掉選後擋點擊層
+                if (_pickBlocker != null && !_pickGuard.Armed && !swallowing) DestroyPickBlocker();
+                // 編號選單的物件被別的東西銷毀了（不該發生）：當成收起來
+                if (_menuOpen && (_menu == null || _menuBlocker == null)) CloseMenu("選單的物件不見了");
+                // 圖釘、儲物協調器、漏斗開始挑選：開著的編號選單收起來，選單和這三種挑選不同時存在
+                if (_menuOpen && picking) CloseMenu("進了圖釘模式、儲物協調器開始挑選或設定按鍵、或漏斗開始挑選");
+                // 同一個時候清單上的提示框也停用，模式結束開回來：不然和遊戲自己的說明疊成兩個框。
+                // 清單關著時不改（_window 是 null 但這一幀剛取消改名時會跑到這裡）：不然下次開清單時 Build 會照舊的 true 停用一幀
+                if (_window != null && picking != _tipsOff)
+                {
+                    _tipsOff = picking;
+                    ApplyTips(picking);
+                    WindowGroupsMod.DebugLog(picking ? "群組清單：挑選模式中，停用清單上的提示框" : "群組清單：挑選模式結束，開回清單上的提示框");
+                }
                 PollEdit();
                 if (ConsumeEscape() || _window == null) return;
                 if (_window != null)
                 {
                     // 外出；結算畫面、選項設定按鍵、暫停選單、選項：直接關（Rules.ListCloseReason；改名中的照存）。
-                    // 圖釘、協調器、漏斗開始挑選時不關
+                    // 圖釘、協調器、漏斗開始挑選時不關；只收起編號選單（上面）
                     var why = Rules.ListCloseReason(Outside(), RunSummaryUI.IsOpen, KeyBindHelper.IsCapturing, PauseMenuOpen(), OptionsOpen());
                     if (why != null) { Close(why); return; }
                 }
@@ -823,10 +1512,16 @@ namespace ProbablyStolenWindowGroups
                 // 遊戲的 UIFamilyLayer.BringWindowsToFront 會把所有看得到的可移動箱子一起搬到 FloatingWindowCanvas，之後關掉其中一個
                 // 只放回那一個，焦點編號比清單舊的箱子可能還畫在清單上面。
                 // 點清單外面不關、那一下照樣交給遊戲：點了箱子視窗，它照遊戲的方式升到清單上面（焦點編號比清單新，Esc 先關它）。
-                if ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2)) && MouseOverList())
+                if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))
                 {
-                    BringToFront();
-                    WindowGroupsMod.DebugLog("點了群組清單：排回最上面");
+                    if (MouseOverList())
+                    {
+                        BringToFront();
+                        WindowGroupsMod.DebugLog("點了群組清單：排回最上面");
+                    }
+                    // 編號選單開著、射線最上面打到的不是清單（排序在清單上面的別的 Canvas 蓋住了擋點擊層）：那一下擋點擊層收不到，
+                    // 這裡收掉選單；遊戲的物品操作照樣由 FilterPress 擋（選單開著或這一幀剛收掉都擋）。打到擋點擊層的由它自己收（GroupListMenuBlocker）
+                    else if (_menuOpen) CloseMenu("點了蓋在上面的別的介面");
                 }
                 foreach (var r in _rows)
                     if (r.Armed && (r.DeleteButton == null || !MouseOver(r.DeleteButton.Rect))) Arm(r, false);
@@ -854,6 +1549,24 @@ namespace ProbablyStolenWindowGroups
         {
             var map = MapUIManager.Instance;
             return (map != null && (map.isOutside || map.IsInTransit)) || TransitUI.IsOpen;
+        }
+
+        /// <summary>
+        /// 圖釘、儲物協調器或漏斗正在挑選（判斷照 GameWindows.CanAct 的寫法）：這三種挑選直接讀 Esc、右鍵與左鍵（只看 hoveringStoreUI），
+        /// 編號選單開著時 Esc／右鍵會同時退出模式又收選單，雙擊選單的第二下左鍵還會挑到選單底下的物品（GPT 發布審查 2026-12-13-2020-release #2、
+        /// 2026-12-13-2126-release #2）。所以這些模式中編號鈕不開選單、模式開始時收起開著的選單；清單本身照舊留著（模式開始時不關）。
+        /// 儲物協調器的 IsBusy 也包含設定按鍵（capturingPreset，和 CanAct 一樣）：那時它也直接讀 Esc 與右鍵（HandleKeyCapture），理由相同。
+        /// 遊戲的放大鏡（鑑定）模式也直接讀右鍵、左鍵只看 hoveringStoreUI，但後果只是退出放大鏡或切換縮放、馬上能復原，不另外判斷。
+        /// 出錯時當成不在模式中（照常開選單）。
+        /// </summary>
+        static bool PickModeActive()
+        {
+            try { return ItemPinHelper.IsPinMode || MachineStorageCoordinator.IsBusy || HopperHelper.IsBusy; }
+            catch (Exception e)
+            {
+                WindowGroupsMod.DebugLog($"判斷圖釘、儲物協調器、漏斗在不在挑選時出錯（當成不在挑選）：{e.Message}");
+                return false;
+            }
         }
 
         static bool PauseMenuOpen()
@@ -905,6 +1618,8 @@ namespace ProbablyStolenWindowGroups
         /// 第一次問的那個動手（取消改名），同一幀之後都拿同一個答案。
         /// - 輸入框自己先處理了 Esc（EventSystem 先跑、取消了改名）：用掉，清單留著。
         /// - 改名中（輸入框還沒處理到）：這裡取消改名，用掉，清單留著。藏起輸入框後 TMP 不會再看到這個 Esc。
+        /// - 2.7.0 起編號選單開著：只收選單，用掉，清單留著；選單這一幀已經被別的路收掉（點了選單外面這類，EventSystem 先跑）也用掉。
+        ///   選單是自己做的，沒有 TMP_Dropdown 那種收到 EventSystem 的 Cancel 就自己收起來的行為，Esc 只由這裡處理。
         /// - 其他：不用掉，照遊戲的處理。
         /// </summary>
         internal static bool ConsumeEscape()
@@ -918,7 +1633,7 @@ namespace ProbablyStolenWindowGroups
             {
                 bool backDown = KeyBindHelper.GetBackDown();
                 if (!backDown) return false;
-                var choice = Rules.DecideEscape(backDown, _renameCanceledFrame == frame, IsOpen, _editing != null);
+                var choice = Rules.DecideEscape(backDown, _renameCanceledFrame == frame, IsOpen, _editing != null, _menuOpen, _menuClosedFrame == frame);
                 switch (choice)
                 {
                     case Rules.EscapeChoice.AlreadyCanceled:
@@ -930,6 +1645,15 @@ namespace ProbablyStolenWindowGroups
                         EndEdit(false, "Esc");
                         _escConsumed = true;
                         WindowGroupsMod.DebugLog("Esc：取消改名，遊戲這一幀的 Esc 不動作（清單留著）");
+                        return true;
+                    case Rules.EscapeChoice.CloseMenu:
+                        CloseMenu("Esc");
+                        _escConsumed = true;
+                        WindowGroupsMod.DebugLog("Esc：收起編號選單，遊戲這一幀的 Esc 不動作（清單留著）");
+                        return true;
+                    case Rules.EscapeChoice.MenuAlreadyClosed:
+                        _escConsumed = true;
+                        WindowGroupsMod.DebugLog("Esc：編號選單這一幀已經收起來了，遊戲這一幀的 Esc 不動作（清單留著）");
                         return true;
                     default:
                         return false;
@@ -1084,5 +1808,45 @@ namespace ProbablyStolenWindowGroups
         }
 
         void OnDisable() => GroupList.DragState(false);
+    }
+
+    /// <summary>
+    /// 編號選單（2.7.0 起）的擋點擊層與選單底板上的元件：收下 EventSystem 的按下、拖曳與滾輪，不往上傳到清單外面的父物件。
+    /// closesMenu 的那個（擋點擊層，透明、蓋滿畫面）被按下＝點了選單外面：只收選單（GroupList.MenuOutsidePressed），那一下不交給別的介面；
+    /// 選單底板上的（closesMenu 是 false）只收下點在項目之間空隙的那一下。拖曳也要收：EventSystem 在按下時就照這個物件往上找拖曳的接收者，
+    /// 沒有的話會找到清單外面的父物件。遊戲的物品操作讀的不是 EventSystem，由 GroupList.FilterPress 另外擋。
+    /// </summary>
+    public sealed class GroupListMenuBlocker : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
+    {
+        public bool closesMenu;
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (closesMenu) GroupList.MenuOutsidePressed();
+        }
+
+        public void OnBeginDrag(PointerEventData eventData) { }
+        public void OnDrag(PointerEventData eventData) { }
+        public void OnEndDrag(PointerEventData eventData) { }
+        public void OnScroll(PointerEventData eventData) { }
+    }
+
+    /// <summary>
+    /// 選後擋點擊層（2.7.0 起；GPT 審查 2026-12-13-2020-release #1，見 GroupList.CreatePickBlocker）上的元件：只在「雙擊的第二下」接射線
+    /// （ICanvasRaycastFilter，GroupList.PickBlockerTakesRay），收下按下、放開、點擊、拖曳、滾輪，不往上傳；擋的那顆鍵放開時拆掉整層
+    /// （別顆鍵放開不拆，GroupList.PickBlockerReleased）。
+    /// </summary>
+    public sealed class GroupListPickBlocker : MonoBehaviour, ICanvasRaycastFilter, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler,
+                                               IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
+    {
+        public bool IsRaycastLocationValid(Vector2 sp, Camera eventCamera) => GroupList.PickBlockerTakesRay();
+
+        public void OnPointerDown(PointerEventData eventData) { }
+        public void OnPointerUp(PointerEventData eventData) => GroupList.PickBlockerReleased(eventData);
+        public void OnPointerClick(PointerEventData eventData) { }
+        public void OnBeginDrag(PointerEventData eventData) { }
+        public void OnDrag(PointerEventData eventData) { }
+        public void OnEndDrag(PointerEventData eventData) { }
+        public void OnScroll(PointerEventData eventData) { }
     }
 }

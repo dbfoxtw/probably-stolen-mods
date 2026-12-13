@@ -304,6 +304,29 @@ namespace ProbablyStolenWindowGroups
         }
 
         /// <summary>
+        /// 群組清單的編號選單（2.7.0 起）：把 from 這組換到 to 這個編號，to 有組＝對調、空的＝搬過去
+        /// （GroupRecord.MoveGroup：視窗清單連位置、分頁、不認得的欄位與名字一起換，設定的按鍵不動）。不確認、不跳提示：清單重畫就是回饋。
+        /// 兩組開著的視窗都不動（只改資料）。「再按一次」的記憶（叫出後的位置、還沒記的那組）跟著內容走（Rules.RemapGroupKeys／RemapGroup），
+        /// 換完「沒動才關」照常判斷。群組檔讀不了時（Record 回傳 null）什麼都不做；寫入失敗照 Persist 只警告。
+        /// </summary>
+        internal static void MoveFromList(int from, int to)
+        {
+            var r = Record();
+            if (r == null) { WindowGroupsMod.DebugLog($"群組清單換編號 {from} → {to}：遊戲還沒載入或群組檔讀不了，不動作"); return; }
+            var move = r.MoveGroup(from, to);
+            if (move == GroupMove.None) { WindowGroupsMod.DebugLog($"群組清單換編號 {from} → {to}：不用換（同一個編號、編號不對或這組是空的）"); return; }
+            Persist(r);
+            Rules.RemapGroupKeys(_recalled, from, to, move);
+            if (_pendingGroup != 0)
+            {
+                _pendingGroup = Rules.RemapGroup(_pendingGroup, from, to, move);
+                if (_pendingGroup == 0) _pendingWindows.Clear();
+            }
+            WindowGroupsMod.DebugLog(move == GroupMove.Swapped ? $"群組清單：{from} 和 {to} 對調" : $"群組清單：{from} 搬到 {to}");
+            GroupList.OnGroupsChanged(); // 清單重畫（左上角不動、捲動位置保留）
+        }
+
+        /// <summary>
         /// 群組清單的改名：名字照 Rules.NormalizeName 整理（去前後空白、上限 16 字；空的＝沒有名字），有變才寫檔。
         /// 回傳整理後的名字（沒有名字是 null）。不跳提示：清單上那列馬上換字就是回饋。
         /// </summary>
