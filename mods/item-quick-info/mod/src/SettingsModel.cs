@@ -56,7 +56,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>選項給玩家看的字（跟著遊戲語言）；開關（字是 opt_on／opt_off）、百分比是 null。</summary>
         internal readonly Func<string>[] ChoiceLabels;
         /// <summary>
-        /// 以前是開關、改成選項的設定（ShowWaterPurity，ShowModuleBonus）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
+        /// 以前是開關、改成選項的設定（ShowWaterPurity，ShowModuleBonus，ShowTurboReadyIcon）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
         /// 1.3.0 以前的 ModConfig 與開發中的 settings.json（顯示模組加成是 1.6.1 以前的 settings.json）存的都是 true／false，key 照舊、值照這個轉，
         /// 玩家關掉的不會被打開。
         /// </summary>
@@ -191,10 +191,11 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 63 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 67 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
-    /// 動物頁的飼料那行顯示）與分頁的字。
+    /// 動物頁的飼料那行顯示，物品頁的顯示報廢機器狀態，機器頁的顯示模組編程器，
+    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -303,7 +304,8 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_battery_tonight_charge"), _ => Loc.Get("cfg_battery_tonight_charge_tip"));
 
         // Machines：在箱子上顯示機器圖示（1.6.0 第 ④ 段測完從狀態圖示頁搬來）、
-        // 電量、今晚的電力收支、原因、進度、成品數這些共用的，接著顯示反應爐、顯示渦輪增壓器就緒圖示、顯示心智重編程器（只管某一種物品的
+        // 電量、今晚的電力收支、原因、進度、成品數這些共用的，接著顯示反應爐、顯示渦輪增壓器就緒圖示、顯示模組編程器、
+        // 顯示心智重編程器（只管某一種物品的
         // 顯示開關，共用的設定放在上面），最後三列是只管某一種機器的（水培礦物質範圍警告從「顯示原因」下面搬來、
         // 忽略沒裝電池的冰箱從拿掉的特殊頁搬來、水分收集器裝滿才打勾是 1.8.0 新的，照搬來的先後）。
         // 在箱子上顯示機器圖示（1.6.0 第 ④ 段測完以前叫「箱子上的圖示」、在狀態圖示頁最後、也管動物）：機器頁最上面，預設全部。
@@ -313,9 +315,18 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("opt_icons_off"), () => Loc.Get("opt_warning_only"), () => Loc.Get("opt_warning_and_idle"), () => Loc.Get("opt_all"));
         // 顯示渦輪增壓器就緒圖示（1.6.0）：「顯示反應爐」下面（1.7.0 以前是機器頁第二列，
         // 第 ④ 段測完以前在狀態圖示頁「顯示完成圖示」下面），預設開。key 照舊（玩家的值留著）。
-        // 可以用的增壓器的 ✓ 跟著它、不跟「顯示完成圖示」。舊的 ModConfig 與 1.5.0 的 settings.json 沒有這個 key，用預設
-        internal static readonly SettingDef ShowTurboReadyIcon = Toggle("ShowTurboReadyIcon", SettingPage.Machines, true,
-            () => Loc.Get("cfg_turbo_ready_icon"), _ => Loc.Get("cfg_turbo_ready_icon_tip"));
+        // 可以用的增壓器的 ✓ 跟著它、不跟「顯示完成圖示」。舊的 ModConfig 與 1.5.0 的 settings.json 沒有這個 key，用預設。
+        // 決定 559 起三選一（1.6.0～1.8.1 是開關）：不顯示／高級與超科技／全部（預設）。這是發布過的開關，舊的 true／false 一定要搬
+        // （照顯示純度、顯示模組加成的 ChoiceFromToggle：true → 全部（升級後畫面不變）、false → 不顯示）；不照開發中的閒置圖示當壞值。
+        // 「不顯示」「全部」用現成的 opt_icons_off、opt_all（和閒置圖示一樣是圖示的下拉），中間的「高級與超科技」是新字
+        internal static readonly SettingDef ShowTurboReadyIcon = ChoiceFromToggle("ShowTurboReadyIcon", SettingPage.Machines, TurboReadyMode.All,
+            TurboReadyMode.All, TurboReadyMode.Off, () => Loc.Get("cfg_turbo_ready_icon"), _ => Loc.Get("cfg_turbo_ready_icon_tip"),
+            () => Loc.Get("opt_icons_off"), () => Loc.Get("opt_turbo_advanced_hypertech"), () => Loc.Get("opt_all"));
+        // 顯示模組編程器：「顯示渦輪增壓器就緒圖示」下面，預設開。照心智重編程器一個開關管可用次數那行與就緒的 ✓
+        // （含箱子上的 ✓，ReadDisplay 給 Display.ModuleProgrammer、ReadIcons 給 IconSettings.ProgrammerReady），和增壓器的三選一互不影響。
+        // 也管資訊框的行，所以和心智重編程器一樣不跟「狀態圖示」變灰。新的 key（沒發布過），舊的 settings.json 沒有這個 key，用預設（開）
+        internal static readonly SettingDef ShowModuleProgrammer = Toggle("ShowModuleProgrammer", SettingPage.Machines, true,
+            () => Loc.Get("cfg_module_programmer"), Tips.ModuleProgrammer);
         // 顯示心智重編程器：充能、冷卻還剩幾天與用得上時的 ✓（含箱子上的 ✓），預設開。照「顯示反應爐」一個開關管行與圖示
         // （Settings.ShowMindReprogrammer 給 ReadContext、ReadIcons 給 IconSettings.MindReprogrammer）。
         // 決定 486 從物品頁最後搬到機器頁「顯示渦輪增壓器就緒圖示」下面（渦輪增壓器在機器頁，心智重編程器放在一起），key 不變
@@ -379,6 +390,10 @@ namespace ProbablyStolenItemQuickInfo
         // 顯示還剩幾個（1.6.0）：使用次數後面，預設開。說明的例子 5/9 各語言一樣，直接寫在 csv
         internal static readonly SettingDef ShowItemsLeft = Toggle("ShowItemsLeft", SettingPage.Items, true,
             () => Loc.Get("cfg_items_left"), _ => Loc.Get("cfg_items_left_tip"));
+        // 顯示報廢機器狀態：「顯示還剩幾個」正下面，預設開。報廢機器的「未開」那行、卡名、零件數都跟著它（「顯示還剩幾個」不再管報廢機器）。說明沒有例子，直接寫在 csv。舊的 settings.json 沒有這個 key，用預設、不記 log（照之前新加的設定）。
+        // 只管資訊框的行，不在 AffectsSnapshot。key 是 Claude 照現有 key 的命名風格定的（Show＋遊戲的名詞 Ruined Machine＋Status）
+        internal static readonly SettingDef ShowRuinedMachineStatus = Toggle("ShowRuinedMachineStatus", SettingPage.Items, true,
+            () => Loc.Get("cfg_ruined_machine_status"), _ => Loc.Get("cfg_ruined_machine_status_tip"));
         internal static readonly SettingDef ShowDurability = Toggle("ShowDurability", SettingPage.Items, true,
             () => Loc.Get("cfg_durability"), Tips.Durability);
         internal static readonly SettingDef ShowIngotPurity = Toggle("ShowIngotPurity", SettingPage.Items, true,
@@ -423,7 +438,7 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_same_or_better"), () => Loc.Get("opt_same_condition"));
 
         // 動物（1.6.0 第 ② 段）：在箱子上顯示動物圖示（第 ④ 段測完加的，最上面）、
-        // 魚（第 ③ 段的老鼠共用）的性別、年齡和體重、狀態、健康值，都預設開（全部）。
+        // 魚（第 ③ 段的老鼠共用）的性別、年齡（以前是年齡和體重）、狀態、健康值，都預設開（全部）；決定 592 在年齡下面加魚的體重和肉量。
         // 在箱子上顯示動物圖示：不顯示／只有警告／全部（預設，和拆開以前一樣）。選項用現成的字（opt_dont_show、opt_warning_only、opt_all）。
         // 舊的 ModConfig 與 1.5.0 的 settings.json、第 ④ 段測完以前的開發版都沒有這個 key，用預設（不照 ContainerIcons 搬：拆開以前動物也跟著它，
         // 但它的「警告和閒置」對動物沒有意義，沒定要搬，用預設）。只影響畫的時候怎麼換算，不在 AffectsSnapshot
@@ -433,8 +448,15 @@ namespace ProbablyStolenItemQuickInfo
         // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這四個 key，用預設。說明是決定 339 的定稿（含老鼠）
         internal static readonly SettingDef ShowAnimalSex = Toggle("ShowAnimalSex", SettingPage.Animals, true,
             () => Loc.Get("cfg_animal_sex"), _ => Loc.Get("cfg_animal_sex_tip"));
+        // 決定 592 起只管年齡（成魚與老鼠的 13天、魚苗的剩2天）；1.8.1 以前叫「顯示動物的年齡和體重」，key 照舊
         internal static readonly SettingDef ShowAnimalAge = Toggle("ShowAnimalAge", SettingPage.Animals, true,
             () => Loc.Get("cfg_animal_age"), Tips.AnimalAge);
+        // 顯示魚的體重和肉量：不顯示／體重／肉量（預設）／都寫，放在「顯示動物的年齡」正下面（Claude 定的）。
+        // 「不顯示」用現成的 opt_dont_show。沒寫這個 key 時照 ShowAnimalAge 搬（SettingValues.Parse）。只管資訊框的字，不在 AffectsSnapshot、不變灰。
+        // key 與選項名稱是 Claude 定的
+        internal static readonly SettingDef ShowFishWeightAndMeat = Choice("ShowFishWeightAndMeat", SettingPage.Animals, FishWeightMode.Meat,
+            () => Loc.Get("cfg_fish_weight_meat"), Tips.FishWeightAndMeat,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_weight"), () => Loc.Get("opt_meat"), () => Loc.Get("opt_weight_and_meat"));
         internal static readonly SettingDef ShowAnimalStatus = Toggle("ShowAnimalStatus", SettingPage.Animals, true,
             () => Loc.Get("cfg_animal_status"), Tips.AnimalStatus);
         internal static readonly SettingDef ShowAnimalHealth = Toggle("ShowAnimalHealth", SettingPage.Animals, true,
@@ -456,6 +478,10 @@ namespace ProbablyStolenItemQuickInfo
         // 基因顯示哪個值（三選一，預設平均）、顯示哪些基因（一行七個勾選，預設長、仔、免）。都不看基因掃描器。
         // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這五個 key，用預設。「不顯示」用 opt_dont_show（和顯示純度一樣）。
         // 生病、朊病毒病改了會改變全店快照存的箱子台數（AffectsSnapshot）
+        // 顯示老鼠的體重：老鼠頁第一列（Claude 定的：體重是第一行的內容，排在狀態、基因那些上面），開關、預設開。
+        // 沒寫這個 key 時照 ShowAnimalAge 搬（SettingValues.Parse）。只管資訊框的字，不在 AffectsSnapshot、不變灰。key 是 Claude 定的
+        internal static readonly SettingDef ShowRatWeight = Toggle("ShowRatWeight", SettingPage.Rats, true,
+            () => Loc.Get("cfg_rat_weight"), Tips.RatWeight);
         internal static readonly SettingDef ShowRatDisease = Choice("ShowRatDisease", SettingPage.Rats, RatAlertMode.Text,
             () => Loc.Get("cfg_rat_disease"), Tips.RatDisease,
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_text_only"), () => Loc.Get("opt_text_and_warning"));
@@ -475,11 +501,13 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("info_gene_longevity"), () => Loc.Get("info_gene_hunger"), () => Loc.Get("info_gene_fertility"));
 
         /// <summary>
-        /// 全部 63 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 67 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
-        /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示），
+        /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
+        /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
+        /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
@@ -488,12 +516,12 @@ namespace ProbablyStolenItemQuickInfo
             ShowWaterVolume, ShowWaterPurity, ShowNoFilter, ShowMachineWater,
             ShowBatteryCharge, ShowBatteryTonightCharge,
             ContainerIcons, ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, ShowMachineProgress, ShowMachineOutput, ShowReactor,
-            ShowTurboReadyIcon, ShowMindReprogrammer, MineralWarning, IgnoreFridgesWithoutBattery, MoistureFarmFullOnly,
+            ShowTurboReadyIcon, ShowModuleProgrammer, ShowMindReprogrammer, MineralWarning, IgnoreFridgesWithoutBattery, MoistureFarmFullOnly,
             StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
-            ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowSpecialModuleNames, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
+            ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowRuinedMachineStatus, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowSpecialModuleNames, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
             ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
-            AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
-            ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown);
+            AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowFishWeightAndMeat, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
+            ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown);
 
         static IReadOnlyList<SettingDef> Build(params SettingDef[] defs)
         {
@@ -584,7 +612,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 63 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 67 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues
@@ -633,6 +661,9 @@ namespace ProbablyStolenItemQuickInfo
         /// 沒寫 ShowNoFilter（1.4.0 的 settings.json、1.3.0 以前的 ModConfig 經 FromOldConfig 搬過來的）時照 ShowDurability 讀到的值：
         /// 1.4.0 以前液體容器的「沒濾材」跟著「顯示耐久度」，把它關掉的人那時看不到「沒濾材」，升級後不要突然冒出來。
         /// 有寫的（含讀不懂、退回預設的壞值）照它自己的值，不看耐久度。
+        /// 沒寫 ShowRatWeight、ShowFishWeightAndMeat（1.8.1 以前的 settings.json；把「顯示動物的年齡和體重」拆成三個）時照 ShowAnimalAge 讀到的值
+        /// ：老鼠的體重照它的開關；魚開著 → 肉量、關著 → 不顯示。原本關掉的人升級後不會冒出體重、肉量。
+        /// 有寫的照它自己的值、壞值退回預設，不看年齡；都不記 log（和 ShowNoFilter 一樣不是舊值轉換）。1.3.0 以前的 ModConfig 沒有 ShowAnimalAge，三個都是預設。
         /// </summary>
         internal static SettingValues Parse(IReadOnlyDictionary<string, string> raw, List<string> problems)
         {
@@ -646,6 +677,11 @@ namespace ProbablyStolenItemQuickInfo
             }
             if (!Has(raw, SettingDefs.ShowNoFilter.Key, out _))
                 v._v[SettingDefs.ShowNoFilter.Index] = v._v[SettingDefs.ShowDurability.Index];
+            bool age = v._v[SettingDefs.ShowAnimalAge.Index] != 0;
+            if (!Has(raw, SettingDefs.ShowRatWeight.Key, out _))
+                v._v[SettingDefs.ShowRatWeight.Index] = age ? 1 : 0;
+            if (!Has(raw, SettingDefs.ShowFishWeightAndMeat.Key, out _))
+                v._v[SettingDefs.ShowFishWeightAndMeat.Index] = (int)(age ? FishWeightMode.Meat : FishWeightMode.Off);
             return v;
         }
 
@@ -685,6 +721,10 @@ namespace ProbablyStolenItemQuickInfo
             var module = SettingDefs.ShowModuleBonus;
             if (module.IsOldToggleValue(Raw(module.Key)))
                 notes?.Add($"顯示模組加成的舊值 {Raw(module.Key).Trim()} 轉成 {module.NameOf(v.Get(module))}（改成三選一）");
+            // 顯示渦輪增壓器就緒圖示是 1.6.0 才加的，同上：萬一有也由 TryParse 轉、記一行
+            var turbo = SettingDefs.ShowTurboReadyIcon;
+            if (turbo.IsOldToggleValue(Raw(turbo.Key)))
+                notes?.Add($"顯示渦輪增壓器就緒圖示的舊值 {Raw(turbo.Key).Trim()} 轉成 {turbo.NameOf(v.Get(turbo))}（改成三選一）");
             return v;
         }
 
@@ -808,7 +848,8 @@ namespace ProbablyStolenItemQuickInfo
     /// 只做使用者定的六組，同一頁的控制的列都在被控制的列上面（「狀態圖示」那組有三列在別頁，「水分收集器裝滿才打勾」的兩個控制的列都在別頁）：
     /// - 老鼠頁：「顯示老鼠的基因和絕育」不是「顯示基因或絕育」時，「基因顯示哪個值」「顯示哪些基因」。
     /// - 狀態圖示頁：「狀態圖示」選「不顯示」時，下面 6 列（位置、底色、不透明度、警告、閒置、完成），和搬到別頁的 3 列
-    ///   （機器頁的在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示，動物頁的在箱子上顯示動物圖示）。
+    ///   （機器頁最上面的在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示，動物頁的在箱子上顯示動物圖示）。
+    ///   顯示心智重編程器、顯示模組編程器也管資訊框的行，不在這組。
     /// - 名稱頁：「總是顯示名稱」關著時，「名稱位置（資訊框未顯示時）」。
     /// - 液體頁：「顯示液體量」關、而且「顯示純度」是「不顯示」時，「顯示機器裡的液體」（「顯示「沒濾材」」不受影響）。
     /// - 機器頁（1.8.0）：「狀態圖示」選「不顯示」或「顯示完成圖示」關著時，「水分收集器裝滿才打勾」（它只管 ✓ 什麼時候畫，

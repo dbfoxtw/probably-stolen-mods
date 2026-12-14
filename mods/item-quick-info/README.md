@@ -1,6 +1,6 @@
 # Probably Stolen 物品速覽 mod（Item Quick Info）
 
-*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
+*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
@@ -8,7 +8,7 @@
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)、[工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)的留言，或 Nexus 頁面的 Bugs 分頁）。
 
-> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, food calories, Music Cassette tracks, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
+> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, food calories, Music Cassette tracks, the parts left in Ruined Machines, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
 
 ## 功能
 
@@ -28,27 +28,33 @@
   - 還要幾天完成，例如 `剩3天`。
   - 電量：機器的電池剩下的電，不夠今晚用時變紅。接了電流轉換器時改寫今晚的電費（白天按一下用一次的機器，寫用一次的價錢）。電池槽裡的電流轉換器也寫同樣的電費；自動販賣機、自動售水機本身不畫資訊框，它們的電費只看得到這裡。
   - 今晚的電力收支（會充進來的減掉會用掉的），在電量上面：增加是綠字，例如 `+4kJ`；減少是橘字，括號裡是電池還撐幾天，例如 `-8kJ (10天)`。
-  - 輸出區的成品數（進料斗、出料斗不算）。
+  - 輸出區的成品數（進料斗、出料斗不算；彈藥復裝機的子彈和洗好的彈殼加在一起）。
   - 機器裡的液體的液量與純度。
   - 水培系統：水裡的礦物質不在種子的範圍內時，寫「礦物質太少」或「礦物質太多」，並畫 ⚠。
   - 簡易微型核反應爐：完整度、存的電；今晚會爆炸時寫「今晚爆炸」，並畫 ⚠。
-  - 渦輪增壓器：可以使用時畫 ✓（一次性的一直畫，高級、超科技的在狀態是「就緒」時）；還沒好時寫還要幾天，超科技的存了兩次以上寫 `×2`。
-  - 心智重編程器：充能（`充能: 3`）與冷卻還剩幾天（`剩5天`）；冷卻結束、充能也夠用時畫 ✓（客人賣的不畫）。
+  - 渦輪增壓器：可以使用時畫 ✓（高級、超科技的在狀態是「就緒」時；一次性的沒有狀態，「顯示渦輪增壓器就緒圖示」選「全部」時一直畫，選「高級與超科技」時不畫）；還沒好時寫還要幾天，超科技的存了兩次以上寫 `充能 2`。
+  - 心智重編儀：充能（`充能 3`）與冷卻還剩幾天（`剩5天`）；冷卻結束、充能也夠用時畫 ✓（客人賣的不畫）。
+  - 模組編程器：充能，例如 `充能 2/6`（超科技版沒有上限，寫 `充能 8`）；至少能改寫 1 次（狀態是「就緒」）時畫 ✓（客人的不畫）。
+  - 回收機、拆解機：輸入區沒有東西（拆解機是沒有自己的報廢機器）時寫「缺料」；回收機另外寫還要幾天回收完，例如 `剩3天`（壓塊照裡面的份數算）。
+  - 彈藥復裝機：開不了新的一發時寫缺哪一樣（缺彈頭、缺火藥、缺彈殼、缺底火）；`彈藥2天` 是材料全部用完要幾晚，`清洗3天` 是舊彈殼全部洗完要幾晚。今晚有事做而電不夠時，最上面寫「缺電」。
+  - 再包裝機：旁邊沒有碰到的自己的贓物時寫「沒有贓物」。
 - **模組**：
   - 性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。
   - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成。
   - 機器專用的模組（例如DNA編輯器的模組）寫淡藍的短名，例如 `穩定`；精準提取模組記住特性後寫 `精準 (特性)`。
   - 節點和其他模組一樣寫最高的加成（全部是負的時寫最不負的那項）；節點自己的效果不寫。
-- **任何物品**：耐久度（剩 1/4 以下變橘色；水罐、循環水養殖系統顯示裡面濾材的耐久，水罐沒裝濾材時寫「沒濾材」）、金屬錠的純度等級、藥品的純度（例如 `88%`）、還能用幾次（用完變紅）、贓物的熱度（紅字，排在最上面）。
+- **任何物品**：耐久度（剩 1/4 以下變橘色；水罐、循環水養殖系統顯示裡面濾材的耐久，水罐沒裝濾材時寫「沒濾材」）、金屬錠的純度等級、藥品的純度（例如 `88%`）、還能用幾次（用完變紅）、贓物的熱度（紅字，排在最上面；貼著今晚會運作的再包裝機時，後面用綠字寫今晚會降多少，例如 `熱度 60% -16`）。
 - **個別物品**：
   - 一瓶淨水錠、水培營養片藥瓶、水質檢測試劑盒寫還剩幾個，例如 `5/9`（空的紅字；試劑盒只算沒用過的試紙）；一包營養果種子寫還剩幾顆。
+  - 壓塊（廢金屬壓塊、垃圾壓塊、螺絲盒…）寫裡面有幾份，例如 `12/20`；廢料壓塊機、零件整理器、繞線器寫裡面放了什麼，一種一行，例如 `廢金屬 25/40`（還有散裝的材料時接著寫 `+3`，空的寫「空」）。
   - DNA資料碟：特性（顏色照遊戲的提示框），下一行是剩餘次數。
   - 螢光莓：品質（發酵指南裡的說法，例如「過熟」），也可以在設定改成對酒的加分 `+2`～`-1`。
   - 酒：釀好的寫預估價值，例如 `175₡`；發酵中的寫還要幾天。
   - 食物和飼料：熱量，例如 `1200kcal`（魚卵、魚苗不寫）。
   - 音樂卡帶：曲名和狀態（完好、受損、損壞），曲名在最下面一行。客人擺在檯面上賣的卡帶，店裡（含卡帶播放器）已經有同一首時寫灰字「已有」；可以在設定改成要狀態一樣才算，或不顯示。
+- **報廢機器**：由上往下寫哪一處還沒打開（淡藍字「內部未開」「暗格未開」；整台沒打開過寫「未打開」）、鎖住暗格的刷卡器要哪張卡（淡藍字，例如「工程卡」）、還有幾個零件沒拆（例如 `零件 12`：已經打開的部分裡拆解機還會拿走的東西都算，一個物品算 1 個）。報廢機器上不畫狀態圖示，裡面的東西也不算進箱子的圖示。
 - **魚和老鼠**：
-  - 性別（藍色 ♂、粉色 ♀）、年齡、體重；健康值低於 60% 時接著寫 HP（低於 25% 紅字）。
+  - 性別（藍色 ♂、粉色 ♀）、年齡；魚寫肉量（宰殺時拿到的肉的熱量，例如 `420kcal`；也可以在設定改成寫體重或都寫），老鼠寫體重；健康值低於 60% 時接著寫 HP（低於 25% 紅字）。
   - 那行上面寫最要緊的一個狀態，例如挨餓、水體有毒、過度擁擠 2；懷孕的老鼠接著寫進度，例如 `懷孕 2/3`。魚卵寫已受精或未受精，魚苗寫還要幾天長成幼魚。
   - 老鼠的最後一行：勾選的基因（一開始是生長速度、預期產仔數、免疫力，例如 `長1.12 仔3.2 免33`），比一般好時綠色、差時紅色；絕育的老鼠改寫灰字「絕育」。
   - ⚠：魚是遊戲提示框裡紅字、橘字的狀態（例如挨餓、窒息中；恢復中除外）；老鼠是挨餓、過度擁擠 2 級以上、HP 低於 25%（生病、朊病毒病可以在設定改成也畫 ⚠）。懷卵的鱘魚畫 ✓。
@@ -87,11 +93,11 @@
 | 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
 | 液體 | 顯示液體量、顯示純度、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
 | 電池 | 顯示電池電量、顯示今晚會充多少電 |
-| 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示、顯示心智重編程器、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
+| 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示（不顯示／高級與超科技／全部）、顯示模組編程器、顯示心智重編儀、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
 | 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
-| 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
-| 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡和體重、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
-| 老鼠 | 顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
+| 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
+| 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡、顯示魚的體重和肉量（不顯示／體重／肉量／都寫）、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
+| 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
 
 開關一開始只有「總是顯示名稱」「忽略沒裝電池的冰箱」「水分收集器裝滿才打勾」是關的，其他都是開的。
 
@@ -191,27 +197,33 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Days left, e.g. `3 days`.
   - Power: the energy left in the machine's battery, red when it's not enough for tonight. With a Current Converter, it shows tonight's cost instead (for machines you use during the day, the price of one use). A Current Converter in the battery slot shows the same cost; Vending Machines and Vending Fountains have no info box, so their cost shows only there.
   - Tonight's net energy (charged minus used), above the power line: green when it goes up, e.g. `+4kJ`; orange when it goes down, with how many days the battery lasts in brackets, e.g. `-8kJ (10d)`.
-  - How many items are in its output (Intake and Outlet Hoppers don't count).
+  - How many items are in its output (Intake and Outlet Hoppers don't count; for the Ammo Reloading Press, rounds and cleaned casings are added up).
   - Volume and purity of the liquid inside the machine.
   - Hydroponic System: Low minerals or High minerals, with ⚠, when the water is outside the seed's range.
   - Makeshift Micro Nuclear Reactor: its integrity and stored charge; Explodes tonight, with ⚠, when it will.
-  - Turbo Boosters: ✓ when ready to use (Disposable ones always, Advanced and Hypertech ones when their status is Ready); otherwise the days left until ready, and `×2` on a Hypertech one with two or more charges stored.
-  - Mind Reprogrammer: its charge (`Charge: 3`) and the days of cooldown left (`5 days`); ✓ when the cooldown is over and it has enough charge to use (not on a customer's).
+  - Turbo Boosters: ✓ when ready to use (Advanced and Hypertech ones when their status is Ready; Disposable ones have no status and always get it when Show Turbo Booster ready icon is All, never when it's Advanced and Hypertech); otherwise the days left until ready, and `Charge 2` on a Hypertech one with two or more boosts stored.
+  - Mind Reprogrammer: its charge (`Charge 3`) and the days of cooldown left (`5 days`); ✓ when the cooldown is over and it has enough charge to use (not on a customer's).
+  - Module Programmer: its charge, e.g. `Charge 2/6` (a Hypertech one has no limit: `Charge 8`); ✓ when it has at least one charge, i.e. its status is Ready (not on a customer's).
+  - Recycler and Deconstructor: No input when the input is empty (for the Deconstructor, when there's no Ruined Machine of yours in it); the Recycler also shows the days until it has recycled everything, e.g. `3 days` (counting the units inside compacted materials).
+  - Ammo Reloading Press: which part is missing when it can't start a new round (No projectile, No powder, No casing, No primer); `Ammo 2 days` is how many nights until its materials run out, `Cleaning 3 days` how many until all the used casings are cleaned. When it has work tonight but not enough power, No power goes at the top.
+  - Repackager: No stolen items when no stolen item of yours touches it.
 - **Modules**:
   - The highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row.
   - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus.
   - Modules made for one kind of machine (such as the DNA Manipulator's) show a short name in light blue, e.g. `Stabilizer`; a Precision Extraction Module that has stored a trait shows `Precision (trait)`.
   - Nodes show their highest bonus like other modules (the least negative one when all are negative); a node's own effect isn't listed.
-- **Any item**: durability (orange at 1/4 or less; Water Pitchers and the Recirculating Aquaculture System show their filters' durability, and a Water Pitcher without a filter says No filter), a Metal Ingot's purity grade, a drug's purity (e.g. `88%`), uses left (red when used up), and the heat of a stolen item (in red, at the top).
+- **Any item**: durability (orange at 1/4 or less; Water Pitchers and the Recirculating Aquaculture System show their filters' durability, and a Water Pitcher without a filter says No filter), a Metal Ingot's purity grade, a drug's purity (e.g. `88%`), uses left (red when used up), and the heat of a stolen item (in red, at the top; when it touches a Repackager that will run tonight, how much it will drop tonight follows in green, e.g. `Heat 60% -16`).
 - **Specific items**:
   - A Bottle of Water Purification Tablets, a Hydroponic Nutrient Tablet Bottle and a Water Testing Kit show how many are left, e.g. `5/9` (red when empty; a kit only counts unused strips); a Packet of Nutrifruit Seeds shows how many seeds are left.
+  - Compacted materials (Compacted Scrap Metal, Compacted Junk, Screw Box…) show how many units they hold, e.g. `12/20`; the Scrap Compactor, Parts Organizer and Wire Spooler show what's inside, one line per material, e.g. `Scrap 25/40` (with `+3` for loose material, or Empty).
   - DNA Data Disks: the trait (in the tooltip's colors), with uses left on the next line.
   - BloomBerries: the quality (the words from the Fermenting Guide, e.g. Overripe), or the wine score from `+2` to `-1` in the settings.
   - Wine: the estimated value of finished wine, e.g. `175₡`, or the days left while it ferments.
   - Food and animal feed: calories, e.g. `1200kcal` (not on roe and fry).
   - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted), with the track on the last line. Cassettes a customer is selling show a gray Have one when your store, Cassette Player included, already has the same track; in the settings you can make only the same condition count, or turn it off.
+- **Ruined Machines**: from the top, which section is still sealed (in light blue: Internal sealed or Cache sealed; Unopened when it was never opened), which keycard opens a locked cache (in light blue, e.g. ENG Card), and how many parts are left (e.g. `Parts 12`: everything the Deconstructor would still take from the opened sections; each item counts as 1). Ruined Machines get no status icons, and what's inside them doesn't count toward a container's icons.
 - **Fish and rats**:
-  - Sex (blue ♂, pink ♀), age and weight; HP when it's below 60% (red below 25%).
+  - Sex (blue ♂, pink ♀) and age; fish show their meat (the calories of meat you get when you slaughter them, e.g. `420kcal`; the settings can show weight or both instead) and rats their weight; HP when it's below 60% (red below 25%).
   - Above that line, the most important status, e.g. Starving, Toxic Water, Overcrowding 2; pregnant rats also show how far along they are, e.g. `Pregnant 2/3`. Roe show Fertilized or Unfertilized, and fry show how many days until they grow into juveniles.
   - The last line of a rat: the genes you pick (Growth Rate, Expected Litter Size and Immunity at first, e.g. `G1.12 L3.2 I33`), green when better than usual and red when worse; neutered rats show Neutered in gray instead.
   - ⚠: for fish, the statuses the game's tooltip shows in red or orange (e.g. Starving, Suffocating; not Recovering); for rats, Starving, Overcrowding 2 or more, and HP below 25% (Diseased and Prion Disease can also get ⚠ in the settings). A gravid Sturgeon gets ✓.
@@ -242,11 +254,11 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 | Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Show container names; Show machine names; Show other item names |
 | Liquids | Show liquid volume, Show purity, Show "No filter" on liquid containers, Show liquid in machines |
 | Batteries | Show battery charge, Show tonight's charge |
-| Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
+| Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon (Off / Advanced and Hypertech / All), Show Module Programmer, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
 | Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
-| Items | Show stolen heat, Show uses left, Show how many are left, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
-| Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age and weight, Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
-| Rats | Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
+| Items | Show stolen heat, Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
+| Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age, Show fish weight and meat (Off / Weight / Meat / Both), Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
+| Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
 
 Of the switches, only Always show names, Ignore Fridges without a battery and Moisture Farm check mark only when full start off. The settings, keys and the button's position are kept in `ModData\dbfoxtw_item-quick-info\settings.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`). If you update from 1.3.0 or earlier, your old settings (`ModConfigs\dbfoxtw.item-quick-info.json`) are moved over the first time you start the game; the old file isn't read or written after that.
 

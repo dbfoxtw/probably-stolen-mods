@@ -120,8 +120,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 箱子：上一部分讀到狀態的每台機器（含狀態是「無」的，才數得到一共幾台）找它裝在哪個物品裡：遊戲的 GetParentItem
         /// （所在的 inventory 往上找到的第一個物品；超科技儲藏區看不到的分頁只是 SetActive 關掉，往上的連結還在，照理照樣找到），
         /// 照格子快取（ctx.ParentOf，同一個機器區裡的機器共用一次，GetParentItem 每次都配置）。那個物品本身不是機器
-        /// （ItemReader.IsMachine）才記進表：冰箱、販賣機這類本身是機器的容器照舊只畫自己的。只算直接那一層、不再往上找（別的 mod 的容器套好幾層時，
-        /// 只畫在最裡面那層）。每台各自接住例外、讀壞的跳過。
+        /// （ItemReader.IsMachine）、也不是報廢機器（ItemReader.IsRuinedMachine）才記進表：冰箱、販賣機這類本身是機器的容器照舊只畫自己的，
+        /// 報廢機器裡的東西哪個箱子都不算。只算直接那一層、不再往上找（別的 mod 的容器套好幾層時，只畫在最裡面那層）。每台各自接住例外、讀壞的跳過。
         /// </summary>
         void BuildBoxParts(bool perf, long t, ref long statusTicks, ref long boxTicks)
         {
@@ -156,7 +156,9 @@ namespace ProbablyStolenItemQuickInfo
             // ITEM_BEHIND_LOCK_TAG（遊戲 LockHelper.SetChildBehindLock 只標第一層，箱子上的圖示也只算第一層）。鎖著的箱子裡有什麼，
             // 玩家最多用遊戲的 X 光掃描器看到黑色的輪廓（名稱一律「Scanned Item」），算進去的話箱子上的 ✓ 💤 ⚠ 等於透露內容與狀態（工程箱的一次性渦輪增壓器會畫 ✓）。
             // 下面三段都在記到箱子前跳過；機器自己的狀態（_status）照算，和遊戲每晚的處理一樣（遊戲不跳過鎖著的），鎖著的那幾台現在只有全店核對用得到。
-            // 開鎖要用掉鑰匙卡，經過物品進出的攔截，下一輪就跟上
+            // 開鎖要用掉鑰匙卡，經過物品進出的攔截，下一輪就跟上。
+            // 直接裝著它的是報廢機器時（ItemReader.IsRuinedMachine）三段也都不記：報廢機器不算箱子、不畫任何圖示，
+            // 裡面的東西（撬開的戰利品，例如一次性渦輪增壓器）也不往外算到裝著報廢機器的箱子（只算直接那一層）
             _boxes = new Dictionary<GameItem, BoxSummary>();
             foreach (var kv in _status)
             {
@@ -165,7 +167,7 @@ namespace ProbablyStolenItemQuickInfo
                 {
                     if (item.IsTag(BehindLockTag)) continue;
                     var box = ctx.ParentOf(item.parentInventory);
-                    if (box == null || ItemReader.IsMachine(box)) continue;
+                    if (box == null || ItemReader.IsMachine(box) || ItemReader.IsRuinedMachine(box)) continue;
                     _boxes.TryGetValue(box, out var sum);
                     sum.Add(kv.Value);
                     // 機器區裡的循環水養殖系統（主線定的）：機器的部分照上面算一台機器，動物的部分只記動物那一邊的 ⚠ ✓
@@ -184,7 +186,7 @@ namespace ProbablyStolenItemQuickInfo
                     if (item == null || !ReactorHelper.IsReactor(item) || item.IsTag(BehindLockTag) || !GeneralHelper.IsItemOwned(item)
                         || !ReactorHelper.WillExplodeNextNight(item)) continue;
                     var box = ctx.ParentOf(item.parentInventory);
-                    if (box == null || ItemReader.IsMachine(box)) continue;
+                    if (box == null || ItemReader.IsMachine(box) || ItemReader.IsRuinedMachine(box)) continue;
                     _boxes.TryGetValue(box, out var sum);
                     sum.AddReactor();
                     _boxes[box] = sum;
@@ -213,10 +215,11 @@ namespace ProbablyStolenItemQuickInfo
                     var st = fish ? FishReader.BoxStatus(item, ctx) : MachineLogic.OtherStatus(kind, ItemReader.Facts(item, kind, ctx));
                     if (st.IsEmpty) continue;
                     var box = ctx.ParentOf(item.parentInventory);
-                    if (box == null || ItemReader.IsMachine(box)) continue;
+                    if (box == null || ItemReader.IsMachine(box) || ItemReader.IsRuinedMachine(box)) continue;
                     _boxes.TryGetValue(box, out var sum);
                     if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);
-                    else sum.AddOther(st);
+                    // 一次性渦輪增壓器的就緒另外記（「高級與超科技」時畫的時候扣掉，換設定不用重建快照）
+                    else sum.AddOther(st, kind == OtherKind.DisposableTurbo);
                     _boxes[box] = sum;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的其他物品 {item?.identifier}", e); }
@@ -299,6 +302,45 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>鎖在箱子裡的物品（遊戲 UpdateServiceCost 跳過的那種；箱子上的圖示也跳過）。</summary>
         const string BehindLockTag = "ITEM_BEHIND_LOCK_TAG";
+
+        // 自己的贓物今晚被再包裝機降多少熱度（HeatDropOf）：第一次問到才建，跟著這一份丟掉
+        Dictionary<GameItem, int> _heatDrops;
+
+        /// <summary>
+        /// 這件自己的贓物今晚貼著的再包裝機會降多少熱度（好幾台加起來、還沒夾在熱度以下；Rules.HeatDropShown 夾）；沒有是 0。
+        /// 表在這一份裡第一次問到才建（BuildHeatDrops），之後查表：資訊框每 0.25 秒重算，畫面上每件贓物都問一次，不能每次各自走格子
+        /// （格子的 childItems 每次複製一份）。建法是只走全店的再包裝機（通常沒幾台），每台只走自己那一格一次（MachineRules.AddHeatDrops）。
+        /// 跟著這一份的壽命（同 HasCassette、SeedOf）：搬動物品（贓物、再包裝機、電池進出都經過物品進出的攔截）、買下東西（擁有權）、睡覺（遊戲事件）、
+        /// 超過上限（SnapshotRule.MaxAge）時快照重建、表跟著丟掉重算；箱子每 2 秒的更新不丟（只改 tag 的變化：升級的次數、電池的電量，最多晚上限那幾秒）。
+        /// 建表時出錯當作都沒有（不寫綠字）、LogOnce。ctx 是第一次問的那一輪的（它的 Scan 就是這一份：ReadContext.HeatDropOf 經過 Snapshot 才問到這裡），
+        /// 建表只用它問今晚會不會跑、充電表、電流轉換器的服務，都是這一份或這一輪共用的結果，換一輪問也一樣；不另外建 ReadContext
+        /// （建 ReadContext 的地方只有三個、都照設定給，離線測試釘著）。
+        /// </summary>
+        internal int HeatDropOf(GameItem item, ReadContext ctx)
+        {
+            if (_heatDrops == null) BuildHeatDrops(ctx);
+            return item != null && _heatDrops.TryGetValue(item, out int drop) ? drop : 0;
+        }
+
+        /// <summary>
+        /// 建 HeatDropOf 的表：全店清單裡的再包裝機（identifier，和 MachineLogic.KindOf 同一個認法；只比字串，大部分的物品到這裡就跳過）
+        /// 每台交給 MachineRules.AddHeatDrops。今晚會不會跑、充電表都問這一份（ctx.Scan 就是自己，不會再去拿快照）。
+        /// 每台各自接住例外、讀壞的跳過。
+        /// </summary>
+        void BuildHeatDrops(ReadContext ctx)
+        {
+            var drops = new Dictionary<GameItem, int>();
+            foreach (var item in _all)
+            {
+                try
+                {
+                    if (item == null || item.identifier != MachineLogic.RepackagerId) continue;
+                    MachineRules.AddHeatDrops(item, ctx, drops);
+                }
+                catch (Exception e) { ItemQuickInfoMod.LogOnce("再包裝機今晚降的熱度", e); }
+            }
+            _heatDrops = drops;
+        }
 
         // 店裡自己的卡帶（HasCassette）：第一次問到才數，跟著這一份丟掉
         CassetteCollection _cassettes;

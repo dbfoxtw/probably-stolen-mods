@@ -14,6 +14,12 @@ namespace ProbablyStolenItemQuickInfo
     enum AnimalSex { None, Male, Female }
 
     /// <summary>
+    /// 「顯示魚的體重和肉量」：成魚第一行寫體重、肉量（宰殺時拿到的肉的熱量，遊戲 GetMeatKcal）、兩個都寫，或都不寫。
+    /// 存名稱（settings.json 的 ShowFishWeightAndMeat），名稱定了不改；宣告順序就是下拉選單的順序。預設 Meat。
+    /// </summary>
+    enum FishWeightMode { Off, Weight, Meat, Both }
+
+    /// <summary>
     /// 魚身上寫的狀態：照嚴重程度排（不照遊戲 AquacultureHelper.AddStatusLine 的順序；FishRules.StatusOf 取第一個成立的）。
     /// 不寫死亡（死魚整個不畫）、成熟、僅可養殖。LowWaterSevere＝水量不足而且低於需水的一半（遊戲的淡紅；LowWater 是黃）：字一樣，顏色、⚠ 與先後不同。
     /// Recovering 要留在最後（FishReader.StatusSlots 照它算快取的大小）。
@@ -51,6 +57,10 @@ namespace ProbablyStolenItemQuickInfo
         public AnimalSex Sex;
         /// <summary>年齡（FISH_AGE_TAG，天）與體重（克，遊戲 GetWeightGrams 的算法：照長進身體的熱量換算）。只有成魚用。</summary>
         public int Age, WeightGrams;
+        /// <summary>
+        /// 肉量（千卡，遊戲 GetMeatKcal 的算法：FishRules.MeatKcal）。只有成魚、而且這一輪要寫肉量時才讀（FishReader.Read 的 meat），其他時候是 0。
+        /// </summary>
+        public int MeatKcal;
         /// <summary>魚苗還要幾天長成幼魚（遊戲提示框 aquaculture_fry_count 的算法：max(0, 幼年起始日 − 年齡)）。</summary>
         public int FryDays;
         public float Hunger, MaxHunger, Health, MaxHealth;
@@ -210,25 +220,60 @@ namespace ProbablyStolenItemQuickInfo
         internal static string HpText(Strings s, int percent) => s.Hp + " " + percent.ToString(CultureInfo.InvariantCulture) + "%";
 
         /// <summary>
-        /// 年齡＋體重：`13d 480g`、`13天 480g`。年齡用剩幾天的短寫法（info_days_short，不跟「前綴長短」換、不分單複數），
-        /// 體重 `g` 各語言一樣。數字不受語系影響。說明的例子（Tips.AnimalAge）用同一個組法。
+        /// 年齡、體重、肉量：有給的照這個順序用半形空白接，`13d 480g 420kcal`、`13天 420kcal`、`480g`；都沒給回 null。
+        /// 年齡用剩幾天的短寫法（info_days_short，不跟「前綴長短」換、不分單複數），體重 `g` 各語言一樣，肉量照資訊框現有的熱量寫法
+        /// （FeedRules.KcalText：數字和單位不空格，單位照 FeedRules.UnitFor，中文一律 kcal，unit 沒給時用 FeedRules.FallbackUnit）。
+        /// 數字不受語系影響。魚與老鼠共用（老鼠沒有肉量）；說明的例子（Tips.AnimalAge、RatWeight、FishWeightAndMeat）用同一個組法。
         /// </summary>
-        internal static string AgeWeightText(Strings s, int age, int grams) =>
-            s.Short.DaysText(age) + " " + grams.ToString(CultureInfo.InvariantCulture) + "g";
+        internal static string AgeWeightText(Strings s, int? age, int? grams, int? meatKcal = null, string unit = null)
+        {
+            string text = null;
+            if (age.HasValue) text = s.Short.DaysText(age.Value);
+            if (grams.HasValue) text = Join(text, grams.Value.ToString(CultureInfo.InvariantCulture) + "g");
+            if (meatKcal.HasValue) text = Join(text, FeedRules.KcalText(meatKcal.Value, unit ?? FeedRules.FallbackUnit));
+            return text;
+        }
+
+        static string Join(string a, string b) => a == null ? b : a + " " + b;
+
+        /// <summary>這一輪的設定要不要在成魚第一行寫體重（「顯示魚的體重和肉量」選體重或都寫）。</summary>
+        internal static bool WritesWeight(Display d) => d.FishWeight == FishWeightMode.Weight || d.FishWeight == FishWeightMode.Both;
+
+        /// <summary>這一輪的設定要不要在成魚第一行寫肉量（選肉量或都寫）：FishReader 照它決定讀不讀吃下的熱量。</summary>
+        internal static bool WritesMeat(Display d) => d.FishWeight == FishWeightMode.Meat || d.FishWeight == FishWeightMode.Both;
 
         /// <summary>
-        /// 魚的資訊框（開關是動物頁的四個）。死魚回 null（不畫，取過名的照舊畫名稱）。
-        /// - 成魚第一行：像素 ♂ ♀（「顯示動物的性別」；LineKind.Male／Female，LabelRenderer 在行首畫，字不含符號）＋年齡體重（「顯示動物的年齡和體重」）
-        ///   ＋`HP 45%`（「顯示動物的健康值」，低於 60% 才寫、低於 25% 紅字、其他橘字；從狀態那行搬上來）：「♂ 13天 480g HP 45%」。
-        ///   只開性別時只有符號（有 HP 時「♂ HP 45%」）。
-        /// - 魚苗第一行：還要幾天長成幼魚（剩幾天的字，照「前綴長短」：長 `剩2天`、短 `2天`；跟著「顯示動物的年齡和體重」）＋HP。「6尾」不寫。
-        /// - 狀態那行（「顯示動物的狀態」；魚卵的受精也是）放在第一行上面（取代「第二行是狀態」：有條件才出現的狀態疊在上面，
-        ///   同一缸並排的魚第一行才對齊）。沒有第一行時（魚卵；魚苗關掉年齡和體重；成魚的性別、年齡和體重都關）HP 照舊接在這一行的最後（主線定的）。
-        /// 一行有兩種顏色時是有格式標籤的行（Segments：顏色用 &lt;color&gt;）；只有一種時是一般的行。
-        /// 年齡、體重的行沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（魚苗的天數照剩幾天只會換短）。整行沒東西就沒有那行；全沒有是空的清單。
-        /// statusText＝狀態字（FishReader 照遊戲語言與性別取好的；status 是 None 時不用）。
+        /// 肉量（千卡），照遊戲 AquacultureHelper.GetMeatKcal（101-Rev5 約 571～584 行）：
+        /// FloorToInt(Max(0, 吃下的熱量 FISH_KCAL_EATEN_TAG − 魚卵克數 FISH_EGG_GRAMS_TAG × eggKcalPerGram) × conversionEfficiency)。
+        /// 全部用 float 算（和遊戲一樣；升成 double 的話乘出來剛好落在整數邊上時會差 1），每一步明確轉回 float，不讓中間值保留較高精度。
+        /// 遊戲 Mathf.Max(0f, NaN) 會留下 NaN；這裡 NaN 當 0。乘出來不是有限數（壞掉的 tag）時寫 0。宰殺照這個數切肉（遊戲 BreakDownMeat）。
         /// </summary>
-        internal static List<Line> Lines(Strings s, FishFacts f, FishStatus status, string statusText, Display d)
+        internal static int MeatKcal(float eatenKcal, float eggGrams, float eggKcalPerGram, float conversionEfficiency)
+        {
+            float eggKcal = (float)(eggGrams * eggKcalPerGram);
+            float feed = (float)(eatenKcal - eggKcal);
+            if (!(feed > 0f)) feed = 0f;
+            float meat = (float)(feed * conversionEfficiency);
+            if (float.IsNaN(meat) || float.IsInfinity(meat)) return 0;
+            return (int)Math.Floor(meat);
+        }
+
+        /// <summary>
+        /// 魚的資訊框（開關是動物頁的四個，「顯示動物的年齡和體重」拆成年齡與魚的體重和肉量）。
+        /// 死魚回 null（不畫，取過名的照舊畫名稱）。
+        /// - 成魚第一行：像素 ♂ ♀（「顯示動物的性別」；LineKind.Male／Female，LabelRenderer 在行首畫，字不含符號）＋年齡（「顯示動物的年齡」）
+        ///   ＋體重、肉量（「顯示魚的體重和肉量」）＋`HP 45%`（「顯示動物的健康值」，低於 60% 才寫、低於 25% 紅字、其他橘字；
+        ///   從狀態那行搬上來）：「♂ 13天 420kcal HP 45%」。年齡、體重、肉量是同一段白字（AgeWeightText），沒有前綴、長短一樣。
+        ///   只開性別時只有符號（有 HP 時「♂ HP 45%」）。幼魚（2×1）放不下時照決定 306 讓字伸出物品一點、一行寫完。
+        /// - 魚苗第一行：還要幾天長成幼魚（剩幾天的字，照「前綴長短」：長 `剩2天`、短 `2天`；跟著「顯示動物的年齡」）＋HP。「6尾」不寫。
+        ///   魚苗、魚卵沒有體重、肉量。
+        /// - 狀態那行（「顯示動物的狀態」；魚卵的受精也是）放在第一行上面（取代「第二行是狀態」：有條件才出現的狀態疊在上面，
+        ///   同一缸並排的魚第一行才對齊）。沒有第一行時（魚卵；魚苗關掉年齡；成魚的性別、年齡、體重和肉量都關）HP 照舊接在這一行的最後（主線定的）。
+        /// 一行有兩種顏色時是有格式標籤的行（Segments：顏色用 &lt;color&gt;）；只有一種時是一般的行。
+        /// 年齡、體重、肉量的行沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（魚苗的天數照剩幾天只會換短）。整行沒東西就沒有那行；全沒有是空的清單。
+        /// statusText＝狀態字（FishReader 照遊戲語言與性別取好的；status 是 None 時不用）。unit＝熱量的單位（FeedReader.UnitText；沒給用 kcal）。
+        /// </summary>
+        internal static List<Line> Lines(Strings s, FishFacts f, FishStatus status, string statusText, Display d, string unit = null)
         {
             if (f.Dead) return null;
             var lines = new List<Line>(2);
@@ -237,7 +282,8 @@ namespace ProbablyStolenItemQuickInfo
             if (f.Form == FishForm.Fish)
             {
                 bool sex = d.AnimalSex && f.Sex != AnimalSex.None;
-                string age = d.AnimalAge ? AgeWeightText(s, f.Age, f.WeightGrams) : null;
+                string age = AgeWeightText(s, d.AnimalAge ? f.Age : (int?)null, WritesWeight(d) ? f.WeightGrams : (int?)null,
+                    WritesMeat(d) ? f.MeatKcal : (int?)null, unit);
                 if (sex || age != null)
                 {
                     var kind = !sex ? LineKind.Normal : f.Sex == AnimalSex.Female ? LineKind.Female : LineKind.Male;
@@ -333,7 +379,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (warnings <= 0 && done <= 0) return ras;
             var icon = warnings > 0 ? StatusIcon.Warning : ras.Icon;
-            return new ItemStatus(icon, ras.Done || done > 0, icon == StatusIcon.Idle && ras.EmptyIdle, ras.Ready, ras.Mind);
+            return new ItemStatus(icon, ras.Done || done > 0, icon == StatusIcon.Idle && ras.EmptyIdle, ras.Ready, ras.Mind, ras.Programmer);
         }
     }
 }

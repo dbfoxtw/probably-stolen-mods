@@ -6,8 +6,7 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 從遊戲讀魚（1.6.0 第 ② 段）：一隻魚（一窩魚卵、魚苗）的事實（FishFacts）、它所在的那缸的事實（TankFacts），
     /// 和遊戲的狀態字。判斷與排字在不碰 Unity 的 FishRules；這裡只讀，不改任何東西。
-    /// 兩條分支都能跑：用到的 AquacultureHelper、FishSpecies、MachineRAS、LocGenderHelper 兩版逐字一樣；Rev13 沒有的 GameItem.ReadTag* 走
-    /// ItemReader.TagInt／TagFloat／TagString 的退路。
+    /// tag 的數字、字串經 ItemReader.TagInt／TagFloat／TagString 讀（遊戲的 ReadTag*，不配置、不建 tag）。
     /// 效能（常駐那條路每 0.25 秒每隻魚讀一次）：遊戲的 public 方法（GetHealth、GetHunger、GetWeightGrams、GetSpecies…）都走 GetTagReadonly
     /// （每次複製一份、tag 不存在時還會建一個），這裡改用 IsTag 與 ItemReader 的 TagInt／TagFloat／TagString 照抄遊戲的算式（出處寫在各處）；
     /// 種類照 identifier 查（SpeciesOf，不讀字串 tag）。整缸的事實（宿主、今晚的電、水量、需水、廢棄物）每台養殖系統每輪只算一次，
@@ -17,7 +16,7 @@ namespace ProbablyStolenItemQuickInfo
     {
         const string FishTag = "FISH_ITEM_TAG", GroupTag = "FISH_GROUP_TAG", RoeTag = "FISH_ROE_TAG", FryTag = "FISH_FRY_TAG",
             DeadTag = "FISH_IS_DEAD_TAG", StarvingTag = "FISH_IS_STARVING_TAG", FertilizedTag = "FISH_FERTILIZED_TAG", SexTag = "FISH_SEX_TAG",
-            AgeTag = "FISH_AGE_TAG", HungerTag = "FISH_HUNGER_TAG", GrownTag = "FISH_KCAL_GROWN_TAG";
+            AgeTag = "FISH_AGE_TAG", HungerTag = "FISH_HUNGER_TAG", GrownTag = "FISH_KCAL_GROWN_TAG", EatenTag = "FISH_KCAL_EATEN_TAG";
         /// <summary>健康、魚卵克數（飼料的模擬也讀：FeedReader 算鱘魚還要長幾克魚卵，CanGrowEggs、GetEggGrams）。</summary>
         internal const string HealthTag = "FISH_HEALTH_TAG", EggTag = "FISH_EGG_GRAMS_TAG";
         /// <summary>魚缸的格子（MachineRAS.RAS_TANK_GRID_TAG）、循環水養殖系統（RAS_TAG）、飼料分配器（MachineFeedDispenser.FEED_DISPENSER_TAG）。</summary>
@@ -79,9 +78,12 @@ namespace ProbablyStolenItemQuickInfo
         ///   同一個格子（同一個背包裡的好幾隻魚）一輪只找一次。
         /// where＝要不要知道它在哪裡（缸裡、分配器裡與那缸的事實）：只有狀態字（「顯示動物的狀態」）與狀態圖示用得到。
         /// false 時只讀魚自己的 tag（性別、年齡體重、HP、魚苗的天數），不算整缸的事實、不叫 RasSuffocates、不碰全店快照；InTank、InDispenser 是 false、tank 是預設值。
+        /// meat＝這一輪要不要寫肉量（「顯示魚的體重和肉量」選肉量或都寫，FishRules.WritesMeat）：只有這時讀吃下的熱量 FISH_KCAL_EATEN_TAG
+        /// （照 RatReader 用 lines 決定讀什麼的做法；只要圖示的常駐那條路、全店快照、合併到養殖系統都給 false），照遊戲 GetMeatKcal 算（FishRules.MeatKcal），
+        /// 魚卵克數和體重共用同一次讀的。
         /// 死魚只讀到判斷「死了」為止（什麼都不畫）。
         /// </summary>
-        internal static FishFacts Read(GameItem item, FishSpecies sp, ReadContext ctx, bool where, out TankFacts tank)
+        internal static FishFacts Read(GameItem item, FishSpecies sp, ReadContext ctx, bool where, bool meat, out TankFacts tank)
         {
             tank = default;
             var f = new FishFacts
@@ -122,6 +124,8 @@ namespace ProbablyStolenItemQuickInfo
             if (item.IsTag(SexTag)) f.Sex = ItemReader.TagString(item, SexTag) == FemaleValue ? AnimalSex.Female : AnimalSex.Male;
             float egg = ItemReader.TagFloat(item, EggTag);
             f.WeightGrams = AquacultureHelper.GetWeightForBodyKcal(sp, Mathf.Max(0f, ItemReader.TagFloat(item, GrownTag) - egg * sp.eggKcalPerGram));
+            // 肉量（遊戲 GetMeatKcal 約 571 行；提示框「肉類：420千卡」）：只在要寫的那一輪讀吃下的熱量
+            if (meat) f.MeatKcal = FishRules.MeatKcal(ItemReader.TagFloat(item, EatenTag), egg, sp.eggKcalPerGram, sp.conversionEfficiency);
             if (sp.LaysEggs && stage >= (int)FishStage.Adult && stage < sp.stageWeightGrams.Length)
             {
                 int target = Mathf.RoundToInt((float)sp.stageWeightGrams[stage] * sp.eggLoadBodyRatio);
@@ -145,7 +149,7 @@ namespace ProbablyStolenItemQuickInfo
         internal static ItemStatus BoxStatus(GameItem item, ReadContext ctx)
         {
             var sp = SpeciesOf(item);
-            return sp != null ? FishRules.BoxStatus(Read(item, sp, ctx, true, out _)) : default;
+            return sp != null ? FishRules.BoxStatus(Read(item, sp, ctx, true, false, out _)) : default;
         }
 
         /// <summary>

@@ -28,6 +28,10 @@
     <Compile Include="..\src\ModuleRules.cs" Link="ModuleRules.cs" />
     <!-- 音樂卡帶（1.8.0 第 ② 段）：identifier 認曲目與狀態、「已有」的算法、資訊框的三行（不碰 Unity 的那一半；讀遊戲的在 CassetteReader） -->
     <Compile Include="..\src\CassetteRules.cs" Link="CassetteRules.cs" />
+    <!-- 報廢機器（決定 529～535）：哪一處還沒打開、一件算不算零件、資訊框的行（不碰 Unity 的那一半；讀遊戲的在 ItemReader.ReadRuined） -->
+    <Compile Include="..\src\RuinedRules.cs" Link="RuinedRules.cs" />
+    <!-- 三種壓塊機裡的壓塊：認壓塊機、壓塊是哪種材料、資訊框的行（不碰 Unity 的那一半；讀遊戲的在 ItemReader.ReadCompactor） -->
+    <Compile Include="..\src\CompactorRules.cs" Link="CompactorRules.cs" />
     <!-- 狀態圖示的字元圖與框（不碰 Unity；LabelRenderer 照它建 Sprite） -->
     <Compile Include="..\src\IconArt.cs" Link="IconArt.cs" />
     <Compile Include="..\src\PerfStats.cs" Link="PerfStats.cs" />

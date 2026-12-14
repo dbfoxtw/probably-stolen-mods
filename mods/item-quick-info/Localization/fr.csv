@@ -77,7 +77,9 @@ cfg_done_icon,Afficher l'icône de fin
 cfg_done_icon_tip,"Affiche une coche quand une machine a quelque chose à récupérer, comme des objets dans sa sortie (les trémies d'entrée et de sortie ne comptent pas) ou de l'eau qu'elle a collectée ou fini de purifier, ainsi que sur un esturgeon gravide ou un piège à souris qui a attrapé un rat."
 # Icône d'accélérateur prêt (nouveau en 1.6.0, deuxième ligne de l'onglet Machines) : un réglage à part, pour pouvoir masquer la coche des accélérateurs prêts sans masquer l'icône de fin.
 cfg_turbo_ready_icon,Afficher l'icône d'accélérateur prêt
-cfg_turbo_ready_icon_tip,"Affiche une coche sur les accélérateurs prêts à l'emploi : les jetables toujours, les supérieurs et les Hypertech quand leur état est « machine prête » (nécessite « Icônes d'état »)."
+cfg_turbo_ready_icon_tip,"Affiche une coche sur les accélérateurs prêts à l'emploi : les supérieurs et les hyper-technologiques quand leur état est « machine prête ». Les jetables n'ont pas d'état ; avec « Toutes », ils l'affichent toujours, tout comme les boîtes qui les contiennent (nécessite « Icônes d'état »)."
+cfg_module_programmer,Afficher le programmateur de modules
+cfg_module_programmer_tip,"Affiche les charges d'un programmateur de modules, par exemple « {0} ». Une coche s'affiche quand son état est « machine prête » (au moins 1 charge), tout comme sur les boîtes qui le contiennent (nécessite « Icônes d'état »)."
 # Minéraux du Système hydroponique (nouveau en 1.4.0). {0}, {1} = les deux lignes de l'encadré d'infos ci-dessous (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Alerte de plage de minéraux (hydroponie)
 cfg_mineral_warning_tip,"Quand les minéraux de l'eau d'un système hydroponique sont hors de la plage optimale de nutriments de la graine, affiche le panneau d'avertissement, et l'encadré d'infos indique « {0} » ou « {1} »."
@@ -86,13 +88,15 @@ cfg_container_icons,Icônes des machines sur les conteneurs
 cfg_container_icons_tip,"Affiche les icônes d'état sur un conteneur (comme un casier de machiniste ou un sac à dos) pour les machines qu'il contient. Quand le panneau d'avertissement et Zz s'appliquent tous les deux, seul le panneau d'avertissement s'affiche ; la coche s'ajoute si au moins une machine a quelque chose à récupérer ou si au moins un accélérateur est prêt (nécessite « Icônes d'état »).\nDésactivées = pas d'icônes de machines\nAvertissement seul = seulement le panneau d'avertissement\nAvertissement et inactivité = le panneau d'avertissement ou Zz\nToutes = la coche aussi"
 cfg_stolen_heat,Afficher le danger des objets volés
 # {0} = ligne du danger avec le préfixe court (« R 45% »), {1} = avec le préfixe long (« Dang 45% »)
-cfg_stolen_heat_tip,Affiche en rouge le danger d'un objet volé.\nCourts : {0}\nLongs : {1}
+cfg_stolen_heat_tip,"Affiche en rouge le danger d'un objet volé. S'il touche une reconditionneuse qui fonctionnera cette nuit, affiche ensuite en vert de combien il baissera cette nuit.\nCourts : {0}\nLongs : {1}"
 cfg_use_count,Afficher les utilisations restantes
 # {0} = ligne des utilisations avec le préfixe court (« U 3 »), {1} = avec le préfixe long (« Util 3 »)
 cfg_use_count_tip,Affiche combien d'utilisations il reste à un objet. En rouge quand il n'en reste plus.\nCourts : {0}\nLongs : {1}
-# Quantité restante (nouveau en 1.6.0) : 5/9 s'écrit pareil dans toutes les langues.
+# Quantité restante (nouveau en 1.6.0 ; blocs compactés et machines cassées ajoutés ensuite) : 5/9 et 12/20 s'écrivent pareil dans toutes les langues.
 cfg_items_left,Afficher la quantité restante
-cfg_items_left_tip,"Affiche combien il en reste dans les petits contenants comme un tube de tablettes assainissantes, par exemple 5/9."
+cfg_items_left_tip,"Affiche combien il en reste dans les petits contenants comme un tube de tablettes assainissantes (par exemple 5/9), dans les blocs comme la ferraille compactée (12/20), et ce que contient un compacteur comme le compacteur de ferraille (Ferraille 25/40)."
+cfg_ruined_machine_status,Afficher l'état des machines cassées
+cfg_ruined_machine_status_tip,"Affiche la section d'une machine cassée encore scellée, la carte d'accès qui ouvre une cache verrouillée et le nombre de composants restants."
 cfg_durability,Afficher la durabilité
 # {0} = ligne de la durabilité avec le préfixe court (« D 320 »), {1} = avec le préfixe long (« Dur 320 »), {2} = ligne des filtres avec le préfixe long (« Filtre 400 »)
 cfg_durability_tip,"Affiche la durabilité d'un objet. En orange à 1/4 ou moins. Ce qui contient des filtres affiche à la place les filtres à l'intérieur, additionnés, par exemple {2}.\nCourts : {0}\nLongs : {1}"
@@ -127,19 +131,22 @@ cfg_cassette_tracks,Afficher les titres des cassettes audio
 cfg_cassette_tracks_tip,"Affiche le titre et l'état d'une cassette audio, par exemple « {0} » et « {1} »."
 cfg_cassette_have_one,Afficher « Déjà en stock » sur les cassettes audio
 cfg_cassette_have_one_tip,"Marque avec « {0} » une cassette audio qu'un client vend quand votre boutique a déjà le même titre.\nNe pas afficher = pas de marque\nIdentique ou meilleur = un exemplaire dans le même état ou en meilleur état compte\nMême état = seul un exemplaire dans le même état compte, pour collectionner tous les états"
-# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
-cfg_mind_reprogrammer,Afficher le reprogrammeur mental
-cfg_mind_reprogrammer_tip,"Affiche la charge d'un reprogrammeur mental, par exemple « {0} », et combien de jours de temps de recharge il reste, par exemple « {1} ». Une coche s'affiche quand le temps de recharge est terminé et qu'il a assez de charge pour être utilisé."
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the info box charge line in the long form ("Charge 3"; info_prefix_charge_long below), {1} = days left in the long form ("5 days")
+cfg_mind_reprogrammer,Afficher le modificateur mental
+cfg_mind_reprogrammer_tip,"Affiche la charge d'un modificateur mental, par exemple « {0} », et combien de jours de temps de recharge il reste, par exemple « {1} ». Une coche s'affiche quand le temps de recharge est terminé et qu'il a assez de charge pour être utilisé."
 # Onglet Animaux (nouveau en 1.6.0) : poissons et rats. Les symboles de sexe sont dessinés par le mod : ne pas mettre les caractères des symboles mâle et femelle dans ces textes.
-# {0} dans cfg_animal_age_tip = la ligne de l'âge et du poids (« 13j 480g » : info_days_short et grammes) ; dans cfg_animal_status_tip, {0} et {1} = deux états du jeu
+# {0} dans cfg_animal_age_tip = l'âge (« 13j » : info_days_short) ; dans cfg_animal_status_tip, {0} et {1} = deux états du jeu
 # (« Animal affamé », « Suffocation »), {2} = « Animal gestant » du jeu suivi de « 2/3 » ; {0} dans cfg_animal_health_tip = la ligne des HP (« HP 45% », info_prefix_hp).
 # Icônes des animaux sur les conteneurs (nouveau en 1.6.0, première ligne de l'onglet Animaux) : les choix sont opt_dont_show, opt_warning_only, opt_all. Les animaux n'ont que le panneau d'avertissement et la coche, pas de Zz.
 cfg_animal_container_icons,Icônes des animaux sur les conteneurs
 cfg_animal_container_icons_tip,"Affiche les icônes d'état sur un conteneur (comme une cage à animaux, un système de circuit recirculé ou un sac à dos) pour les poissons et les rats qu'il contient, par exemple des rats affamés ou des poissons qui vont mourir cette nuit ; les cages à animaux dont la durabilité est faible affichent aussi le panneau d'avertissement. La coche s'ajoute quand un piège à souris a attrapé un rat ou qu'un esturgeon porte des œufs (nécessite « Icônes d'état »).\nNe pas afficher = pas d'icônes d'animaux\nAvertissement seul = seulement le panneau d'avertissement\nToutes = la coche aussi"
 cfg_animal_sex,Afficher le sexe des animaux
 cfg_animal_sex_tip,"Affiche par un symbole bleu ou rose si un poisson ou un rat est mâle ou femelle."
-cfg_animal_age,Afficher l'âge et le poids des animaux
-cfg_animal_age_tip,"Affiche l'âge et le poids d'un poisson ou d'un rat, par exemple {0}. Les alevins indiquent dans combien de jours ils deviennent juvéniles."
+cfg_animal_age,Afficher l'âge des animaux
+cfg_animal_age_tip,"Affiche l'âge d'un poisson ou d'un rat, par exemple {0}. Les alevins indiquent dans combien de jours ils deviennent juvéniles."
+# Afficher le poids et la chair des poissons (nouveau après 1.8.1, sous Afficher l'âge des animaux ; les deux étaient dans Afficher l'âge et le poids). Dans cfg_fish_weight_meat_tip, {0}~{2} = ce qu'affiche le poisson pour Poids, Chair et Les deux (« 480g », « 420cal », « 480g 420cal » : grammes, et la même unité de calories que les lignes de nourriture). Chair = les calories de chair obtenues en tuant le poisson (« Chair : {0} cal » du jeu, mech_feed_dispenser_meat). Les choix sont opt_dont_show, opt_weight, opt_meat, opt_weight_and_meat.
+cfg_fish_weight_meat,Afficher le poids et la chair des poissons
+cfg_fish_weight_meat_tip,"Affiche le poids ou la chair d'un poisson (les calories de chair obtenues à l'éviscération).\nNe pas afficher = rien\nPoids = par exemple {0}\nChair = par exemple {1}\nLes deux = par exemple {2}"
 cfg_animal_status,Afficher l'état des animaux
 cfg_animal_status_tip,"Affiche l'état le plus important, par exemple « {0} » ou « {1} ». Les œufs indiquent s'ils sont fécondés, et les rates gestantes où en est leur gestation, par exemple « {2} ». « Animal malade » et « Maladie à prions » ont leurs propres réglages."
 cfg_animal_health,Afficher la santé des animaux
@@ -155,6 +162,9 @@ cfg_feed_line_shows_tip,Ce qu'affiche la ligne de nourriture quand « Afficher l
 # {1} = info_status_neutered ci-dessous (le mot écrit sur le rat).
 # Les choix sont opt_dont_show, opt_text_only, opt_text_and_warning ; opt_dont_show, opt_neutered_only, opt_genes_or_neutered ; opt_average, opt_best, opt_worst.
 # « Gènes à afficher » est une ligne de sept petits boutons dont le texte est info_gene_* ci-dessous ; cfg_rat_genes_shown_tip explique chacun.
+# Afficher le poids des rats (nouveau après 1.8.1, première ligne de l'onglet Rats ; il était dans Afficher l'âge et le poids). {0} dans cfg_rat_weight_tip = le poids écrit sur le rat (« 120g »).
+cfg_rat_weight,Afficher le poids des rats
+cfg_rat_weight_tip,"Affiche le poids d'un rat, par exemple {0}."
 cfg_rat_disease,Afficher les rats malades
 cfg_rat_disease_tip,"Affiche « {0} » sur les rats malades. Masqué tant que le rat contient encore du sérum immunitaire pour animaux.\nNe pas afficher = rien\nTexte seul = juste le texte\nTexte et avertissement = affiche aussi le panneau d'avertissement"
 cfg_rat_prion,Afficher la maladie à prions
@@ -209,6 +219,7 @@ opt_warning_only,Avertissement seul
 opt_warning_and_idle,Avertissement et inactivité
 opt_all,Toutes
 opt_except_empty,Sauf vides
+opt_turbo_advanced_hypertech,Supérieurs et hyper-technologiques
 opt_dont_show,Ne pas afficher
 opt_whole_number,Nombre entier
 opt_one_decimal,1 décimale
@@ -234,6 +245,10 @@ opt_same_condition,Même état
 opt_calories_and_days,Calories et jours
 opt_calories,Calories
 opt_days,Jours
+# Afficher le poids et la chair des poissons (nouveau après 1.8.1) : le choix Ne pas afficher reprend opt_dont_show.
+opt_weight,Poids
+opt_meat,Chair
+opt_weight_and_meat,Les deux
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Infos rapides sur les objets : réglages
@@ -283,6 +298,12 @@ info_prefix_filter_long,Filtre
 # Intégrité du réacteur (« Intégrité 60/100 », le mot du jeu). Court : jusqu'à 3 lettres.
 info_prefix_integrity_short,Int
 info_prefix_integrity_long,Intégrité
+# Machine cassée (Ruined Machine) : composants restant à extraire (« Comp 12 », le mot du jeu dans l'infobulle du désassembleur). Le court fait 1 lettre.
+info_prefix_parts_short,C
+info_prefix_parts_long,Comp
+# Charge (le mot de l'infobulle du jeu) : programmateur de modules « Charges 3/6 » (Hypertech « Charges 8 »), modificateur mental « Charges 3 », accélérateur Hypertech avec 2 accélérations stockées ou plus « Charges 2 ». Le mot est suivi d'une espace et du nombre. Court : une abréviation.
+info_prefix_charge_short,Ch.
+info_prefix_charge_long,Charges
 # Bonus d'un module (nouveau en 1.5.0) : le plus élevé de ses trois bonus (« Perf +16% », les mots du jeu mech_module_stat_*).
 # Un seul mot fixe pour chacun, utilisé avec les préfixes courts et longs : 3 à 5 lettres.
 info_prefix_performance,Perf
@@ -347,6 +368,14 @@ info_days_short,{0}j
 info_days_long.one,{0} jour
 info_days_long.other,{0} jours
 
+# Presse de rechargement : la ligne des munitions (jours avant d'épuiser les matériaux) et celle du nettoyage (jours avant d'avoir nettoyé toutes les douilles), la ligne entière. {0} = nombre de jours (peut être « 99+ »). Court : la même pour tous les nombres ; long : .one (0 et 1) et .other.
+info_ammo_days_short,Mun. {0}j
+info_ammo_days_long.one,Munitions {0} jour
+info_ammo_days_long.other,Munitions {0} jours
+info_cleaning_days_short,Nett. {0}j
+info_cleaning_days_long.one,Nettoyage {0} jour
+info_cleaning_days_long.other,Nettoyage {0} jours
+
 # Estimation du volume d'eau, à la place des ml quand le récipient n'a pas de graduation (« Vol Quasi plein »). Du plein au vide.
 info_estimate_full,Plein
 info_estimate_almost_full,Quasi plein
@@ -361,6 +390,13 @@ info_estimate_empty,Vide
 info_reason_no_input,Sans matériaux
 info_reason_no_chip,Sans puce
 info_reason_no_recipe,Sans recette
+# Presse de rechargement : la pièce qui manque pour lancer la prochaine munition (les noms du jeu : Projectiles, Poudre à canon, Douilles, Amorces)
+info_reason_no_projectile,Sans projectile
+info_reason_no_powder,Sans poudre
+info_reason_no_casing,Sans douille
+info_reason_no_primer,Sans amorce
+# Reconditionneuse (Repackager) : aucun objet volé à vous ne la touche (articles volés de item_repackager_desc)
+info_reason_no_stolen,Sans objet volé
 info_reason_no_card,Sans carte
 info_reason_no_seed,Sans graine
 info_reason_no_disk,Sans disquette
@@ -419,3 +455,21 @@ info_cassette_pristine,Comme neuve
 info_cassette_damaged,Abîmée
 info_cassette_corrupted,Corrompue
 info_cassette_have_one,Déjà en stock
+# Machine cassée : la section encore scellée (bleu clair, sans préfixe). Interne et Cache sont les noms des sections dans la fenêtre de la machine ; Non ouverte = jamais ouverte.
+info_ruined_internal_sealed,Interne scellée
+info_ruined_cache_sealed,Cache scellée
+info_ruined_unopened,Non ouverte
+info_ruined_card_ser,Carte SER
+info_ruined_card_eng,Carte ENG
+info_ruined_card_med,Carte MED
+info_ruined_card_sec,Carte SEC
+info_ruined_card_cmd,Carte CMD
+info_ruined_card_rsc,Carte RSC
+info_ruined_card_sup,Carte SUP
+info_ruined_card_generic,Carte d'accès
+info_compactor_scrap,Ferraille
+info_compactor_junk,Déchets
+info_compactor_electronic,Électr.
+info_compactor_screws,Vis
+info_compactor_wire,Câble
+info_compactor_filament,Filament

@@ -1206,7 +1206,8 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 資訊框（名稱畫在 InfoBox 時也含名稱那行）：先照物品寬度選排法（Rules.ChooseForm：長短不同的行放不下就整個換短前綴，
-        /// 有前綴的行還放不下就拆兩行；名稱行與換了也不會變窄的行不算），長名稱換行開著時名稱行再照物品寬度斷成幾行（都在框的最上面），
+        /// 有前綴的行還放不下就拆兩行；熱度接綠字那行拆兩行以後數值還放不下時綠字再拆一行，名稱行與換了也不會變窄的行不算），
+        /// 長名稱換行開著時名稱行再照物品寬度斷成幾行（都在框的最上面），
         /// 再排字。內距照名稱以外的行的字級算（只有名稱時照名稱的）。
         /// 排好的行再做一件只有充能器才有的事（用排好的行判斷）：整個資訊框加上上緣名稱框的高（nameHeight，Put 先排好名稱框；不在 Top 或
         /// 沒有名稱框是 0）比充能器高時改成兩顆一行（Rules.PairRechargerRows）。itemHeight＝物品外框的高（ItemSize）。
@@ -1688,6 +1689,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 排好的內容：字級（資訊、名稱）、字型、長名稱換行開關、物品寬度（影響長短、拆不拆、名稱怎麼斷）
         /// 與每行的字（長、短、拆開的前綴與數值）、顏色。名稱位置不用另外記：它決定名稱行在不在這個框裡，已經在行裡了。
         /// 要另外處理的行（Kind 不是 Normal）另外記種類，有格式標籤但種類不是 Rich 的（行首 ♂ ♀＋兩種顏色）另外記一個記號：打不打開格式標籤看它們；
+        /// 數值分兩段的行（熱度接綠字，拆兩行以後數值還放不下時再拆成三行，LabelForm.SplitTail）另外記兩段；
+        /// 排法（ChooseForm 的結果）是這些內容與物品寬度、字型、字級決定的，不用另外記；
         /// 有充能器的電池時再記物品的高與上緣名稱框的高，其他物品的 Key 和以前一樣。
         /// 順便回傳有沒有充能器電池（recharger）的行：FillInfo 只在有的時候才做兩顆一行（不建量字的閉包）。
         /// </summary>
@@ -1704,6 +1707,8 @@ namespace ProbablyStolenItemQuickInfo
             {
                 sb.Append('|').Append((int)l.Color).Append(l.Text).Append('\u0001').Append(l.Short).Append('\u0001').Append(l.Prefix).Append('\u0001').Append(l.Value);
                 if (l.Kind != LineKind.Normal) sb.Append('\u0003').Append((int)l.Kind);
+                // 數值分兩段的行（熱度接綠字）：拆兩行以後數值還放不下時再拆的兩段也進快取（分隔用控制字元 6）
+                if (l.ValueTail != null) sb.Append((char)6).Append(l.ValueHead).Append((char)6).Append(l.ValueTail);
                 // 有格式標籤但種類不是 Rich 的行（行首 ♂ ♀＋兩種顏色）：打不打開格式標籤也進快取（分隔用控制字元 5）
                 if (l.RichText && l.Kind != LineKind.Rich) sb.Append((char)5);
                 if (l.Kind == LineKind.RechargerBattery) recharger = true;

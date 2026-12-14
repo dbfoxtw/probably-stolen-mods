@@ -449,7 +449,7 @@ namespace ProbablyStolenItemQuickInfo
                 body ??= new List<Line>(1);
                 body.Add(FeedRules.CalorieLine(TagInt(item, CalorieTag), FeedReader.UnitText()));
             }
-            return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx.D, cage), ctx.D);
+            return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx, cage), ctx.D);
         }
 
         /// <summary>食物的熱量（FoodItemHelper.CALORIE_VALUE_TAG，int、kcal；遊戲提示框有這個 tag 就寫熱量那行）。</summary>
@@ -580,6 +580,24 @@ namespace ProbablyStolenItemQuickInfo
                 // 藥瓶與種子包：還剩幾個「5/9」，客人的也畫。有自己的視窗，名稱照「顯示箱子名稱」
                 if (ctx.D.ItemsLeft && ItemsLeft(item, out int left, out int capacity)) body = OneLine(Rules.ItemsLeftLine(left, capacity));
             }
+            else if (item.IsTag(RuinedRules.MachineTag))
+            {
+                // 報廢機器：哪一處還沒打開（淡藍）、上鎖的刷卡器要哪張卡（淡藍）、還有幾個零件沒拆（零件那行在最下面），
+                // 跟著「顯示報廢機器狀態」（不跟「顯示還剩幾個」），關著時不讀；客人賣的、放在拆解機裡的也畫。
+                // 沒有電池槽、有自己的視窗：名稱照「顯示箱子名稱」，分類不變；決定 608 起不畫任何狀態圖示（下面 WithBox 跳過 IsRuinedMachine）
+                if (ctx.D.RuinedStatus) body = ReadRuined(item, ctx.S);
+            }
+            else if (MachineLogic.IsCompactedId(item.identifier) && item.IsTag(MachineLogic.CompactedTag))
+            {
+                // 壓塊：裡面有幾件「12/20」，跟著「顯示還剩幾個」；客人的也畫。沒有視窗，名稱照「顯示其他物品名稱」
+                if (ctx.D.ItemsLeft) body = OneLine(Rules.CompactedLine(TagInt(item, MachineLogic.CompactedCountTag)));
+            }
+            else if (CompactorRules.IsToolId(item.identifier) && item.IsTag(CompactorRules.ToolTag))
+            {
+                // 三種壓塊機：裡面每種壓塊一行「廢金屬 25/40」、空的灰字「空」，跟著「顯示還剩幾個」；客人賣的也畫。
+                // 沒有電池槽、有自己的視窗：mod 當箱子（名稱照「顯示箱子名稱」、箱子上的圖示照舊，下面 WithBox），分類不變。繞線器的模式不寫
+                if (ctx.D.ItemsLeft) body = ReadCompactor(item, ctx.S);
+            }
             else if (CassetteReader.TryRead(item, out int cassetteTrack, out var cassetteCondition))
             {
                 // 音樂卡帶（1.8.0 第 ② 段）：由上往下「已有」（灰字，跟著三選一）、狀態、曲名（跟著「顯示音樂卡帶的曲名」）。
@@ -628,16 +646,17 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 else if (other == OtherKind.MindReprogrammer)
                 {
-                    // 心智重編程器（1.8.0 第 ② 段）：充能、冷卻還剩幾天（Rules.MindLines），用得上時 ✓（非機器的圖示路線）。
+                    // 心智重編程器（1.8.0 第 ② 段）：冷卻還剩幾天、「充能 3」（Rules.MindLines；是 mod 的前綴寫法），用得上時 ✓（非機器的圖示路線）。
                     // 「顯示心智重編程器」關著時行與 ✓ 都沒有（ctx.MindReprogrammer，照「顯示反應爐」）。沒有視窗，名稱照「顯示其他物品名稱」；客人的行照寫
-                    if (ctx.MindReprogrammer) body = Rules.MindLines(ctx.S, MindReader.ChargeText(MindReader.Charge(item)), MindReader.Cooldown(item));
+                    if (ctx.MindReprogrammer) body = Rules.MindLines(ctx.S, MindReader.Charge(item), MindReader.Cooldown(item));
                     status = OtherStatus(item, other, ctx);
                 }
                 else if (other != OtherKind.None) status = OtherStatus(item, other, ctx);
             }
             // 箱子上的圖示：和「顯示箱子名稱」同一類（有自己視窗、不是機器）。水罐也有自己的視窗（濾材格），照上面看濾材、不當箱子。
             // 動物籠、捕鼠夾有自己的圖示（耐久低的 ⚠、抓到老鼠的 ✓）：算箱子上動物那一邊，換算好再和箱子上的圖示照決定 154 合併（WithBox）
-            if (w == null && kind == NameKind.Container) status = WithBox(item, status, ctx);
+            // 報廢機器不畫任何狀態圖示：裡面是拆的零件與戰利品，不是收東西的箱子；全店快照也不把裡面的東西記到任何箱子
+            if (w == null && kind == NameKind.Container && !IsRuinedMachine(item)) status = WithBox(item, status, ctx);
             // 名稱：有自己視窗的照「顯示箱子名稱」，其他物品照「顯示其他物品名稱」。
             // 開關關掉或沒取名時直接回 body，不另外配置清單（大部分的物品；每 0.25 秒對畫面上每個物品叫一次）
             if (!Rules.ShowsName(kind, ctx.D) || !GeneralHelper.HasCustomName(item)) return body;
@@ -650,6 +669,13 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static bool IsMachine(GameItem item) =>
             item.IsTag(RechargeableTag) && !item.IsTag(BrokenTag) && MachineHelper.GetBatterySlot(item) != null;
+
+        /// <summary>
+        /// 報廢機器（RUINED_MACHINE_V2_TAG，RuinedRules.MachineTag）：有自己的視窗、mod 照樣當箱子（名稱照「顯示箱子名稱」），
+        /// 但不畫任何狀態圖示（箱子的機器、動物兩邊都不算：ReadBody、ReadStatus 不叫 WithBox／BoxStatus），全店快照也不把直接放在裡面的東西
+        /// 記到任何箱子（StoreScan.BuildBoxParts 三段都擋，不往外算一層）。裡面的物品自己的圖示照舊畫。IsTag 不配置。
+        /// </summary>
+        internal static bool IsRuinedMachine(GameItem item) => item.IsTag(RuinedRules.MachineTag);
 
         /// <summary>
         /// 只讀狀態圖示（Always、沒按鍵的常駐那條路）：機器（和畫機器資訊框同一個條件 IsMachine）照 MachineRules.Read 判斷
@@ -680,7 +706,8 @@ namespace ProbablyStolenItemQuickInfo
                 var own = OtherStatus(item, other, ctx);
                 return item.contentWindow != null ? WithBox(item, own, ctx) : own;
             }
-            if (item.contentWindow != null) return BoxStatus(item, ctx);
+            // 報廢機器不畫任何狀態圖示（和完整資訊那條路一樣）
+            if (item.contentWindow != null) return IsRuinedMachine(item) ? default : BoxStatus(item, ctx);
             // 自製反應爐：今晚會爆炸時 ⚠（和水罐一樣走非機器的路；沒有視窗，不會被當成箱子）
             return ReactorHelper.IsReactor(item) ? ReactorStatus(item, ctx) : default;
         }
@@ -690,9 +717,15 @@ namespace ProbablyStolenItemQuickInfo
         /// 狀態圖示整個關著（ctx.Icons）時不讀。完整資訊（ReadBody）、常駐的圖示（ReadStatus）走這裡；全店快照算箱子時（StoreScan.Build）
         /// 用同一個 Facts 的讀法（Facts）。心智重編程器（1.8.0）在「顯示心智重編程器」關著時（ctx.MindReprogrammer）不讀：✓ 跟著那個開關，
         /// 畫的時候 IconSettings.Visible 照樣會拿掉，這裡省得白叫遊戲的 CanApply。
+        /// 一次性渦輪增壓器在「顯示渦輪增壓器就緒圖示」選「高級與超科技」時（IconSettings.DisposableTurbo 是 false）沒有圖示：
+        /// 它唯一的圖示就是就緒的 ✓，不讀。箱子上的 ✓ 另外在 IconSettings.BoxStatus 扣掉（全店快照存原始的台數）。
         /// </summary>
-        static ItemStatus OtherStatus(GameItem item, OtherKind kind, ReadContext ctx) =>
-            ctx.Icons && (kind != OtherKind.MindReprogrammer || ctx.MindReprogrammer) ? MachineLogic.OtherStatus(kind, Facts(item, kind, ctx)) : default;
+        static ItemStatus OtherStatus(GameItem item, OtherKind kind, ReadContext ctx)
+        {
+            if (!ctx.Icons || kind == OtherKind.MindReprogrammer && !ctx.MindReprogrammer) return default;
+            if (kind == OtherKind.DisposableTurbo && ctx.IconSet != null && !ctx.IconSet.DisposableTurbo) return default;
+            return MachineLogic.OtherStatus(kind, Facts(item, kind, ctx));
+        }
 
         /// <summary>
         /// 非機器的物品判斷狀態圖示要的事實（OtherStatus、StoreScan.Build 共用）：擁有權；魚另外讀它自己與那缸的事實、
@@ -705,7 +738,7 @@ namespace ProbablyStolenItemQuickInfo
             {
                 case OtherKind.Fish:
                     var species = FishReader.SpeciesOf(item);
-                    if (species != null) return FishReader.Facts(FishReader.Read(item, species, ctx, true, out var tank), tank);
+                    if (species != null) return FishReader.Facts(FishReader.Read(item, species, ctx, true, false, out var tank), tank);
                     break;
                 // 老鼠：⚠ 照 RatRules.Icons；全店快照的箱子也用這個（箱子裡老鼠的 ⚠ 全部算；
                 // 飼料分配器裡的不畫、分配器也不算）。只要圖示：只讀 ⚠ 用得到的 tag（RatReader.Read 的 lines 是 null）
@@ -742,7 +775,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 老鼠的資訊框與狀態圖示：動物頁四個開關都關、「顯示老鼠的基因和絕育」是 Off、
+        /// 老鼠的資訊框與狀態圖示：動物頁四個開關、「顯示老鼠的體重」都關、「顯示老鼠的基因和絕育」是 Off、
         /// 狀態圖示也不畫時什麼都不讀。
         /// 狀態字照最重要的那個（RatRules.StatusOf，生病、朊病毒病照老鼠頁的兩個下拉）向 RatReader 取字（遊戲的字照語言、性別、擁擠等級快取；
         /// 免疫力低下、朊病毒病與絕育是 mod 自己的字），懷孕的「懷孕」另外取、接在狀態後面；
@@ -755,7 +788,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             status = default;
             var d = ctx.D;
-            bool lines = d.AnimalSex || d.AnimalAge || d.AnimalStatus || d.AnimalHealth || d.RatGenes != RatGenesMode.Off;
+            bool lines = d.AnimalSex || d.AnimalAge || d.RatWeight || d.AnimalStatus || d.AnimalHealth || d.RatGenes != RatGenesMode.Off;
             if (!lines && !ctx.Icons) return null;
             var f = RatReader.Read(item, ctx, lines ? d : null, ctx.Icons, out var g);
             if (ctx.Icons) status = MachineLogic.OtherStatus(OtherKind.Rat, RatReader.Facts(f, ctx));
@@ -801,7 +834,8 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 魚的資訊框與狀態圖示：動物頁四個開關都關、狀態圖示也不畫時什麼都不讀。
+        /// 魚的資訊框與狀態圖示：動物頁的魚用到的五個（性別、年齡、魚的體重和肉量、狀態、健康值）都關、
+        /// 狀態圖示也不畫時什麼都不讀。肉量只在選肉量或都寫時讀，單位照「顯示熱量」那行（FeedReader.UnitText）。
         /// 狀態字照最重要的那個（FishRules.StatusOf）向 FishReader 取遊戲的字（照語言與性別快取）；只開性別、年齡、HP 時不取字。
         /// 狀態字和狀態圖示都用不到時（「顯示動物的狀態」關、這一輪 ctx.Icons 關）只讀魚自己的 tag：不找它在哪裡、不算整缸的事實、
         /// 不叫 RasSuffocates、不碰全店快照（FishReader.Read 的 where）。
@@ -811,14 +845,16 @@ namespace ProbablyStolenItemQuickInfo
         {
             status = default;
             var d = ctx.D;
-            bool lines = d.AnimalSex || d.AnimalAge || d.AnimalStatus || d.AnimalHealth;
+            bool lines = d.AnimalSex || d.AnimalAge || d.FishWeight != FishWeightMode.Off || d.AnimalStatus || d.AnimalHealth;
             if (!lines && !ctx.Icons) return null;
-            var f = FishReader.Read(item, species, ctx, d.AnimalStatus || ctx.Icons, out var tank);
+            // 肉量只在要寫的那一輪讀（只要圖示時 d 是全關的一份，FishWeight 是 Off）
+            bool meat = FishRules.WritesMeat(d);
+            var f = FishReader.Read(item, species, ctx, d.AnimalStatus || ctx.Icons, meat, out var tank);
             if (ctx.Icons) status = MachineLogic.OtherStatus(OtherKind.Fish, FishReader.Facts(f, tank));
             if (!lines) return null;
             var st = d.AnimalStatus ? FishRules.StatusOf(f, tank) : FishStatus.None;
             string text = d.AnimalStatus ? FishReader.StatusText(st, f.Sex) : null;
-            return FishRules.Lines(ctx.S, f, st, text, d);
+            return FishRules.Lines(ctx.S, f, st, text, d, meat ? FeedReader.UnitText() : null);
         }
 
         /// <summary>
@@ -874,8 +910,8 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 特殊模組（判斷在 ModuleRules.IsSpecialModule）：有 MODULE_TAG、MODULE_TYPE 不是泛用。先看 MODULE_TAG（大部分的物品到這裡就結束），
-        /// 再看 MODULE_TYPE 啟用了才讀字串：Rev15 起 TagString 走遊戲的 ReadTagString（不配置，直接拿存著的字串），Rev13／14 的退路 GetTagReadonly
-        /// 在 tag 不存在時會替物品建一個，先看 IsTag 就不會（InitModuleItem 一定啟用它）。
+        /// 再看 MODULE_TYPE 啟用了才讀字串：TagString 走遊戲的 ReadTagString（不配置，直接拿存著的字串）；先看 IsTag 是 1.8.1 以前 Rev13／14 的退路
+        /// （GetTagReadonly 在 tag 不存在時會替物品建一個）留下來的，現在也省得讀沒啟用的字串（InitModuleItem 一定啟用它）。
         /// </summary>
         static bool IsSpecialModule(GameItem item) =>
             item.IsTag(ModuleTag) && item.IsTag(ModuleTypeTag) && ModuleRules.IsSpecialModule(true, TagString(item, ModuleTypeTag));
@@ -886,7 +922,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 模組的一個隨機效果那一行（ModuleRules.EffectLine）：tag 沒啟用、是空字串時沒有。先看 IsTag 再用 TagString 讀
-        /// （Rev15 起不配置；Rev13／14 的退路 GetTagReadonly 在 tag 不存在時會替物品建一個，先看 IsTag 就不會）。
+        /// （不配置；沒啟用的照遊戲當作沒有）。
         /// 認得的 id 用 mod 的短名（Strings 存好的字，不配置）；認不得的（別的 mod、遊戲以後加的）才去查遊戲的名稱（GameEffectName）。
         /// 只在按住鍵的完整資訊、「顯示模組加成」是「數值＋效果」時叫（常駐那條路不碰）。
         /// </summary>
@@ -948,7 +984,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 「短名 (特性)」：照短名（換語言就換一個字串，用參考比）與特性快取，畫面上的精準提取模組每輪不重組。
         /// 特性名稱用 TraitName（它自己照遊戲的語系代碼快取）。格式用 mod 自己的 ModuleRules.NamedWithTrait、不叫遊戲的 PlantGeneticsText.NamedWithTrait：
-        /// 遊戲的方法萬一叫不到，JIT 編這個方法時就丟 MissingMethodException，同一個方法裡的 try/catch 接不到（TagStringCore 就是為這個拆出去的），
+        /// 遊戲的方法萬一叫不到，JIT 編這個方法時就丟 MissingMethodException，同一個方法裡的 try/catch 接不到（1.8.1 以前的 TagStringCore 就是為這個拆出去的），
         /// 自己組就不依賴遊戲的方法。
         /// </summary>
         static string PrecisionName(string shortName, PlantTrait trait)
@@ -1055,19 +1091,23 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 任何物品都可能有的資訊：贓物熱度、使用次數、耐久度、金屬錠純度；一個都沒有回 null（大部分的物品，不另外配置）。
         /// 開關關掉的不讀（Rules.ExtraLines 也照開關，離線測試靠那邊）。條件照遊戲提示框：
-        /// - 熱度：STOLEN_TAG → STOLEN_VALUE_INT（StolenHelper.CreateStolenItemTooltip，任何物品都顯示）。
+        /// - 熱度：STOLEN_TAG → STOLEN_VALUE_INT（StolenHelper.CreateStolenItemTooltip，任何物品都顯示）。自己的贓物另外查今晚貼著的再包裝機會降多少
+        ///   （ctx.HeatDropOf：全店快照算好的表；客人的不查，也就不為了它們去拿快照）。
         /// - 使用次數：USE_COUNT_ITEM_TAG → CURRENT_USE_COUNT_INT（UseCountHelper.CreateUseCountItemTooltip；上限不顯示）。
         /// - 耐久度、金屬錠純度：tag ＋ 同名的特徵（FindItemFeatureByID；沒有特徵、或提示框看不到時不顯示，見 Visible）。值見 ShowsReal。
         /// cage＝ReadBody 這一輪讀到的動物籠耐久（一輪只讀一次）；是 null 時照舊自己讀（ReadBody 沒走到籠子那一支時）。
         /// </summary>
-        static ItemExtras ReadExtras(GameItem item, Display d, CageFacts? cage)
+        static ItemExtras ReadExtras(GameItem item, ReadContext ctx, CageFacts? cage)
         {
+            var d = ctx.D;
             ItemExtras x = null;
             if (d.StolenHeat && item.IsTag(StolenTag))
             {
                 x ??= new ItemExtras();
                 x.Stolen = true;
                 x.Heat = item.GetTagReadonly(StolenValueTag).GetInt();
+                // 再包裝機今晚會降的：遊戲只降自己的贓物（GetTargets 看 IsItemOwned），熱度已經 0 的不用問
+                if (x.Heat > 0 && GeneralHelper.IsItemOwned(item)) x.HeatDrop = ctx.HeatDropOf(item);
             }
             if (d.UseCount && item.IsTag(UseCountTag))
             {
@@ -1127,7 +1167,7 @@ namespace ProbablyStolenItemQuickInfo
         ///   （水 × 10000 ÷ 總量，無條件捨去），所以同一個迴圈自己算，不另外叫它再讀一輪。一律是真實的成分（拿掉「總是顯示真實水質」，
         ///   掃描結果的解析、鑑定過的範圍、「?」一起拿掉）。
         /// 1.4.0 第⑥段的主成分名稱決定 178 拿掉了：不寫是哪種液體，只寫比例。
-        /// 每種液體的量用 TagInt 讀（Rev13／14 沒有 ReadTagInt）。
+        /// 每種液體的量用 TagInt 讀（不配置、不建 tag）。
         /// </summary>
         internal static WaterInfo ReadWater(GameItem c)
         {
@@ -1145,89 +1185,25 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 讀物品的整數 tag。Rev15 起用遊戲的 GameItem.ReadTagInt（TryGetTag：不配置記憶體，tag 不存在時回 0、不建）；
-        /// Rev13／14 沒有這個方法，改用那一版遊戲自己的讀法 GetTagReadonly(tag).GetInt()（遊戲的 WaterHelper.GetTotalVolume、PowerHelper 都這樣讀：
-        /// 每次 Clone 一個 TagState，tag 不存在時 TagSystem.GetTag 先建一個預設的、沒啟用的，遊戲自己讀的時候也一樣；建的只在 modifiedState，
-        /// 存檔寫的是 state，不會進存檔。1.3.0 讀液量用 GetTotalVolume、另外還叫 GetWaterPurity，配置不比 1.3.0 多）。
-        /// 寫法同 PowerReader 的 PowerOutputDoubled：呼叫放在不內聯的 TagIntCore 裡、這裡接例外。直接寫在 ReadWater 裡的話，
-        /// Rev13／14 上 Mono 編譯 ReadWater 時就丟例外，液體容器、機器的水、水耕機的資訊框整個沒了。
-        /// 接到就記住（_noReadTagInt）、log 寫一次，之後直接用舊的讀法、不再試。
-        /// mod/verify 的 Part8Source 擋這個結構被改掉（ReadTagInt 只能在 TagIntCore 裡叫；Rev15 才有的其他 ReadTag*、TryGetTag 一律不准用）。
+        /// 讀物品的整數 tag：遊戲的 GameItem.ReadTagInt（TryGetTag：不配置記憶體，tag 不存在時回 0、不建；有這個 tag 但沒啟用時照樣回存的值）。
+        /// 遊戲自己很多地方還是 GetTagReadonly(tag).GetInt()（每次 Clone 一個 TagState，tag 不存在時 TagSystem.GetTag 先建一個預設的、沒啟用的），
+        /// 讀到的值一樣，所以 mod 讀數字都經過這裡。Rev13／14 沒有 ReadTagInt，1.8.1 以前包在不內聯的小方法裡、接 MissingMethodException 退回
+        /// GetTagReadonly；預設分支也是 101 以後拿掉了。
         /// </summary>
-        internal static int TagInt(GameItem item, string tag)
-        {
-            if (!_noReadTagInt)
-            {
-                try { return TagIntCore(item, tag); }
-                catch (System.MissingMethodException)
-                {
-                    _noReadTagInt = true;
-                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagInt（Rev14 以前），液量、水耕機的水、老鼠的年齡、動物籠的耐久、食物的熱量與心智重編程器改用 GetTagReadonly 讀");
-                }
-            }
-            return item.GetTagReadonly(tag).GetInt();
-        }
-
-        /// <summary>這一版遊戲沒有 GameItem.ReadTagInt（Rev14 以前；接到過 MissingMethodException）：之後不再試。</summary>
-        static bool _noReadTagInt;
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static int TagIntCore(GameItem item, string tag) => item.ReadTagInt(tag);
+        internal static int TagInt(GameItem item, string tag) => item.ReadTagInt(tag);
 
         /// <summary>
-        /// 讀物品的字串 tag（1.6.0，DNA 資料碟的特性 id）：寫法照 TagInt。Rev15 起用遊戲的 GameItem.ReadTagString
-        /// （TryGetTag：不配置、tag 不存在時回 ""、不建）；Rev13／14 沒有這個方法，改用那一版遊戲自己的讀法 GetTagReadonly(tag).GetString()
-        /// （每次 Clone 一個 TagState；遊戲的 GetDiskTrait 也這樣讀；DNA 資料碟一定有這個 tag，不會多建）。null 一律回 ""（和 ReadTagString 一樣）。
-        /// 呼叫放在不內聯的 TagStringCore 裡、這裡接 MissingMethodException：直接寫在呼叫的方法裡的話，Rev13／14 上 Mono 編譯那個方法時就丟例外。
-        /// 接到就記住（_noReadTagString）、log 寫一次，之後直接用舊的讀法。mod/verify 的 Part8Source 擋這個結構被改掉（ReadTagString 只能在 TagStringCore 裡叫）。
+        /// 讀物品的字串 tag（1.6.0，DNA 資料碟的特性 id）：遊戲的 GameItem.ReadTagString（TryGetTag：不配置、tag 不存在時回 ""、不建）。
+        /// null 一律回 ""。和 TagInt 一樣，1.8.1 以前的 Rev13／14 退路決定 528 拿掉。
         /// </summary>
-        internal static string TagString(GameItem item, string tag)
-        {
-            if (!_noReadTagString)
-            {
-                try { return TagStringCore(item, tag) ?? ""; }
-                catch (System.MissingMethodException)
-                {
-                    _noReadTagString = true;
-                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagString（Rev14 以前），DNA 資料碟的特性、老鼠的性別、模組的種類、模組的效果與精準提取模組的特性改用 GetTagReadonly 讀");
-                }
-            }
-            return item.GetTagReadonly(tag).GetString() ?? "";
-        }
-
-        /// <summary>這一版遊戲沒有 GameItem.ReadTagString（Rev14 以前；接到過 MissingMethodException）：之後不再試。</summary>
-        static bool _noReadTagString;
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static string TagStringCore(GameItem item, string tag) => item.ReadTagString(tag);
+        internal static string TagString(GameItem item, string tag) => item.ReadTagString(tag) ?? "";
 
         /// <summary>
-        /// 讀物品的浮點數 tag（1.6.0 第 ② 段，魚的飢餓、健康、魚卵克數、長進身體的熱量）：寫法照 TagInt。Rev15 起用遊戲的
-        /// GameItem.ReadTagFloat（TryGetTag：不配置、tag 不存在時回 0、不建；Rev16 的 GameItem.cs 約 740 行）。Rev13／14 沒有這個方法，
-        /// 改用 GetTagReadonly(tag).GetFloat()，但那個讀法在 tag 不存在時會替物品新建一個（TagSystem.GetTag → InitTagString），所以先看 IsTag：
-        /// 沒有（或沒啟用）的回 0、不建。兩版只差在「有這個 tag 但沒啟用」時：Rev15 讀得到存的值、退路回 0；魚的這幾個 tag 遊戲寫的時候一律 Enable，
-        /// 不會有這種情況。呼叫放在不內聯的 TagFloatCore 裡、這裡接 MissingMethodException（直接寫在呼叫的方法裡的話，Rev13／14 上 Mono 編譯
-        /// 那個方法時就丟例外）。接到就記住（_noReadTagFloat）、log 寫一次。mod/verify 擋 ReadTagFloat 出現在 TagFloatCore 以外。
+        /// 讀物品的浮點數 tag（1.6.0 第 ② 段，魚的飢餓、健康、魚卵克數、長進身體的熱量）：遊戲的 GameItem.ReadTagFloat
+        /// （TryGetTag：不配置、tag 不存在時回 0、不建）。和 TagInt 一樣，1.8.1 以前的 Rev13／14 退路（先看 IsTag 再 GetTagReadonly(tag).GetFloat()）
+        /// 決定 528 拿掉；兩個只差在「有這個 tag 但沒啟用」時，魚的這幾個 tag 遊戲寫的時候一律 Enable，不會有這種情況。
         /// </summary>
-        internal static float TagFloat(GameItem item, string tag)
-        {
-            if (!_noReadTagFloat)
-            {
-                try { return TagFloatCore(item, tag); }
-                catch (System.MissingMethodException)
-                {
-                    _noReadTagFloat = true;
-                    ItemQuickInfoMod.Log.Msg("這一版遊戲沒有 GameItem.ReadTagFloat（Rev14 以前），魚的飢餓、健康與體重，老鼠的健康、體重與基因改用 GetTagReadonly 讀");
-                }
-            }
-            return item.IsTag(tag) ? item.GetTagReadonly(tag).GetFloat() : 0f;
-        }
-
-        /// <summary>這一版遊戲沒有 GameItem.ReadTagFloat（Rev14 以前；接到過 MissingMethodException）：之後不再試。</summary>
-        static bool _noReadTagFloat;
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static float TagFloatCore(GameItem item, string tag) => item.ReadTagFloat(tag);
+        internal static float TagFloat(GameItem item, string tag) => item.ReadTagFloat(tag);
 
         // ── 1.6.0 物品頁的新資訊──
 
@@ -1245,7 +1221,7 @@ namespace ProbablyStolenItemQuickInfo
         static List<Line> OneLine(Line? line) => line.HasValue ? new List<Line>(1) { line.Value } : null;
 
         /// <summary>
-        /// DNA 資料碟：特性 id 用 TagString 讀（Rev13 有退路），
+        /// DNA 資料碟：特性 id 用 TagString 讀（不配置），
         /// PlantTraitRegistry.Get 查（字典，不配置；空字串、登記裡找不到的回 null＝遊戲當空白碟，不畫）。名稱照語言快取（TraitName）。
         /// 次數照遊戲 GetDiskUses 的規則（有 DNA_DISK_USES_INT 時 Math.Max(1, 值)，沒有是 1），用 TagInt 讀：遊戲的 GetDiskUses、GetDiskRank 每次配置，不直接叫。
         /// 精準提取模組記住的特性不畫（它是模組，不是資料碟）。
@@ -1300,7 +1276,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 價值叫遊戲的 GameItem.GetCurrentValue()（和遊戲提示框的「預估價值」同一個數：特徵沒揭露時用表面值、含陳化、議價時跟著變），
         /// 它會讀 StoreStation.Instance 的事件清單。StoreStation.Instance 沒有實例時會自己建一個（不會是 null），所以照 mod 其他地方的做法
         /// 先看 PlayerStore.HasInstance（在遊戲裡）才叫；不在遊戲裡（照理看不到酒瓶）就不寫價值（HasValue 是 false）。
-        /// 數字都用 TagInt 讀（不配置；Rev13 有退路）。
+        /// 數字都用 TagInt 讀（不配置）。
         /// </summary>
         static WineInfo ReadWine(GameItem item)
         {
@@ -1347,44 +1323,165 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 自製反應爐（makeshift_reactor）：照遊戲提示框 ReactorHelper.CreateTooltip 用的方法讀完好度與上限、今晚會不會爆炸、
-        /// 存的電與上限（提示框每台都寫存電那行，這裡也一律讀）。都是 public 的唯讀方法。
-        /// 存電（ReactorHelper.GetEnergy、GetMaxEnergy）是 Rev15 才有的：寫法同 PowerReader 的 PowerOutputDoubled，
-        /// 放在不內聯的 ReactorEnergyCore 裡、這裡接例外；直接寫在這裡的話，Rev13／14 上 Mono 編譯 ReadReactor 時就丟例外，整個資訊框連名稱都沒了。
-        /// 讀不到就記住（_noReactorEnergyApi）、log 寫一次，之後不再試，存電那行不寫（HasEnergy 是 false），今晚爆炸與完好度照常。
-        /// mod/verify 的 Part8Source 擋這個結構被改掉。
+        /// 報廢機器：哪一處還沒打開（RuinedRules.SealedOf，照遊戲 HasUnopenedSection）、還有幾個零件沒拆（RuinedRules.CountsAsPart，
+        /// 照遊戲 Deconstructor 挑零件的範圍與看的格子：外部一定看、內部要 REVEALED、暗格要 CACHE_REVEALED）。全用 tag 與格子 identifier 的字串讀，
+        /// 不叫遊戲的報廢機器 Helper（101 才有的類別）。整台沒打開過時不找格子、不數（只寫「未打開」）。
+        /// 卡名：數零件的同一圈裡，還上鎖的刷卡器讀 LOCK_ID（只看上面那幾個已經打開、看得到的格子；不讀機器的
+        /// RUINED_CACHE_LOCK_STRING：那是暗格裡還沒看到的鎖，讀了會洩漏），記進位元遮罩、不多走一遍。放在拆解機裡的也照寫。
+        /// 每 0.25 秒對畫面上看得到的報廢機器各叫一次：childItems 每次讀都複製一份清單，所以每格最多讀一次——內部格同一圈裡數零件、
+        /// 也看還沒拆的檢修蓋板（暗格還封著的判斷）；內部還封著時內部格不讀（判斷用不到、零件也不算）。
         /// </summary>
-        static ReactorInfo ReadReactor(GameItem item)
+        static List<Line> ReadRuined(GameItem item, Strings s)
         {
-            var r = new ReactorInfo
+            bool populated = item.IsTag(RuinedRules.PopulatedTag);
+            bool revealed = item.IsTag(RuinedRules.RevealedTag);
+            bool cacheRevealed = item.IsTag(RuinedRules.CacheRevealedTag);
+            int parts = 0, cards = 0;
+            bool internalFound = false, panelLeft = false;
+            if (populated)
             {
-                Explodes = ReactorHelper.WillExplodeNextNight(item),
-                Integrity = ReactorHelper.GetIntegrity(item),
-                MaxIntegrity = ReactorHelper.GetMaxIntegrity(item),
-                HasEnergy = false,
-            };
-            if (_noReactorEnergyApi) return r;
-            try
-            {
-                var (energy, max) = ReactorEnergyCore(item);
-                r.Energy = energy;
-                r.MaxEnergy = max;
-                r.HasEnergy = true;
+                try
+                {
+                    FindRuinedGrids(item, out var external, out var inner, out var cache);
+                    internalFound = inner != null;
+                    parts = CountRuinedParts(external, out _, ref cards);
+                    if (revealed) parts += CountRuinedParts(inner, out panelLeft, ref cards);
+                    if (cacheRevealed) parts += CountRuinedParts(cache, out _, ref cards);
+                }
+                finally { _ruinedStorage.Clear(); }
             }
-            catch (System.MissingMemberException)
-            {
-                // MissingMethodException 是它的子類別（遊戲改成欄位、屬性的話是 MissingFieldException，同一類）
-                _noReactorEnergyApi = true;
-                ItemQuickInfoMod.Log.Msg("這一版遊戲讀不到反應爐的存電（找不到 ReactorHelper.GetEnergy／GetMaxEnergy），反應爐的資訊框不寫存電那行");
-            }
-            return r;
+            return RuinedRules.Lines(s, RuinedRules.SealedOf(populated, revealed, cacheRevealed, internalFound, panelLeft), parts, cards);
         }
 
-        /// <summary>這一版遊戲沒有反應爐存電的方法（Rev14 以前；接到過 MissingMemberException）：之後不再試。</summary>
-        static bool _noReactorEnergyApi;
+        /// <summary>
+        /// 壓塊機裡的壓塊：機器視窗（遊戲 CreateTool：MachineHelper.CreateMachineryWindow 包一個面板，裡面是 6×3 的格子）照報廢機器的
+        /// FindRuinedGrids 走面板收格子，取第一個 GameGridInventory；不叫遊戲的 MaterialCompactorHelper（101 才有的類別）。
+        /// 格子的直接子物品讀一次（childItems 每次複製一份清單）：有 COMPACTED_MATERIAL_TAG、identifier 是六種壓塊之一的照材料加總件數
+        /// （TagInt 讀、照遊戲 GetCount 夾 1～20）與塊數，散裝的同種材料照種類數個數，算在重用的三個陣列（不配置）。
+        /// 玩家自己的料斗跳過（壓塊機的格子沒掛 NO_HOPPER_INVENTORY_TAG，遊戲 HopperHelper.MayBypassGridRules 讓料斗不照 IsStoredByTool
+        /// 也放得進來；它不是材料，只放料斗時寫「空」，和回收機的 FillRecycler、成品數的 OutputCount 一樣不算料斗；2026-12-13 只讀審查）。
+        /// 其他認不得的東西（照理放不進去）只記有沒有。
+        /// 視窗不是 MachineryPanelRow、找不到格子時不畫（回 null）。每 0.25 秒對畫面上看得到的壓塊機各叫一次，一台最多 18 格。
+        /// </summary>
+        static List<Line> ReadCompactor(GameItem item, Strings s)
+        {
+            GameGridInventory grid = null;
+            try
+            {
+                var window = item.contentWindow;
+                if (window == null || !(window.childElement is MachineryPanelRow row)) return null;
+                var panels = row.Panels;
+                _ruinedStorage.Clear();
+                for (int i = 0; i < panels.Count; i++)
+                {
+                    var panel = panels[i];
+                    if (panel != null) panel.CollectStorage(_ruinedStorage);
+                }
+                for (int i = 0; i < _ruinedStorage.Count && grid == null; i++)
+                    grid = _ruinedStorage[i] as GameGridInventory;
+            }
+            finally { _ruinedStorage.Clear(); }
+            if (grid == null) return null;
+            System.Array.Clear(_compactorUnits, 0, CompactorRules.MaterialCount);
+            System.Array.Clear(_compactorBlocks, 0, CompactorRules.MaterialCount);
+            System.Array.Clear(_compactorLoose, 0, CompactorRules.MaterialCount);
+            bool other = false;
+            foreach (var child in grid.childItems)
+            {
+                if (child == null || HopperHelper.IsHopper(child)) continue;
+                int m = CompactorRules.MaterialOf(child.identifier);
+                if (m < 0 || !child.IsTag(MachineLogic.CompactedTag))
+                {
+                    int loose = CompactorRules.LooseOf(child.identifier);
+                    if (loose >= 0) _compactorLoose[loose]++;
+                    else other = true;
+                    continue;
+                }
+                _compactorUnits[m] += MachineLogic.CompactedCount(TagInt(child, MachineLogic.CompactedCountTag));
+                _compactorBlocks[m]++;
+            }
+            return CompactorRules.Lines(s, _compactorUnits, _compactorBlocks, _compactorLoose, other);
+        }
 
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static (int Energy, int Max) ReactorEnergyCore(GameItem item) => (ReactorHelper.GetEnergy(item), ReactorHelper.GetMaxEnergy(item));
+        /// <summary>ReadCompactor 每種材料的壓塊件數、塊數與散裝的個數（重用，不每次配置；每次讀先清成 0）。</summary>
+        static readonly int[] _compactorUnits = new int[CompactorRules.MaterialCount], _compactorBlocks = new int[CompactorRules.MaterialCount],
+            _compactorLoose = new int[CompactorRules.MaterialCount];
+
+        /// <summary>FindRuinedGrids、ReadCompactor 收格子用的清單（重用，不每次配置；用完就清掉，不留遊戲物件的參照）。</summary>
+        static readonly List<GraphNodeStorage> _ruinedStorage = new List<GraphNodeStorage>(4);
+
+        /// <summary>
+        /// 報廢機器視窗裡的三個格子（identifier 是 rm_external_grid、rm_internal_grid、rm_cache_grid 的 GameGridInventory；找不到的是 null）。
+        /// 遊戲自己用 GraphUtils.FindAllChildrenType&lt;GameGridInventory&gt;(機器) 找（每次走整棵子樹、新建清單，機器裡的物品與它們的視窗也走），
+        /// 這裡改走機器視窗的面板：物品的 contentWindow（建立時就建好、關著也讀得到）的 childElement 是 MachineryPanelRow（遊戲 CreateMachineryWindow 建的），
+        /// 它的 Panels（唯讀清單，不配置；用索引走，不用 foreach 免得介面的列舉器裝箱）每個面板 CollectStorage 把包在 MachineryIntake 裡的格子收進
+        /// 重用的清單（遊戲的 MachineryPanelRow.children 也是這樣收，只是每次 new 一個清單）。三個 panel 照遊戲依序是外部、內部、暗格，
+        /// 但一律比 identifier，不靠順序。視窗不是 MachineryPanelRow（遊戲改了做法、別的 mod 的東西）時三個都 null：「未開」照樣看 tag 判斷
+        /// （內部格找不到算都打開了，和遊戲一樣），零件數是 0。
+        /// </summary>
+        static void FindRuinedGrids(GameItem item, out GameGridInventory external, out GameGridInventory inner, out GameGridInventory cache)
+        {
+            external = inner = cache = null;
+            var window = item.contentWindow;
+            if (window == null || !(window.childElement is MachineryPanelRow row)) return;
+            var panels = row.Panels;
+            _ruinedStorage.Clear();
+            for (int i = 0; i < panels.Count; i++)
+            {
+                var panel = panels[i];
+                if (panel != null) panel.CollectStorage(_ruinedStorage);
+            }
+            for (int i = 0; i < _ruinedStorage.Count; i++)
+            {
+                if (!(_ruinedStorage[i] is GameGridInventory grid)) continue;
+                string id = grid.identifier;
+                if (id == RuinedRules.ExternalGridId) external ??= grid;
+                else if (id == RuinedRules.InternalGridId) inner ??= grid;
+                else if (id == RuinedRules.CacheGridId) cache ??= grid;
+            }
+        }
+
+        /// <summary>
+        /// 一個格子裡還沒拆的零件數（只看直接子物品；一件算 1 個、不看堆疊數量，RuinedRules.CountsAsPart）。accessPanelLeft＝裡面有還沒拆的檢修蓋板
+        /// （RUINED_ACCESS_PANEL_TAG、沒有 RUINED_REMOVED_TAG：遊戲 HasUnopenedSection 對內部格的判斷）。格子是 null 時 0。
+        /// 刷卡器上鎖照遊戲 IsLockedSwiper 讀 LOCK_STATUS 的 bool（ReadTagBool：走 TryGetTag、不複製 TagState；只支援 101-Rev2 以後，直接用）。
+        /// 上鎖的刷卡器另外讀 LOCK_ID（TagString：不配置），要哪張卡加進 cards（RuinedRules.AddCard 的位元遮罩）。
+        /// </summary>
+        static int CountRuinedParts(GameGridInventory grid, out bool accessPanelLeft, ref int cards)
+        {
+            accessPanelLeft = false;
+            if (grid == null) return 0;
+            int n = 0;
+            foreach (var child in grid.childItems)
+            {
+                if (child == null) continue;
+                bool removed = child.IsTag(RuinedRules.RemovedTag);
+                if (!removed && child.IsTag(RuinedRules.AccessPanelTag)) accessPanelLeft = true;
+                bool component = child.IsTag(RuinedRules.ComponentTag);
+                // 不是零件的（戰利品、模組、電池）和已拆的，後面兩個 tag 都用不到，不讀
+                bool live = component && !removed;
+                bool reinforced = live && child.IsTag(RuinedRules.ReinforcedTag);
+                bool swiper = live && !reinforced && child.IsTag(RuinedRules.CardSwiperTag);
+                bool locked = swiper && child.ReadTagBool(RuinedRules.LockStatusTag);
+                if (locked) cards = RuinedRules.AddCard(cards, RuinedRules.CardOf(TagString(child, RuinedRules.LockIdTag)));
+                if (RuinedRules.CountsAsPart(component, removed, reinforced, swiper, locked)) n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// 自製反應爐（makeshift_reactor）：照遊戲提示框 ReactorHelper.CreateTooltip 用的方法讀完好度與上限、今晚會不會爆炸、
+        /// 存的電與上限（提示框每台都寫存電那行，這裡也一律讀）。都是 public 的唯讀方法。
+        /// 存電（ReactorHelper.GetEnergy、GetMaxEnergy）1.8.1 以前包在不內聯的小方法裡、接 MissingMemberException（Rev13／14 沒有），決定 528 拿掉。
+        /// </summary>
+        static ReactorInfo ReadReactor(GameItem item) => new ReactorInfo
+        {
+            Explodes = ReactorHelper.WillExplodeNextNight(item),
+            Integrity = ReactorHelper.GetIntegrity(item),
+            MaxIntegrity = ReactorHelper.GetMaxIntegrity(item),
+            Energy = ReactorHelper.GetEnergy(item),
+            MaxEnergy = ReactorHelper.GetMaxEnergy(item),
+        };
 
         /// <summary>
         /// 反應爐的狀態圖示：「顯示反應爐」開著（ctx.Reactor）、是自己的（客人的東西不畫圖示）、今晚會爆炸時 ⚠，其他都不畫。
@@ -1666,6 +1763,12 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal bool HaveCassette(int track, CassetteCondition condition, CassetteHaveMode mode) =>
             Snapshot().HasCassette(track, condition, mode);
+
+        /// <summary>
+        /// 這件自己的贓物今晚被再包裝機降多少熱度（StoreScan.HeatDropOf：表存在快照裡、第一次問到才建）：和 RunsTonight、ChargeOf 同一份快照，
+        /// 一輪最多重建一次。只有「顯示贓物熱度」開著、自己的贓物才問（ItemReader.ReadExtras），客人的東西不碰全店。
+        /// </summary>
+        internal int HeatDropOf(GameItem item) => Snapshot().HeatDropOf(item, this);
 
         /// <summary>
         /// 電流轉換器的服務今晚會不會啟用（判斷在 Rules.ConverterServiceTonight，照打烊時遊戲 UpdateServiceCost 的結果）：

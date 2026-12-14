@@ -75,7 +75,9 @@ cfg_done_icon,Pokazuj ikonę gotowości
 cfg_done_icon_tip,"Pokazuje ptaszka, gdy z maszyny można coś zebrać, np. przedmioty na wyjściu (lej wejściowy i lej wyjściowy się nie liczą) albo wodę, którą zebrała lub skończyła oczyszczać, a także na jesiotrze pełnym ikry i na pułapce na myszy, która złapała szczura."
 # Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
 cfg_turbo_ready_icon,Pokazuj ikonę gotowości turbowzmacniaczy
-cfg_turbo_ready_icon_tip,"Pokazuje ptaszka na turbowzmacniaczach gotowych do użycia: na jednorazowych zawsze, na zaawansowanych i Hypertech, gdy ich status to „Gotowe” (wymaga ustawienia „Ikony stanu”)."
+cfg_turbo_ready_icon_tip,"Pokazuje ptaszka na turbowzmacniaczach gotowych do użycia: na zaawansowanych i hipertechnologicznych, gdy ich status to „Gotowe”. Jednorazowe nie mają statusu; przy opcji „Wszystkie” pokazują go zawsze, podobnie jak skrzynki, w których leżą (wymaga ustawienia „Ikony stanu”)."
+cfg_module_programmer,Pokazuj programator modułów
+cfg_module_programmer_tip,"Pokazuje ładunki programatora modułów, np. „{0}”. Ptaszek pojawia się, gdy jego status to „Gotowe” (co najmniej 1 ładunek), podobnie jak na skrzynkach, w których leży (wymaga ustawienia „Ikony stanu”)."
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Ostrzeżenie o zakresie minerałów (hydroponika)
 cfg_mineral_warning_tip,"Gdy minerały w wodzie systemu hydroponicznego są poza optymalnym zakresem odżywczym nasiona, pokazuje znak ostrzegawczy, a ramka informacji pokazuje {0} lub {1}."
@@ -83,13 +85,15 @@ cfg_container_icons,Pokazuj ikony maszyn na pojemnikach
 cfg_container_icons_tip,"Pokazuje ikony stanu na pojemniku (np. składziku maszynowym lub plecaku) dla maszyn w środku. Gdy pasują zarówno znak ostrzegawczy, jak i Zz, pokazywany jest tylko znak ostrzegawczy; ptaszek dochodzi, jeśli którakolwiek maszyna ma coś do zebrania lub którykolwiek turbowzmacniacz jest gotowy (wymaga ustawienia „Ikony stanu”).\nWyłączone = bez ikon na pojemnikach\nTylko ostrzeżenie = tylko znak ostrzegawczy\nOstrzeżenie i bezczynność = znak ostrzegawczy lub Zz\nWszystkie = także ptaszek"
 cfg_stolen_heat,Pokazuj poziom uwagi
 # {0} = the heat line with the short prefix ("K 45%"), {1} = with the long prefix ("Uwaga 45%"). The game calls stolen heat "Uwaga" (mech_stolen_tooltip).
-cfg_stolen_heat_tip,Pokazuje na czerwono poziom uwagi kradzionego przedmiotu.\nKrótkie: {0}\nDługie: {1}
+cfg_stolen_heat_tip,"Pokazuje na czerwono poziom uwagi kradzionego przedmiotu. Gdy styka się z pakowarką, która zadziała dziś w nocy, pokazuje dalej na zielono, o ile spadnie dziś w nocy.\nKrótkie: {0}\nDługie: {1}"
 cfg_use_count,Pokazuj pozostałe użycia
 # {0} = the uses line with the short prefix ("U 3"), {1} = with the long prefix ("Użycia 3")
 cfg_use_count_tip,"Pokazuje, ile razy można jeszcze użyć przedmiotu. Na czerwono, gdy użycia się skończą.\nKrótkie: {0}\nDługie: {1}"
-# How many are left (new in 1.6.0): 5/9 is the same in every language.
+# How many are left (new in 1.6.0; compacted materials and Ruined Machines added later): 5/9 and 12/20 are the same in every language.
 cfg_items_left,"Pokazuj, ile zostało"
-cfg_items_left_tip,"Pokazuje, ile zostało w małych pojemnikach, takich jak butelka tabletek do uzdatniania wody, np. 5/9."
+cfg_items_left_tip,"Pokazuje, ile zostało w małych pojemnikach, takich jak butelka tabletek do uzdatniania wody (np. 5/9), ile jednostek jest w bryłach, takich jak ubity złom (12/20), oraz co jest w ubijaczu, takim jak ubijacz złomu (Złom 25/40)."
+cfg_ruined_machine_status,Pokazuj stan zepsutych maszyn
+cfg_ruined_machine_status_tip,"Pokazuje, która sekcja zepsutej maszyny jest jeszcze zamknięta, która karta otwiera zamkniętą skrytkę i ile części zostało."
 cfg_durability,Pokazuj trwałość
 # {0} = the durability line with the short prefix ("T 320"), {1} = with the long prefix ("Trw. 320"), {2} = the filter line with the long prefix ("Filtr 400")
 cfg_durability_tip,"Pokazuje trwałość przedmiotu. Na pomarańczowo przy 1/4 lub mniej. Rzeczy z filtrami pokazują zamiast tego filtry w środku, zsumowane, np. {2}.\nKrótkie: {0}\nDługie: {1}"
@@ -124,19 +128,22 @@ cfg_cassette_tracks,Pokazuj utwory na kasetach z muzyką
 cfg_cassette_tracks_tip,"Pokazuje utwór i stan kasety z muzyką, np. „{0}” i „{1}”."
 cfg_cassette_have_one,Pokazuj „Już masz” na kasetach z muzyką
 cfg_cassette_have_one_tip,"Oznacza kasetę z muzyką sprzedawaną przez klienta napisem „{0}”, gdy twój sklep ma już ten sam utwór.\nNie pokazuj = bez oznaczenia\nTaki sam lub lepszy = liczy się egzemplarz w takim samym lub lepszym stanie\nTaki sam stan = liczy się tylko egzemplarz w takim samym stanie, do zbierania wszystkich stanów"
-# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
-cfg_mind_reprogrammer,Pokazuj reprogramator umysłu
-cfg_mind_reprogrammer_tip,"Pokazuje ładunek reprogramatora umysłu, np. „{0}”, i ile dni odnowienia zostało, np. „{1}”. Ptaszek pojawia się, gdy odnowienie się skończyło i ładunek wystarcza do użycia."
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the info box charge line in the long form ("Charge 3"; info_prefix_charge_long below), {1} = days left in the long form ("5 days")
+cfg_mind_reprogrammer,Pokazuj reprogramator mózgu
+cfg_mind_reprogrammer_tip,"Pokazuje ładunek reprogramatora mózgu, np. „{0}”, i ile dni odnowienia zostało, np. „{1}”. Ptaszek pojawia się, gdy odnowienie się skończyło i ładunek wystarcza do użycia."
 # Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
-# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# {0} in cfg_animal_age_tip = the age ("13d": info_days_short); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
 # (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
 # Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
 cfg_animal_container_icons,Pokazuj ikony zwierząt na pojemnikach
 cfg_animal_container_icons_tip,"Pokazuje ikony stanu na pojemniku (np. klatce na zwierzęta, recyrkulacyjnym systemie akwakultury lub plecaku) dla ryb i szczurów w środku, np. gdy szczury głodują albo ryby umrą tej nocy; klatki na zwierzęta o niskiej trwałości też dostają znak ostrzegawczy. Ptaszek dochodzi, gdy pułapka na myszy złapała szczura albo jesiotr jest pełen ikry (wymaga ustawienia „Ikony stanu”).\nNie pokazuj = bez ikon na pojemnikach\nTylko ostrzeżenie = tylko znak ostrzegawczy\nWszystkie = także ptaszek"
 cfg_animal_sex,Pokazuj płeć zwierząt
 cfg_animal_sex_tip,"Pokazuje niebieskim lub różowym symbolem, czy ryba lub szczur to samiec, czy samica."
-cfg_animal_age,Pokazuj wiek i wagę zwierząt
-cfg_animal_age_tip,"Pokazuje wiek i wagę ryby lub szczura, np. {0}. Narybek pokazuje, za ile dni dojrzeje."
+cfg_animal_age,Pokazuj wiek zwierząt
+cfg_animal_age_tip,"Pokazuje wiek ryby lub szczura, np. {0}. Narybek pokazuje, za ile dni dojrzeje."
+# Show fish weight and meat (new after 1.8.1, below Show animal age; both used to be in Show animal age and weight). In cfg_fish_weight_meat_tip, {0}~{2} = what the fish shows for Weight, Meat and Both ("480g", "420kcal", "480g 420kcal": grams, and the same calorie unit as the feed lines). Meat = the calories of meat you get when you slaughter the fish (the game's "Meat: {0} kcal", mech_feed_dispenser_meat). The choices are opt_dont_show, opt_weight, opt_meat, opt_weight_and_meat.
+cfg_fish_weight_meat,Pokazuj wagę i mięso ryb
+cfg_fish_weight_meat_tip,"Pokazuje wagę lub mięso ryby (kalorie mięsa, które dostaniesz po zabiciu).\nNie pokazuj = bez wagi i mięsa\nWaga = np. {0}\nMięso = np. {1}\nOba = np. {2}"
 cfg_animal_status,Pokazuj stan zwierząt
 cfg_animal_status_tip,"Pokazuje najważniejszy stan, np. „{0}” lub „{1}”. Ikra pokazuje, czy jest zapłodniona, a szczury w ciąży, jak zaawansowana jest ciąża, np. „{2}”. „Choruje” i „Choroba prionowa” mają osobne ustawienia."
 cfg_animal_health,Pokazuj zdrowie zwierząt
@@ -152,6 +159,9 @@ cfg_feed_line_shows_tip,"Co pokazuje wiersz karmy, gdy w „Pokazuj karmę” wy
 # {1} = info_status_neutered below (the word written on the rat).
 # The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
 # Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+# Show rat weight (new after 1.8.1, first row of the Rats tab; it used to be in Show animal age and weight). {0} in cfg_rat_weight_tip = the weight as drawn on the rat ("120g").
+cfg_rat_weight,Pokazuj wagę szczurów
+cfg_rat_weight_tip,"Pokazuje wagę szczura, np. {0}."
 cfg_rat_disease,Pokazuj chore szczury
 cfg_rat_disease_tip,"Pokazuje „{0}” na chorych szczurach. Ukryte, dopóki w szczurze jest jeszcze zwierzęce serum odpornościowe.\nNie pokazuj = bez oznaczenia\nTylko tekst = sam tekst\nTekst i ostrzeżenie = także znak ostrzegawczy"
 cfg_rat_prion,Pokazuj chorobę prionową
@@ -206,6 +216,7 @@ opt_warning_only,Tylko ostrzeżenie
 opt_warning_and_idle,Ostrzeżenie i bezczynność
 opt_all,Wszystkie
 opt_except_empty,Oprócz pustych
+opt_turbo_advanced_hypertech,Zaawansowane i hipertechnologiczne
 opt_dont_show,Nie pokazuj
 opt_whole_number,Liczba całkowita
 opt_one_decimal,1 miejsce dziesiętne
@@ -231,6 +242,10 @@ opt_same_condition,Taki sam stan
 opt_calories_and_days,Kalorie i dni
 opt_calories,Kalorie
 opt_days,Dni
+# Show fish weight and meat (new after 1.8.1): the Off choice reuses opt_dont_show.
+opt_weight,Waga
+opt_meat,Mięso
+opt_weight_and_meat,Oba
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Szybki podgląd przedmiotów: ustawienia
@@ -277,6 +292,12 @@ info_prefix_filter_long,Filtr
 # Integrity of the Makeshift Micro Nuclear Reactor ("Integrity 60/100", the game's word). Short is up to 5 letters here.
 info_prefix_integrity_short,Stab.
 info_prefix_integrity_long,Stabilność
+# Zepsuta maszyna (Ruined Machine): parts still left to strip ("Części 12", the game's word from the Deconstructor's tooltip). Short is 1 letter.
+info_prefix_parts_short,C
+info_prefix_parts_long,Części
+# Charge (the game's tooltip word): Module Programmer "Ładunek 3/6" (Hypertech "Ładunek 8"), Mind Reprogrammer "Ładunek 3", Hypertech Turbo Booster with 2 or more stored boosts "Ładunek 2". The word is followed by a space and the number. Short is a short abbreviation.
+info_prefix_charge_short,Ład.
+info_prefix_charge_long,Ładunek
 # Module bonus (new in 1.5.0): the highest of a module's three bonuses ("Dział. +16%", the game's mech_module_stat_*).
 # One fixed word each, used with both short and long prefixes: 3 to 5 letters (Japanese and Chinese: one or two characters).
 info_prefix_performance,Dział.
@@ -343,6 +364,16 @@ info_days_long.one,{0} dzień
 info_days_long.few,{0} dni
 info_days_long.many,{0} dni
 
+# Ammo Reloading Press: the ammo line (days until the materials run out) and the cleaning line (days until all old casings are cleaned), the whole line. {0} = number of days (can be "99+"). Short is the same for every number. Long: 1 dzień, 2-4 dni, 5 dni (also 12-14, 21...).
+info_ammo_days_short,Amun. {0}d
+info_ammo_days_long.one,Amunicja {0} dzień
+info_ammo_days_long.few,Amunicja {0} dni
+info_ammo_days_long.many,Amunicja {0} dni
+info_cleaning_days_short,Czysz. {0}d
+info_cleaning_days_long.one,Czyszczenie {0} dzień
+info_cleaning_days_long.few,Czyszczenie {0} dni
+info_cleaning_days_long.many,Czyszczenie {0} dni
+
 # Liquid volume estimate (no scale on the container), from full to empty. No prefix. Adverbs and "pół", so no gender agreement is needed.
 info_estimate_full,Pełno
 info_estimate_almost_full,Prawie pełno
@@ -357,6 +388,13 @@ info_estimate_empty,Pusto
 info_reason_no_input,Brak wsadu
 info_reason_no_chip,Brak czipa
 info_reason_no_recipe,Brak przepisu
+# Ammo Reloading Press: the part missing to start the next round (the game's Pociski, Proch strzelniczy, Łuski, Spłonki)
+info_reason_no_projectile,Brak pocisku
+info_reason_no_powder,Brak prochu
+info_reason_no_casing,Brak łuski
+info_reason_no_primer,Brak spłonki
+# Pakowarka (Repackager): no stolen item of yours touches it (the game's skradzionych przedmiotów)
+info_reason_no_stolen,Brak kradzionych
 info_reason_no_card,Brak karty
 info_reason_no_seed,Brak nasion
 info_reason_no_disk,Brak dysku
@@ -414,3 +452,21 @@ info_cassette_pristine,Bez skazy
 info_cassette_damaged,Uszkodzona
 info_cassette_corrupted,Zepsuta
 info_cassette_have_one,Już masz
+# Zepsuta maszyna: which section is still sealed (light blue, no prefix). Wnętrze and Skrytka are the section names in the machine's window; Nieotwarta = never opened.
+info_ruined_internal_sealed,Wnętrze zamknięte
+info_ruined_cache_sealed,Skrytka zamknięta
+info_ruined_unopened,Nieotwarta
+info_ruined_card_ser,Karta SER
+info_ruined_card_eng,Karta ENG
+info_ruined_card_med,Karta MED
+info_ruined_card_sec,Karta SEC
+info_ruined_card_cmd,Karta CMD
+info_ruined_card_rsc,Karta RSC
+info_ruined_card_sup,Karta SUP
+info_ruined_card_generic,Karta
+info_compactor_scrap,Złom
+info_compactor_junk,Szrot
+info_compactor_electronic,Elektr.
+info_compactor_screws,Śruby
+info_compactor_wire,Przewód
+info_compactor_filament,Filament

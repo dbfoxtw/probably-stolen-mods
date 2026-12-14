@@ -99,7 +99,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 這個 identifier 是遊戲的哪一首、哪個狀態（曲目照 identifier 認，不讀 CASSETTE_CONTENT 的字串 tag：identifier 是欄位、不用讀 tag，
-        /// 遊戲自己找「沒有的卡帶」也是比 identifier，StartingPerkContent.CreateUnownedDegradedCassette）。
+        /// 遊戲自己找「沒有的卡帶」也是比 identifier：101-Rev3 起是 CassetteHelper.GetOwnedCassetteIds，Rev13 是 StartingPerkContent.CreateUnownedDegradedCassette）。
         /// 認不得的（別的 mod 加的卡帶、遊戲以後加的曲目）回 false：不猜，卡帶的行都不畫（主線定的）。
         /// </summary>
         internal static bool TryParse(string identifier, out int track, out CassetteCondition condition)
@@ -148,6 +148,8 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 垃圾桶裡今晚會被清掉、數卡帶時不算的物品（2026-12-06 審查後加；CassetteReader.Collect 用）：遊戲每晚的 PlayerStore.ClearTrash
         /// 把垃圾桶（EmporiumEntry.trashcan）底下全部的物品銷毀，只留夾層（smuggler_bay_mod，IsKeptInTrash）本身與裡面的東西。
+        /// 101-Rev4 起（Rev3 沒查過）駭客空白門卡與裝著它的容器也留（PlayerStore.IsNeverCleared），但容器裡的其他東西照樣一件一件清掉；
+        /// 卡帶不是這兩種，所以數卡帶不用跟（Rev13 沒有駭客門卡）。
         /// 不算的話，自己唯一的那卷丟進垃圾桶、當天客人賣同一首時寫「已有」，玩家沒買，晚上垃圾桶清掉就沒有了（照現在，買下剛好補上）。
         /// underTrash＝垃圾桶底下全部的物品（遊戲 ClearTrash 用的同一個 GraphUtils.FindAllChildrenType）、isKept＝夾層、childrenOf＝夾層底下全部的物品。
         /// 夾層底下的照 Rev16 的 IsKeptInTrash（往上找任何一層是夾層就留；Rev13 只看最近的一層物品，箱子放夾層裡、卡帶放箱子裡的才不一樣）。

@@ -6,8 +6,7 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 從遊戲讀老鼠、動物籠、捕鼠夾（1.6.0 第 ③ 段）：一隻老鼠的事實（RatFacts）、基因（RatGenes，每隻快取一份）、
     /// 狀態字（遊戲的字；免疫力低下、朊病毒病、絕育是 mod 自己的字，ModWord），與籠子的耐久、捕鼠夾抓到了沒。判斷與排字在不碰 Unity 的 RatRules；這裡只讀，不改任何東西。
-    /// 兩條分支都能跑：用到的 HusbandryHelper、GeneticHelper、AnimalSpecies、AnimalCage、RatTrap、IngesterHelper、LocGenderHelper 兩版逐字一樣
-    /// ；Rev13 沒有的 GameItem.ReadTag* 走 ItemReader.TagInt／TagFloat／TagString 的退路。
+    /// tag 的數字、字串經 ItemReader.TagInt／TagFloat／TagString 讀（遊戲的 ReadTag*，不配置、不建 tag）。
     /// 效能（常駐那條路每 0.25 秒每隻讀一次，一籠最多約 40 隻）：遊戲的 public 方法（GeneticHelper.GetCurrentStat、GetExpressedValue、
     /// HusbandryHelper.GetSpecies…）都走 GetTagReadonly（每次複製一份、Rev13 上 tag 不存在時還會建一個；GetCurrentStat 每次串 3 個 tag 名稱），
     /// 這裡用 IsTag 與 ItemReader 的 TagInt／TagFloat／TagString 照抄遊戲的算式（出處寫在各處），tag 名稱是事先串好的常數。
@@ -61,7 +60,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 一隻老鼠的事實（基因另外從 genes 拿，活的才有；屍體只讀到判斷「死了」為止）。照遊戲 CreateItemTooltip（HusbandryHelper.cs 約 1305～1428 行）：
         /// - 性別：ANIMAL_SEXE_TAG 是 MALE 是雄、其他是雌（GetSexeDisplay 約 1127 行；用 TagString）。
-        /// - 年齡 ANIMAL_AGE_TAG（新生鼠沒有這個 tag：先看 IsTag，沒有是 0，Rev13 的退路才不會替物品建 tag；遊戲寫年齡時一律 Enable）、
+        /// - 年齡 ANIMAL_AGE_TAG（新生鼠沒有這個 tag：先看 IsTag，沒有是 0；1.8.1 以前 Rev13 的退路要先看才不會替物品建 tag；遊戲寫年齡時一律 Enable）、
         ///   體重 ANIMAL_WEIGHT_TAG（Mathf.RoundToInt，提示框約 1317 行）。
         /// - 健康 ANIMAL_HEALTH_TAG；上限是 GetCurrentStat(ANIMAL_MAX_HEALTH_TAG)（提示框約 1319 行）：((A+B)/2 + BONUS) × (1 + BONUS_PERCENT)（GeneticHelper 約 35 行）。
         /// - 擁擠等級：遊戲 GetAnimalOvercrowdingLevel(parentInventory)（每次走一遍 childItems、新建清單），照格子一輪算一次（ReadContext.CrowdOf）。
@@ -71,7 +70,7 @@ namespace ProbablyStolenItemQuickInfo
         /// - 飼料分配器裡：所在的格子往上找到的物品有 FEED_DISPENSER_TAG（ReadContext.ParentOf 照格子快取，和魚一樣不叫 GetParentItem）。
         /// 只讀用得到的（照魚的 where；沒讀的欄位是預設值）。lines＝資訊框照哪份開關讀（null＝不畫字），icons＝要不要讀狀態圖示用的：
         /// - 只要字（完整資訊、狀態圖示關著；lines 給、icons false）：照開關讀：性別（「顯示動物的性別」，狀態字、懷孕與絕育的字也照性別取）、
-        ///   年齡體重（「顯示動物的年齡和體重」）、健康與上限（「顯示動物的健康值」）、狀態（「顯示動物的狀態」：挨餓、生病、血清、朊病毒病、免疫力、
+        ///   年齡（「顯示動物的年齡」）、體重（「顯示老鼠的體重」）、健康與上限（「顯示動物的健康值」）、狀態（「顯示動物的狀態」：挨餓、生病、血清、朊病毒病、免疫力、
         ///   擁擠、懷孕與進度）、絕育（「顯示老鼠的基因和絕育」不是不顯示）。不找分配器。
         /// - 只要圖示（常駐那條路、全店快照：ItemReader.Facts；lines 是 null、icons true）：只讀 ⚠ 用得到的：健康與上限、挨餓、生病、血清、朊病毒病、
         ///   擁擠、分配器。不讀性別、年齡、體重、絕育、免疫力、懷孕。
@@ -96,11 +95,9 @@ namespace ProbablyStolenItemQuickInfo
             // 性別：符號、狀態字與懷孕的字照性別取；絕育的字只有真的絕育的那隻要（「只顯示絕育」時沒絕育的不多讀）
             if (text && (lines.AnimalSex || status || neutered && f.Neutered))
                 f.Sex = ItemReader.TagString(item, SexTag) == MaleValue ? AnimalSex.Male : AnimalSex.Female;
-            if (text && lines.AnimalAge)
-            {
-                f.Age = item.IsTag(AgeTag) ? ItemReader.TagInt(item, AgeTag) : 0;
-                f.WeightGrams = Mathf.RoundToInt(ItemReader.TagFloat(item, WeightTag));
-            }
+            // 年齡跟「顯示動物的年齡」、體重跟「顯示老鼠的體重」（拆開以前兩個都跟「顯示動物的年齡和體重」）
+            if (text && lines.AnimalAge) f.Age = item.IsTag(AgeTag) ? ItemReader.TagInt(item, AgeTag) : 0;
+            if (text && lines.RatWeight) f.WeightGrams = Mathf.RoundToInt(ItemReader.TagFloat(item, WeightTag));
             if (health)
             {
                 f.Health = ItemReader.TagFloat(item, HealthTag);
@@ -132,7 +129,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 基因的目前值（加成後，遊戲 GeneticHelper.GetCurrentStat 約 35 行）：(表現值 + BONUS) × (1 + BONUS_PERCENT)，表現值是兩份等位值的平均
-        /// （GetExpressedValue 約 23 行，從快取的等位值算：RatRules.Average）。加成會因血清、朊病毒病改變，每次讀（加成過才有這兩個 tag：TagFloat 的退路沒有就回 0、不建）。
+        /// （GetExpressedValue 約 23 行，從快取的等位值算：RatRules.Average）。加成會因血清、朊病毒病改變，每次讀（加成過才有這兩個 tag：TagFloat 沒有就回 0、不建）。
         /// </summary>
         static float CurrentStat(GameItem item, RatGenes g, RatGene gene)
         {

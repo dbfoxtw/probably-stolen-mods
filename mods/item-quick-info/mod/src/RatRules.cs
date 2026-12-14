@@ -188,9 +188,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 老鼠的資訊框。屍體回 null（不畫，取過名的照舊畫名稱）。由上往下〔狀態＋懷孕, 第一行, 基因或絕育〕
         /// （取代「第二行是狀態」：只把狀態那行移到最上面，基因留在最後一行）：
         /// - 狀態那行：狀態（一個，照順序）後面接懷孕「生病 懷孕 2/3」（兩段都跟著「顯示動物的狀態」、各自的顏色，懷孕綠字）。
-        ///   沒有第一行時（性別、年齡和體重都關）HP 照舊接在這一行的最後「生病 懷孕 2/3 HP 45%」（主線定的）。
-        /// - 第一行：像素 ♂ ♀（「顯示動物的性別」）＋年齡體重 `5天 350g`（「顯示動物的年齡和體重」）＋`HP 45%`（「顯示動物的健康值」：低於 60% 才寫、
-        ///   低於 25% 紅字、其他橘字；從狀態那行搬上來）：「♀ 5天 350g HP 45%」，和魚的成魚同一個組法。只開性別時「♀ HP 45%」。
+        ///   沒有第一行時（性別、年齡、體重都關）HP 照舊接在這一行的最後「生病 懷孕 2/3 HP 45%」（主線定的）。
+        /// - 第一行：像素 ♂ ♀（「顯示動物的性別」）＋年齡 `5天`（「顯示動物的年齡」）＋體重 `350g`（「顯示老鼠的體重」）＋`HP 45%`
+        ///   （「顯示動物的健康值」：低於 60% 才寫、低於 25% 紅字、其他橘字；從狀態那行搬上來）：「♀ 5天 350g HP 45%」，和魚的成魚同一個組法。
+        ///   只開體重「♀ 350g」、只開年齡「♀ 5天」、只開性別時「♀ HP 45%」。
         /// - 最後一行：基因或絕育（「顯示老鼠的基因和絕育」）：Off 不寫；NeuteredOnly 只在絕育的老鼠寫灰字「絕育」；
         ///   GenesOrNeutered 寫勾選的基因（GeneLine），絕育的不寫基因、改寫「絕育」。一項都沒勾時沒絕育的沒有那行、絕育的照寫「絕育」。
         /// statusText＝狀態字（RatReader 照遊戲語言、性別、擁擠等級取好的；status 是 None 時不用），pregnantText＝遊戲的「懷孕」（照性別；
@@ -202,7 +203,8 @@ namespace ProbablyStolenItemQuickInfo
             var lines = new List<Line>(3);
             string hp = FishRules.HpSegment(s, f.Health, f.MaxHealth, d, out var hpColor);
             bool sex = d.AnimalSex && f.Sex != AnimalSex.None;
-            string age = d.AnimalAge ? FishRules.AgeWeightText(s, f.Age, f.WeightGrams) : null;
+            // 年齡跟「顯示動物的年齡」、體重跟老鼠頁的「顯示老鼠的體重」；老鼠沒有肉量（宰殺照體重切，體重就是肉量）
+            string age = FishRules.AgeWeightText(s, d.AnimalAge ? f.Age : (int?)null, d.RatWeight ? f.WeightGrams : (int?)null);
             bool first = sex || age != null;
             bool st = d.AnimalStatus && status != RatStatus.None && !string.IsNullOrEmpty(statusText);
             bool preg = d.AnimalStatus && f.Pregnant && !string.IsNullOrEmpty(pregnantText);

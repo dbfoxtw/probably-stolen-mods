@@ -75,9 +75,11 @@ cfg_idle_icon,Show idle icon
 cfg_idle_icon_tip,"Show Zz when a machine won't run tonight until you add something, for example {0} or {1}.\nOff = don't show\nExcept empty = not when the machine's inputs are empty (such as no container, or an empty Fridge)\nAll = even when the inputs are empty"
 cfg_done_icon,Show done icon
 cfg_done_icon_tip,"Show a check mark when a machine has something to collect, such as items in its output (Intake and Outlet Hoppers don't count) or water it has collected or finished purifying, and on a gravid Sturgeon or a Mouse Trap that caught a rat."
-# Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
+# Turbo Booster ready icon (new in 1.6.0, a dropdown since the Ruined Machine update: Off, Advanced and Hypertech, All): its own setting, so the check mark on ready Turbo Boosters can be turned off without the done icon.
 cfg_turbo_ready_icon,Show Turbo Booster ready icon
-cfg_turbo_ready_icon_tip,"Show a check mark on Turbo Boosters that are ready to use: Disposable ones always, Advanced and Hypertech ones when their status is Ready (needs Status icons)."
+cfg_turbo_ready_icon_tip,"Show a check mark on Turbo Boosters that are ready to use: Advanced and Hypertech ones when their status is Ready. Disposable ones have no status; with All they always show it, and so do boxes holding them (needs Status icons)."
+cfg_module_programmer,Show Module Programmer
+cfg_module_programmer_tip,"Show a Module Programmer's charges, for example {0}. Shows a check mark when its status is Ready (at least 1 charge), and so do boxes holding it (needs Status icons)."
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Hydroponic mineral range warning
 cfg_mineral_warning_tip,"When the minerals in a Hydroponic System's water are outside the seed's Optimal Nutriment Range, show the warning sign, and the info box says {0} or {1}."
@@ -86,13 +88,16 @@ cfg_container_icons,Show machine icons on containers
 cfg_container_icons_tip,"Show status icons on a container (such as a Machine Bay or a backpack) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too"
 cfg_stolen_heat,Show stolen heat
 # {0} = the heat line with the short prefix ("H 45%"), {1} = with the long prefix ("Heat 45%")
-cfg_stolen_heat_tip,"Show the heat of a stolen item in red.\nShort: {0}\nLong: {1}"
+cfg_stolen_heat_tip,"Show the heat of a stolen item in red. When it touches a Repackager that will run tonight, also show in green how much it will drop tonight.\nShort: {0}\nLong: {1}"
 cfg_use_count,Show uses left
 # {0} = the uses line with the short prefix ("U 3"), {1} = with the long prefix ("Uses 3")
 cfg_use_count_tip,"Show how many uses an item has left. Red when used up.\nShort: {0}\nLong: {1}"
-# How many are left (new in 1.6.0): 5/9 is the same in every language.
+# How many are left (new in 1.6.0; compacted materials and compactors added later): 5/9, 12/20 and 25/40 are the same in every language; the compactor example uses info_compactor_scrap.
 cfg_items_left,Show how many are left
-cfg_items_left_tip,"Show how many are left in small containers such as a Bottle of Water Purification Tablets, for example 5/9."
+cfg_items_left_tip,"Show how many are left in small containers such as a Bottle of Water Purification Tablets (for example 5/9), in compacted materials such as Compacted Scrap Metal (12/20), and what is inside a compactor such as a Scrap Compactor (Scrap 25/40)."
+# Show Ruined Machine status (new, right below Show how many are left): the sealed-section line, the keycard lines and the parts line of a Ruined Machine follow this switch.
+cfg_ruined_machine_status,Show Ruined Machine status
+cfg_ruined_machine_status_tip,"Show which section of a Ruined Machine is still sealed, which keycard opens a locked cache, and how many parts are left."
 cfg_durability,Show durability
 # {0} = the durability line with the short prefix ("D 320"), {1} = with the long prefix ("Dur 320"), {2} = the filter line with the long prefix ("Filter 400")
 cfg_durability_tip,"Show an item's durability. Orange at 1/4 or less. Things that hold filters show the filters inside instead, added up, for example {2}.\nShort: {0}\nLong: {1}"
@@ -127,19 +132,22 @@ cfg_cassette_tracks,Show Music Cassette tracks
 cfg_cassette_tracks_tip,"Show the track and condition of a Music Cassette, for example {0} and {1}."
 cfg_cassette_have_one,Show "Have one" on Music Cassettes
 cfg_cassette_have_one_tip,"Mark a Music Cassette a customer is selling with {0} when your store already has the same track.\nOff = don't show\nSame or better = a copy in the same or better condition counts\nSame condition = only a copy in the same condition counts, for collecting every condition"
-# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the info box charge line in the long form ("Charge 3"; info_prefix_charge_long below), {1} = days left in the long form ("5 days")
 cfg_mind_reprogrammer,Show Mind Reprogrammer
 cfg_mind_reprogrammer_tip,"Show a Mind Reprogrammer's charge, for example {0}, and how many days of cooldown are left, for example {1}. Shows a check mark when the cooldown is over and it has enough charge to use."
 # Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
-# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# {0} in cfg_animal_age_tip = the age ("13d": info_days_short); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
 # (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
 # Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
 cfg_animal_container_icons,Show animal icons on containers
 cfg_animal_container_icons_tip,"Show status icons on a container (such as an Animal Cage, a Recirculating Aquaculture System or a backpack) for the fish and rats inside it, such as starving rats or fish that will die tonight; Animal Cages with low durability also get the warning sign. The check mark is added when a Mouse Trap caught a rat or a sturgeon is carrying eggs (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nAll = the check mark too"
 cfg_animal_sex,Show animal sex
 cfg_animal_sex_tip,"Show whether a fish or rat is male or female, with a blue or pink symbol."
-cfg_animal_age,Show animal age and weight
-cfg_animal_age_tip,"Show a fish's or rat's age and weight, for example {0}. Fry show how many days until they grow into juveniles."
+cfg_animal_age,Show animal age
+cfg_animal_age_tip,"Show a fish's or rat's age, for example {0}. Fry show how many days until they grow into juveniles."
+# Show fish weight and meat (new after 1.8.1, below Show animal age; both used to be in Show animal age and weight). In cfg_fish_weight_meat_tip, {0}~{2} = what the fish shows for Weight, Meat and Both ("480g", "420kcal", "480g 420kcal": grams, and the same calorie unit as the feed lines). Meat = the calories of meat you get when you slaughter the fish (the game's "Meat: {0} kcal", mech_feed_dispenser_meat). The choices are opt_dont_show, opt_weight, opt_meat, opt_weight_and_meat.
+cfg_fish_weight_meat,Show fish weight and meat
+cfg_fish_weight_meat_tip,"Show a fish's weight or meat (the calories of meat you get when you slaughter it).\nOff = don't show\nWeight = for example {0}\nMeat = for example {1}\nBoth = for example {2}"
 cfg_animal_status,Show animal status
 cfg_animal_status_tip,"Show the most important status, for example {0} or {1}. Roe show whether they are fertilized, and pregnant rats show how far along they are, for example {2}. Diseased and Prion Disease have their own settings."
 cfg_animal_health,Show animal health
@@ -155,6 +163,9 @@ cfg_feed_line_shows_tip,What the feed line shows when Show feed is set to All.\n
 # {1} = info_status_neutered below (the word written on the rat).
 # The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
 # Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+# Show rat weight (new after 1.8.1, first row of the Rats tab; it used to be in Show animal age and weight). {0} in cfg_rat_weight_tip = the weight as drawn on the rat ("120g").
+cfg_rat_weight,Show rat weight
+cfg_rat_weight_tip,"Show a rat's weight, for example {0}."
 cfg_rat_disease,Show diseased rats
 cfg_rat_disease_tip,"Show {0} on diseased rats. Not shown while Livestock Immunity Serum is still in the rat.\nOff = don't show\nText only = just the text\nText and warning = also show the warning sign"
 cfg_rat_prion,Show prion disease
@@ -212,6 +223,8 @@ opt_warning_only,Warning only
 opt_warning_and_idle,Warning and idle
 opt_all,All
 opt_except_empty,Except empty
+# Turbo Booster ready icon choices: the first and last reuse opt_icons_off and opt_all; this is the middle one (only Advanced and Hypertech Turbo Boosters, not Disposable ones).
+opt_turbo_advanced_hypertech,Advanced and Hypertech
 opt_dont_show,Off
 opt_whole_number,Whole number
 opt_one_decimal,1 decimal
@@ -237,6 +250,10 @@ opt_same_condition,Same condition
 opt_calories_and_days,Calories and days
 opt_calories,Calories
 opt_days,Days
+# Show fish weight and meat (new after 1.8.1): the Off choice reuses opt_dont_show.
+opt_weight,Weight
+opt_meat,Meat
+opt_weight_and_meat,Both
 
 # ---- Settings window in the store (new in 1.4.0) ----
 # ui_tab_* = the 9 tabs in one row (arrows appear when they don't fit). ui_reset = bottom-right button; one click turns it into ui_reset_sure,
@@ -294,6 +311,12 @@ info_prefix_filter_long,Filter
 # Integrity of the Makeshift Micro Nuclear Reactor ("Integrity 60/100", the game's word). Short is up to 5 letters here.
 info_prefix_integrity_short,Int
 info_prefix_integrity_long,Integrity
+# Ruined Machine: how many parts are still left to strip ("Parts 12", the game's word from the Deconstructor's tooltip). Short is 1 letter.
+info_prefix_parts_short,P
+info_prefix_parts_long,Parts
+# Charge (the game's tooltip word): Module Programmer "Charge 3/6" (Hypertech "Charge 8"), Mind Reprogrammer "Charge 3", Hypertech Turbo Booster with 2 or more stored boosts "Charge 2". The word is followed by a space and the number. Short is a short abbreviation.
+info_prefix_charge_short,Chg
+info_prefix_charge_long,Charge
 # Module bonus (new in 1.5.0): the highest of a module's three bonuses ("Perf +16%", the game's mech_module_stat_*).
 # One fixed word each, used with both short and long prefixes: 3 to 5 letters (Japanese and Chinese: one or two characters).
 info_prefix_performance,Perf
@@ -362,6 +385,14 @@ info_days_short,{0}d
 info_days_long.one,{0} day
 info_days_long.other,{0} days
 
+# Ammo Reloading Press: the ammo line (days until the materials run out) and the cleaning line (days until all old casings are cleaned), the whole line. {0} = number of days (can be "99+"). Short is the same for every number. Long: .one (1), .other.
+info_ammo_days_short,Ammo {0}d
+info_ammo_days_long.one,Ammo {0} day
+info_ammo_days_long.other,Ammo {0} days
+info_cleaning_days_short,Clean {0}d
+info_cleaning_days_long.one,Cleaning {0} day
+info_cleaning_days_long.other,Cleaning {0} days
+
 # Liquid volume estimate, shown instead of ml when the container has no scale ("Almost full"). No prefix. From full to empty. Short words.
 info_estimate_full,Full
 info_estimate_almost_full,Almost full
@@ -378,6 +409,13 @@ info_reason_no_input,No input
 info_reason_no_chip,No chip
 # 3D printer: a Programmable 3D Printer Chip with no recipe selected (shortened from the Chem Finisher's "No Recipe Selected", mech_chem_finisher_status_no_target; the chip's own strings are English-only in the beta)
 info_reason_no_recipe,No recipe
+# Ammo Reloading Press: the part missing to start the next round (the game's item names, singular like No seed): projectile, gunpowder, casing, primer
+info_reason_no_projectile,No projectile
+info_reason_no_powder,No powder
+info_reason_no_casing,No casing
+info_reason_no_primer,No primer
+# Repackager: no stolen item of yours touches it (the game's item_repackager_desc: adjacent stolen items)
+info_reason_no_stolen,No stolen items
 # No keycard where one is needed
 info_reason_no_card,No card
 # Hydroponics: no seed
@@ -445,3 +483,23 @@ info_cassette_pristine,Pristine
 info_cassette_damaged,Damaged
 info_cassette_corrupted,Corrupted
 info_cassette_have_one,Have one
+# Ruined Machine: which section is still sealed, a light blue line above the parts line, no prefix. Internal and Cache are the section names in the machine's window (ui_rm_section_internal, ui_rm_section_cache); Unopened = the machine was never opened (its parts don't exist yet).
+info_ruined_internal_sealed,Internal sealed
+info_ruined_cache_sealed,Cache sealed
+info_ruined_unopened,Unopened
+# Ruined Machine: which keycard a locked card swiper needs, light blue lines between the sealed-section line and the parts line. The card's abbreviation as printed on the card's picture (SER, ENG, MED, SEC, CMD, RSC, SUP) plus the game's word for the card (item_*_keycard_name); the last one is for an unknown lock (the game's mech_rm_keycard_generic).
+info_ruined_card_ser,SER Card
+info_ruined_card_eng,ENG Card
+info_ruined_card_med,MED Card
+info_ruined_card_sec,SEC Card
+info_ruined_card_cmd,CMD Card
+info_ruined_card_rsc,RSC Card
+info_ruined_card_sup,SUP Card
+info_ruined_card_generic,Keycard
+# Compactors (Scrap Compactor, Parts Organizer, Wire Spooler): one line per material inside, "Scrap 25/40" (units added up / blocks x 20). Short names of Scrap Metal, Junk, Electronic Parts (Common), Metal Screws, Wire, 3D Printing Filament (item_*_name); an empty compactor reuses info_estimate_empty.
+info_compactor_scrap,Scrap
+info_compactor_junk,Junk
+info_compactor_electronic,Elec.
+info_compactor_screws,Screws
+info_compactor_wire,Wire
+info_compactor_filament,Fil.

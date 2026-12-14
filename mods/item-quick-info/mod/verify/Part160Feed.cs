@@ -399,11 +399,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(d.IsChoice && d.Key == "ShowFeed" && d.Page == SettingPage.Animals && d.Default == (int)FeedMode.All, "顯示飼料：三選一、key ShowFeed、動物頁、預設全部");
             Eq(string.Join(",", d.Choices), "Off,WarningOnly,All", "存的名稱照下拉的慣例（和箱子上的圖示一樣）");
             Eq(string.Join(",", Enum.GetNames(typeof(FeedMode))), "Off,WarningOnly,All", "FeedMode 的順序就是下拉的順序");
-            Eq((d.Index, SettingDefs.ShowRatDisease.Index), (SettingDefs.ShowAnimalHealth.Index + 1, d.Index + 2), "放在健康值下面（1.8.0 下面再接飼料那行顯示）");
+            Eq((d.Index, SettingDefs.ShowRatDisease.Index), (SettingDefs.ShowAnimalHealth.Index + 1, d.Index + 3), "放在健康值下面（1.8.0 下面再接飼料那行顯示，老鼠頁第一列是老鼠的體重）");
             Eq(string.Join(",", SettingDefs.All.Where(x => x.Page == SettingPage.Animals).Select(x => x.Key)),
-                "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
-                "動物頁 7 列（在最上面加在箱子上顯示動物圖示，在最後加飼料那行顯示）");
-            Eq(SettingDefs.All.Count, 63, "設定共 63 個（1.8.0 加水分收集器裝滿才打勾，第 ② 段加物品頁四個，加飼料那行顯示）");
+                "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
+                "動物頁 8 列（在最上面加在箱子上顯示動物圖示，在最後加飼料那行顯示，在年齡下面加魚的體重和肉量）");
+            Eq(SettingDefs.All.Count, 67, "設定共 67 個（1.8.0 加水分收集器裝滿才打勾，第 ② 段加物品頁四個，加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重）");
             Check(SettingDefs.AffectsSnapshot(d), "會影響全店快照（循環水養殖系統的飼料 ⚠ 在快照裡）");
             Eq(d.ChoiceLabels.Length, 3, "三個選項都有字");
             foreach (var (lang, labels) in new[] { (Lang.En, "Off,Warning only,All"), (Lang.ZhHans, "不显示,只有警告,全部"), (Lang.ZhHant, "不顯示,只有警告,全部") })

@@ -77,7 +77,9 @@ cfg_done_icon,完了アイコンを表示
 cfg_done_icon_tip,"機械から回収できるものがあるとき、チェックマークを表示する。たとえば出力にあるアイテム（投入ホッパーと排出ホッパーは数えない）や、集めた水、浄化し終わった水。妊娠中のチョウザメや、ネズミがかかったネズミ捕りにも表示する。"
 # Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
 cfg_turbo_ready_icon,ターボブースターの準備完了アイコン
-cfg_turbo_ready_icon_tip,"使える状態のターボブースターにチェックマークを表示する。使い捨てのものは常に、高度なものとハイパーテックのものは状況が「準備完了」のとき（「状態アイコン」を有効にする必要がある）。"
+cfg_turbo_ready_icon_tip,使える状態のターボブースターにチェックマークを表示する（高度なものとハイパーテックのものは、状況が「準備完了」のとき）。使い捨てのものには状況がないため、「すべて」のときは常に表示し、それを入れた箱にも表示する（「状態アイコン」を有効にする必要がある）。
+cfg_module_programmer,モジュールプログラマーを表示
+cfg_module_programmer_tip,モジュールプログラマーのチャージ（例：「{0}」）を表示する。状況が「準備完了」（チャージが1以上）のときはチェックマークを表示し、それを入れた箱も同じ（「状態アイコン」を有効にする必要がある）。
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,水耕の鉱物範囲の警告
 cfg_mineral_warning_tip,水耕システムの水の鉱物が、種の最適な栄養範囲から外れているとき、警告を表示し、情報ボックスに「{0}」または「{1}」と表示する。
@@ -85,13 +87,15 @@ cfg_container_icons,容器に機械のアイコンを表示
 cfg_container_icons_tip,"容器（例：機械ケース、カバン）の中の機械に状態があるとき、容器にも状態アイコンを表示する。警告と Zz の両方に当てはまるときは警告だけを表示し、どれか1台でも回収できるものがあるか、使える状態のターボブースターがあればチェックマークを加える（「状態アイコン」を有効にする必要がある）。\n表示しない＝容器にアイコンを表示しない\n警告のみ＝警告だけ\n警告と待機＝警告または Zz\nすべて＝チェックマークも"
 cfg_stolen_heat,盗品のヒート値を表示
 # {0} = the heat line with the short prefix ("熱 45%"), {1} = with the long prefix ("ヒート 45%")
-cfg_stolen_heat_tip,盗品のヒート値を赤色で表示する。\n短い：{0}\n長い：{1}
+cfg_stolen_heat_tip,盗品のヒート値を赤色で表示する。今夜動くリパッケージャーに接しているときは、今夜下がる量を後ろに緑色で表示する。\n短い：{0}\n長い：{1}
 cfg_use_count,残り使用回数を表示
 # {0} = the uses line with the short prefix ("残 3"), {1} = with the long prefix ("残り 3")
 cfg_use_count_tip,アイテムの残り使用回数を表示する。使い切ると赤色になる。\n短い：{0}\n長い：{1}
-# How many are left (new in 1.6.0): 5/9 is the same in every language.
+# How many are left (new in 1.6.0; compacted materials and Ruined Machines added later): 5/9 and 12/20 are the same in every language.
 cfg_items_left,残りの個数を表示
-cfg_items_left_tip,"浄水タブレット入れなどの小さな容器に、あといくつ残っているかを表示する（例：5/9）。"
+cfg_items_left_tip,浄水タブレット入れなどの小さな容器に、あといくつ残っているか（例：5/9）、圧縮済みの金属くずなどのブロックに何個入っているか（例：12/20）、スクラップコンパクターなどの圧縮機に何が入っているか（例：金属くず 25/40）を表示する。
+cfg_ruined_machine_status,破損機械の状態を表示
+cfg_ruined_machine_status_tip,破損機械のどこがまだ開封されていないか、ロックされた隠し場所を開けるカードキー、部品があといくつ残っているかを表示する。
 cfg_durability,耐久性を表示
 # {0} = the durability line with the short prefix ("耐 320"), {1} = with the long prefix ("耐久 320"), {2} = the filter line with the long prefix ("ろ過器 400")
 cfg_durability_tip,アイテムの耐久性を表示する。1/4以下になるとオレンジ色になる。ろ過器を入れるものは、代わりに中のろ過器の耐久性を合計して表示する（例：{2}）。\n短い：{0}\n長い：{1}
@@ -126,19 +130,22 @@ cfg_cassette_tracks,音楽カセットの曲名を表示
 cfg_cassette_tracks_tip,音楽カセットの曲名と状態を表示する（例：「{0}」「{1}」）。
 cfg_cassette_have_one,音楽カセットの「同曲あり」を表示
 cfg_cassette_have_one_tip,客が売っている音楽カセットに、店に同じ曲がもうあるとき「{0}」と表示する。\n表示しない＝何も表示しない\n同じかそれ以上＝状態が同じかより良いものがあれば数える\n同じ状態＝状態が同じものだけ数える（すべての状態を集めたいとき向け）
-# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
-cfg_mind_reprogrammer,マインド・リプログラマーを表示
-cfg_mind_reprogrammer_tip,マインド・リプログラマーのチャージ（例：「{0}」）と、クールダウンの残り日数（例：「{1}」）を表示する。クールダウンが終わり、チャージも足りているときはチェックマークを表示する。
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the info box charge line in the long form ("Charge 3"; info_prefix_charge_long below), {1} = days left in the long form ("5 days")
+cfg_mind_reprogrammer,マインドリプログラマーを表示
+cfg_mind_reprogrammer_tip,マインドリプログラマーのチャージ（例：「{0}」）と、クールダウンの残り日数（例：「{1}」）を表示する。クールダウンが終わり、チャージも足りているときはチェックマークを表示する。
 # Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
-# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# {0} in cfg_animal_age_tip = the age ("13d": info_days_short); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
 # (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
 # Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
 cfg_animal_container_icons,容器に動物のアイコンを表示
 cfg_animal_container_icons_tip,"容器（例：動物の檻、循環式養殖システム、カバン）の中の魚やネズミについて、容器にも状態アイコンを表示する。たとえば空腹のネズミや、今夜死ぬ魚。耐久性が低い動物の檻にも警告を表示する。ネズミ捕りにネズミがかかったときや、チョウザメが卵を持っているときは、チェックマークを加える（「状態アイコン」を有効にする必要がある）。\n表示しない＝容器に動物のアイコンを表示しない\n警告のみ＝警告だけ\nすべて＝チェックマークも"
 cfg_animal_sex,動物の性別を表示
 cfg_animal_sex_tip,"魚やネズミがオスかメスかを、青またはピンクの記号で表示する。"
-cfg_animal_age,動物の年齢と体重を表示
-cfg_animal_age_tip,"魚やネズミの年齢と体重を表示する（例：{0}）。稚魚は、幼体期になるまでの日数を表示する。"
+cfg_animal_age,動物の年齢を表示
+cfg_animal_age_tip,"魚やネズミの年齢を表示する（例：{0}）。稚魚は、幼体期になるまでの日数を表示する。"
+# Show fish weight and meat (new after 1.8.1, below Show animal age; both used to be in Show animal age and weight). In cfg_fish_weight_meat_tip, {0}~{2} = what the fish shows for Weight, Meat and Both ("480g", "420kcal", "480g 420kcal": grams, and the same calorie unit as the feed lines). Meat = the calories of meat you get when you slaughter the fish (the game's "Meat: {0} kcal", mech_feed_dispenser_meat). The choices are opt_dont_show, opt_weight, opt_meat, opt_weight_and_meat.
+cfg_fish_weight_meat,魚の体重と肉を表示
+cfg_fish_weight_meat_tip,"魚の体重か肉（解体時に得られる肉のカロリー）を表示する。\n表示しない＝何も表示しない\n体重＝例：{0}\n肉＝例：{1}\n両方＝例：{2}"
 cfg_animal_status,動物の状態を表示
 cfg_animal_status_tip,"いちばん重要な状態を表示する（例：「{0}」「{1}」）。卵は受精済みかどうかを、妊娠中のネズミは妊娠の進み具合を表示する（例：{2}）。病気とプリオン病は、それぞれ専用の設定で表示する。"
 cfg_animal_health,動物のHPを表示
@@ -154,6 +161,9 @@ cfg_feed_line_shows_tip,「エサを表示」が「すべて」のとき、エ�
 # {1} = info_status_neutered below (the word written on the rat).
 # The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
 # Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+# Show rat weight (new after 1.8.1, first row of the Rats tab; it used to be in Show animal age and weight). {0} in cfg_rat_weight_tip = the weight as drawn on the rat ("120g").
+cfg_rat_weight,ネズミの体重を表示
+cfg_rat_weight_tip,"ネズミの体重を表示する（例：{0}）。"
 cfg_rat_disease,病気のネズミを表示
 cfg_rat_disease_tip,"病気のネズミに「{0}」と表示する。体内に家畜用免疫血清が残っている間は表示しない。\n表示しない＝何も表示しない\n文字のみ＝文字だけを表示する\n文字と警告＝警告も表示する"
 cfg_rat_prion,プリオン病を表示
@@ -208,6 +218,7 @@ opt_warning_only,警告のみ
 opt_warning_and_idle,警告と待機
 opt_all,すべて
 opt_except_empty,空の機械以外
+opt_turbo_advanced_hypertech,高度・ハイパーテック
 opt_dont_show,表示しない
 opt_whole_number,整数
 opt_one_decimal,小数点以下1桁
@@ -233,6 +244,10 @@ opt_same_condition,同じ状態
 opt_calories_and_days,カロリーと日数
 opt_calories,カロリー
 opt_days,日数
+# Show fish weight and meat (new after 1.8.1): the Off choice reuses opt_dont_show.
+opt_weight,体重
+opt_meat,肉
+opt_weight_and_meat,両方
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,アイテム早見の設定
@@ -282,6 +297,12 @@ info_prefix_filter_long,ろ過器
 # Integrity of the Makeshift Micro Nuclear Reactor ("Integrity 60/100", the game's word). Short is up to 5 letters here.
 info_prefix_integrity_short,完
 info_prefix_integrity_long,完全性
+# 破損機械 (Ruined Machine): parts still left to strip ("部品 12", the game's word from the Deconstructor's tooltip). Short is 1 character.
+info_prefix_parts_short,部
+info_prefix_parts_long,部品
+# Charge (the game's tooltip word): Module Programmer "チャージ 3/6" (Hypertech "チャージ 8"), Mind Reprogrammer "チャージ 3", Hypertech Turbo Booster with 2 or more stored boosts "チャージ 2". The word is followed by a space and the number. Short is a short abbreviation.
+info_prefix_charge_short,充
+info_prefix_charge_long,チャージ
 # Module bonus (new in 1.5.0): the highest of a module's three bonuses ("性能 +16%", the game's mech_module_stat_*).
 # One fixed word each, used with both short and long prefixes: 3 to 5 letters (Japanese and Chinese: one or two characters).
 info_prefix_performance,性能
@@ -344,6 +365,12 @@ info_gene_fertility,繁
 info_days_short,{0}日
 info_days_long.other,あと{0}日
 
+# Ammo Reloading Press: the ammo line (days until the materials run out) and the cleaning line (days until all old casings are cleaned), the whole line. {0} = number of days (can be "99+"). Short is the same for every number. Japanese: no space, short and long are the same; only .other.
+info_ammo_days_short,弾薬{0}日
+info_ammo_days_long.other,弾薬{0}日
+info_cleaning_days_short,洗浄{0}日
+info_cleaning_days_long.other,洗浄{0}日
+
 # Liquid volume estimate, shown instead of ml when the container has no scale. No prefix. From full to empty.
 info_estimate_full,満杯
 info_estimate_almost_full,ほぼ満杯
@@ -360,6 +387,13 @@ info_reason_no_input,入力なし
 info_reason_no_chip,チップなし
 # 3D printer: a programmable chip with no recipe selected (shortened from the Chem Finisher's レシピが選択されていない, mech_chem_finisher_status_no_target; the chip's own strings are English-only in the beta)
 info_reason_no_recipe,レシピ未選択
+# Ammo Reloading Press: the part missing to start the next round (the game's 弾丸, 火薬, 薬莢, 雷管)
+info_reason_no_projectile,弾丸なし
+info_reason_no_powder,火薬なし
+info_reason_no_casing,薬莢なし
+info_reason_no_primer,雷管なし
+# リパッケージャー (Repackager): no stolen item of yours touches it (the game's 盗品)
+info_reason_no_stolen,盗品なし
 # No keycard where one is needed
 info_reason_no_card,カードキーなし
 # Hydroponics: no seed
@@ -424,3 +458,21 @@ info_cassette_pristine,使用感なし
 info_cassette_damaged,破損
 info_cassette_corrupted,損傷
 info_cassette_have_one,同曲あり
+# 破損機械: which section is still sealed (light blue, no prefix). 内側 and 隠し場所 are the section names in the machine's window; 未開封 = never opened.
+info_ruined_internal_sealed,内側未開封
+info_ruined_cache_sealed,隠し場所未開封
+info_ruined_unopened,未開封
+info_ruined_card_ser,SERカードキー
+info_ruined_card_eng,ENGカードキー
+info_ruined_card_med,MEDカードキー
+info_ruined_card_sec,SECカードキー
+info_ruined_card_cmd,CMDカードキー
+info_ruined_card_rsc,RSCカードキー
+info_ruined_card_sup,SUPカードキー
+info_ruined_card_generic,カードキー
+info_compactor_scrap,金属くず
+info_compactor_junk,ガラクタ
+info_compactor_electronic,電子部品
+info_compactor_screws,ネジ
+info_compactor_wire,ワイヤー
+info_compactor_filament,フィラメント

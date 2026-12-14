@@ -1,5 +1,81 @@
 # 版本紀錄（Changelog）
 
+## v1.9.0（2026-12-15）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 報廢機器（物品頁的新設定「顯示報廢機器狀態」，一開始是開的）：
+  - 哪一處還沒打開（淡藍字）：「內部未開」「暗格未開」；整台沒打開過寫「未打開」，這時不寫零件數。
+  - 鎖住暗格的刷卡器要哪張卡（淡藍字），例如「工程卡」，寫在「暗格未開」下面。
+  - 還有幾個零件沒拆，例如 `零件 12`，在最下面一行：已經打開的部分裡還沒拆的零件（線、螺絲也算），加上戰利品、模組這些拆解機還會拿走的物品，一個物品算 1 個。
+  - 報廢機器上不畫狀態圖示（⚠ Zz ✓），裡面的東西也不算進任何箱子的圖示；裡面的物品自己的圖示照舊。
+- 「顯示還剩幾個」也寫壓塊與壓塊機（說明跟著改）：
+  - 廢金屬壓塊、垃圾壓塊、電子元件托盤（普通）、螺絲盒、線纜捲軸、列印耗材捲軸寫裡面有幾份，例如 `12/20`。
+  - 廢料壓塊機、零件整理器、繞線器寫裡面放了什麼，一種一行，例如 `廢金屬 25/40`（同一種的壓塊加在一起）；還有散裝的材料時接著寫 `+3`；空的寫灰字「空」。
+- 新機器的完整支援（1.8.1 只修了沒事做的晚上的耗電）：
+  - 回收機：輸入區沒有東西時寫「缺料」；有料時寫還要幾天回收完，例如 `剩3天`（輸入區的件數 ÷ 每晚回收的件數，壓塊照裡面的份數）。
+  - 拆解機：輸入區沒有自己的報廢機器時寫「缺料」。不寫還要幾天（零件要撬開才知道有幾個）。
+  - 彈藥復裝機：
+    - 開不了新的一發時寫缺哪一樣：「缺彈頭」「缺火藥」「缺彈殼」「缺底火」（火藥剩的次數不夠這種彈頭算缺火藥，口徑不對算缺彈殼）。
+    - `彈藥2天`：材料全部用完要幾晚；`清洗3天`：清洗輸入區的舊彈殼全部洗完要幾晚。剩 1 天也寫。
+    - 今晚有事做（裝填或清洗）而電不夠時，最上面寫「缺電」、畫 ⚠；只剩清洗要做時，下面再寫缺哪一樣。
+    - 裝填缺料、但今晚照樣清洗時，寫缺哪一樣、不畫 Zz。
+  - 再包裝機：旁邊沒有碰到的自己的贓物時寫「沒有贓物」（算空機器）。
+  - 回收機、拆解機、彈藥復裝機寫成品數（彈藥復裝機的子彈和洗好的彈殼加在一起），有東西就畫 ✓。
+  - 這幾台沒料又電不夠時寫原因、畫 Zz，不再寫「缺電」、畫 ⚠。
+- 贓物貼著今晚會運作的再包裝機時，熱度後面用綠字寫今晚會被降多少，例如 `熱度 60% -16`（好幾台加起來）；跟著「顯示贓物熱度」，說明跟著改。一格寬的物品放不下時拆成「熱」「100%」「-32」三行。
+- 新設定「顯示模組編程器」（機器頁「顯示渦輪增壓器就緒圖示」下面，一開始是開的）：
+  - 寫充能，例如 `充能 2/6`（超科技版沒有上限，寫 `充能 8`）；客人的也寫。
+  - 至少能改寫 1 次（狀態是「就緒」）時畫 ✓，放著它的箱子也一樣；客人的不畫。
+  - 「狀態圖示」選「一直顯示」、又關掉其他圖示的，更新後模組編程器上會一直有 ✓；不要的話關掉「顯示模組編程器」（充能那行一起關）。
+- 「充能」前綴：心智重編儀那行改成 `充能 3`（原本是遊戲提示框的字），超科技渦輪增壓器存 2 次以上的 `×2` 改成 `充能 2`；跟著「每行開頭的字」，短的寫 `充 3`。
+- 「顯示渦輪增壓器就緒圖示」改成三選一：不顯示／高級與超科技／全部（一開始是這個）。「高級與超科技」不在一次性渦輪增壓器和放著它的箱子上打勾。1.8.1 時開著的搬成「全部」，關著的搬成「不顯示」。
+- 魚的肉量：
+  - 「顯示動物的年齡和體重」拆成三個設定：「顯示動物的年齡」（動物頁）、「顯示魚的體重和肉量」（動物頁，不顯示／體重／肉量／都寫，一開始是「肉量」）、「顯示老鼠的體重」（老鼠頁第一列）。
+  - 肉量是宰殺時拿到的肉的熱量，例如 `420kcal`，和遊戲提示框的「肉類」一樣；魚苗、魚卵不寫。
+  - 1.8.1 時「顯示動物的年齡和體重」開著的：年齡、老鼠的體重照舊，魚改寫肉量（想照舊寫體重，把「顯示魚的體重和肉量」改成「體重」）；關著的三個都關。
+- 設定名稱「顯示心智重編程器」跟著遊戲 101 的新名稱改成「顯示心智重編儀」（簡中、繁中、俄、德、日、法、波蘭文）。
+- 修正：一般版模組編程器存滿 6 次時，今晚的收支照算耗電，電池不夠時還寫「缺電」、畫 ⚠（遊戲存滿時不充、不扣電）。
+- 只支援遊戲 101：拿掉 VERSION 100-REV13 的相容寫法（遊戲 101 上了預設分支，100-REV13 已經選不到）。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- Ruined Machines (new setting Show Ruined Machine status on the Items tab, on at first):
+  - Which section is still sealed, in light blue: Internal sealed or Cache sealed; Unopened when the machine was never opened, with no parts line.
+  - Which keycard opens a locked cache, in light blue, e.g. ENG Card, under Cache sealed.
+  - How many parts are left, e.g. `Parts 12`, on the last line: the parts not yet stripped in the opened sections (wires and screws included), plus loot, modules and other items the Deconstructor would take; each item counts as 1.
+  - Ruined Machines get no status icons (⚠ Zz ✓), and what's inside them doesn't count toward any container's icons; the items inside still get their own.
+- Show how many are left also covers compacted materials and compactors (its description says so):
+  - Compacted Scrap Metal, Compacted Junk, Electronic Parts Tray (Common), Screw Box, Wire Spool and Filament Spool show how many units they hold, e.g. `12/20`.
+  - The Scrap Compactor, Parts Organizer and Wire Spooler show what's inside, one line per material, e.g. `Scrap 25/40` (blocks of the same material added up), with `+3` for loose material, or a gray Empty.
+- Full support for the new machines (1.8.1 only fixed their power use on nights they have nothing to do):
+  - Recycler: No input when its input is empty; otherwise the days until it has recycled everything, e.g. `3 days` (the items in its input ÷ the items it recycles a night, counting the units inside compacted materials).
+  - Deconstructor: No input when there's no Ruined Machine of yours in its input. No days left (the parts aren't known until a section is pried open).
+  - Ammo Reloading Press:
+    - When it can't start a new round, which part is missing: No projectile, No powder, No casing or No primer (too few powder uses for that projectile counts as No powder, a casing of the wrong caliber as No casing).
+    - `Ammo 2 days`: how many nights until its materials run out; `Cleaning 3 days`: how many nights until all the used casings in the cleaning input are cleaned. 1 day shows too.
+    - When it has work tonight (reloading or cleaning) but not enough power, No power at the top with ⚠; when only cleaning is left, the missing part goes on the line below.
+    - When reloading is short of a part but it will still clean tonight, it shows the missing part without Zz.
+  - Repackager: No stolen items when no stolen item of yours touches it (it counts as an empty machine).
+  - The Recycler, Deconstructor and Ammo Reloading Press show their output count (rounds and cleaned casings added up for the Ammo Reloading Press), with ✓ when there's something to collect.
+  - When these machines have no input and not enough power, they show the reason with Zz instead of No power with ⚠.
+- A stolen item touching a Repackager that will run tonight shows in green how much heat it will lose tonight, e.g. `Heat 60% -16` (added up for several Repackagers), with Show stolen heat; its description says so. On an item one cell wide where it doesn't fit, it splits into three lines: H, 100%, -32.
+- New setting Show Module Programmer (Machines tab, under Show Turbo Booster ready icon, on at first):
+  - Its charge, e.g. `Charge 2/6` (a Hypertech one has no limit: `Charge 8`); a customer's shows it too.
+  - ✓ when it has at least one charge (its status is Ready), on containers holding it too; not on a customer's.
+  - If Status icons is Always and you turned off the other icons, Module Programmers now always get ✓; to drop it, turn off Show Module Programmer (the charge line goes too).
+- Charge prefix: the Mind Reprogrammer's line now reads `Charge 3` (it used the game's tooltip text, `Charge: 3`), and a Hypertech Turbo Booster with two or more boosts stored shows `Charge 2` instead of `×2`; with short Line prefixes, `Chg 3`.
+- Show Turbo Booster ready icon is now a dropdown: Off / Advanced and Hypertech / All (at first). Advanced and Hypertech leaves out Disposable Turbo Boosters and the boxes holding them. If you had it on in 1.8.1 it becomes All; off becomes Off.
+- Fish meat:
+  - Show animal age and weight is now three settings: Show animal age (Animals tab), Show fish weight and meat (Animals tab: Off / Weight / Meat / Both, Meat at first) and Show rat weight (first row of the Rats tab).
+  - Meat is the calories of meat you get when you slaughter the fish, e.g. `420kcal`, the same as Meat in the game's tooltip; fry and roe don't show it.
+  - If you had Show animal age and weight on in 1.8.1, age and rat weight stay, and fish show meat instead of weight (set Show fish weight and meat to Weight to keep weight); if it was off, all three are off.
+- The Mind Reprogrammer's setting follows the game's new name for it in Simplified and Traditional Chinese, Russian, German, Japanese, French and Polish.
+- Fixed: a Module Programmer with all 6 charges stored still counted tonight's power use, and showed No power with ⚠ when the battery was low (the game doesn't charge it or draw power when it's full).
+- Game 101 only: the compatibility code for VERSION 100-REV13 is removed (game 101 is on the default branch, so 100-REV13 can no longer be picked).
+
 ## v1.8.1（2026-12-09）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）

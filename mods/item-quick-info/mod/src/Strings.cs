@@ -13,8 +13,8 @@ namespace ProbablyStolenItemQuickInfo
     ///
     /// 資訊框顯示中每 0.25 秒重算一次（Runner），每次都要一份 Strings：所以不是每次向 Loc 取字，而是**換語言時才建一次、存起來**（For）。
     /// 語言沒變時 For 只比三個值（語系代碼、繁中 mod 有沒有跑、最長字串模式），不配置記憶體。
-    /// 每次建兩份：短前綴的一份，和複製它、只換長前綴與剩幾天寫法的一份（WithLongPrefixes）；長的那份的 Short 指向短的。
-    /// 建好的是那個語言的完整快照：剩幾天的長寫法連格式也先取好（_daysLong），之後不再碰 Loc，切語言也不會變。
+    /// 每次建兩份：短前綴的一份，和複製它、只換長前綴與「N天」寫法的一份（WithLongPrefixes）；長的那份的 Short 指向短的。
+    /// 建好的是那個語言的完整快照：「N天」的長寫法連格式也先取好（DayWords），之後不再碰 Loc，切語言也不會變。
     /// </summary>
     sealed class Strings
     {
@@ -25,6 +25,27 @@ namespace ProbablyStolenItemQuickInfo
         /// （第⑧段以前是「電力」「電」，info_prefix_power_*）。
         /// </summary>
         public string Output, Heat, Uses, Durability, Filter, Integrity;
+        /// <summary>
+        /// 報廢機器還沒拆的零件那行的前綴（長的 零件／Parts，短的 件／P）。跟著「前綴長短」換（WithLongPrefixes），
+        /// 一格寬放不下時照決定 48 換短、拆兩行（報廢機器很大，照理用不到）。不在 cfg_prefix_tip 的對照裡（同反應爐的完好度）。
+        /// </summary>
+        public string Parts;
+        /// <summary>
+        /// 報廢機器哪一處還沒打開（RuinedRules.SealedText）：整台沒打開過、內部還封著、暗格還封著。「內部」「暗格」照遊戲視窗的區名
+        /// （ui_rm_section_internal／cache）。淡藍、沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string RuinedUnopened, RuinedInternalSealed, RuinedCacheSealed;
+        /// <summary>
+        /// 報廢機器上鎖的刷卡器要哪張卡，順序照 RuinedCard（服務、工程、醫療、治安、指揮、研發、補給、認不得的）：
+        /// 中文是部門＋卡（工程卡），英文與其他 6 種語言是卡面印的縮寫＋各語言遊戲卡名的「卡」（ENG Card）；認不得的 LOCK_ID 寫通用的鑰匙卡
+        /// （中文照遊戲的 mech_rm_keycard_generic）。淡藍、沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] RuinedCards;
+        /// <summary>
+        /// 壓塊機裡的壓塊那行的材料短名，順序照 CompactorMaterial（廢金屬、垃圾、電子、螺絲、線、耗材）：
+        /// 遊戲的材料名太長的（電子元件（普通）、3D列印耗材）縮短，後面接「件數/塊數×20」。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] CompactorMaterials;
         /// <summary>自製反應爐今晚會爆炸：反應爐的資訊框最上面一行紅字，沒有前綴、長短一樣。</summary>
         public string ReactorExplodes;
         /// <summary>
@@ -43,6 +64,19 @@ namespace ProbablyStolenItemQuickInfo
         /// 用詞照遊戲那句的「配方」。
         /// </summary>
         public string NoRecipe;
+        /// <summary>
+        /// 彈藥復裝機開不了新的一發時缺哪一樣：缺彈頭、缺火藥、缺彈殼、缺底火（照遊戲的物品名，和缺料、缺種子同一種寫法；英文單數 No projectile…）。
+        /// </summary>
+        public string NoProjectile, NoPowder, NoCasing, NoPrimer;
+        /// <summary>再包裝機旁邊沒有碰到的自己的贓物：沒有贓物／No stolen items（遊戲說明的 adjacent stolen items）。</summary>
+        public string NoStolen;
+        /// <summary>
+        /// 「充能」前綴（Rules.ChargeLine）：模組編程器「充能 3/6」、心智重編程器「充能 3」、超科技渦輪增壓器「充能 2」共用。
+        /// 長的照遊戲提示框的詞（充能、Charge、Ladung、Cargas、Charges、チャージ、Ładunek、Заряд），短的一個字或縮寫（充、Chg）。
+        /// 跟著「前綴長短」換（WithLongPrefixes），放不下時照決定 48 換短、拆兩行。不在 cfg_prefix_tip 的對照裡（同反應爐的完好度）。
+        /// 決定 590 的清洗前綴（Cleaning，info_prefix_cleaning_*）決定 610 拿掉：清洗那行改成整行一組字（CleaningDaysText）。
+        /// </summary>
+        public string Charge;
         /// <summary>裝濾材的東西沒裝濾材：濾材那行換成這個橘字（沒有前綴，長短一樣）。不是機器今晚不會動的原因，不在 Reason 裡。</summary>
         public string NoFilter;
         /// <summary>水耕機的礦物質不在種子的範圍內：太少、太多，橘字、沒有前綴、長短一樣。不是原因（不在 Reason 裡）。</summary>
@@ -133,17 +167,15 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 進度那行：剩幾天。沒有另外的前綴，前綴的長短直接換這組字：短的不分單複數（英文 3d、中文 3天，_daysShort 是格式，{0}＝天數），
         /// 長的照各語言的文法分單複數（英文 1 day／3 days、中文 剩3天；Loc.Plural）。不用 public 欄位：離線測試用反射列 public 欄位比對長短。
+        /// _daysShort 另外留著給負的收支後面的還撐幾天（NightsText：一律短的）。
         /// </summary>
         string _daysShort;
-        bool _daysPlural;
+        DayWords _days;
         /// <summary>
-        /// 長寫法的格式（{0}＝天數），照 LocPick.PluralSample 的格子放：建 Strings 時對 0、1、100～199 各向 Loc.Plural 取一次（不代入參數，
-        /// 拿到的就是 csv 裡那個字形的原文）。字形只看「是不是 0、1」與個位、後兩位，這 102 格涵蓋全部的天數：
-        /// 超過 DaysCached 天時查這裡再填數字，不必每輪每台機器都走 Loc.Plural（取語系、翻 mod 清單、配置參數陣列）。短的那份是 null。
+        /// 彈藥復裝機的彈藥天數、清洗天數：整行一組字，前綴的長短直接換這組字（和剩幾天一樣）：
+        /// 短的 info_ammo_days_short／info_cleaning_days_short（英文 Ammo 2d、Clean 3d），長的照單複數（英文 Ammo 2 days、Cleaning 3 days；中文、日文長短一樣：彈藥2天）。
         /// </summary>
-        string[] _daysLong;
-        /// <summary>剩 1～DaysCached 天的字，建 Strings 時先排好（DaysText 每輪對每台多格機器都叫，查表不配置記憶體）。</summary>
-        string[] _days;
+        DayWords _ammoDays, _cleaningDays;
         const int DaysCached = 30;
 
         /// <summary>
@@ -192,6 +224,30 @@ namespace ProbablyStolenItemQuickInfo
                 Durability = Loc.Get("info_prefix_durability_short"),
                 Filter = Loc.Get("info_prefix_filter_short"),
                 Integrity = Loc.Get("info_prefix_integrity_short"),
+                Parts = Loc.Get("info_prefix_parts_short"),
+                RuinedUnopened = Loc.Get("info_ruined_unopened"),
+                RuinedInternalSealed = Loc.Get("info_ruined_internal_sealed"),
+                RuinedCacheSealed = Loc.Get("info_ruined_cache_sealed"),
+                RuinedCards = new[]
+                {
+                    Loc.Get("info_ruined_card_ser"),
+                    Loc.Get("info_ruined_card_eng"),
+                    Loc.Get("info_ruined_card_med"),
+                    Loc.Get("info_ruined_card_sec"),
+                    Loc.Get("info_ruined_card_cmd"),
+                    Loc.Get("info_ruined_card_rsc"),
+                    Loc.Get("info_ruined_card_sup"),
+                    Loc.Get("info_ruined_card_generic"),
+                },
+                CompactorMaterials = new[]
+                {
+                    Loc.Get("info_compactor_scrap"),
+                    Loc.Get("info_compactor_junk"),
+                    Loc.Get("info_compactor_electronic"),
+                    Loc.Get("info_compactor_screws"),
+                    Loc.Get("info_compactor_wire"),
+                    Loc.Get("info_compactor_filament"),
+                },
                 ReactorExplodes = Loc.Get("info_reactor_explodes"),
                 Estimates = new[]
                 {
@@ -216,6 +272,12 @@ namespace ProbablyStolenItemQuickInfo
                 Blocked = Loc.Get("info_reason_blocked"),
                 NoPower = Loc.Get("info_reason_no_power"),
                 NoRecipe = Loc.Get("info_reason_no_recipe"),
+                NoProjectile = Loc.Get("info_reason_no_projectile"),
+                NoPowder = Loc.Get("info_reason_no_powder"),
+                NoCasing = Loc.Get("info_reason_no_casing"),
+                NoPrimer = Loc.Get("info_reason_no_primer"),
+                NoStolen = Loc.Get("info_reason_no_stolen"),
+                Charge = Loc.Get("info_prefix_charge_short"),
                 NoFilter = Loc.Get("info_reason_no_filter"),
                 MineralLow = Loc.Get("info_mineral_low"),
                 MineralHigh = Loc.Get("info_mineral_high"),
@@ -300,14 +362,16 @@ namespace ProbablyStolenItemQuickInfo
                 },
                 _daysShort = Loc.Get("info_days_short"),
             };
-            s.FillDays();
+            s._days = DayWords.Short(s._daysShort);
+            s._ammoDays = DayWords.Short(Loc.Get("info_ammo_days_short"));
+            s._cleaningDays = DayWords.Short(Loc.Get("info_cleaning_days_short"));
             return s.WithLongPrefixes();
         }
 
         /// <summary>
-        /// 複製一份、換掉六個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度；電的前綴拿掉）與剩幾天的寫法
-        /// （其他字串、陣列共用：都不會被改）；複製出來的記住短的那份（Short）。
-        /// 剩幾天的表要另外建一份：複製來的還是短的那張。
+        /// 複製一份、換掉八個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度、報廢機器的零件、充能；電的前綴拿掉）與「N天」的三組寫法
+        /// （剩幾天、彈藥復裝機的彈藥與清洗；其他字串、陣列共用：都不會被改）；複製出來的記住短的那份（Short）。
+        /// 「N天」的表要另外建：複製來的還是短的那幾張。
         /// </summary>
         Strings WithLongPrefixes()
         {
@@ -319,41 +383,76 @@ namespace ProbablyStolenItemQuickInfo
             s.Durability = Loc.Get("info_prefix_durability_long");
             s.Filter = Loc.Get("info_prefix_filter_long");
             s.Integrity = Loc.Get("info_prefix_integrity_long");
-            s._daysPlural = true;
-            s._daysLong = new string[LocPick.PluralSamples];
-            s._daysLong[0] = Loc.Plural("info_days_long", 0);
-            s._daysLong[1] = Loc.Plural("info_days_long", 1);
-            for (int n = 100; n < LocPick.PluralSamples; n++) s._daysLong[n] = Loc.Plural("info_days_long", n);
-            s.FillDays();
+            s.Parts = Loc.Get("info_prefix_parts_long");
+            s.Charge = Loc.Get("info_prefix_charge_long");
+            // 量字的 lambda 只在建的時候（換語言）配置；key 寫字面字串（tools/locale_check.py 靠它比對 csv）
+            s._days = DayWords.Long(n => Loc.Plural("info_days_long", n));
+            s._ammoDays = DayWords.Long(n => Loc.Plural("info_ammo_days_long", n));
+            s._cleaningDays = DayWords.Long(n => Loc.Plural("info_cleaning_days_long", n));
             return s;
         }
 
-        /// <summary>剩 1～DaysCached 天先排好（用建的時候取好的格式，和更多天的走同一條路）。</summary>
-        void FillDays()
-        {
-            _days = new string[DaysCached + 1];
-            for (int d = 1; d <= DaysCached; d++) _days[d] = FormatDays(d);
-        }
-
         /// <summary>進度那行的字：剩幾天（Rules.DaysLeft 算的，≥ 1）。常見的天數查表；更多天的現場排（和 1.1.0 一樣每次配置一個字串，不碰 Loc）。</summary>
-        internal string DaysText(long days) => days >= 1 && days <= DaysCached ? _days[days] : FormatDays(days);
+        internal string DaysText(long days) => _days.Text(days);
 
         /// <summary>
-        /// 剩幾天的字。數字用不受語系影響的格式先轉好再代入（英文介面只能用遊戲字型有的字）。
-        /// 長的照天數挑單複數：用 LocPick.PluralSample 換成字形一樣的代表數字，查建的時候取好的格式（超過 int 的天數也一樣）。
-        /// 格式寫壞時（翻譯打錯）LocPick.Format 回傳原字串，不讓讀物品出錯。
+        /// 彈藥復裝機的彈藥天數那行的字（Rules.AmmoDaysLine）：「彈藥2天」「Ammo 2 days」（短「Ammo 2d」）。
+        /// 天數到 MachineLogic.AmmoDaysCap（模擬到超過 99 天就停）時寫「99+」（照負的收支的還撐幾天，NightsText）。
         /// </summary>
-        string FormatDays(long days)
+        internal string AmmoDaysText(long days) => _ammoDays.Capped(days, MachineLogic.AmmoDaysCap);
+
+        /// <summary>彈藥復裝機的清洗天數那行的字（Rules.CleaningLine）：「清洗3天」「Cleaning 3 days」（短「Clean 3d」），99+ 同 AmmoDaysText。</summary>
+        internal string CleaningDaysText(long days) => _cleaningDays.Capped(days, MachineLogic.AmmoDaysCap);
+
+        /// <summary>
+        /// 一組「N天」的字（剩幾天、彈藥復裝機的彈藥與清洗天數）：短的是一個格式、不分單複數；長的照各語言的文法分單複數。
+        /// 長的格式照 LocPick.PluralSample 的格子放：建的時候對 0、1、100～199 各取一次（不代入參數，拿到的就是 csv 裡那個字形的原文）。
+        /// 字形只看「是不是 0、1」與個位、後兩位，這 102 格涵蓋全部的天數：之後查這裡再填數字，不必每輪每台機器都走 Loc.Plural
+        /// （取語系、翻 mod 清單、配置參數陣列）。剩 1～DaysCached 天的字建的時候先排好（每輪對每台多格機器都叫，查表不配置記憶體）。
+        /// 數字用不受語系影響的格式先轉好再代入（英文介面只能用遊戲字型有的字）；格式寫壞時（翻譯打錯）LocPick.Format 回傳原字串，不讓讀物品出錯。
+        /// </summary>
+        sealed class DayWords
         {
-            string n = days.ToString(CultureInfo.InvariantCulture);
-            string format = _daysPlural ? _daysLong[LocPick.PluralSample(days)] : _daysShort;
-            return LocPick.Format(format, new object[] { n });
+            readonly string _short;
+            readonly string[] _long;
+            readonly string[] _cached;
+
+            DayWords(string shortFormat, string[] longFormats)
+            {
+                _short = shortFormat;
+                _long = longFormats;
+                _cached = new string[DaysCached + 1];
+                for (int d = 1; d <= DaysCached; d++) _cached[d] = Format(d.ToString(CultureInfo.InvariantCulture), d);
+            }
+
+            /// <summary>短的：一個格式（{0}＝天數），不分單複數。</summary>
+            internal static DayWords Short(string format) => new DayWords(format, null);
+
+            /// <summary>長的：plural(n) 是 Loc.Plural(字面的 key, n)（不代入參數），照 PluralSample 的格子取好。</summary>
+            internal static DayWords Long(Func<int, string> plural)
+            {
+                var formats = new string[LocPick.PluralSamples];
+                formats[0] = plural(0);
+                formats[1] = plural(1);
+                for (int n = 100; n < LocPick.PluralSamples; n++) formats[n] = plural(n);
+                return new DayWords(null, formats);
+            }
+
+            /// <summary>days 天的字：1～DaysCached 查表，其他現場排。</summary>
+            internal string Text(long days) => days >= 1 && days <= DaysCached ? _cached[days] : Format(days.ToString(CultureInfo.InvariantCulture), days);
+
+            /// <summary>到 cap（＝超過 cap − 1 天）時寫「99+」這種（cap − 1 加「+」，字形照 cap 挑），其他同 Text。</summary>
+            internal string Capped(long days, int cap) =>
+                days >= cap ? Format((cap - 1).ToString(CultureInfo.InvariantCulture) + "+", cap) : Text(days);
+
+            string Format(string n, long sample) =>
+                LocPick.Format(_long != null ? _long[LocPick.PluralSample(sample)] : _short, new object[] { n });
         }
 
         /// <summary>
         /// 負的電力收支後面括號裡的還撐幾天（Rules.NetWithNights）：一律用剩幾天的短字（info_days_short：英文 10d、中文 10天），
         /// 不跟著前綴長短換、不分單複數，8 種語言都用現成的字。超過 99 晚（Rules.NightsCap）填「99+」。
-        /// 數字用不受語系影響的格式（同 FormatDays）。每次配置幾個小物件（數字的字串、Format 的參數陣列與結果；只有按住鍵、收支是負的機器才叫，同一輪排版的 Key 配置得更多），不碰 Loc。
+        /// 數字用不受語系影響的格式（同 DayWords）。每次配置幾個小物件（數字的字串、Format 的參數陣列與結果；只有按住鍵、收支是負的機器才叫，同一輪排版的 Key 配置得更多），不碰 Loc。
         /// </summary>
         internal string NightsText(int nights)
         {
@@ -377,6 +476,11 @@ namespace ProbablyStolenItemQuickInfo
             Reason.Blocked => Blocked,
             Reason.NoPower => NoPower,
             Reason.NoRecipe => NoRecipe,
+            Reason.NoProjectile => NoProjectile,
+            Reason.NoPowder => NoPowder,
+            Reason.NoCasing => NoCasing,
+            Reason.NoPrimer => NoPrimer,
+            Reason.NoStolen => NoStolen,
             _ => null,
         };
     }

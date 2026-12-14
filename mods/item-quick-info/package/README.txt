@@ -3,9 +3,9 @@ Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 
 按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、
 機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組的加成與效果、魚和老鼠的狀態與基因、
-飼料還撐幾晚、食物的熱量、音樂卡帶的曲名，還有你取的名稱；放開就消失。
+飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆，還有你取的名稱；放開就消失。
 機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
-對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383 的留言、
@@ -43,14 +43,17 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   接了電流轉換器時改寫今晚的電費，電池槽裡的轉換器也寫）、今晚的電力收支（在電量上面；增加綠字、減少橘字，括號裡是電池還撐幾天，例如 -8kJ (10天)）、
   輸出區的成品數、機器裡的液體。水培系統的礦物質不在種子的範圍內時寫「礦物質太少」或「礦物質太多」；
   簡易微型核反應爐顯示完整度、存的電，今晚會爆炸時寫「今晚爆炸」。渦輪增壓器可以使用時畫 ✓，還沒好時寫還要幾天。
-  心智重編程器寫充能與冷卻還剩幾天，冷卻結束、充能也夠用時畫 ✓。
+  心智重編儀寫充能與冷卻還剩幾天，冷卻結束、充能也夠用時畫 ✓。模組編程器寫充能（例如 充能 2/6），就緒時畫 ✓。
+  回收機、拆解機沒料時寫「缺料」，回收機寫還要幾天回收完。彈藥復裝機寫缺哪一樣（例如 缺火藥）、
+  材料全部用完要幾晚（彈藥2天）與舊彈殼洗完要幾晚（清洗3天）。再包裝機旁邊沒有贓物時寫「沒有贓物」。
 - 模組：性能、效率、品質三項裡最高的加成（例如 性能 +16%）、附帶的效果（例如 過載）；
   機器專用的模組（例如DNA編輯器的模組）寫短名（例如 穩定）。節點也寫最高的加成。
-- 任何物品：耐久度（水罐、循環水養殖系統顯示濾材的耐久）、金屬錠的純度等級、藥品的純度、還能用幾次、贓物的熱度（排在最上面）。
+- 任何物品：耐久度（水罐、循環水養殖系統顯示濾材的耐久）、金屬錠的純度等級、藥品的純度、還能用幾次、贓物的熱度（排在最上面；貼著今晚會運作的再包裝機時，後面用綠字寫今晚會降多少）。
 - 個別物品：藥瓶和試劑盒還剩幾個（例如 5/9）、DNA資料碟的特性、螢光莓的品質、酒的預估價值（發酵中寫還要幾天）、
-  食物和飼料的熱量（例如 1200kcal）。
+  食物和飼料的熱量（例如 1200kcal）、壓塊裡有幾份（例如 12/20）、壓塊機裡放了什麼（例如 廢金屬 25/40）。
 - 音樂卡帶：曲名和狀態（完好、受損、損壞）；客人賣的卡帶，店裡（含卡帶播放器）已經有同一首時寫灰字「已有」。
-- 魚和老鼠：性別、年齡、體重、偏低的 HP、最要緊的狀態（例如挨餓、懷孕 2/3）、魚卵有沒有受精、魚苗還要幾天長大；
+- 報廢機器：哪一處還沒打開（例如 暗格未開）、鎖住暗格的刷卡器要哪張卡（例如 工程卡）、還有幾個零件沒拆（例如 零件 12）。
+- 魚和老鼠：性別、年齡、魚的肉量（宰殺時拿到的肉的熱量，例如 420kcal；可以改成寫體重）、老鼠的體重、偏低的 HP、最要緊的狀態（例如挨餓、懷孕 2/3）、魚卵有沒有受精、魚苗還要幾天長大；
   老鼠的基因（比一般好時綠色、差時紅色）或「絕育」。需要照顧時畫 ⚠，動物籠、背包這些箱子上也畫。
   動物籠寫耐久，捕鼠夾抓到老鼠時畫 ✓。
 - 飼料：牲畜飼料分配器、循環水養殖系統、動物籠寫動物吃得到的熱量和還撐幾晚（例如 12000kcal (15天)），
@@ -76,7 +79,6 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 - 已知限制：剩幾天照機器現在的作業速度算，假設之後每晚都會運作；電池還撐幾天假設之後每晚的收支都和今晚一樣；
   飼料還撐幾晚假設之後每晚的動物都和現在一樣。
   原因與收支只看機器裡現在的東西（接了進料斗的機器，材料格空著時會寫缺料）。
-  預設分支（VERSION 100-REV13）上，反應爐不顯示存的電。
   名稱或資訊框比物品寬時會伸出物品外，蓋住旁邊的物品；名稱放在資訊框裡時，狀態圖示可能蓋住名稱第一行的最後一個字。
   別的 mod 用自己的介面開的視窗（不是遊戲的視窗）裡的物品，不畫名稱與資訊框。
   遊戲之後如果改了物品或機器的做法，要等 mod 更新。
@@ -95,9 +97,9 @@ Probably Stolen Item Quick Info mod v{version}
 Hold a key (Tab by default) to show key info right on the items on screen: liquid volume and purity,
 battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left,
 stolen heat, module bonuses and effects, the status and genes of fish and rats, how long the feed lasts, food calories,
-Music Cassette tracks, and the names you gave things. Release to hide.
+Music Cassette tracks, the parts left in Ruined Machines, and the names you gave things. Release to hide.
 Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
-Supported game version: full release 1.0 (VERSION 100-REV13; also the 101-REV2 beta)
+Supported game version: full release 1.0 (VERSION 101-REV5)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
@@ -149,18 +151,27 @@ Features
   High minerals when the water is outside the seed's range; the Makeshift Micro Nuclear Reactor shows its
   integrity, stored charge, and Explodes tonight when it will. Turbo Boosters get ✓ when ready to use,
   otherwise they show the days left. A Mind Reprogrammer shows its charge and the days of cooldown left,
-  and ✓ when the cooldown is over and it has enough charge to use.
+  and ✓ when the cooldown is over and it has enough charge to use. A Module Programmer shows its charge
+  (e.g. Charge 2/6), and ✓ when it's ready. The Recycler and Deconstructor show No input when they have
+  nothing to work on, and the Recycler the days until it's done. The Ammo Reloading Press shows which part
+  is missing (e.g. No powder), the nights until its materials run out (Ammo 2 days) and until its used
+  casings are cleaned (Cleaning 3 days). A Repackager with no stolen items next to it shows No stolen items.
 - Modules: the highest bonus among Performance, Efficiency and Quality (e.g. Perf +16%) and the effects
   a module comes with (e.g. Overcharged); modules made for one kind of machine show a short name
   (e.g. Stabilizer). Nodes show their highest bonus too.
 - Any item: durability (Water Pitchers and the Recirculating Aquaculture System show their filters'),
-  a Metal Ingot's purity grade, a drug's purity, uses left, and the heat of a stolen item (at the top).
+  a Metal Ingot's purity grade, a drug's purity, uses left, and the heat of a stolen item (at the top; when it touches a Repackager that will run tonight,
+  how much it will drop tonight follows in green).
 - Specific items: what's left in bottles and kits (e.g. 5/9), DNA Data Disk traits, BloomBerry quality,
-  the estimated value of wine (the days left while it ferments), and the calories of food and animal feed
-  (e.g. 1200kcal).
+  the estimated value of wine (the days left while it ferments), the calories of food and animal feed
+  (e.g. 1200kcal), the units in compacted materials (e.g. 12/20) and what's inside a compactor
+  (e.g. Scrap 25/40).
 - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted); cassettes a customer is selling
   show a gray Have one when your store, Cassette Player included, already has the same track.
-- Fish and rats: sex, age, weight, HP when low, the most important status (e.g. Starving, Pregnant 2/3),
+- Ruined Machines: which section is still sealed (e.g. Cache sealed), which keycard opens a locked cache
+  (e.g. ENG Card), and how many parts are left (e.g. Parts 12).
+- Fish and rats: sex, age, a fish's meat (the calories of meat you get when you slaughter it, e.g. 420kcal;
+  it can show weight instead), a rat's weight, HP when low, the most important status (e.g. Starving, Pregnant 2/3),
   whether roe are fertilized and how many days until fry grow up; rat genes (green when better than usual,
   red when worse) or Neutered. ⚠ when they need attention, also on cages, backpacks and other containers.
   Animal Cages show their durability, and Mouse Traps get ✓ when they caught a rat.
@@ -199,10 +210,9 @@ Notes
   night; how many days the battery lasts assumes every night's charge and use stay the same as tonight's;
   how many nights the feed lasts assumes the animals stay the same every night.
   Reasons and tonight's net energy only look at what's in the machine now (a machine fed by an Intake
-  Hopper says No input while its input slot is empty). On the default branch (VERSION 100-REV13), the
-  reactor's stored charge isn't shown. Names or info boxes wider than the item stick out and cover the
-  items next to it; with names in the info box, the status icon can cover the last letter of the name's
-  first line. Items in windows that other mods build with their own UI (not the game's windows) get no
+  Hopper says No input while its input slot is empty). Names or info boxes wider than the item stick out
+  and cover the items next to it; with names in the info box, the status icon can cover the last letter
+  of the name's first line. Items in windows that other mods build with their own UI (not the game's windows) get no
   names or info boxes. If a game update changes how items or machines work, wait for a mod update.
 - Compatibility: tested with Close All Windows and Window Tabs; nothing covers the padlocks or
   the tab bars. "Container & Tab Switch" on the Workshop also uses Tab: if you use both, change one of them

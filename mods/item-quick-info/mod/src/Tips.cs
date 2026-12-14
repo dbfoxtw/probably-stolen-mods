@@ -1,12 +1,14 @@
 using System;
+using System.Globalization;
 
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 設定說明裡有例子的那幾條（34 條；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；1.6.0 加 DNA 資料碟 DnaTrait、螢光莓 BerryQuality、酒 WineValue，
+    /// 設定說明裡有例子的那幾條（37 條；加機器頁的模組編程器 ModuleProgrammer；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；1.6.0 加 DNA 資料碟 DnaTrait、螢光莓 BerryQuality、酒 WineValue，
     /// 第 ② 段加動物的年齡和體重 AnimalAge、狀態 AnimalStatus、健康值 AnimalHealth，警告圖示多一個魚和老鼠的例子；
     /// 第 ③ 段加老鼠頁的生病 RatDisease、朊病毒病 RatPrion、基因 RatGenes；第 ④ 段加動物頁的顯示飼料 ShowFeed；
     /// 1.8.0 第 ② 段加物品頁的熱量 Calories、卡帶的曲名 CassetteTracks、已有 CassetteHaveOne、心智重編程器 MindReprogrammer；加飼料那行顯示 FeedLineShows；
+    /// 加魚的體重和肉量 FishWeightAndMeat、老鼠的體重 RatWeight，年齡 AnimalAge 只剩年齡；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -223,8 +225,29 @@ namespace ProbablyStolenItemQuickInfo
         const int ExampleAge = 13, ExampleGrams = 480, ExampleHp = 45;
         const string ExamplePregnancy = " 2/3";
 
-        /// <summary>「顯示動物的年齡和體重」：{0} 是資訊框實際畫的字（「13天 480g」「13d 480g」，FishRules.AgeWeightText 同一個組法）。</summary>
-        internal static string AnimalAge(Strings s) => Loc.Get("cfg_animal_age_tip", FishRules.AgeWeightText(s, ExampleAge, ExampleGrams));
+        /// <summary>魚的肉量、老鼠的體重的例子（「420kcal」「120g」）。</summary>
+        const int ExampleMeat = 420, ExampleRatGrams = 120;
+
+        /// <summary>
+        /// 「顯示動物的年齡」（1.8.1 以前是「顯示動物的年齡和體重」）：{0} 是資訊框實際畫的字（「13天」「13d」，FishRules.AgeWeightText 同一個組法）。
+        /// </summary>
+        internal static string AnimalAge(Strings s) => Loc.Get("cfg_animal_age_tip", FishRules.AgeWeightText(s, ExampleAge, null));
+
+        /// <summary>「顯示老鼠的體重」：{0} 是資訊框實際畫的字（「120g」，FishRules.AgeWeightText 同一個組法）。</summary>
+        internal static string RatWeight(Strings s) => Loc.Get("cfg_rat_weight_tip", FishRules.AgeWeightText(s, null, ExampleRatGrams));
+
+        /// <summary>
+        /// 「顯示魚的體重和肉量」：{0}～{2}＝選體重、肉量、都寫時資訊框實際畫的那段（「480g」「420kcal」「480g 420kcal」，FishRules.AgeWeightText 同一個組法；
+        /// 單位由 FeedUnit 給，中文一律 kcal，拿不到用 kcal）。
+        /// </summary>
+        internal static string FishWeightAndMeat(Strings s)
+        {
+            string unit = FeedUnitText();
+            return Loc.Get("cfg_fish_weight_meat_tip",
+                FishRules.AgeWeightText(s, null, ExampleGrams),
+                FishRules.AgeWeightText(s, null, null, ExampleMeat, unit),
+                FishRules.AgeWeightText(s, null, ExampleGrams, ExampleMeat, unit));
+        }
 
         /// <summary>
         /// 「顯示動物的狀態」：{0}＝遊戲的「挨餓」、{1}＝遊戲的「窒息中」（中性的寫法）、{2}＝遊戲的「懷孕」（雌性的寫法）＋「 2/3」。
@@ -337,26 +360,25 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>「顯示音樂卡帶的「已有」」：{0}＝資訊框的「已有」（Strings.HaveOne）。</summary>
         internal static string CassetteHaveOne(Strings s) => Loc.Get("cfg_cassette_have_one_tip", s.HaveOne);
 
-        /// <summary>
-        /// 充能那行的例子（目前語言的「充能：3」，MindReader.ChargeText，和資訊框畫的同一個組法）。Tips 不碰遊戲：ItemQuickInfoMod.Init 交給這裡，
-        /// 離線測試給假的。沒給、回 null 或出錯時用英文（Rules.MindChargeFallback＋數字）。
-        /// </summary>
-        internal static Func<int, string> MindCharge;
-
         /// <summary>心智重編程器的例子：充能 3、冷卻剩 5 天（花 1 點的特性改一次的冷卻；冷卻是點數 × 5 天，0 點的 careful_scavenger 沒有冷卻）。</summary>
         const int ExampleMindCharge = 3, ExampleMindDays = 5;
 
         /// <summary>
-        /// 「顯示心智重編程器」：{0}＝充能那行（MindCharge）、{1}＝剩幾天（長前綴的那份 s.DaysText：「剩5天」「5 days」，和資訊框同一個字）。
+        /// 「顯示心智重編程器」：{0}＝充能那行（資訊框同一個組法 Rules.ChargeLine，長前綴的那份「充能 3」「Charge 3」）、
+        /// {1}＝剩幾天（長前綴的那份 s.DaysText：「剩5天」「5 days」，和資訊框同一個字）。1.8.x 是遊戲的字「充能：3」（由 Init 交進來），決定 599 起不碰遊戲。
         /// </summary>
-        internal static string MindReprogrammer(Strings s)
-        {
-            string charge = null;
-            try { charge = MindCharge?.Invoke(ExampleMindCharge); }
-            catch { charge = null; } // 取遊戲的字出錯時照樣有說明
-            if (string.IsNullOrEmpty(charge)) charge = Rules.MindChargeText(Rules.MindChargeFallback, "", ExampleMindCharge);
-            return Loc.Get("cfg_mind_reprogrammer_tip", charge, s.DaysText(ExampleMindDays));
-        }
+        internal static string MindReprogrammer(Strings s) =>
+            Loc.Get("cfg_mind_reprogrammer_tip", Rules.ChargeLine(s, ExampleMindCharge.ToString(CultureInfo.InvariantCulture)).Text, s.DaysText(ExampleMindDays));
+
+        /// <summary>模組編程器的例子：一般版 3 次（「充能 3/6」）。</summary>
+        const int ExampleProgrammerCharges = 3;
+
+        /// <summary>
+        /// 「顯示模組編程器」：{0}＝次數那行（資訊框同一個組法 Rules.ChargeLine＋ProgrammerChargeValue，一般版 3 次，
+        /// 長前綴的那份「充能 3/6」「Charge 3/6」）。1.8.x 是遊戲的字「可用次數：3/6」（由 Init 交進來），決定 599 起不碰遊戲。
+        /// </summary>
+        internal static string ModuleProgrammer(Strings s) =>
+            Loc.Get("cfg_module_programmer_tip", Rules.ChargeLine(s, Rules.ProgrammerChargeValue(false, ExampleProgrammerCharges)).Text);
 
         /// <summary>
         /// 前綴設定：短、長各六個的對照（{0}～{5} 是短的，{6}～{11} 是長的），順序是剩幾天（3 天）、成品數、熱度、使用次數、耐久度、濾材。

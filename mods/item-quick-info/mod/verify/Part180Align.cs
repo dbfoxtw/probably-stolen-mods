@@ -99,7 +99,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.WithExtras(Rules.WaterLines(HantL, Water(4000000, 9500), All, ok), HantL, Heat(10), All)), "熱度 10% / 濾材 300 / 95.0% / 4000ml",
                 "水罐濾材夠（不是 ⚠）：不是原因行，熱度在最上面");
             // 反應爐的今晚爆炸像機器的原因：熱度接在它下面
-            var reactor = Rules.ReactorLines(HantL, new ReactorInfo { Explodes = true, Integrity = 20, MaxIntegrity = 100, HasEnergy = true, Energy = 10, MaxEnergy = 250 });
+            var reactor = Rules.ReactorLines(HantL, new ReactorInfo { Explodes = true, Integrity = 20, MaxIntegrity = 100, Energy = 10, MaxEnergy = 250 });
             Eq(Join(Rules.WithExtras(reactor, HantL, Heat(10), All)), "今晚爆炸 / 熱度 10% / 完整度 20/100 / 10/250kJ", "反應爐：今晚爆炸、熱度、完整度、存的電（Claude 定的）");
             // 動物籠：〔耐久低, 原因, 熱度, 鼠肉, 飼料, 耐久〕
             var cage = new List<Line> { RatRules.CageReason(HantL, new CageFacts { Owned = true, Health = 10, MaxHealth = 100 }, All).Value };
@@ -152,9 +152,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var adv = new MachineInfo { Power = PowerKind.Battery, Energy = 30, TonightNet = -5, NightsLeft = 0, Turbo = new TurboInfo { Kind = TurboKind.Advanced, Charge = 5, Rate = 5, RunsTonight = true } };
             Eq(Join(Rules.MachineLines(EnL, adv, All)), "2 days / -5kJ / 30kJ", "高級渦輪增壓器：剩幾天、收支、電（撐得到充滿時 MachineRules 給的天數是 0）");
             var hyper = new MachineInfo { Power = PowerKind.Battery, Energy = 30, TonightNet = 3, Turbo = new TurboInfo { Kind = TurboKind.Hypertech, Charge = 30, Ready = true, Rate = 5 } };
-            Eq(Join(Rules.MachineLines(EnL, hyper, All)), "×2 / +3kJ / 30kJ", "超科技渦輪增壓器：存幾次、收支、電");
-            Eq(Join(Rules.MachineLines(EnL, hyper, new Display { MachineTonightNet = false })), "×2 / 30kJ", "收支關：電照樣在最下面");
-            Eq(Join(Rules.MachineLines(EnL, hyper, new Display { MachinePower = false })), "×2 / +3kJ", "電關：收支在最下面");
+            Eq(Join(Rules.MachineLines(EnL, hyper, All)), "Charge 2 / +3kJ / 30kJ", "超科技渦輪增壓器：存幾次（Charge 2）、收支、電");
+            Eq(Join(Rules.MachineLines(EnL, hyper, new Display { MachineTonightNet = false })), "Charge 2 / 30kJ", "收支關：電照樣在最下面");
+            Eq(Join(Rules.MachineLines(EnL, hyper, new Display { MachinePower = false })), "Charge 2 / +3kJ", "電關：收支在最下面");
         }
 
         /// <summary>液體：容器〔濾材, 比例, 液量〕、機器裡的〔比例, 液量〕、循環水養殖系統的濾材（不是 ⚠ 時）在比例上面。</summary>
@@ -208,16 +208,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string Rows(List<Line> lines) => lines == null ? "null" : string.Join(" / ", lines.Select(l => $"{System.Text.RegularExpressions.Regex.Replace(l.Text, "<[^>]+>", "")}[{l.Kind}]"));
             var fish = Adult();
             var starving = With(fish, f => { f.Starving = true; return f; });
-            Eq(Rows(FishRules.Lines(EnL, starving, FishStatus.Starving, "Starving", All)), "Starving[Normal] / 13d 480g[Male]", "成魚：狀態在第一行上面");
-            Eq(Rows(FishRules.Lines(EnL, fish, FishStatus.None, null, All)), "13d 480g[Male]", "沒有狀態：只有第一行");
+            Eq(Rows(FishRules.Lines(EnL, starving, FishStatus.Starving, "Starving", All)), "Starving[Normal] / 13d 420kcal[Male]", "成魚：狀態在第一行上面");
+            Eq(Rows(FishRules.Lines(EnL, fish, FishStatus.None, null, All)), "13d 420kcal[Male]", "沒有狀態：只有第一行");
             var hurt = With(starving, f => { f.Health = 45f; return f; });
-            Eq(Rows(FishRules.Lines(EnL, hurt, FishStatus.Starving, "Starving", All)), "Starving[Normal] / 13d 480g HP 45%[Male]", "HP 照舊接在第一行");
+            Eq(Rows(FishRules.Lines(EnL, hurt, FishStatus.Starving, "Starving", All)), "Starving[Normal] / 13d 420kcal HP 45%[Male]", "HP 照舊接在第一行");
             var fry = With(starving, f => { f.Form = FishForm.Fry; f.FryDays = 2; f.Health = 45f; return f; });
             Eq(Rows(FishRules.Lines(EnL, fry, FishStatus.Starving, "Starving", All)), "Starving[Normal] / 2 days HP 45%[Rich]", "魚苗：狀態在「剩2天 HP」上面");
             Eq(Rows(FishRules.Lines(EnL, fry, FishStatus.Starving, "Starving", new Display { AnimalAge = false })), "Starving HP 45%[Rich]", "魚苗、年齡關：沒有第一行，HP 接在狀態那行");
             var roe = With(fish, f => { f.Form = FishForm.Roe; f.Fertilized = true; f.Health = 45f; return f; });
             Eq(Rows(FishRules.Lines(EnL, roe, FishStatus.Fertilized, "Fertilized", All)), "Fertilized HP 45%[Rich]", "魚卵：照決定 347，HP 接在狀態那行（不變）");
-            Eq(Rows(FishRules.Lines(EnL, starving, FishStatus.Starving, "Starving", new Display { AnimalStatus = false })), "13d 480g[Male]", "狀態關：只有第一行");
+            Eq(Rows(FishRules.Lines(EnL, starving, FishStatus.Starving, "Starving", new Display { AnimalStatus = false })), "13d 420kcal[Male]", "狀態關：只有第一行");
             // 老鼠
             var rat = WithRat(AdultRat(), f => { f.Pregnant = true; f.PregnancyDays = 2; f.GestationDays = 3; f.Starving = true; f.Neutered = false; return f; });
             var lines = RatRules.Lines(EnL, rat, RatStatus.Starving, "Starving", "Pregnant", All, Genes(1.12f, 3.2f, 33f), "Neutered");
@@ -225,7 +225,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var neutered = WithRat(AdultRat(), f => { f.Neutered = true; f.Starving = true; return f; });
             Eq(Rows(RatRules.Lines(EnL, neutered, RatStatus.Starving, "Starving", null, All, null, "Neutered")), "Starving[Normal] / 5d 322g[Male] / Neutered[Normal]",
                 "絕育的老鼠：狀態、第一行、絕育（基因或絕育照舊在最後一行）");
-            var noFirst = new Display { AnimalSex = false, AnimalAge = false };
+            var noFirst = new Display { AnimalSex = false, AnimalAge = false, RatWeight = false };
             var weak = WithRat(rat, f => { f.Health = 45f; return f; });
             Eq(Rows(RatRules.Lines(EnL, weak, RatStatus.Starving, "Starving", "Pregnant", noFirst, null, null)), "Starving Pregnant 2/3 HP 45%[Rich]",
                 "老鼠沒有第一行：HP 接在狀態那行（不變）");
@@ -248,10 +248,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// <summary>心智重編程器：〔剩N天, 充能〕。</summary>
         static void AlignMind()
         {
-            Eq(Join(Rules.MindLines(HantL, "充能：3", 5)), "剩5天 / 充能：3", "冷卻中：剩幾天在充能上面");
-            Eq(Join(Rules.MindLines(HantL.Short, "充能：3", 5)), "5天 / 充能：3", "短前綴：5天");
-            Eq(Join(Rules.MindLines(EnL, "Charge: 0", 0)), "Charge: 0", "冷卻完了：只有充能");
-            Eq(Join(Rules.MindLines(EnL, null, 2)), "2 days", "拿不到充能的字：只有天數");
+            Eq(Join(Rules.MindLines(HantL, 3, 5)), "剩5天 / 充能 3", "冷卻中：剩幾天在充能上面");
+            Eq(Join(Rules.MindLines(HantL.Short, 3, 5)), "5天 / 充 3", "短前綴：5天、充 3");
+            Eq(Join(Rules.MindLines(EnL, 0, 0)), "Charge 0", "冷卻完了：只有充能（0 照寫）");
         }
 
         /// <summary>
@@ -366,7 +365,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
         /// <summary>
         /// 設定：機器頁與物品頁的順序、渦輪增壓器與心智重編程器的 key 不變、「飼料那行顯示」的位置、種類、預設、讀寫、變灰、不影響快照、
-        /// 設定共 63 個。
+        /// 設定共 67 個（加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重）。
         /// </summary>
         static void AlignSettings()
         {
@@ -374,19 +373,20 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string Page(SettingPage p) => string.Join(",", all.Where(d => d.Page == p).Select(d => d.Key));
             Eq(Page(SettingPage.Machines),
                 "ContainerIcons,ShowMachinePower,ShowMachineTonightNet,ShowMachineReason,ShowMachineProgress,ShowMachineOutput,ShowReactor,"
-                + "ShowTurboReadyIcon,ShowMindReprogrammer,MineralWarning,IgnoreFridgesWithoutBattery,MoistureFarmFullOnly",
-                "機器頁：箱子圖示、共用的、反應爐、渦輪增壓器就緒圖示、心智重編程器、只管某一種機器的三列");
+                + "ShowTurboReadyIcon,ShowModuleProgrammer,ShowMindReprogrammer,MineralWarning,IgnoreFridgesWithoutBattery,MoistureFarmFullOnly",
+                "機器頁：箱子圖示、共用的、反應爐、渦輪增壓器就緒圖示、顯示模組編程器、心智重編程器、只管某一種機器的三列");
             Eq(Page(SettingPage.Items),
-                "ShowStolenHeat,ShowUseCount,ShowItemsLeft,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
+                "ShowStolenHeat,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
                 + "ShowCalories,ShowCassetteTracks,ShowCassetteHaveOne",
-                "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）");
-            Eq(Page(SettingPage.Animals), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
-                "動物頁：「飼料那行顯示」在「顯示飼料」下面");
-            Eq(all.Count, 63, "設定共 63 個（加飼料那行顯示）");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 63, "key 不重複");
+                "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）；顯示報廢機器狀態在還剩幾個下面");
+            Eq(Page(SettingPage.Animals), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
+                "動物頁：「飼料那行顯示」在「顯示飼料」下面、魚的體重和肉量在年齡下面");
+            Eq(all.Count, 67, "設定共 67 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重）");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 67, "key 不重複");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的位置");
             Check(SettingDefs.ShowTurboReadyIcon.Key == "ShowTurboReadyIcon" && SettingDefs.ShowMindReprogrammer.Key == "ShowMindReprogrammer"
-                && SettingDefs.ShowTurboReadyIcon.Default == 1 && SettingDefs.ShowMindReprogrammer.Default == 1, "搬頁的兩個：key 與預設不變");
+                && SettingDefs.ShowTurboReadyIcon.NameOf(SettingDefs.ShowTurboReadyIcon.Default) == "All" && SettingDefs.ShowMindReprogrammer.Default == 1,
+                "搬頁的兩個：key 不變、預設照舊顯示（增壓器三選一，預設全部）");
             // 渦輪增壓器照舊跟「狀態圖示」變灰；心智重編程器不跟（也管行）
             int Off(SettingDef x) => x.Key == "StatusIcons" ? (int)StatusIconMode.Off : x.Default;
             Check(!SettingDeps.IsEnabled(SettingDefs.ShowTurboReadyIcon, Off) && SettingDeps.IsEnabled(SettingDefs.ShowMindReprogrammer, Off),
@@ -509,7 +509,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string scan = File.ReadAllText(Path.Combine(SourceDir(), "..", "src", "StoreScan.cs"));
             Check(scan.Contains("return _cassettes.Has(track, condition, mode);"), "全店快照：照三選一問店裡");
             string read = Body(reader, "internal static List<Line> Read(");
-            Check(read.Contains("return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx.D, cage), ctx.D);"), "熱度照舊經過 WithExtras（插在原因下面）");
+            Check(read.Contains("return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx, cage), ctx.D);"), "熱度照舊經過 WithExtras（插在原因下面）");
             string rules = File.ReadAllText(Path.Combine(SourceDir(), "..", "src", "Rules.cs"));
             Check(Body(rules, "static void AddFilter(").Contains("lines.Add(asReason ? FilterLine(s, f).AsReason() : FilterLine(s, f));"), "⚠ 的濾材標成原因行");
         }

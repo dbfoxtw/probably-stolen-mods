@@ -1,11 +1,18 @@
+using System;
+using System.Collections.Generic;
+
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
     /// 這一版認得的機器（identifier → 種類，MachineLogic.KindOf）。其他的（只看電、按按鈕才動、別的 mod 的機器）是 Other。
     /// TurboBooster（1.6.0）＝高級、超科技渦輪增壓器（有電池槽，mod 當機器畫）：沒有原因可判（Decide 照 Other 一律沒有），
     /// 另外有就緒的 ✓、沒裝電池的 💤、還要幾晚；1.5.0 以前算 Other。
+    /// Recycler（回收機）、Deconstructor（拆解機）：1.8.1 算 Other（只修電），
+    /// 這一版起有自己的原因（缺料 💤）；回收機另外有剩幾天。加在最後：其他的順序不動。
+    /// AmmoPress（彈藥復裝機）、Repackager（再包裝機）：1.8.1 算 Other（只修電，靠 NothingToDo 把沒事做的晚上耗電算 0），
+    /// 這一版起有自己的原因（缺彈頭等四種、沒有贓物）；彈藥復裝機另外有彈藥天數與清洗天數。
     /// </summary>
-    enum MachineKind { Other, Purifier, MoistureFarm, Evaporator, Furnace, Printer, Desequencer, Hydroponic, DnaManipulator, Fridge, VendingMachine, VendingFountain, WineRack, Ras, TurboBooster }
+    enum MachineKind { Other, Purifier, MoistureFarm, Evaporator, Furnace, Printer, Desequencer, Hydroponic, DnaManipulator, Fridge, VendingMachine, VendingFountain, WineRack, Ras, TurboBooster, Recycler, Deconstructor, AmmoPress, Repackager }
 
     /// <summary>
     /// 不是機器、但有狀態圖示的物品（1.6.0 起的「非機器的圖示路線」，MachineLogic.OtherKindOf、OtherStatus；ItemReader.OtherStatus 讀、
@@ -48,9 +55,10 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 有進度的機器今晚的進度：None＝不顯示剩幾天；Working＝運作中（目前／目標讀機器的點數）；
     /// Starting＝就緒、東西放齊，今晚會開始（遊戲開始的那晚就先做一次，目前從 0 算、目標是開始時會設的）。
+    /// Items＝回收機：沒有點數，剩幾天＝輸入格的件數 ÷ 每晚件數（MachineFacts.InputUnits、ItemsPerNight），加在最後。
     /// 今晚會不會真的動（電夠不夠、有沒有電池）另外看 Rules.StopsTonight。
     /// </summary>
-    enum ProgressKind { None, Working, Starting }
+    enum ProgressKind { None, Working, Starting, Items }
 
     /// <summary>
     /// 狀態圖示的第一個：今晚跑不跑得動。None＝正常會跑（不畫）；Warning＝⚠ 有事要做卻被卡住、要處理；
@@ -82,24 +90,31 @@ namespace ProbablyStolenItemQuickInfo
         /// （併進 Ready 的話，關掉增壓器的勾會連它一起關）。箱子上的圖示另外記台數（BoxSummary.Minds）。
         /// </summary>
         public readonly bool Mind;
+        /// <summary>
+        /// 模組編程器就緒（自己的、可用次數至少 1 次，一般版與超科技版一樣）：畫出來和 Done、Ready、Mind 是同一個 ✓，
+        /// 但跟著「顯示模組編程器」（IconSettings.ProgrammerReady），不跟「顯示完成圖示」「顯示渦輪增壓器就緒圖示」：所以和 Ready 分開記
+        /// （併進 Ready 的話，增壓器選「不顯示」會連它一起關，要兩個互不影響）。箱子上的圖示另外記台數（BoxSummary.Programmers）。
+        /// </summary>
+        public readonly bool Programmer;
 
-        public ItemStatus(StatusIcon icon, bool done, bool emptyIdle = false, bool ready = false, bool mind = false)
+        public ItemStatus(StatusIcon icon, bool done, bool emptyIdle = false, bool ready = false, bool mind = false, bool programmer = false)
         {
             Icon = icon;
             Done = done;
             EmptyIdle = icon == StatusIcon.Idle && emptyIdle;
             Ready = ready;
             Mind = mind;
+            Programmer = programmer;
         }
 
         /// <summary>都沒有：不畫。</summary>
-        public bool IsEmpty => Icon == StatusIcon.None && !Done && !Ready && !Mind;
+        public bool IsEmpty => Icon == StatusIcon.None && !Done && !Ready && !Mind && !Programmer;
 
-        public bool Equals(ItemStatus o) => Icon == o.Icon && Done == o.Done && EmptyIdle == o.EmptyIdle && Ready == o.Ready && Mind == o.Mind;
+        public bool Equals(ItemStatus o) => Icon == o.Icon && Done == o.Done && EmptyIdle == o.EmptyIdle && Ready == o.Ready && Mind == o.Mind && Programmer == o.Programmer;
 
         /// <summary>
-        /// 除錯 log 用：警告、閒置（空機器的寫「閒置（空機器）」）、完成、就緒（渦輪增壓器）、可用（心智重編程器），好幾個時用「＋」接起來；沒有是「無」。
-        /// 沒有就緒、可用時和 1.5.0 的字一樣。
+        /// 除錯 log 用：警告、閒置（空機器的寫「閒置（空機器）」）、完成、就緒（渦輪增壓器）、可用（心智重編程器）、編程器就緒（模組編程器），
+        /// 好幾個時用「＋」接起來；沒有是「無」。沒有就緒、可用、編程器就緒時和 1.5.0 的字一樣。
         /// </summary>
         public override string ToString()
         {
@@ -108,6 +123,7 @@ namespace ProbablyStolenItemQuickInfo
             if (Done) s = s == null ? "完成" : s + "＋完成";
             if (Ready) s = s == null ? "就緒" : s + "＋就緒";
             if (Mind) s = s == null ? "可用" : s + "＋可用";
+            if (Programmer) s = s == null ? "編程器就緒" : s + "＋編程器就緒";
             return s ?? "無";
         }
     }
@@ -156,6 +172,8 @@ namespace ProbablyStolenItemQuickInfo
     /// Others 是非機器、算在機器那一邊的物品（一次性渦輪增壓器，1.8.0 起心智重編程器）有幾個有狀態（AddOther），不算進 Machines。
     /// Minds（1.8.0 第 ② 段）是用得上的自己的心智重編程器（ItemStatus.Mind），和 Ready 分開記：它跟著「顯示心智重編程器」
     /// （IconSettings.BoxStatus 套），換設定不用重建快照。
+    /// Programmers是就緒的自己的模組編程器（ItemStatus.Programmer，機器，Add 時記），和 Ready 分開記：它跟著「顯示模組編程器」
+    /// （IconSettings.BoxStatus 套），不跟增壓器的三選一，換設定不用重建快照。
     /// 動物那一邊（缸外今晚會死的魚、老鼠的 ⚠、動物籠的耐久低、捕鼠夾的 ✓、機器區裡循環水養殖系統的動物部分）另外記原始的台數
     /// （AnimalWarning、AnimalDone，AddAnimal、AddRasAnimal；Animals 是有動物狀態的非機器物品幾個，給除錯 log 與全店核對：
     /// 養殖系統的動物部分不算，那台已經在 Machines 裡），跟著「在箱子上顯示動物圖示」（IconSettings.AnimalBoxStatus），
@@ -165,6 +183,13 @@ namespace ProbablyStolenItemQuickInfo
     {
         public int Warning, Idle, IdleEmpty, Done, Machines, Reactors, Ready, Others, Minds;
         public int AnimalWarning, AnimalDone, Animals;
+        /// <summary>
+        /// Ready 裡有幾個是一次性渦輪增壓器：「顯示渦輪增壓器就緒圖示」選「高級與超科技」時 IconSettings.BoxStatus 扣掉它們。
+        /// 原始的台數（換設定不用重建快照）；AddOther 帶 disposableTurbo 時記。
+        /// </summary>
+        public int DisposableReady;
+        /// <summary>就緒的自己的模組編程器幾台（ItemStatus.Programmer）。原始的台數（換設定不用重建快照）。</summary>
+        public int Programmers;
 
         /// <summary>加一台今晚會爆炸的反應爐（只有今晚會爆炸的才記，不算進 Machines）。</summary>
         public void AddReactor() => Reactors++;
@@ -179,12 +204,13 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 加一個非機器、算在機器那一邊的物品的狀態（1.6.0 的非機器路線，StoreScan.Build；狀態是空的不用加）：一次性渦輪增壓器、
         /// 心智重編程器（1.8.0）。
-        /// 台數照 Others 記，圖示照機器一樣算。
+        /// 台數照 Others 記，圖示照機器一樣算。disposableTurbo＝這是一次性渦輪增壓器：它的就緒另外記進 DisposableReady。
         /// </summary>
-        public void AddOther(ItemStatus s)
+        public void AddOther(ItemStatus s, bool disposableTurbo = false)
         {
             Others++;
             Count(s);
+            if (disposableTurbo && s.Ready) DisposableReady++;
         }
 
         /// <summary>
@@ -229,23 +255,69 @@ namespace ProbablyStolenItemQuickInfo
             if (s.Done) Done++;
             if (s.Ready) Ready++;
             if (s.Mind) Minds++;
+            if (s.Programmer) Programmers++;
         }
 
         public bool Equals(BoxSummary o) =>
             Warning == o.Warning && Idle == o.Idle && IdleEmpty == o.IdleEmpty && Done == o.Done && Machines == o.Machines && Reactors == o.Reactors
-            && Ready == o.Ready && Others == o.Others && Minds == o.Minds && AnimalWarning == o.AnimalWarning && AnimalDone == o.AnimalDone && Animals == o.Animals;
+            && Ready == o.Ready && Others == o.Others && Minds == o.Minds && AnimalWarning == o.AnimalWarning && AnimalDone == o.AnimalDone && Animals == o.Animals
+            && DisposableReady == o.DisposableReady && Programmers == o.Programmers;
 
         /// <summary>
-        /// 全店核對用：「警告 1、閒置 0、空機器 1、完成 2（3 台）」；有就緒的渦輪增壓器時「完成 2」後面接「、就緒 1」，用得上的心智重編程器再接「、可用 1」，
+        /// 全店核對用：「警告 1、閒置 0、空機器 1、完成 2（3 台）」；有就緒的渦輪增壓器時「完成 2」後面接「、就緒 1」（其中有一次性的時再接「（一次性 1）」，決定 559），用得上的心智重編程器再接「、可用 1」，
+        /// 就緒的模組編程器再接「、編程器就緒 1」，
         /// 有非機器的物品時括號裡接「、其他 1 個」，
         /// 有今晚會爆炸的反應爐時後面接「、今晚爆炸的反應爐 1」，有動物那一邊的狀態時最後接「、動物 3 個（警告 2、完成 1）」（沒有時和以前的字一樣）。
         /// 動物的個數和除錯 log 一樣不算養殖系統的動物部分：只有養殖系統的 ⚠ ✓ 時寫「、動物（警告 1、完成 0）」，警告、完成的個數含養殖系統的。
         /// </summary>
         public override string ToString() =>
-            $"警告 {Warning}、閒置 {Idle}、空機器 {IdleEmpty}、完成 {Done}" + (Ready > 0 ? $"、就緒 {Ready}" : "") + (Minds > 0 ? $"、可用 {Minds}" : "")
+            $"警告 {Warning}、閒置 {Idle}、空機器 {IdleEmpty}、完成 {Done}" + (Ready > 0 ? $"、就緒 {Ready}" : "") + (DisposableReady > 0 ? $"（一次性 {DisposableReady}）" : "") + (Minds > 0 ? $"、可用 {Minds}" : "")
+            + (Programmers > 0 ? $"、編程器就緒 {Programmers}" : "")
             + $"（{Machines} 台" + (Others > 0 ? $"、其他 {Others} 個" : "") + "）"
             + (Reactors > 0 ? $"、今晚爆炸的反應爐 {Reactors}" : "")
             + (HasAnimalSide ? "、動物" + (Animals > 0 ? $" {Animals} 個" : "") + $"（警告 {AnimalWarning}、完成 {AnimalDone}）" : "");
+    }
+
+    /// <summary>
+    /// 彈藥復裝機格子裡的一件東西（MachineRules.ReadAmmoPart 從遊戲讀、離線測試直接建）：挑下一發（MachineLogic.AmmoShortage）
+    /// 與清洗的剩幾天（AmmoCleaningLeft）要的事實，欄位照遊戲 AmmoPressHelper 讀的 tag。值型別、全是簡單的值：常駐那條路每 0.25 秒每台讀一次，
+    /// 放進重複用的清單不另外配置。不是零件（沒有 RELOAD_COMPONENT_TAG：料斗、別的東西）、不是自己的時候後面的欄位不讀（AmmoUsable 先擋掉）。
+    /// </summary>
+    struct AmmoPart
+    {
+        /// <summary>有 RELOAD_COMPONENT_TAG（AmmoPressHelper.IsComponent）。</summary>
+        public bool Component;
+        /// <summary>RELOAD_COMPONENT_KIND_STRING：projectile、powder、casing、primer、used_casing（MachineLogic.Ammo* 常數）。</summary>
+        public string Kind;
+        /// <summary>自己的（GeneralHelper.IsItemOwned）。</summary>
+        public bool Owned;
+        /// <summary>一次性的零件（RELOAD_COMPONENT_SINGLE_TAG）：剩幾次一律 1（AmmoUsesLeft）。</summary>
+        public bool Single;
+        /// <summary>CURRENT_USE_COUNT_INT（一次性的不看）。</summary>
+        public int UseCount;
+        /// <summary>口徑 RELOAD_COMPONENT_CALIBER_INT（彈頭、彈殼）。</summary>
+        public int Caliber;
+        /// <summary>彈頭不用底火（RELOAD_PROJECTILE_NO_PRIMER_TAG：榴彈這類）。</summary>
+        public bool NoPrimer;
+        /// <summary>彈頭一發要幾次火藥（RELOAD_PROJECTILE_POWDER_USES_INT，原始的；AmmoPowderUses 夾最少 1）。</summary>
+        public int PowderUses;
+        /// <summary>彈頭一發的功（RELOAD_PROJECTILE_WORK_INT，原始的；AmmoShortage、AmmoLoadDays 夾最少 1）。</summary>
+        public int Work;
+        /// <summary>用過彈殼有清洗後的 id（RELOAD_USED_CASING_CLEAN_ID_STRING 不是空的）。</summary>
+        public bool HasCleanId;
+        /// <summary>用過彈殼每次的功（RELOAD_USED_CASING_WORK_INT，原始的；AmmoCleaningWork 夾最少 1）。</summary>
+        public int CleanWork;
+        /// <summary>
+        /// 彈頭有子彈的 id（RELOAD_PROJECTILE_AMMO_ID_STRING 不是空的）：遊戲 TryFindRound 要這個 id 不是空的、而且是存在的物品（DirectoryMaster.Has）才開始，
+        /// 空的永遠做不成一發。存不存在那一半 mod 不查（不碰 DirectoryMaster），當作成立。
+        /// </summary>
+        public bool HasAmmoId;
+        /// <summary>
+        /// 格子順序（AmmoGridOrder）：modifiedShape 的 minX、minY；形狀是 null 時 HasShape 是 false。格子裡每一件都讀（料斗、別人的、不是零件的也是）：
+        /// 遊戲的 InGridOrder 把整格一起排，不讀形狀的那件會讓排序比不出來（2026-12-13 只讀審查抓到）。
+        /// </summary>
+        public bool HasShape;
+        public int MinX, MinY;
     }
 
     /// <summary>
@@ -288,6 +360,13 @@ namespace ProbablyStolenItemQuickInfo
         // ── 渦輪增壓器──
         /// <summary>高級、超科技渦輪增壓器就緒（TURBO_READY_TAG）而且是自己的：狀態圖示加 ✓（ItemStatus.Ready），不看今晚會不會跑、不看電池。</summary>
         public bool TurboReady;
+
+        // ── 模組編程器──
+        /// <summary>
+        /// 模組編程器（一般版、超科技版）就緒（MachineLogic.ModuleProgrammerReady：可用次數至少 1 次）而且是自己的：狀態圖示加 ✓
+        /// （ItemStatus.Programmer），不看今晚會不會跑、不看電池，和 TurboReady 一樣。MachineRules 只對模組編程器填，其他機器一律 false。
+        /// </summary>
+        public bool ProgrammerReady;
 
         // ── 容器格（淨水器、水分收集器、蒸餾器）──
         public bool HasContainer;
@@ -352,12 +431,48 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>4 個濾水器格裡的濾材；讀不到濾水器格時 null（不另外警告）。</summary>
         public FilterInfo Filters;
 
-        // ── 101-Rev2 的四台新機器──
+        // ── 回收機、拆解機──
         /// <summary>
-        /// Recycler、Deconstructor、Repackager、Ammo Reloading Press（遊戲還沒有中文名稱）今晚沒事做（MachineRules.NothingToDoTonight；遊戲那晚不扣電）：只用來把今晚的耗電算成 0
-        /// （Rules.TonightDraw），原因、進度、狀態圖示都照 Other 不變。只在要算今晚的電力收支、今晚會跑時讀；其他機器一律 false。
+        /// 今晚有東西可以處理（遊戲那晚才扣電）：回收機＝輸入格（儲存區 2）有料斗以外的東西（遊戲是第一件有配方的才扣電，mod 不能叫 FindRecipe，
+        /// 輸入格又只放得進有配方的，所以這樣近似）；拆解機＝輸入格有自己的報廢機器（RUINED_MACHINE_V2_TAG，和遊戲的 MayEnterInput 同一個條件）；
+        /// 再包裝機＝旁邊有碰到的自己的贓物（遊戲 RepackagerHelper.GetTargets 不是空的，MachineRules.RepackagerHasTargets）。
+        /// 沒有就是缺料 💤（再包裝機是沒有贓物 💤；Decide）。拿不到輸入格時 MachineRules 填 true（當作有事做：寧可照算耗電，不說不扣，2026-12-08 審查定的）。其他機器不看。
         /// </summary>
-        public bool NothingToDo;
+        public bool HasInput;
+        /// <summary>
+        /// 回收機輸入格裡料斗以外的東西一共幾件（一件照 MachineLogic.RecyclerUnits）與每晚回收幾件（RecyclerItemsPerNight）：
+        /// 剩幾天＝InputUnits ÷ ItemsPerNight 進一。只在「顯示進度」開著時讀（不然是 0，不顯示剩幾天）。
+        /// 明寫初始值：離線測試只編這個檔、不編指派它們的 MachineRules.cs，不寫的話會有「從未指派」的警告（CS0649）。
+        /// </summary>
+        public int InputUnits = 0, ItemsPerNight = 0;
+
+        // ── 彈藥復裝機──
+        // 1.8.1 的「沒事做」（NothingToDo：再包裝機、彈藥復裝機沒事做的晚上耗電算 0）這一版拿掉了：兩台都有了自己的原因，
+        // 有原因的晚上 Rules.TonightDraw 本來就不扣；彈藥復裝機「缺料卻會清洗」那晚照扣，另外看 CleanPending
+        /// <summary>
+        /// 開不了新的一發時缺哪一樣（MachineLogic.AmmoShortage 照遊戲 AmmoPressHelper.TryFindRound 算的）：NoProjectile、NoPowder、NoCasing、NoPrimer，
+        /// 開得了是 None。只在不在裝一發（State 不是 STATE_WORKING）時填；在裝一發時遊戲不挑新的一發，沒有原因。
+        /// 明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
+        /// </summary>
+        public Reason AmmoShortage = Reason.None;
+        /// <summary>
+        /// 今晚會清洗（遊戲 AmmoPressHelper.RunCleaning）：清洗中（AMMO_PRESS_CLEAN_OUTPUT_ID_STRING 不是空的，IsCleaning），
+        /// 或清洗輸入格（6）有自己的、剩次數的、有清洗後 id 的用過彈殼（FindUsedCasing 找得到的，MachineLogic.AmmoCleanable）。
+        /// 裝填缺料時這晚照樣扣電（Rules.TonightDraw 的 worksDespiteReason），狀態圖示不畫 💤（Status）；電不夠時 Judge 先把原因換成缺電、
+        /// 缺哪一樣移到第二行原因，⚠ 是缺電的 IconOf 給的。
+        /// </summary>
+        public bool CleanPending = false;
+        /// <summary>
+        /// 清洗還要幾天（MachineLogic.AmmoCleaningDays）：今晚會清洗、「顯示進度」開著時 MachineRules 才算，其他是 0。
+        /// MachineRules.Read 照抄到 MachineInfo.CleaningDays（Rules.MachineLines 今晚電夠就畫那行，剩 1 天也寫）。
+        /// </summary>
+        public long CleaningDays = 0;
+        /// <summary>
+        /// 彈藥天數（MachineLogic.AmmoLoadDays）：材料全部用完要幾晚。今晚會跑、裝填做得了（在裝一發，或 AmmoShortage 是 None）、
+        /// 「顯示進度」開著時 MachineRules 才算，其他是 0。MachineRules.Read 照抄到 MachineInfo.AmmoDays。
+        /// 明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
+        /// </summary>
+        public long AmmoDays = 0;
     }
 
     /// <summary>
@@ -380,8 +495,8 @@ namespace ProbablyStolenItemQuickInfo
         internal const string ScrapMetalId = "scrap_metal", OreId = "common_ore", JunkId = "junk";
 
         /// <summary>
-        /// 壓縮品（101-Rev2 的壓縮工具做的，遊戲 MaterialCompactorHelper）的 tag 與件數 tag。遊戲的常數（const）在 Rev13 沒有這個類別，
-        /// 這裡自己寫同樣的字串（舊版沒有壓縮品，判斷自然不成立）。
+        /// 壓縮品（101-Rev2 的壓縮工具做的，遊戲 MaterialCompactorHelper）的 tag 與件數 tag。這個檔不碰遊戲（離線測試也編），
+        /// 自己寫和遊戲的常數同樣的字串。
         /// </summary>
         internal const string CompactedTag = "COMPACTED_MATERIAL_TAG", CompactedCountTag = "COMPACTED_MATERIAL_COUNT_INT";
 
@@ -413,24 +528,358 @@ namespace ProbablyStolenItemQuickInfo
             if (materialId == null || identifier == null) return 0;
             if (identifier == materialId) return 1;
             if (!compactedTag || identifier != CompactedIdOf(materialId)) return 0;
-            return compactedCount < 1 ? 1 : compactedCount > CompactedMax ? CompactedMax : compactedCount;
+            return CompactedCount(compactedCount);
         }
+
+        /// <summary>壓縮品裡有幾件（照遊戲 MaterialCompactorHelper.GetCount：COMPACTED_MATERIAL_COUNT_INT 夾在 1～20）。熔爐的件數與壓塊那行共用。</summary>
+        internal static int CompactedCount(int raw) => raw < 1 ? 1 : raw > CompactedMax ? CompactedMax : raw;
+
+        /// <summary>
+        /// 是不是六種壓縮品之一（MaterialCompactorHelper.KINDS 的 compactedId，101-Rev2；和 CompactedIdOf 的表同一組）：廢金屬壓塊、垃圾壓塊、
+        /// 電子元件托盤（普通）、螺絲盒、線纜捲軸、列印耗材捲軸。壓塊那行另外要有 COMPACTED_MATERIAL_TAG 才畫（呼叫端看）。
+        /// </summary>
+        internal static bool IsCompactedId(string identifier) => identifier switch
+        {
+            "compacted_scrap_metal" or "compacted_junk" or "common_electronic_tray" or "wire_spool" or "screw_box" or "filament_spool" => true,
+            _ => false,
+        };
 
         /// <summary>101-Rev2 的四台新機器的 identifier（FurnitureItemDirectory、RuinedMachineDirectory、ToolDirectory、ReloadDirectory 的 Add）。</summary>
         internal const string RecyclerId = "recycler", DeconstructorId = "deconstructor", RepackagerId = "repackager", AmmoPressId = "ammo_press";
 
+        /// <summary>Module Programmer 一般版、超科技版的 identifier（ToolDirectory 30、31 行；ModuleProgrammerHelper.IDENTIFIER、HYPERTECH_IDENTIFIER）。</summary>
+        internal const string ModuleProgrammerId = "module_programmer", ModuleProgrammerHypertechId = "module_programmer_hypertech";
+
+        /// <summary>Module Programmer 一般版最多存多少充能（ModuleProgrammerHelper.MAX_ENERGY＝144＝6 次 × 24）。</summary>
+        internal const int ModuleProgrammerMaxEnergy = 144;
+
         /// <summary>
-        /// Ammo Reloading Press 今晚確定沒事做（遊戲 AmmoPressHelper.RunNightWithCleaning，101-Rev2）。遊戲每晚最多扣一次電，
-        /// 扣在「裝填」或「清洗」第一次真的要做的時候（TryDrawCyclePower），兩邊都沒事做就不扣。這裡是保守的近似：確定沒事做才回 true。
-        /// - working：MACHINE_STATE_TAG 是 STATE_WORKING（正在裝一發，今晚會接著做、扣電）。
-        /// - cleaning：AMMO_PRESS_CLEAN_OUTPUT_ID_STRING 不是空的（正在清洗彈殼，今晚會接著做、扣電）。
-        /// - 開一發新的（TryFindRound）要彈頭、火藥、彈殼都有，要底火的彈頭還要有底火：projectile、powder、casing 是那三格有沒有料斗以外的東西，
-        ///   primerReady＝底火格有東西、或彈頭格裡有不用底火的彈頭（RELOAD_PROJECTILE_NO_PRIMER_TAG）。口徑對不對、剩幾次、是不是自己的不看
-        ///   （都有東西但口徑不合時照舊當作會扣電）。
-        /// - usedCasing：清洗輸入格有料斗以外的東西（FindUsedCasing 會找到的；同上不看細節）。料斗晚上補料不預測（送料的進料斗順序設在機器之前時少算一晚）。
+        /// Module Programmer 今晚不充（遊戲 ModuleProgrammerHelper.ChargeForTheNight，101-Rev5 的 233～250 行）：一般版存滿 144 就直接回去、
+        /// 不扣電；超科技版（MODULE_PROGRAMMER_HYPERTECH_TAG）沒有上限，照舊每晚充、扣電。charge＝MODULE_PROGRAMMER_CHARGE_INT 的數，
+        /// 遊戲的 GetEnergy 先夾在 0 以上、一般版再夾在 144 以下，所以「夾完 ≥ 144」＝原本的數 ≥ 144。
         /// </summary>
-        internal static bool AmmoPressIdle(bool working, bool cleaning, bool projectile, bool powder, bool casing, bool primerReady, bool usedCasing) =>
-            !working && !cleaning && !(projectile && powder && casing && primerReady) && !usedCasing;
+        internal static bool ModuleProgrammerFull(bool hypertech, int charge) => !hypertech && charge >= ModuleProgrammerMaxEnergy;
+
+        /// <summary>Module Programmer 改寫一次用掉多少充能＝一次可用次數（ModuleProgrammerHelper.REWRITE_COST；GetCharges 是 GetEnergy ÷ 24）。</summary>
+        internal const int ModuleProgrammerChargeCost = 24;
+
+        /// <summary>
+        /// Module Programmer 就緒（照遊戲 ModuleProgrammerHelper.IsReady，101-Rev5 的 214～217 行：GetCharges ≥ 1）：可用次數至少 1 次就打勾，
+        /// 一般版、超科技版同一個判斷。charge＝MODULE_PROGRAMMER_CHARGE_INT 的數；遊戲的 GetEnergy 先夾在 0 以上、一般版再夾在 144 以下，
+        /// 夾完 ≥ 24 ＝原本的數 ≥ 24（上限 144 比 24 大，夾不夾都一樣），所以這裡不用分版本、也不用叫遊戲的 GetEnergy（那個經過 GetTagReadonly，會複製）。
+        /// </summary>
+        internal static bool ModuleProgrammerReady(int charge) => charge >= ModuleProgrammerChargeCost;
+
+        /// <summary>Module Programmer 一般版最多幾次（ModuleProgrammerHelper.MAX_CHARGES＝6；一般版次數那行的分母，遊戲提示框也寫 6）。</summary>
+        internal const int ModuleProgrammerMaxCharges = 6;
+
+        /// <summary>
+        /// Module Programmer 的可用次數（次數那行；照遊戲 ModuleProgrammerHelper.GetCharges，101-Rev5 的 199～212 行）：GetEnergy ÷ 24，
+        /// GetEnergy＝充能夾在 0 以上，一般版再夾在 144 以下（超科技版沒有上限）。charge＝MODULE_PROGRAMMER_CHARGE_INT 的數；
+        /// 是不是超科技版照遊戲看 tag（ModuleProgrammerHelper.IsHypertech），呼叫端給。
+        /// </summary>
+        internal static int ModuleProgrammerCharges(bool hypertech, int charge)
+        {
+            int energy = Math.Max(0, charge);
+            if (!hypertech) energy = Math.Min(energy, ModuleProgrammerMaxEnergy);
+            return energy / ModuleProgrammerChargeCost;
+        }
+
+        /// <summary>
+        /// 是不是 Module Programmer（一般版或超科技版的 identifier）。MachineRules.ReadPower 只對這兩種讀充能、看存滿沒，
+        /// MachineRules.Read 只對這兩種讀充能、看就緒沒；
+        /// 是不是超科技版照遊戲看 tag（ModuleProgrammerHelper.IsHypertech），不看 identifier。
+        /// </summary>
+        internal static bool IsModuleProgrammer(string identifier) => identifier == ModuleProgrammerId || identifier == ModuleProgrammerHypertechId;
+
+        /// <summary>
+        /// 回收機每晚回收幾件（照抄遊戲 RecyclerHelper.GetItemsPerNight，101-Rev5 的 743～748 行）：
+        /// round(4 ×(100＋性能加成)÷ 100，遠離零的四捨五入)，最少 1。performanceBonus＝機器的 TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT（模組的性能，%）。沒有隨機。
+        /// </summary>
+        internal static int RecyclerItemsPerNight(int performanceBonus) =>
+            Math.Max(1, (int)Math.Round((double)(4 * (100 + performanceBonus)) / 100.0, MidpointRounding.AwayFromZero));
+
+        /// <summary>
+        /// 回收機輸入格裡的一個東西算幾件（照遊戲 RecyclerHelper.RunNight 851 行）：壓縮材料（六種之一、有 COMPACTED_MATERIAL_TAG，
+        /// 遊戲的 KindOfCompacted）照裡面的件數（夾在 1～20，CompactedCount），其他照堆疊數量、最少 1。料斗由呼叫端先排除。
+        /// compactedCount 只在 compacted 時才用。
+        /// </summary>
+        internal static int RecyclerUnits(bool compacted, int compactedCount, int unitCount) =>
+            compacted ? CompactedCount(compactedCount) : Math.Max(1, unitCount);
+
+        /// <summary>
+        /// 輸出區的一個東西算幾個成品：進料斗、出料斗不算（0），其他照堆疊數量、最少 1（拆解機產出的壓塊一個算 1 個，
+        /// 和格子裡看到的一樣，裡面幾件不算）。MachineRules.OutputCount 照它加。
+        /// </summary>
+        internal static int OutputUnits(bool hopper, int unitCount) => hopper ? 0 : Math.Max(1, unitCount);
+
+        // ── 彈藥復裝機（1.8.1 的近似 AmmoPressIdle 由這一段取代）──
+
+        /// <summary>彈藥復裝機零件的種類（AmmoPressHelper 的 KIND_*，RELOAD_COMPONENT_KIND_STRING 的值）。這個檔不碰遊戲，自己寫同樣的字串。</summary>
+        internal const string AmmoProjectile = "projectile", AmmoPowder = "powder", AmmoCasing = "casing", AmmoPrimer = "primer", AmmoUsedCasing = "used_casing";
+
+        /// <summary>一發的功最少 1（遊戲 StartRound 的 Mathf.Max(1, RELOAD_PROJECTILE_WORK_INT)）；每晚點數的基準與每次速度升級加多少、最多幾次（AmmoPressHelper.BASE_SPEED、SPEED_UPGRADE_STEP、MAX_SPEED_UPGRADES）。</summary>
+        internal const int AmmoBaseSpeed = 40, AmmoSpeedStep = 10, AmmoMaxSpeedUpgrades = 10;
+
+        /// <summary>
+        /// 剩幾次（照遊戲 AmmoPressHelper.GetUsesLeft，101-Rev5 的 349～356 行）：一次性的零件（RELOAD_COMPONENT_SINGLE_TAG）一律 1，其他是 CURRENT_USE_COUNT_INT。
+        /// </summary>
+        internal static int AmmoUsesLeft(in AmmoPart p) => p.Single ? 1 : p.UseCount;
+
+        /// <summary>
+        /// 這個零件今晚拿得來用（照遊戲 AmmoPressHelper.IsUsable，741～748 行）：是這種零件（IsComponent：有 RELOAD_COMPONENT_TAG、種類字串一樣）、
+        /// 是自己的、剩次數 &gt; 0。料斗沒有 RELOAD_COMPONENT_TAG，自然不算（不用另外排除）。
+        /// </summary>
+        internal static bool AmmoUsable(in AmmoPart p, string kind) => p.Component && p.Owned && kind == p.Kind && AmmoUsesLeft(p) > 0;
+
+        /// <summary>
+        /// 這種彈頭一發要幾次火藥（照遊戲 AmmoPressHelper.GetPowderUses，736～739 行）：RELOAD_PROJECTILE_POWDER_USES_INT，最少 1。
+        /// </summary>
+        internal static int AmmoPowderUses(int raw) => Math.Max(1, raw);
+
+        /// <summary>
+        /// 照遊戲的格子順序排（AmmoPressHelper.InGridOrder，762～776 行）：先比 modifiedShape 的 minY、再比 minX。整格一起排（料斗也在裡面，
+        /// 料斗不受機器格子的放入規則限制），所以 ReadParts 對每一件都讀形狀。
+        /// 比較要是完整的全序（AmmoCompare），插入排序遇到比不出來的才不會提早停下、把後面的彈頭擋在它後面（2026-12-13 只讀審查抓到：
+        /// 沒讀形狀的料斗夾在兩件彈頭中間時，後面那件永遠排不到前面）。形狀是 null 的（格子裡的東西照理都有形狀）遊戲比不出來、順序不一定，
+        /// 這裡一律排在有形狀的後面、彼此照原本的順序。遊戲用 List.Sort（不穩定的排序），同一個左上角的兩件誰先不一定；這裡用穩定的插入排序
+        /// （一樣的照原本的順序），格子裡的東西照理不會有同一個左上角，遇到時只差在挑哪一發。排彈頭格與彈殼格：
+        /// 彈殼的順序會影響扣哪一件（口徑 −1 的彈頭扣格子順序裡第一件可用的彈殼，遊戲 FindComponent，可能搶走另一種彈頭要的同口徑彈殼）；
+        /// 火藥、底火只看「有沒有」與總數，順序不影響結果。
+        /// 只在常駐重算時每台機器一次、格子最多十幾件，插入排序就夠。
+        /// </summary>
+        internal static void AmmoGridOrder(List<AmmoPart> parts)
+        {
+            for (int i = 1; i < parts.Count; i++)
+            {
+                var cur = parts[i];
+                int j = i - 1;
+                while (j >= 0 && AmmoCompare(parts[j], cur) > 0)
+                {
+                    parts[j + 1] = parts[j];
+                    j--;
+                }
+                parts[j + 1] = cur;
+            }
+        }
+
+        /// <summary>格子順序的全序：有形狀的在前、照 (minY, minX)；沒有形狀的在後、彼此一樣（穩定排序照原本的順序）。</summary>
+        internal static int AmmoCompare(in AmmoPart a, in AmmoPart b)
+        {
+            if (a.HasShape != b.HasShape) return a.HasShape ? -1 : 1;
+            if (!a.HasShape) return 0;
+            int y = a.MinY.CompareTo(b.MinY);
+            return y != 0 ? y : a.MinX.CompareTo(b.MinX);
+        }
+
+        /// <summary>
+        /// 這件彈頭挑得上：可用（AmmoUsable）而且有子彈的 id（HasAmmoId）。遊戲對 id 是空的彈頭在火藥之後、彈殼之前跳過，
+        /// 但它永遠做不成一發，原因與挑哪一發都當它不是可用的彈頭（只有它時寫缺彈頭）。
+        /// </summary>
+        internal static bool AmmoProjectileUsable(in AmmoPart p) => AmmoUsable(p, AmmoProjectile) && p.HasAmmoId;
+
+        /// <summary>
+        /// 彈藥復裝機開不了新的一發時缺哪一樣（照遊戲 AmmoPressHelper.TryFindRound，101-Rev5 的 680～734 行），開得了回 None、work 是那一發的功
+        /// （StartRound 的 Mathf.Max(1, RELOAD_PROJECTILE_WORK_INT)；原本給剩幾天用，天數改由 AmmoLoadDays 算，現在只有離線測試讀它）。四個清單是彈頭（1）、火藥（2）、彈殼（3）、底火（4）四格的直接子物品，
+        /// 料斗、別人的、剩 0 次的、種類不對的照樣放進來（AmmoUsable 自己排除）；projectiles 會被照格子順序排過（AmmoGridOrder）。
+        /// 1. 火藥格裡可用的火藥剩幾次加起來；0 → 缺火藥（遊戲先看這個，彈頭格空的也是缺火藥）。
+        /// 2. 彈頭格裡一個可用的彈頭都沒有 → 缺彈頭。
+        /// 3. 照格子順序看每個可用的彈頭：要底火（沒有 RELOAD_PROJECTILE_NO_PRIMER_TAG）而底火格沒有可用的底火 → 卡在底火；火藥次數不夠這種彈頭（GetPowderUses）→ 卡在火藥；
+        ///    彈殼格沒有同口徑（RELOAD_COMPONENT_CALIBER_INT 一樣；彈頭的口徑小於 0 時哪種都行，FindComponent 的 caliber &lt; 0）的可用彈殼 → 卡在彈殼；都過的就是今晚開始的那一發。
+        /// 4. 一個都開不了：寫格子裡第一個可用的彈頭卡住的那一樣（底火 → 火藥 → 彈殼的順序）。火藥次數不夠算缺火藥、口徑不合算缺彈殼。
+        /// 遊戲在火藥與彈殼之間另外看彈頭的 RELOAD_PROJECTILE_AMMO_ID_STRING：空的跳過（這裡照抄，AmmoProjectileUsable：當作不是可用的彈頭）；
+        /// 不是空的再看是不是存在的物品（DirectoryMaster.Has），mod 不碰 DirectoryMaster（離線測試擋），遊戲自己做的彈頭都有存在的 id，這一半當作一律成立。
+        /// </summary>
+        internal static Reason AmmoShortage(List<AmmoPart> projectiles, List<AmmoPart> powders, List<AmmoPart> casings, List<AmmoPart> primers, out int work)
+        {
+            work = 0;
+            long powder = 0;
+            foreach (var p in powders)
+                if (AmmoUsable(p, AmmoPowder)) powder += AmmoUsesLeft(p);
+            if (powder <= 0) return Reason.NoPowder;
+            bool primer = false;
+            foreach (var p in primers)
+                if (AmmoUsable(p, AmmoPrimer)) { primer = true; break; }
+            AmmoGridOrder(projectiles);
+            var first = Reason.None;
+            foreach (var p in projectiles)
+            {
+                if (!AmmoProjectileUsable(p)) continue;
+                Reason fail;
+                if (!p.NoPrimer && !primer) fail = Reason.NoPrimer;
+                else if (powder < AmmoPowderUses(p.PowderUses)) fail = Reason.NoPowder;
+                else if (!HasCasing(casings, p.Caliber)) fail = Reason.NoCasing;
+                else
+                {
+                    work = Math.Max(1, p.Work);
+                    return Reason.None;
+                }
+                if (first == Reason.None) first = fail;
+            }
+            return first == Reason.None ? Reason.NoProjectile : first;
+        }
+
+        /// <summary>彈殼格有沒有這個口徑的可用彈殼（遊戲 FindComponent(casingGrid, "casing", caliber)：caliber &lt; 0 時不看口徑）。</summary>
+        static bool HasCasing(List<AmmoPart> casings, int caliber)
+        {
+            foreach (var c in casings)
+                if (AmmoUsable(c, AmmoCasing) && (caliber < 0 || c.Caliber == caliber)) return true;
+            return false;
+        }
+
+        /// <summary>這是不是彈藥復裝機的四種缺料：Status 的「今晚會清洗就不畫 💤」只看這四種。</summary>
+        internal static bool IsAmmoShortage(Reason r) => r == Reason.NoProjectile || r == Reason.NoPowder || r == Reason.NoCasing || r == Reason.NoPrimer;
+
+        /// <summary>
+        /// 每晚的點數（照遊戲 AmmoPressHelper.GetSpeed，583～586 行）：40＋10×速度升級（AMMO_PRESS_SPEED_UPGRADE_COUNT_INT，夾在 0～10）。
+        /// 裝填、清洗各有一份同樣多的點數（RunPressing、RunCleaning 各自 GetSpeed，不互搶）。
+        /// </summary>
+        internal static int AmmoPressSpeed(int speedUpgrades) =>
+            AmmoBaseSpeed + Math.Max(0, Math.Min(AmmoMaxSpeedUpgrades, speedUpgrades)) * AmmoSpeedStep;
+
+        /// <summary>
+        /// 清洗輸入格裡這件會被拿去洗（照遊戲 AmmoPressHelper.FindUsedCasing，958～968 行）：可用的用過彈殼（AmmoUsable(…, "used_casing")），
+        /// 而且有清洗後的 id（RELOAD_USED_CASING_CLEAN_ID_STRING 不是空的）。沒有 id 的遊戲永遠不洗，剩幾天也不算它。
+        /// </summary>
+        internal static bool AmmoCleanable(in AmmoPart p) => AmmoUsable(p, AmmoUsedCasing) && p.HasCleanId;
+
+        /// <summary>
+        /// 洗一件用過彈殼要多少點數（照遊戲 AmmoPressHelper.GetCleaningWork，937～941 行）：max(1, 剩幾次) × max(1, RELOAD_USED_CASING_WORK_INT)。
+        /// </summary>
+        internal static long AmmoCleaningWork(in AmmoPart p) => (long)Math.Max(1, AmmoUsesLeft(p)) * Math.Max(1, p.CleanWork);
+
+        /// <summary>
+        /// 洗完全部還要多少點數：清洗中那一批剩的（cleaning 時 AMMO_PRESS_CLEAN_TARGET_INT − AMMO_PRESS_CLEAN_PROGRESS_INT，最少 0）
+        /// ＋清洗輸入格裡每件會洗的（AmmoCleanable）的 AmmoCleaningWork。遊戲一晚洗完一批還有點數就接著洗下一批（RunCleaning 的迴圈），
+        /// 所以剩幾天＝這個總數 ÷ 每晚點數進一（AmmoCleaningDays）。料斗晚上補料不預測。
+        /// </summary>
+        internal static long AmmoCleaningLeft(bool cleaning, int target, int progress, List<AmmoPart> usedCasings)
+        {
+            long left = cleaning ? Math.Max(0L, (long)target - progress) : 0L;
+            foreach (var p in usedCasings)
+                if (AmmoCleanable(p)) left += AmmoCleaningWork(p);
+            return left;
+        }
+
+        /// <summary>
+        /// 清洗還要幾天：work ÷ speed 進一；沒有要洗的（work ≤ 0）或速度 ≤ 0 時 0（不寫）。和 Rules.DaysLeft 不同：那個剩 0 也算 1 天
+        /// （機器在做、今晚就完成），這裡 0 是「沒在洗」。
+        /// </summary>
+        internal static long AmmoCleaningDays(long work, int speed) => work <= 0 || speed <= 0 ? 0 : (work + speed - 1) / speed;
+
+        /// <summary>
+        /// 彈藥、清洗天數的上限：到這個數＝超過 99 天，資訊框寫「99+」（Strings.AmmoDaysText，照負的收支的還撐幾天 Rules.NightsCap）。
+        /// 彈藥天數的模擬也照它停：累計的功超過 99 晚的點數就不再往下挑（AmmoLoadDays）。
+        /// </summary>
+        internal const int AmmoDaysCap = 100;
+
+        /// <summary>
+        /// 彈藥天數：材料全部用完要幾晚。照遊戲 AmmoPressHelper.RunPressing（101-Rev5 的 807～857 行）：每晚的點數（speed，GetSpeed）固定、沒有隨機，
+        /// 做完一發剩的點數馬上接著開下一發，做到一半的進度留到隔天，產出放不下會溢到店裡（PlaceOrSpill → EmporiumTryAdd）、不會停，
+        /// 所以全部天數＝總共的功 ÷ 每晚點數、進一（照今晚電夠算：電不夠時 Rules.MachineLines 不寫這行）。
+        /// - 總共的功＝在裝一發（working，STATE_WORKING）時那一發剩的（target − current，最少 0）＋之後一發一發挑（照 TryFindRound，AmmoFindRound）、
+        ///   照遊戲 StartRound 扣料（ConsumeUse：彈頭、彈殼各 1 次，火藥照彈頭要的次數，要底火的扣 1 次底火）到挑不出來為止的每一發的功（Mathf.Max(1, 功)）。
+        /// - 火藥、底火只看可用的總次數（遊戲照格子順序扣，但之後挑的時候只看總數與「有沒有」）；彈殼照格子順序扣第一件合口徑的（遊戲 FindComponent），
+        ///   彈頭扣挑到的那件。一次性的零件（RELOAD_COMPONENT_SINGLE_TAG）扣了就沒了（遊戲 Destroy）。
+        /// - 在裝一發、之後一發都挑不出來、剩的是 0（目前已經 ≥ 目標）時算 1 天（今晚做完，同 Rules.DaysLeft）；不在裝一發又挑不出來時 0（不寫）。
+        /// - 上限（Claude 定的）：累計的功超過 (AmmoDaysCap − 1) × speed 就停、回 AmmoDaysCap（寫 99+）。每一發至少 1 點，所以最多挑 99 × 140＋1 發就停；
+        ///   實際上彈頭格 4×4、一件 20 次，最多三百多發，每發 14 點以上。
+        /// 料斗晚上補料不預測；電池中途沒電照樣寫（同其他機器）。
+        /// 四個清單是 MachineRules 讀好的四格（料斗、別人的、剩 0 次的照樣在裡面，AmmoUsable 自己排除），**會被改掉**：彈頭、彈殼照格子順序排過，
+        /// 挑到的零件剩幾次減掉（AmmoPart 是值型別，直接改清單裡那一格；不配置記憶體）。呼叫端讀完就清掉。
+        /// </summary>
+        internal static long AmmoLoadDays(bool working, int current, int target, List<AmmoPart> projectiles, List<AmmoPart> powders, List<AmmoPart> casings,
+            List<AmmoPart> primers, int speed)
+        {
+            if (speed <= 0) return 0;
+            long cap = (long)(AmmoDaysCap - 1) * speed;
+            long work = working ? Math.Max(0L, (long)target - current) : 0L;
+            long powder = 0, primer = 0;
+            foreach (var p in powders)
+                if (AmmoUsable(p, AmmoPowder)) powder += AmmoUsesLeft(p);
+            foreach (var p in primers)
+                if (AmmoUsable(p, AmmoPrimer)) primer += AmmoUsesLeft(p);
+            AmmoGridOrder(projectiles);
+            AmmoGridOrder(casings);
+            bool any = working;
+            while (work <= cap)
+            {
+                int pi = AmmoFindRound(projectiles, casings, powder, primer > 0, out int ci);
+                if (pi < 0) break;
+                var round = projectiles[pi];
+                work += Math.Max(1, round.Work);
+                powder -= AmmoPowderUses(round.PowderUses);
+                if (!round.NoPrimer) primer--;
+                projectiles[pi] = AmmoConsumed(round);
+                casings[ci] = AmmoConsumed(casings[ci]);
+                any = true;
+            }
+            if (!any) return 0;
+            if (work > cap) return AmmoDaysCap;
+            return work <= 0 ? 1 : (work + speed - 1) / speed;
+        }
+
+        /// <summary>
+        /// 挑今晚的下一發（照遊戲 TryFindRound 成功的條件，AmmoShortage 同一套）：照格子順序（projectiles 要先排好）第一件可用的彈頭（AmmoProjectileUsable）、
+        /// 要底火的有底火、火藥總次數夠這種彈頭（AmmoPowderUses）、彈殼格有合口徑的可用彈殼（照格子順序第一件，casings 要先排好）。
+        /// 回傳彈頭在清單裡的位置（挑不到 −1），casing 是那件彈殼的位置。
+        /// </summary>
+        static int AmmoFindRound(List<AmmoPart> projectiles, List<AmmoPart> casings, long powder, bool primer, out int casing)
+        {
+            casing = -1;
+            for (int i = 0; i < projectiles.Count; i++)
+            {
+                var p = projectiles[i];
+                if (!AmmoProjectileUsable(p) || !p.NoPrimer && !primer || powder < AmmoPowderUses(p.PowderUses)) continue;
+                for (int j = 0; j < casings.Count; j++)
+                    if (AmmoUsable(casings[j], AmmoCasing) && (p.Caliber < 0 || casings[j].Caliber == p.Caliber))
+                    {
+                        casing = j;
+                        return i;
+                    }
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// 扣一次（照遊戲 ConsumeUse）：一次性的零件扣了就沒了（遊戲 Destroy；這裡改成剩 0 次、不再是一次性），其他剩幾次減 1（遊戲 UseCountHelper.Use，最少 0）。
+        /// </summary>
+        internal static AmmoPart AmmoConsumed(AmmoPart p)
+        {
+            if (p.Single)
+            {
+                p.Single = false;
+                p.UseCount = 0;
+            }
+            else p.UseCount = Math.Max(0, p.UseCount - 1);
+            return p;
+        }
+
+        // ── 再包裝機降的熱度──
+
+        /// <summary>再包裝機每碰到一邊降多少的基準、每次降溫升級多加多少、最多幾次升級、一件最多算幾邊（RepackagerHelper.HEAT_PER_SIDE、HEAT_UPGRADE_PER_SIDE、MAX_UPGRADES、MAX_SIDES_COUNTED）。</summary>
+        internal const int RepackagerHeatPerSideBase = 8, RepackagerHeatPerUpgrade = 2, RepackagerMaxUpgrades = 4, RepackagerMaxSides = 4;
+
+        /// <summary>
+        /// 每碰到一邊每晚降多少（照遊戲 RepackagerHelper.GetHeatPerSide，101-Rev5 的 47～50 行）：8＋2×降溫升級（REPACKAGER_HEAT_UPGRADE_COUNT_INT，夾在 0～4）。
+        /// </summary>
+        internal static int RepackagerHeatPerSide(int heatUpgrades) =>
+            RepackagerHeatPerSideBase + Math.Max(0, Math.Min(RepackagerMaxUpgrades, heatUpgrades)) * RepackagerHeatPerUpgrade;
+
+        /// <summary>
+        /// 一台再包裝機今晚對一件東西降多少熱度（照遊戲 RepackagerHelper.GetTargets、GetHeatReduction，166～185、161～164 行）：是贓物（STOLEN_TAG）、
+        /// 是自己的、碰到的邊數 &gt; 0 時 min(邊數, 4) × RepackagerHeatPerSide，其他 0。只能拿同一格的東西來問（CountTouchingSides 用格子座標，
+        /// 不同格子的比了沒有意義，遊戲的 FindAdjacentType 也只看同一格）：呼叫端 MachineRules.AddHeatDrops 只走再包裝機自己那一格的 childItems，
+        /// 這裡不另外判斷（離線測試查原始碼）。相鄰（IsAdjacent）由呼叫端在這個 &gt; 0 之後才看（會複製清單）。
+        /// </summary>
+        internal static int RepackagerHeatDrop(bool stolen, bool owned, int touchingSides, int heatUpgrades) =>
+            !stolen || !owned || touchingSides <= 0 ? 0 : Math.Min(touchingSides, RepackagerMaxSides) * RepackagerHeatPerSide(heatUpgrades);
+
+        /// <summary>
+        /// 再包裝機今晚會運作：自己的（遊戲 RunNight 開頭）、今晚會跑（在店裡各區）、電夠（powerStops＝Rules.PowerStopsTonight：
+        /// 電那行紅字或電池槽沒有電源，和原因寫缺電同一個判斷）。有沒有贓物由呼叫端逐件看（沒有就不加任何數字）。
+        /// </summary>
+        internal static bool RepackagerWorksTonight(bool owned, bool runsTonight, bool powerStops) => owned && runsTonight && !powerStops;
 
         internal static MachineKind KindOf(string identifier) => identifier switch
         {
@@ -448,6 +897,10 @@ namespace ProbablyStolenItemQuickInfo
             "wine_rack" => MachineKind.WineRack,
             "ras" => MachineKind.Ras,
             TurboBoosterAdvId or TurboBoosterHypertechId => MachineKind.TurboBooster,
+            RecyclerId => MachineKind.Recycler,
+            DeconstructorId => MachineKind.Deconstructor,
+            AmmoPressId => MachineKind.AmmoPress,
+            RepackagerId => MachineKind.Repackager,
             _ => MachineKind.Other,
         };
 
@@ -521,7 +974,9 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 輸出區在第幾格（照 MachineHelper.GetBodyStorage 與各機器視窗建構時的面板順序，0 都是電池）。只列有電池槽的機器
         /// （機器標籤只畫在有電池槽的，化學製劑成型機、自動屠宰機沒有電池槽）：熔爐 3、印表機 4、瓶子印表機 1、箱子販賣機 1、
-        /// 解序器 4、DNA 編輯器 6（「輸出」那格，做完的資料碟退到這裡；4 是放空白資料碟的格）、水耕機 4。沒有輸出區回 -1。
+        /// 解序器 4、DNA 編輯器 6（「輸出」那格，做完的資料碟退到這裡；4 是放空白資料碟的格）、水耕機 4。
+        /// 決定 541：回收機 3、拆解機 3（MachineRecycler、MachineDeconstructor 的 CreateMachineInventoryWindow：0 電池、1 模組、2 輸入、3 產出、4 說明）、
+        /// 彈藥復裝機 5（子彈的產出，MachineAmmoPress.OUTPUT_STORAGE_INDEX；清洗產出的 7 另外看 ExtraOutputSlot，兩格合計一個數）。沒有輸出區回 -1。
         /// </summary>
         internal static int OutputSlot(string identifier) => identifier switch
         {
@@ -532,8 +987,17 @@ namespace ProbablyStolenItemQuickInfo
             "desequencer" => 4,
             "plant_dna_manipulator" => 6,
             "hydroponic" => 4,
+            RecyclerId => 3,
+            DeconstructorId => 3,
+            AmmoPressId => 5,
             _ => -1,
         };
+
+        /// <summary>
+        /// 第二個輸出區：彈藥復裝機的清洗產出 7（MachineAmmoPress.CLEAN_OUTPUT_STORAGE_INDEX，洗好的彈殼），和子彈的產出（OutputSlot）合計成一個成品數。
+        /// 其他機器沒有，回 -1。
+        /// </summary>
+        internal static int ExtraOutputSlot(string identifier) => identifier == AmmoPressId ? 7 : -1;
 
         /// <summary>
         /// 在每晚的 early 那一輪（onCycleEndEarlySlotItemFunc）用電的機器：警報器 security_alarm（MachineAlarm.Alarme，
@@ -636,8 +1100,31 @@ namespace ProbablyStolenItemQuickInfo
                     // IsWorthRunning：有水、有活的魚，不然不耗電
                     if (!f.RasHasWater) return (Reason.NoWater, ProgressKind.None);
                     return (f.RasHasLiveStock ? Reason.None : Reason.NoInput, ProgressKind.None);
+                case MachineKind.Recycler:
+                    // RecyclerHelper.RunNight：輸入格沒有要回收的就不扣電（缺料 💤）；有的話寫剩幾天（ProgressKind.Items）
+                    return f.HasInput ? (Reason.None, ProgressKind.Items) : (Reason.NoInput, ProgressKind.None);
+                case MachineKind.Deconstructor:
+                    // DeconstructorHelper.RunNight：輸入格沒有自己的報廢機器就不扣電（缺料 💤）；不寫進度（零件撬開才生成，總數事先不知道）
+                    return (f.HasInput ? Reason.None : Reason.NoInput, ProgressKind.None);
+                case MachineKind.AmmoPress: return AmmoPress(f);
+                case MachineKind.Repackager:
+                    // RepackagerHelper.RunNight：旁邊沒有碰到的自己的贓物（GetTargets 是空的）就不扣電（沒有贓物 💤）；沒有進度
+                    return (f.HasInput ? Reason.None : Reason.NoStolen, ProgressKind.None);
                 default: return (Reason.None, ProgressKind.None);
             }
+        }
+
+        /// <summary>
+        /// 彈藥復裝機（AmmoPressHelper.RunPressing，101-Rev5 的 807～857 行）：在裝一發（STATE_WORKING）就接著做，沒有原因（Working）；
+        /// 不然照遊戲挑新的一發（AmmoShortage，MachineRules 照 TryFindRound 的挑法算好）：挑不到寫缺哪一樣，挑得到今晚開始（Starting）。
+        /// 彈藥天數不走一般機器的進度（材料全部用完要幾晚，MachineRules 照 AmmoLoadDays 算好放進 MachineFacts.AmmoDays）。
+        /// 清洗另外看（CleanPending：裝填缺料、卻會清洗時原因照寫，Status 不畫 💤，電不夠時 Judge 換成缺電）。
+        /// </summary>
+        static (Reason, ProgressKind) AmmoPress(MachineFacts f)
+        {
+            if (f.State == StateWorking) return (Reason.None, ProgressKind.Working);
+            if (f.AmmoShortage != Reason.None) return (f.AmmoShortage, ProgressKind.None);
+            return (Reason.None, ProgressKind.Starting);
         }
 
         /// <summary>
@@ -668,15 +1155,27 @@ namespace ProbablyStolenItemQuickInfo
         ///   本來就是 ⚠（缺水、缺電）或 💤（缺種子）的照舊，✓ 照舊（有成品就是 ⚠＋✓）。
         /// - 空機器：💤 而且輸入區全空（f.InputsEmpty）時帶「空機器」的記號（ItemStatus.EmptyIdle），畫不畫由「顯示閒置圖示」的三選一定
         ///   （IconSettings.Visible、BoxStatus）。放了一部分還缺一樣的（有容器但空了、有料不夠一爐、接著水罐沒種子、有水沒魚）不是空機器。
+        /// - 回收機、拆解機：缺料是 💤，輸入格全空才帶空機器的記號（只放料斗算有放）；有料但缺電照舊 ⚠。
+        ///   ✓ 照輸出區的成品數。
+        /// - 彈藥復裝機：缺彈頭、缺火藥、缺彈殼、缺底火、今晚也不清洗是 💤；彈頭、火藥、彈殼、底火、清洗輸入五格全空（料斗算有放）
+        ///   才帶空機器的記號。裝填缺料、但今晚會清洗（f.CleanPending）時不算閒置：不畫 💤（有做一邊就不畫）；電不夠時 Judge 已經把原因換成缺電
+        ///   ，IconOf 照缺電 ⚠（這裡的 insufficient 只是保險）。✓ 是子彈與清洗兩個產出格合計。
+        /// - 再包裝機：沒有贓物是 💤，而且算空機器（「顯示閒置圖示」選空機器除外時不畫）；有贓物、電不夠照舊缺電 ⚠。
         /// - 渦輪增壓器（1.6.0）：就緒（f.TurboReady）加 ✓ 的記號 Ready（跟著「顯示渦輪增壓器就緒圖示」，今晚不會跑的自己的也畫）；
         ///   電池槽空著而缺電的是 💤＋空機器的記號（不是 ⚠）；有裝電池但電不夠照舊 ⚠（就緒的超科技是 ⚠＋✓）。
+        /// - 模組編程器（種類是 Other）：就緒（f.ProgrammerReady）加 ✓ 的記號 Programmer（跟著「顯示模組編程器」），
+        ///   照增壓器：今晚不會跑的自己的也畫，缺電的 ⚠ 照樣 ⚠＋✓。
+        /// insufficient＝電那行紅字（MachineInfo.Insufficient；必填，免得哪條路忘了給）：只有彈藥復裝機「缺料卻會清洗」那段看它，而且只是保險：
+        /// 電不夠時 Judge 已經把原因換成缺電，走到那段的都是電夠、不畫圖示；⚠ 由缺電的 IconOf 給。其他機器的缺電已經在 reason 裡（WithPower）。
         /// </summary>
-        internal static ItemStatus Status(MachineKind kind, MachineFacts f, Reason reason, bool moistureFullOnly)
+        internal static ItemStatus Status(MachineKind kind, MachineFacts f, Reason reason, bool moistureFullOnly, bool insufficient)
         {
             // 就緒的渦輪增壓器：自己的就畫 ✓（MachineRules 已經把擁有權算進 TurboReady），不看今晚會不會跑、不看電池，
             // 和一次性的一樣（OtherStatus）；不在店裡各區的自己的增壓器照樣打勾
             bool ready = kind == MachineKind.TurboBooster && f.TurboReady;
-            if (!f.RunsTonight) return ready ? new ItemStatus(StatusIcon.None, false, false, true) : default;
+            // 就緒的模組編程器：照增壓器，擁有權 MachineRules 已經算進去（只對模組編程器填，不用再看種類）
+            bool programmer = f.ProgrammerReady;
+            if (!f.RunsTonight) return ready || programmer ? new ItemStatus(StatusIcon.None, false, false, ready, false, programmer) : default;
             bool done = f.OutputCount > 0;
             switch (kind)
             {
@@ -694,8 +1193,13 @@ namespace ProbablyStolenItemQuickInfo
                 icon = StatusIcon.Idle;
                 empty = true;
             }
+            // 裝填缺料、但今晚會清洗：今晚在洗，不算閒置，不畫 💤；擋住清洗的只剩電（紅字）時 ⚠
+            if (kind == MachineKind.AmmoPress && IsAmmoShortage(reason) && f.CleanPending)
+                icon = insufficient ? StatusIcon.Warning : StatusIcon.None;
+            // 再包裝機沒有贓物：它沒有放材料的格子，沒有贓物就是空機器（不用另外看格子）
+            if (kind == MachineKind.Repackager && reason == Reason.NoStolen) empty = true;
             // 空機器的 💤：輸入區全空時帶記號，「顯示閒置圖示」選空機器除外時不畫（IconSettings.Visible）；⚠、✓ 照舊
-            return new ItemStatus(icon, done, empty, ready);
+            return new ItemStatus(icon, done, empty, ready, false, programmer);
         }
 
         /// <summary>收成不看生長評分的種子（填心果、水蘆葦；PlantList 的 FILLERWEED_SEED、HYDROREED_SEED）：礦物質不提醒。</summary>
@@ -748,8 +1252,17 @@ namespace ProbablyStolenItemQuickInfo
             }
             var (reason, progress) = Decide(kind, f);
             reason = WithPower(reason, f.RunsTonight, info.Insufficient);
+            // 彈藥復裝機今晚只有清洗要做（裝填缺料、CleanPending）而電不夠：最上面一行「缺電」（整台共用），
+            // 下面再一行裝填缺哪一樣（SecondReason）；圖示照缺電 ⚠（Status 的 IconOf）。裝填做得了而電不夠時 WithPower 本來就是缺電；
+            // 今晚兩邊都沒事做時照舊只寫缺哪一樣、💤
+            info.SecondReason = Reason.None;
+            if (kind == MachineKind.AmmoPress && IsAmmoShortage(reason) && f.CleanPending && info.Insufficient)
+            {
+                info.SecondReason = reason;
+                reason = Reason.NoPower;
+            }
             info.Reason = reason;
-            if (icons) info.Status = Status(kind, f, reason, moistureFullOnly);
+            if (icons) info.Status = Status(kind, f, reason, moistureFullOnly, info.Insufficient);
             return progress;
         }
 
@@ -867,9 +1380,10 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 淨水器今晚會不會淨化（容器不空之後；照遊戲淨化的方法算出會去掉 0 的情況）。101-Rev2 起遊戲改成按比例淨化（MachinePurifier 的 private
-        /// RemoveProportional，141、220 行；Rev16 以前是 RemoveLargestFirst，先去掉量最多的），去掉多少的分法變了，
-        /// 去掉 0 的條件（沒有水、到純度上限、能去掉的雜質是 0）兩版一樣，所以這裡不用改，Rev13 也照用。
+        /// 淨水器今晚會不會淨化（容器不空之後；照遊戲淨化的方法算出會去掉 0 的情況）。遊戲去掉雜質的分法改過幾次：Rev16 以前是
+        /// RemoveLargestFirst（先去掉量最多的）、101-Rev2 是 RemoveProportional（全部按比例）、101-Rev3 起是 RemoveOthersThenPurifierOnly
+        /// （Rev4 的 MachinePurifier.cs 222 行：先按比例去掉重金屬與化學污染物以外的，再按比例去那兩種）。去掉 0 的條件（沒有水、
+        /// 到純度上限、能去掉的雜質是 0）幾版都一樣，總共去掉的也都是 min(額度, 能去掉的總量)，所以這裡不用改，Rev13 也照用。
         /// 遊戲在去掉 0 時不耗電、不算運作：
         /// - 裡面根本沒有水（只有別的液體）：缺水。
         /// - 已經到這台的純度上限（雜質 ≤ 總量 ×(10000－上限)/10000），或剩下的雜質都不能被淨水器去掉：已淨化完。

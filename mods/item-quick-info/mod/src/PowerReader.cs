@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 
 namespace ProbablyStolenItemQuickInfo
 {
@@ -98,38 +97,13 @@ namespace ProbablyStolenItemQuickInfo
             if (it.IsID(BreederId)) Add(table, it, PowerHelper.BREEDER_RECHARGE_RATE, early: true);
         }
 
-        /// <summary>這一版遊戲沒有 ReactorHelper.IsPowerOutputDoubled（Rev14 以前；接到過 MissingMethodException）：之後只看王爾德的升級、不再試。</summary>
-        static bool _noPowerOutputApi;
-
         /// <summary>
         /// 能量陣列、充能器的充電加倍嗎（遊戲兩處都寫 NetworkUpgrade.IsCommercialPowerUnlocked() || ReactorHelper.IsPowerOutputDoubled()）：
-        /// 王爾德的升級，或 Rev15 起反應爐升級樹的 Industrial Power（店裡任一座自製反應爐點了 power_output 節點，不看是不是自己的、有沒有供電；
+        /// 王爾德的升級，或反應爐升級樹的 Industrial Power（店裡任一座自製反應爐點了 power_output 節點，不看是不是自己的、有沒有供電；
         /// 升級晚上不會變，今晚爆炸的反應爐也還在店裡，所以白天讀到的就是今晚的）。
+        /// IsPowerOutputDoubled 是 Rev15 才有的，1.8.1 以前包在不內聯的小方法裡、接 MissingMethodException（Rev13／14 當成沒有加倍）；決定 528 拿掉。
         /// </summary>
-        static bool PowerDoubled() => NetworkUpgrade.IsCommercialPowerUnlocked() || PowerOutputDoubled();
-
-        /// <summary>
-        /// 反應爐的 Industrial Power。IsPowerOutputDoubled 是 Rev15 才有的：物品速覽對 Rev15 建置，在 Rev13／14 上
-        /// Mono 編譯 PowerOutputDoubledCore 時才丟 MissingMethodException，所以呼叫放在另一個不內聯的方法裡，在這裡接得到
-        /// （例外在 Mono 編譯「呼叫它的方法」時就丟，寫在 Build 裡整張充電表都算不出來；寫在 PowerDoubled 裡，能量陣列與充能器每一輪都出錯、
-        /// 也不會記住）。
-        /// 接到就記住、log 寫一次，之後當成沒有加倍（舊版遊戲本來就沒有這個升級）。其他例外照丟，由 Build 的每個來源各自接。
-        /// mod/verify 的 PowerReaderSource 擋這個結構被改掉。
-        /// </summary>
-        static bool PowerOutputDoubled()
-        {
-            if (_noPowerOutputApi) return false;
-            try { return PowerOutputDoubledCore(); }
-            catch (System.MissingMethodException)
-            {
-                _noPowerOutputApi = true;
-                ItemQuickInfoMod.Log.Msg("這一版遊戲沒有反應爐升級樹的 Industrial Power（找不到 ReactorHelper.IsPowerOutputDoubled），能量陣列、充能器只看王爾德的升級");
-                return false;
-            }
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static bool PowerOutputDoubledCore() => ReactorHelper.IsPowerOutputDoubled();
+        static bool PowerDoubled() => NetworkUpgrade.IsCommercialPowerUnlocked() || ReactorHelper.IsPowerOutputDoubled();
 
         /// <summary>
         /// 今晚有沒有電（PlayerStore.UpdatePowerState，EndNight 在反應爐扣完整度之後、early 那一輪之前算）：

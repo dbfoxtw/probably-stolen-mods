@@ -5,9 +5,10 @@ namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
     /// 從遊戲讀心智重編程器（1.8.0 第 ② 段，Rev13 的 MindReprogrammerHelper 和 Rev16 逐字一樣）：
-    /// 充能、冷卻天數（ItemReader.TagInt，不配置、Rev13 有退路）、
-    /// 現在有沒有特性按得下去（遊戲的 GetEditablePerks，照視窗 RebuildList 過濾後再 CanApply）、充能那行的遊戲字（照語言快取）。
-    /// 行的組法在 Rules.MindLines，✓ 的判斷在 MachineLogic.OtherStatus（不碰 Unity）。
+    /// 充能、冷卻天數（ItemReader.TagInt，不配置）、
+    /// 現在有沒有特性按得下去（遊戲的 GetEditablePerks，照視窗 RebuildList 過濾後再 CanApply）。
+    /// 行的組法在 Rules.MindLines（充能那行是 mod 的前綴寫法「充能 3」，不再取遊戲的 mech_mind_reprogrammer_charge），
+    /// ✓ 的判斷在 MachineLogic.OtherStatus（不碰 Unity）。
     /// </summary>
     static class MindReader
     {
@@ -56,37 +57,5 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>換場景（ItemReader.Reset）：存著的特性清單丟掉（之後第一次問到再向遊戲拿）。</summary>
         internal static void Reset() => _perks = null;
-
-        /// <summary>充能那行的遊戲字串 key（Mechanic 表；Charge: {0}｜充能：{0}…，8 種語言現成）與代進去的記號數字。</summary>
-        const string ChargeKey = "mech_mind_reprogrammer_charge";
-        const int ChargeSentinel = 12345;
-        const string ChargeSentinelText = "12345";
-
-        /// <summary>充能那行記號前、後兩段與建的時候的遊戲語言。</summary>
-        static string _before, _after, _code;
-
-        /// <summary>
-        /// 充能那行的字（遊戲的「充能：3」）：照 FeedReader.UnitText 的做法向遊戲字串表取（LocHelper.GetLocalizedMechanic，代一個記號數字進去），
-        /// 切成記號前後兩段（Rules.MindChargeParts）照語言存起來，之後只接數字。取不到（字串表還沒載入、回的是 key）或出錯時這一次用英文
-        /// （Rules.MindChargeFallback）、不存，下一輪再取。中文時繁中 mod 會把畫出來的字轉成繁體。
-        /// 「顯示心智重編程器」說明的例子也從這裡拿（ItemQuickInfoMod.Init 交給 Tips.MindCharge）。
-        /// </summary>
-        internal static string ChargeText(int charge)
-        {
-            string code = GameState.LocaleCode();
-            if (_before != null && string.Equals(code, _code, StringComparison.Ordinal)) return Rules.MindChargeText(_before, _after, charge);
-            string formatted = null;
-            try { formatted = LocHelper.GetLocalizedMechanic(ChargeKey, ChargeSentinel); }
-            catch (Exception e) { ItemQuickInfoMod.LogOnce("取遊戲的充能字", e); }
-            if (!Rules.MindChargeParts(formatted, ChargeSentinelText, out var before, out var after))
-                return Rules.MindChargeText(Rules.MindChargeFallback, "", charge);
-            if (code != null)
-            {
-                _before = before;
-                _after = after;
-                _code = code;
-            }
-            return Rules.MindChargeText(before, after, charge);
-        }
     }
 }

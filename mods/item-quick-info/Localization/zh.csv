@@ -75,7 +75,9 @@ cfg_done_icon,显示完成图标
 cfg_done_icon_tip,机器有东西可以收时显示对勾，例如输出区有成品（进料斗、出料斗不算），或收集好、净化好的水；怀卵的鲟鱼、抓到老鼠的捕鼠夹也显示。
 # 涡轮增压器就绪图标（1.6.0 加，机器页第二列）：自己一个开关，只关增压器的对勾、不用连完成图标一起关
 cfg_turbo_ready_icon,显示涡轮增压器就绪图标
-cfg_turbo_ready_icon_tip,涡轮增压器可以使用时显示对勾：一次性涡轮增压器一直显示，高级、超科技涡轮增压器在状态是“就绪”时显示（要打开“状态图标”）。
+cfg_turbo_ready_icon_tip,涡轮增压器可以使用时显示对勾：高级、超科技涡轮增压器在状态是“就绪”时显示；一次性涡轮增压器没有状态，选“全部”时一直显示，放着它的箱子也一样（要打开“状态图标”）。
+cfg_module_programmer,显示模组编程器
+cfg_module_programmer_tip,显示模组编程器的充能（还能改写几次），例如{0}。状态是“就绪”（至少能改写1次）时显示对勾，放着它的箱子也一样（要打开“状态图标”）。
 # 水培系统的矿物质（1.4.0 新增）：{0}、{1}＝下面信息框的两个字（info_mineral_low、info_mineral_high）
 cfg_mineral_warning,水培矿物质范围警告
 cfg_mineral_warning_tip,水培系统的水，若矿物质不在种子的最佳养分浓度内时，显示警告，信息框也会写“{0}”或“{1}”。
@@ -83,13 +85,15 @@ cfg_container_icons,在箱子上显示机器图标
 cfg_container_icons_tip,箱子（例如机器区、背包）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收、或有涡轮增压器可以使用，就加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾
 cfg_stolen_heat,显示赃物热度
 # {0}＝短前缀的热度那行（热 45%），{1}＝长前缀的（热度 45%）
-cfg_stolen_heat_tip,用红色显示赃物的热度。\n短：{0}\n长：{1}
+cfg_stolen_heat_tip,用红色显示赃物的热度；贴着今晚会运作的再包装机时，后面用绿色写今晚会被降多少。\n短：{0}\n长：{1}
 cfg_use_count,显示使用次数
 # {0}＝短前缀的使用次数那行（剩 3），{1}＝长前缀的（剩余 3）
 cfg_use_count_tip,显示还能用几次。用完时变红。\n短：{0}\n长：{1}
-# 还剩几个（1.6.0 加）：5/9 各语言一样
+# 还剩几个（1.6.0 加；压块、压块机是决定 532、553；报废机器决定 561 起是另一个开关）：5/9、12/20 各语言一样，压块机的例子照各语言的短名
 cfg_items_left,显示还剩几个
-cfg_items_left_tip,显示一瓶净水药片这类小容器里还剩几个，例如 5/9。
+cfg_items_left_tip,显示一瓶净水药片这类小容器里还剩几个（例如 5/9）、废金属压块这类压块里有几份（例如 12/20），以及废料压块机这类压块机里放了什么（例如 废金属 25/40）。
+cfg_ruined_machine_status,显示报废机器状态
+cfg_ruined_machine_status_tip,在报废机器上显示哪一处还没打开、锁住暗格的刷卡器要哪张卡，以及还有几个零件没拆。
 cfg_durability,显示耐久度
 # {0}＝短前缀的耐久度那行（耐 320），{1}＝长前缀的（耐久 320），{2}＝长前缀的滤材那行（滤材 400）
 cfg_durability_tip,显示耐久度。剩 1/4 以下时变成橙色。装滤材的东西改成显示里面的滤材（几个就加起来），例如{2}。\n短：{0}\n长：{1}
@@ -123,19 +127,22 @@ cfg_cassette_tracks,显示音乐磁带的曲名
 cfg_cassette_tracks_tip,显示音乐磁带的曲名和状态，例如{0}、{1}。
 cfg_cassette_have_one,显示音乐磁带的“已有”
 cfg_cassette_have_one_tip,客人卖的音乐磁带，店里已经有同一首时标出{0}。\n不显示＝不显示\n一样或更好＝有状态一样或更好的就算\n同一状态＝要状态一样才算，适合三种状态都要收集的时候
-# 心智重编程器（1.8.0 加，机器分页“显示涡轮增压器就绪图标”下面）。{0}＝游戏的充能那行（充能：3），{1}＝还剩几天的长写法（剩5天）
-cfg_mind_reprogrammer,显示心智重编程器
-cfg_mind_reprogrammer_tip,显示心智重编程器的充能，例如{0}，和冷却还剩几天，例如{1}。冷却结束、充能也够用时显示对勾。
+# 心智重编仪（1.8.0 加，机器分页“显示涡轮增压器就绪图标”下面）。{0}＝信息框的充能那行的长写法（充能 3；下面的 info_prefix_charge_long），{1}＝还剩几天的长写法（剩5天）
+cfg_mind_reprogrammer,显示心智重编仪
+cfg_mind_reprogrammer_tip,显示心智重编仪的充能，例如{0}，和冷却还剩几天，例如{1}。冷却结束、充能也够用时显示对勾。
 # 动物分页（1.6.0 加）：现在是鱼，之后加老鼠。性别符号由模组自己画，这些文字里不要放雄性、雌性的符号。
-# cfg_animal_age_tip 的 {0}＝年龄和体重那行（13天 480g：info_days_short 加克数）；cfg_animal_status_tip 的 {0}、{1}＝游戏的两个状态
+# cfg_animal_age_tip 的 {0}＝年龄（13天：info_days_short）；cfg_animal_status_tip 的 {0}、{1}＝游戏的两个状态
 #（挨饿、窒息中），{2}＝游戏的“怀孕”后面接“ 2/3”；cfg_animal_health_tip 的 {0}＝健康值那行（HP 45%，info_prefix_hp）。
 # 在箱子上显示动物图标（1.6.0 加，动物页第一列）：选项的字是 opt_dont_show、opt_warning_only、opt_all。动物只有警告和对勾，没有 Zz。
 cfg_animal_container_icons,在箱子上显示动物图标
 cfg_animal_container_icons_tip,箱子（例如动物笼、循环水养殖系统、背包）里的鱼或老鼠需要处理时，箱子上也显示警告，例如挨饿的老鼠、今晚会死的鱼；动物笼耐久低也显示警告。捕鼠夹抓到老鼠、鲟鱼怀卵时加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示动物的图标\n只有警告＝只显示警告\n全部＝也显示对勾
 cfg_animal_sex,显示动物的性别
 cfg_animal_sex_tip,用蓝色、粉色的符号显示鱼和老鼠是雄性还是雌性。
-cfg_animal_age,显示动物的年龄和体重
-cfg_animal_age_tip,显示鱼和老鼠的年龄和体重，例如{0}。鱼苗显示还要几天长成幼鱼。
+cfg_animal_age,显示动物的年龄
+cfg_animal_age_tip,显示鱼和老鼠的年龄，例如{0}。鱼苗显示还要几天长成幼鱼。
+# 显示鱼的体重和肉量（1.8.1 之后新增，“显示动物的年龄”下面；原本都在“显示动物的年龄和体重”里）。cfg_fish_weight_meat_tip 的 {0}～{2}＝选体重、肉量、都写时鱼身上实际画的字（480g、420kcal、480g 420kcal：克数，和饲料那行同一个热量单位，中文也写 kcal）；肉量＝宰杀时得到的肉的热量（游戏的“肉类：{0}千卡”，mech_feed_dispenser_meat）。选项是 opt_dont_show、opt_weight、opt_meat、opt_weight_and_meat。
+cfg_fish_weight_meat,显示鱼的体重和肉量
+cfg_fish_weight_meat_tip,鱼身上写体重或肉量（宰杀时得到的肉的热量）。\n不显示＝不显示\n体重＝例如{0}\n肉量＝例如{1}\n都写＝例如{2}
 cfg_animal_status,显示动物的状态
 cfg_animal_status_tip,显示最重要的一个状态，例如{0}、{1}。鱼卵显示有没有受精，怀孕的老鼠显示进度，例如{2}。患病、朊病毒病另外设置。
 cfg_animal_health,显示动物的健康值
@@ -148,6 +155,9 @@ cfg_feed_line_shows,饲料那行显示
 cfg_feed_line_shows_tip,“显示饲料”选“全部”时，饲料那行显示什么。\n热量和天数＝例如{0}\n热量＝例如{1}\n天数＝例如{2}，没有动物吃时不显示
 # 老鼠页（1.6.0 新增）。cfg_rat_disease_tip 的 {0}＝游戏的“患病”；cfg_rat_prion_tip 的 {0}＝下面的 info_status_prion（老鼠上写的字）、{1}＝鼠肉那行（鼠肉 1340，info_prefix_rat_meat）；
 # cfg_rat_genes_tip 的 {0}＝基因那行的例子（长1.12 仔3.2 免33，info_gene_*）、{1}＝下面的 info_status_neutered（老鼠上写的字）。“显示哪些基因”是一行七个小按钮，按钮上的字是下面的 info_gene_*。
+# 显示老鼠的体重（1.8.1 之后新增，老鼠页第一列；原本在“显示动物的年龄和体重”里）。cfg_rat_weight_tip 的 {0}＝老鼠身上实际画的体重（120g）。
+cfg_rat_weight,显示老鼠的体重
+cfg_rat_weight_tip,显示老鼠的体重，例如{0}。
 cfg_rat_disease,显示患病的老鼠
 cfg_rat_disease_tip,患病的老鼠显示“{0}”。体内还有牲畜免疫血清时不显示。\n不显示＝不显示\n只写字＝只显示文字\n写字并显示警告＝也显示警告图标
 cfg_rat_prion,显示朊病毒病
@@ -201,6 +211,7 @@ opt_warning_only,只有警告
 opt_warning_and_idle,警告和闲置
 opt_all,全部
 opt_except_empty,空机器除外
+opt_turbo_advanced_hypertech,高级与超科技
 opt_dont_show,不显示
 opt_whole_number,整数
 opt_one_decimal,一位小数
@@ -226,6 +237,10 @@ opt_same_condition,同一状态
 opt_calories_and_days,热量和天数
 opt_calories,热量
 opt_days,天数
+# 显示鱼的体重和肉量（1.8.1 之后新增）：“不显示”沿用 opt_dont_show。
+opt_weight,体重
+opt_meat,肉量
+opt_weight_and_meat,都写
 
 # ---- 店里的设置窗口（1.4.0 加的）。ui_hint 的 {0}＝“显示物品信息”现在的键（游戏的键名），{1}＝设置按钮在哪个角（ui_hint_top_right 这些） ----
 ui_title,物品速览设置
@@ -275,6 +290,12 @@ info_prefix_filter_long,滤材
 # 反应堆的完好度（完好度 60/100；游戏的用语）
 info_prefix_integrity_short,完
 info_prefix_integrity_long,完好度
+# 报废机器还有几个零件没拆（「零件 12」，游戏拆解机说明的用词）。短的一个字。
+info_prefix_parts_short,件
+info_prefix_parts_long,零件
+# 「充能」前缀：模组编程器「充能 3/6」（超科技版「充能 8」）、心智重编仪「充能 3」、超科技涡轮增压器存 2 次以上「充能 2」（游戏物品说明的用词）。后面空一格接数字。短的一个字。
+info_prefix_charge_short,充
+info_prefix_charge_long,充能
 # 模组三项加成里最高的那项（1.5.0 加；性能 +16%，游戏的 mech_module_stat_*）。固定一个词，长短前缀都用它。
 info_prefix_performance,性能
 info_prefix_efficiency,效率
@@ -335,6 +356,12 @@ info_gene_fertility,繁
 info_days_short,{0}天
 info_days_long.other,剩{0}天
 
+# 弹药复装机的弹药那行（材料全部用完要几天）与清洗那行（旧弹壳全部洗完要几天），整行就是这个、不空格。{0}＝天数（可能是「99+」）。长短一样，中文只有 .other。
+info_ammo_days_short,弹药{0}天
+info_ammo_days_long.other,弹药{0}天
+info_cleaning_days_short,清洗{0}天
+info_cleaning_days_long.other,清洗{0}天
+
 # 水量的估计（容器没有刻度时代替毫升），从满到空
 info_estimate_full,满
 info_estimate_almost_full,快满
@@ -348,6 +375,13 @@ info_estimate_empty,空
 info_reason_no_input,缺料
 info_reason_no_chip,缺芯片
 info_reason_no_recipe,未选配方
+# 弹药复装机开不了新的一发时缺哪一样（游戏的物品名：弹头、火药、弹壳、底火）
+info_reason_no_projectile,缺弹头
+info_reason_no_powder,缺火药
+info_reason_no_casing,缺弹壳
+info_reason_no_primer,缺底火
+# 再包装机旁边没有碰到的自己的赃物
+info_reason_no_stolen,没有赃物
 info_reason_no_card,缺钥匙卡
 info_reason_no_seed,缺种子
 info_reason_no_disk,缺数据盘
@@ -400,3 +434,21 @@ info_cassette_pristine,完好
 info_cassette_damaged,受损
 info_cassette_corrupted,损坏
 info_cassette_have_one,已有
+# 报废机器哪一处还没打开：零件那行上面一行淡蓝色的字，没有前缀。「内部」「暗格」是机器窗口的区名（ui_rm_section_internal、ui_rm_section_cache）；未打开＝整台没打开过（零件还没生成）。
+info_ruined_internal_sealed,内部未开
+info_ruined_cache_sealed,暗格未开
+info_ruined_unopened,未打开
+info_ruined_card_ser,服务卡
+info_ruined_card_eng,工程卡
+info_ruined_card_med,医疗卡
+info_ruined_card_sec,治安卡
+info_ruined_card_cmd,指挥卡
+info_ruined_card_rsc,研发卡
+info_ruined_card_sup,补给卡
+info_ruined_card_generic,钥匙卡
+info_compactor_scrap,废金属
+info_compactor_junk,垃圾
+info_compactor_electronic,电子
+info_compactor_screws,螺丝
+info_compactor_wire,线
+info_compactor_filament,耗材

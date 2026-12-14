@@ -251,42 +251,42 @@ namespace ProbablyStolenItemQuickInfo.Verify
             LangStrings.For(Lang.En);
         }
 
-        /// <summary>心智重編程器的行：充能、冷卻 &gt; 0 時剩幾天（長短照前綴長短），冷卻 0 時沒有天數；充能那行的格式。</summary>
+        /// <summary>
+        /// 心智重編程器的行：冷卻 &gt; 0 時剩幾天（長短照前綴長短）、「充能 3」（mod 的前綴寫法，跟著前綴長短，0 照寫），
+        /// 冷卻 0 時沒有天數。1.8.x 的遊戲字「充能：3」決定 599 起拿掉。
+        /// </summary>
         static void Stage2Mind()
         {
             string Show(List<Line> lines) => string.Join(" / ", lines.Select(l => l.Text + "|" + l.Short + (l.Color == LineColor.White ? "" : "（" + l.Color + "）")));
-            Eq(Show(Rules.MindLines(EnL, "Charge: 3", 0)), "Charge: 3|Charge: 3", "冷卻 0：只有充能（不另外寫就緒）");
-            Eq(Show(Rules.MindLines(EnL, "Charge: 0", 10)), "10 days|10d / Charge: 0|Charge: 0", "冷卻 10 天：充能在上、天數在下，長「10 days」短「10d」");
-            Eq(Show(Rules.MindLines(EnL, "Charge: 2", 1)), "1 day|1d / Charge: 2|Charge: 2", "剩 1 天（明天早上冷卻完）：單數");
-            Eq(Show(Rules.MindLines(HantL, "充能：3", 5)), "剩5天|5天 / 充能：3|充能：3", "繁中：充能：3 / 剩5天（短的 5天）");
-            Eq(Show(Rules.MindLines(HansL, "充能：3", 5)), "剩5天|5天 / 充能：3|充能：3", "簡中");
-            Eq(Show(Rules.MindLines(EnL, null, 5)), "5 days|5d", "充能的字拿不到（照理不會）：只寫天數");
-            Check(Rules.MindLines(EnL, "Charge: 3", -1).Count == 1, "冷卻是負的（照理不會）：沒有天數");
-            Check(Rules.MindLines(EnL, "Charge: 3", 5).All(l => l.Color == LineColor.White && !l.Wraps && l.Prefix == null), "兩行都是白字、不換行、沒有前綴");
-            // 充能那行的格式：遊戲的字代一個記號數字取回來、切兩段
-            foreach (var (formatted, before, after) in new[]
+            Eq(Show(Rules.MindLines(EnL, 3, 0)), "Charge 3|Chg 3", "冷卻 0：只有充能（不另外寫就緒）");
+            Eq(Show(Rules.MindLines(EnL, 0, 10)), "10 days|10d / Charge 0|Chg 0", "冷卻 10 天：天數在上、充能在下，長「10 days」短「10d」；充能 0 照寫");
+            Eq(Show(Rules.MindLines(EnL, 2, 1)), "1 day|1d / Charge 2|Chg 2", "剩 1 天（明天早上冷卻完）：單數");
+            Eq(Show(Rules.MindLines(HantL, 3, 5)), "剩5天|5天 / 充能 3|充 3", "繁中：剩5天 / 充能 3（短的 5天、充 3）");
+            Eq(Show(Rules.MindLines(HansL, 3, 5)), "剩5天|5天 / 充能 3|充 3", "簡中（同字形）");
+            Eq(Show(Rules.MindLines(Hant, 3, 5)), "5天|5天 / 充 3|充 3", "繁中短前綴");
+            Check(Rules.MindLines(EnL, 3, -1).Count == 1, "冷卻是負的（照理不會）：沒有天數");
+            var two = Rules.MindLines(EnL, 3, 5);
+            Check(two.All(l => l.Color == LineColor.White && !l.Wraps), "兩行都是白字、不換行");
+            Check(two[0].Prefix == null && two[1].Prefix == "Chg" && two[1].Value == "3", "天數沒有前綴；充能那行有前綴（放不下時換短、拆兩行：Chg／3）");
+            Eq(string.Join(" / ", Rules.Rows(two, LabelForm.Split).Select(l => l.Text)), "5d / Chg / 3", "拆兩行：只拆充能那行");
+            // 9 種語言的長短前綴（長的照遊戲提示框的詞，短的主線擬的）
+            foreach (var (lang, longP, shortP) in new[]
             {
-                ("Charge: 12345", "Charge: ", ""), ("充能：12345", "充能：", ""), ("Charge : 12345", "Charge : ", ""), ("Заряд: 12345", "Заряд: ", ""), ("12345 charge", "", " charge"),
+                ("en", "Charge", "Chg"), ("zh", "充能", "充"), ("zh-Hant", "充能", "充"), ("de", "Ladung", "Lad."), ("es", "Cargas", "Carg."),
+                ("fr", "Charges", "Ch."), ("ja", "チャージ", "充"), ("pl", "Ładunek", "Ład."), ("ru", "Заряд", "Зар."),
             })
             {
-                Check(Rules.MindChargeParts(formatted, "12345", out var b, out var a) && b == before && a == after, $"切兩段「{formatted}」");
-                Eq(Rules.MindChargeText(b, a, 7), before + "7" + after, $"接數字「{formatted}」");
+                var csv = ReadCsv(Path.Combine(Loc.LocalizationDir, lang + ".csv"));
+                Eq(csv.TryGetValue("info_prefix_charge_long", out var l) ? l : null, longP, $"{lang}.csv info_prefix_charge_long");
+                Eq(csv.TryGetValue("info_prefix_charge_short", out var sh) ? sh : null, shortP, $"{lang}.csv info_prefix_charge_short");
+                var s = LangStrings.For(lang);
+                Eq(s.Charge, longP, $"{lang} Strings 的長前綴");
+                Eq(s.Short.Charge, shortP, $"{lang} Strings 的短前綴");
+                Eq(Rules.MindLines(s, 3, 0)[0].Text, longP + " 3", $"{lang} 心智重編程器「{longP} 3」");
+                Check(!csv.ContainsKey("info_prefix_cleaning_long") && !csv.ContainsKey("info_prefix_cleaning_short"), $"{lang}.csv 拿掉了清洗的前綴");
             }
-            foreach (var bad in new[] { "mech_mind_reprogrammer_charge", "", null, "Charge: {0}" })
-                Check(!Rules.MindChargeParts(bad, "12345", out _, out _), $"找不到記號（「{bad ?? "null"}」：字串表還沒載入、回 key）：不收");
-            Eq(Rules.MindChargeText(Rules.MindChargeFallback, "", 3), "Charge: 3", "拿不到遊戲的字時用英文的 Charge: 3");
-            Eq(Rules.MindChargeText(null, null, 12), "12", "前後段是 null 也不出錯");
-            // 讀得到 build/game-text 時：8 種語言的 mech_mind_reprogrammer_charge 代記號數字都切得出來
-            string gameText = Path.GetFullPath(Path.Combine(SourceDir(), "..", "..", "..", "..", "build", "game-text"));
-            if (!Directory.Exists(gameText)) { Console.WriteLine("（沒有 build/game-text：充能的字只比上面的例子）"); return; }
-            foreach (var code in new[] { "en", "zh", "ru", "de", "ja", "fr", "es", "pl" })
-            {
-                var table = GameTable(gameText, code, "Mechanic");
-                string raw = table != null && table.TryGetValue("mech_mind_reprogrammer_charge", out var v) ? v : null;
-                Check(raw != null && raw.Contains("{0}"), $"{code} 遊戲有 mech_mind_reprogrammer_charge、有 {{0}}");
-                if (raw == null) continue;
-                Check(Rules.MindChargeParts(raw.Replace("{0}", "12345"), "12345", out var b, out var a) && b.Length > 0, $"{code} 充能的字切得出來：「{b}」「{a}」");
-            }
+            Loc.Use(Lang.En);
+            LangStrings.For(Lang.En);
         }
 
         /// <summary>心智重編程器的 ✓：自己的、用得上才畫，跟著「顯示心智重編程器」、不跟完成與增壓器；箱子上的 ✓。</summary>
@@ -311,9 +311,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(V(new IconSettings { TurboReady = false }, usable), "完成", "增壓器就緒圖示關掉：照樣 ✓（不跟增壓器）");
             Eq(V(new IconSettings { Done = false }, usable), "完成", "顯示完成圖示關掉：照樣 ✓（不跟完成）");
             Check(!new IconSettings().Visible(usable).Mind, "Visible 回的不帶 Mind 的記號");
-            var onlyMind = new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, MindReprogrammer = true };
+            var onlyMind = new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, MindReprogrammer = true, ProgrammerReady = false };
             Check(onlyMind.AnySwitch && onlyMind.WithFullInfo, "只開顯示心智重編程器：照樣算圖示");
-            Check(new IconSettings { Mode = StatusIconMode.Always, Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false }.WithoutKey, "Always、只開心智重編程器：常駐");
+            Check(new IconSettings { Mode = StatusIconMode.Always, Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, ProgrammerReady = false }.WithoutKey, "Always、只開心智重編程器：常駐");
             Check(!new IconSettings { Mode = StatusIconMode.Off }.WithFullInfo, "狀態圖示不顯示：不畫");
             Check(new IconSettings().MindReprogrammer, "IconSettings：顯示心智重編程器預設開");
             // Switched、Merge 帶著記號
@@ -339,7 +339,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Eq(Drawn(new IconSettings { Containers = mode }, box), "無", $"箱子：在箱子上顯示機器圖示是 {mode} → 沒有 ✓");
             Check(onlyMind.ShowsContainers && !new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, Containers = ContainerIconMode.WarningAndIdle }.ShowsContainers,
                 "箱子要不要查：只開心智重編程器、下拉全部 → 查；下拉不是全部 → 不查");
-            Check(!new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, MindReprogrammer = false }.ShowsContainers, "全關：不查");
+            Check(!new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, MindReprogrammer = false, ProgrammerReady = false }.ShowsContainers, "全關：不查");
             // 混在一起：⚠ 的機器＋用得上的心智重編程器
             var mixed = new BoxSummary();
             mixed.Add(new ItemStatus(StatusIcon.Warning, false));
@@ -355,7 +355,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var items = all.Where(d => d.Page == SettingPage.Items).Select(d => d.Key).ToList();
             Eq(string.Join(",", items.Skip(items.Count - 4)), "ShowWineValue,ShowCalories,ShowCassetteTracks,ShowCassetteHaveOne",
                 "物品頁：酒的價值後面依序是熱量、卡帶的曲名、卡帶的「已有」（物品頁最後；心智重編程器搬到機器頁）");
-            Eq(items.Count, 14, "物品頁 14 列（頁區固定 7 列高、超過的捲動）");
+            Eq(items.Count, 15, "物品頁 15 列（加顯示報廢機器狀態；頁區固定 7 列高、超過的捲動）");
             Eq(SettingDefs.ShowMindReprogrammer.Page, SettingPage.Machines, "顯示心智重編程器在機器頁");
             var calories = SettingDefs.ShowCalories;
             var tracks = SettingDefs.ShowCassetteTracks;
@@ -410,14 +410,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void Stage2Tips()
         {
             var oldTrack = Tips.TrackExample;
-            var oldCharge = Tips.MindCharge;
             var oldUnit = Tips.FeedUnit;
             try
             {
-                // 照 Init 的接法給假的遊戲字（CassetteReader.TrackName(1)、MindReader.ChargeText、FeedReader.UnitText）
+                // 照 Init 的接法給假的遊戲字（CassetteReader.TrackName(1)、FeedReader.UnitText）；充能的例子決定 599 起是 mod 自己的字（Rules.ChargeLine），不用給
                 Tips.TrackExample = () => Loc.Code == "en" ? "Perseverance" : Loc.Code != null && Loc.Code.StartsWith("zh", StringComparison.Ordinal) ? "毅力" : "Wytrwałość";
-                Tips.MindCharge = n => (Loc.Code != null && Loc.Code.StartsWith("zh", StringComparison.Ordinal) ? "充能：" : "Charge: ") + n;
                 Tips.FeedUnit = () => FeedRules.UnitFor(Loc.Code, Loc.Code == "zh" ? "千卡" : "kcal");
+                // 心智重編儀的名稱決定 623 起照遊戲 101 的字串（簡中「心智重编仪」、繁中 mod「心智重編儀」；1.8.0 時是「心智重编程器」）
                 var finals = new (string lang, string[] labels, string[] tips, string[] options)[]
                 {
                     ("en",
@@ -427,27 +426,27 @@ namespace ProbablyStolenItemQuickInfo.Verify
                             "Show how many calories food and animal feed have, for example 1200kcal.",
                             "Show the track and condition of a Music Cassette, for example Perseverance and Damaged.",
                             "Mark a Music Cassette a customer is selling with Have one when your store already has the same track.\nOff = don't show\nSame or better = a copy in the same or better condition counts\nSame condition = only a copy in the same condition counts, for collecting every condition",
-                            "Show a Mind Reprogrammer's charge, for example Charge: 3, and how many days of cooldown are left, for example 5 days. Shows a check mark when the cooldown is over and it has enough charge to use.",
+                            "Show a Mind Reprogrammer's charge, for example Charge 3, and how many days of cooldown are left, for example 5 days. Shows a check mark when the cooldown is over and it has enough charge to use.",
                         },
                         new[] { "Off", "Same or better", "Same condition" }),
                     ("zh",
-                        new[] { "显示热量", "显示音乐磁带的曲名", "显示音乐磁带的“已有”", "显示心智重编程器" },
+                        new[] { "显示热量", "显示音乐磁带的曲名", "显示音乐磁带的“已有”", "显示心智重编仪" },
                         new[]
                         {
                             "显示食物和饲料的热量，例如1200kcal。",
                             "显示音乐磁带的曲名和状态，例如毅力、受损。",
                             "客人卖的音乐磁带，店里已经有同一首时标出已有。\n不显示＝不显示\n一样或更好＝有状态一样或更好的就算\n同一状态＝要状态一样才算，适合三种状态都要收集的时候",
-                            "显示心智重编程器的充能，例如充能：3，和冷却还剩几天，例如剩5天。冷却结束、充能也够用时显示对勾。",
+                            "显示心智重编仪的充能，例如充能 3，和冷却还剩几天，例如剩5天。冷却结束、充能也够用时显示对勾。",
                         },
                         new[] { "不显示", "一样或更好", "同一状态" }),
                     ("zh-Hant",
-                        new[] { "顯示熱量", "顯示音樂卡帶的曲名", "顯示音樂卡帶的「已有」", "顯示心智重編程器" },
+                        new[] { "顯示熱量", "顯示音樂卡帶的曲名", "顯示音樂卡帶的「已有」", "顯示心智重編儀" },
                         new[]
                         {
                             "顯示食物和飼料的熱量，例如1200kcal。",
                             "顯示音樂卡帶的曲名和狀態，例如毅力、受損。",
                             "客人賣的音樂卡帶，店裡已經有同一首時標出已有。\n不顯示＝不顯示\n一樣或更好＝有狀態一樣或更好的就算\n同一狀態＝要狀態一樣才算，適合三種狀態都要收集的時候",
-                            "顯示心智重編程器的充能，例如充能：3，和冷卻還剩幾天，例如剩5天。冷卻結束、充能也夠用時顯示勾號。",
+                            "顯示心智重編儀的充能，例如充能 3，和冷卻還剩幾天，例如剩5天。冷卻結束、充能也夠用時顯示勾號。",
                         },
                         new[] { "不顯示", "一樣或更好", "同一狀態" }),
                 };
@@ -479,6 +478,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Check(SettingDefs.ShowCassetteTracks.Tip(s).Contains(s.CassetteConditions[(int)CassetteCondition.Damaged]), $"{lang} 曲名的說明裡的狀態是資訊框的「受損」");
                     Check(SettingDefs.ShowCassetteHaveOne.Tip(s).Contains(s.HaveOne), $"{lang} 「已有」的說明裡是資訊框的字");
                     Check(SettingDefs.ShowMindReprogrammer.Tip(s).Contains(s.DaysText(5)), $"{lang} 心智重編程器的說明裡是資訊框的剩幾天（長的）");
+                    Check(SettingDefs.ShowMindReprogrammer.Tip(s).Contains(s.Charge + " 3"), $"{lang} 心智重編程器的說明裡是資訊框的「{s.Charge} 3」");
                     Check(SettingDefs.ShowCassetteHaveOne.ChoiceLabels.All(f => !string.IsNullOrWhiteSpace(f()) && !f().StartsWith("opt_", StringComparison.Ordinal)), $"{lang} 「已有」的選項都有字");
                     // 說明裡的選項名稱和下拉的字一樣（選項一個一行「選項＝意思」）
                     string haveTip = SettingDefs.ShowCassetteHaveOne.Tip(s);
@@ -488,20 +488,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 拿不到遊戲的字：英文
                 Loc.Use(Lang.En);
                 Tips.TrackExample = null;
-                Tips.MindCharge = null;
                 Check(Tips.CassetteTracks(EnL).Contains("for example Perseverance and Damaged"), "沒給曲名：Perseverance");
-                Check(Tips.MindReprogrammer(EnL).Contains("for example Charge: 3,"), "沒給充能的字：Charge: 3");
+                Check(Tips.MindReprogrammer(EnL).Contains("for example Charge 3,"), "充能的例子不碰遊戲：Charge 3");
                 Tips.TrackExample = () => throw new InvalidOperationException("測試");
-                Tips.MindCharge = _ => throw new InvalidOperationException("測試");
-                Check(Tips.CassetteTracks(EnL).Contains("Perseverance") && Tips.MindReprogrammer(EnL).Contains("Charge: 3"), "取遊戲的字出錯：照樣有說明（英文的例子）");
+                Check(Tips.CassetteTracks(EnL).Contains("Perseverance"), "取遊戲的字出錯：照樣有說明（英文的例子）");
                 Tips.TrackExample = () => "";
-                Tips.MindCharge = _ => null;
-                Check(Tips.CassetteTracks(EnL).Contains("Perseverance") && Tips.MindReprogrammer(EnL).Contains("Charge: 3"), "取到空的：英文的例子");
+                Check(Tips.CassetteTracks(EnL).Contains("Perseverance"), "取到空的：英文的例子");
             }
             finally
             {
                 Tips.TrackExample = oldTrack;
-                Tips.MindCharge = oldCharge;
                 Tips.FeedUnit = oldUnit;
                 Loc.Use(Lang.En);
                 LangStrings.For(Lang.En);
@@ -543,7 +539,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string read = Body(reader, "internal static List<Line> Read(GameItem item, ReadContext ctx, out ItemStatus status)");
             int bodyAt = read.IndexOf("var body = ReadBody(item, ctx, out status, out var cage);", StringComparison.Ordinal);
             int calAt = read.IndexOf("if (ctx.D.Calories && item.IsTag(CalorieTag) && FishReader.SpeciesOf(item) == null)", StringComparison.Ordinal);
-            int extrasAt = read.IndexOf("return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx.D, cage), ctx.D);", StringComparison.Ordinal);
+            int extrasAt = read.IndexOf("return Rules.WithExtras(body, ctx.S, ReadExtras(item, ctx, cage), ctx.D);", StringComparison.Ordinal);
             Check(bodyAt > 0 && calAt > bodyAt && extrasAt > calAt, "熱量那行：本來的行（含取過的名稱）後面、熱度這些前面");
             Check(read.Contains("body.Add(FeedRules.CalorieLine(TagInt(item, CalorieTag), FeedReader.UnitText()));"), "熱量：TagInt 讀當下的 tag、單位和飼料分配器同一個（FeedReader.UnitText）");
             Check(reader.Contains("const string CalorieTag = \"CALORIE_VALUE_TAG\";"), "熱量的 tag 是 FoodItemHelper.CALORIE_VALUE_TAG");
@@ -618,9 +614,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             int generalAt = body.IndexOf("else if (other != OtherKind.None) status = OtherStatus(item, other, ctx);", StringComparison.Ordinal);
             Check(cageAt > 0 && mindAt > cageAt && generalAt > mindAt, "ReadBody：心智重編程器在動物籠與其他非機器的物品之間");
             string mindBranch = mindAt > 0 && generalAt > mindAt ? body.Substring(mindAt, generalAt - mindAt) : "";
-            Check(mindBranch.Contains("if (ctx.MindReprogrammer) body = Rules.MindLines(ctx.S, MindReader.ChargeText(MindReader.Charge(item)), MindReader.Cooldown(item));")
+            Check(mindBranch.Contains("if (ctx.MindReprogrammer) body = Rules.MindLines(ctx.S, MindReader.Charge(item), MindReader.Cooldown(item));")
                 && mindBranch.Contains("status = OtherStatus(item, other, ctx);"), "ReadBody：行跟著 ctx.MindReprogrammer（照顯示反應爐），✓ 走非機器的路");
-            Check(reader.Contains("ctx.Icons && (kind != OtherKind.MindReprogrammer || ctx.MindReprogrammer) ? MachineLogic.OtherStatus(kind, Facts(item, kind, ctx)) : default;"),
+            Check(reader.Contains("if (!ctx.Icons || kind == OtherKind.MindReprogrammer && !ctx.MindReprogrammer) return default;"),
                 "OtherStatus：顯示心智重編程器關著不讀（常駐那條路也走這裡）");
             Check(reader.Contains("return new OtherFacts { Owned = mindOwned, MindUsable = mindOwned && MindReader.Usable(item) };"), "Facts：自己的才問按不按得下去（全店快照的箱子也走這裡）");
             Check(reader.Contains("case OtherKind.MindReprogrammer: return MindReader.IsMindReprogrammer(item) ? kind : OtherKind.None;"), "OtherKindOf：identifier 對了還要有 MIND_REPROGRAMMER_TAG");
@@ -641,18 +637,18 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!Regex.IsMatch(usable, @"perk != null && MindReprogrammerHelper\.CanApply"), "Usable：不再直接逐一 CanApply（careful_scavenger 讓充能 0 的也打勾）");
             Check(usable.Contains("catch (Exception e) { ItemQuickInfoMod.LogOnce("), "Usable：出錯 LogOnce、當作不能用");
             Check(mr.Contains("ItemReader.TagInt(item, ChargeTag)") && mr.Contains("ItemReader.TagInt(item, CooldownTag)") && !mr.Contains("GetCharge(") && !mr.Contains("GetCooldown("),
-                "充能、冷卻用 TagInt 讀（Rev13 有退路、不配置；不叫走 GetTagReadonly 的 GetCharge、GetCooldown）");
+                "充能、冷卻用 TagInt 讀（不配置；不叫走 GetTagReadonly 的 GetCharge、GetCooldown）");
             Check(mr.Contains("const string Tag = \"MIND_REPROGRAMMER_TAG\", ChargeTag = \"MIND_REPROGRAMMER_CHARGE_INT\", CooldownTag = \"MIND_REPROGRAMMER_COOLDOWN_DAYS_INT\";"),
                 "三個 tag 照遊戲的 MindReprogrammerHelper");
-            string charge = Body(mr, "internal static string ChargeText(int charge)");
-            Check(charge.Contains("LocHelper.GetLocalizedMechanic(ChargeKey, ChargeSentinel)") && charge.Contains("if (code != null)") && mr.Contains("const string ChargeKey = \"mech_mind_reprogrammer_charge\";"),
-                "充能那行：遊戲的 mech_mind_reprogrammer_charge、照語言快取");
-            // Init 把例子的取法交給 Tips
+            // 充能那行決定 599、606 起是 mod 的前綴寫法：不再取遊戲的 mech_mind_reprogrammer_charge
+            Check(!mr.Contains("ChargeText") && !mr.Contains("LocHelper") && !mr.Contains("mech_mind_reprogrammer_charge"), "MindReader 不再取遊戲的充能字");
+            // Init 把曲名的取法交給 Tips；充能的例子不用交
             string init = Src("ItemQuickInfoMod.cs");
-            Check(init.Contains("Tips.TrackExample = () => CassetteReader.TrackName(1);") && init.Contains("Tips.MindCharge = MindReader.ChargeText;"), "Init：曲名與充能的例子由遊戲給");
-            // 全部的 src 都不直接叫 Rev15 才有的 ReadTag*（照 Part8Source 的規則；新檔也一樣）
+            Check(init.Contains("Tips.TrackExample = () => CassetteReader.TrackName(1);") && !init.Contains("Tips.MindCharge") && !init.Contains("Tips.ProgrammerCharge"),
+                "Init：曲名的例子由遊戲給，充能的例子不用");
+            // 讀 tag 的數字、字串都經 ItemReader（照 Part8Source 的規則；新檔也一樣）
             foreach (var name in new[] { "CassetteReader.cs", "CassetteRules.cs", "MindReader.cs" })
-                Check(!Regex.IsMatch(Code(Src(name)), @"\bReadTag(Int|String|Float)\b|\bTryGetTag\b"), $"{name} 不直接叫 Rev15 才有的 ReadTag*、TryGetTag");
+                Check(!Regex.IsMatch(Code(Src(name)), @"\bReadTag(Int|String|Float)\b"), $"{name} 不直接叫 ReadTag*（經 ItemReader）");
             // CassetteRules 不碰 Unity、不碰遊戲的型別（離線測試也編）
             string rules = Code(Src("CassetteRules.cs"));
             Check(!rules.Contains("UnityEngine") && !rules.Contains("GameItem") && !rules.Contains("LocHelper"), "CassetteRules 不碰 Unity、不碰遊戲的型別");

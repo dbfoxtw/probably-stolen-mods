@@ -75,7 +75,9 @@ cfg_done_icon,Показывать значок готовности
 cfg_done_icon_tip,"Показывать галочку, если у устройства есть что забрать, например предметы на выходе (приёмный и выпускной бункеры не считаются) или вода, которую оно собрало или закончило очищать, а также на осетре, полном икры, и на мышеловке, в которую попалась крыса."
 # Turbo Booster ready icon (new in 1.6.0, second row of the Machines tab): its own switch, so the check mark on ready Turbo Boosters can be turned off without the done icon.
 cfg_turbo_ready_icon,Значок готовности турбоусилителей
-cfg_turbo_ready_icon_tip,"Показывать галочку на турбоусилителях, готовых к использованию: на одноразовых — всегда, на продвинутых и гипертех-турбоусилителях — когда у них состояние «Готово» (нужна настройка «Значки состояния»)."
+cfg_turbo_ready_icon_tip,"Показывать галочку на турбоусилителях, готовых к использованию: на продвинутых и гипертех-турбоусилителях — когда у них состояние «Готово». У одноразовых состояния нет: при варианте «Все» галочка на них видна всегда, как и на ящиках, где они лежат (нужна настройка «Значки состояния»)."
+cfg_module_programmer,Показывать программатор модулей
+cfg_module_programmer_tip,"Показывать заряды программатора модулей, например «{0}». Когда у него состояние «Готово» (есть хотя бы 1 заряд), галочка появляется на нём и на ящиках, где он лежит (нужна настройка «Значки состояния»)."
 # Hydroponic System minerals (new in 1.4.0). {0}, {1} = the two info box lines below (info_mineral_low, info_mineral_high)
 cfg_mineral_warning,Предупреждение о диапазоне минералов (гидропоника)
 cfg_mineral_warning_tip,"Если минералы в воде гидропонной системы вне оптимального диапазона питательных веществ семени, показывать предупреждающий знак, а в плашке писать «{0}» или «{1}»."
@@ -83,13 +85,15 @@ cfg_container_icons,Значки устройств на контейнерах
 cfg_container_icons_tip,"Показывать значки состояния на контейнере (например, на хранилище для устройств или рюкзаке) для устройств внутри него. Если подходят и предупреждающий знак, и Zz, показывается только предупреждающий знак; галочка добавляется, если хотя бы у одного устройства есть что забрать или хотя бы один турбоусилитель готов (нужна настройка «Значки состояния»).\nНе показывать = значки на контейнере не рисуются\nТолько предупреждение = только предупреждающий знак\nПредупреждение и простой = предупреждающий знак или Zz\nВсе = и галочка тоже"
 cfg_stolen_heat,Показывать палево краденого
 # {0} = the heat line with the short prefix ("К 45%"), {1} = with the long prefix ("Палево 45%")
-cfg_stolen_heat_tip,Показывать красным палево краденого предмета.\nКороткие: {0}\nДлинные: {1}
+cfg_stolen_heat_tip,"Показывать красным палево краденого предмета. Если он касается переупаковщика, который сработает этой ночью, дальше зелёным показывается, на сколько палево снизится за ночь.\nКороткие: {0}\nДлинные: {1}"
 cfg_use_count,Показывать остаток использований
 # {0} = the uses line with the short prefix ("О 3"), {1} = with the long prefix ("Ост. 3")
 cfg_use_count_tip,"Показывать, сколько использований осталось у предмета. Красным, когда они закончились.\nКороткие: {0}\nДлинные: {1}"
-# How many are left (new in 1.6.0): 5/9 is the same in every language.
+# How many are left (new in 1.6.0; compacted materials and Ruined Machines added later): 5/9 and 12/20 are the same in every language.
 cfg_items_left,"Показывать, сколько осталось"
-cfg_items_left_tip,"Показывать, сколько осталось в небольших контейнерах, таких как бутылочка таблеток для очистки воды, например 5/9."
+cfg_items_left_tip,"Показывать, сколько осталось в небольших контейнерах, таких как бутылочка таблеток для очистки воды (например 5/9), сколько кусков в блоках, таких как спрессованный металлолом (12/20), и что лежит в прессах, таких как пресс для металлолома (Металлолом 25/40)."
+cfg_ruined_machine_status,Состояние сломанных приборов
+cfg_ruined_machine_status_tip,"Показывать, какой отсек сломанного прибора ещё закрыт, какая ключ-карта открывает запертый тайник и сколько частей осталось."
 cfg_durability,Показывать прочность
 # {0} = the durability line with the short prefix ("П 320"), {1} = with the long prefix ("Проч. 320"), {2} = the filter line with the long prefix ("Фильтр 400")
 cfg_durability_tip,"Показывать прочность предмета. Оранжевым при 1/4 и меньше. Вещи с фильтрами вместо этого показывают фильтры внутри, в сумме, например {2}.\nКороткие: {0}\nДлинные: {1}"
@@ -124,19 +128,22 @@ cfg_cassette_tracks,Показывать композиции на кассет�
 cfg_cassette_tracks_tip,"Показывать композицию и состояние кассеты с музыкой, например «{0}» и «{1}»."
 cfg_cassette_have_one,Показывать «Уже есть» на кассетах с музыкой
 cfg_cassette_have_one_tip,"Отмечать кассету с музыкой, которую продаёт клиент, надписью «{0}», если в вашем магазине уже есть та же композиция.\nНе показывать = без отметки\nТакое же или лучше = считается кассета в таком же или лучшем состоянии\nТо же состояние = считается только кассета в том же состоянии, чтобы собрать все состояния"
-# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the game's charge line ("Charge: 3"), {1} = days left in the long form ("5 days")
-cfg_mind_reprogrammer,Показывать перепрограмматор разума
-cfg_mind_reprogrammer_tip,"Показывать заряд перепрограмматора разума, например «{0}», и сколько дней перезарядки осталось, например «{1}». Галочка появляется, когда перезарядка закончилась и заряда хватает для использования."
+# Mind Reprogrammer (new in 1.8.0, Machines tab below Show Turbo Booster ready icon). {0} = the info box charge line in the long form ("Charge 3"; info_prefix_charge_long below), {1} = days left in the long form ("5 days")
+cfg_mind_reprogrammer,Показывать программатор сознания
+cfg_mind_reprogrammer_tip,"Показывать заряд программатора сознания, например «{0}», и сколько дней перезарядки осталось, например «{1}». Галочка появляется, когда перезарядка закончилась и заряда хватает для использования."
 # Animals tab (new in 1.6.0): fish now, rats later. The sex symbols are drawn by the mod, so don't put the male or female symbol characters in these texts.
-# {0} in cfg_animal_age_tip = the age and weight line ("13d 480g": info_days_short and grams); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
+# {0} in cfg_animal_age_tip = the age ("13d": info_days_short); in cfg_animal_status_tip, {0} and {1} = two of the game's statuses
 # (Starving, Suffocating), {2} = the game's Pregnant followed by " 2/3"; {0} in cfg_animal_health_tip = the HP line ("HP 45%", info_prefix_hp).
 # Show animal icons on containers (new in 1.6.0, first row of the Animals tab): the choices are opt_dont_show, opt_warning_only, opt_all. Animals only get the warning sign and the check mark, no Zz.
 cfg_animal_container_icons,Значки животных на контейнерах
 cfg_animal_container_icons_tip,"Показывать значки состояния на контейнере (например, на клетке для животных, системе замкнутого цикла для аквакультуры или рюкзаке) для рыб и крыс внутри него — скажем, когда крысы голодают или рыбы погибнут этой ночью; клетки для животных с низкой прочностью тоже получают предупреждающий знак. Галочка добавляется, если в мышеловку попалась крыса или осётр полон икры (нужна настройка «Значки состояния»).\nНе показывать = значки на контейнере не рисуются\nТолько предупреждение = только предупреждающий знак\nВсе = и галочка тоже"
 cfg_animal_sex,Показывать пол животных
 cfg_animal_sex_tip,"Показывать пол рыбы или крысы (самец или самка) синим или розовым символом."
-cfg_animal_age,Показывать возраст и вес животных
-cfg_animal_age_tip,"Показывать возраст и вес рыбы или крысы, например {0}. У мальков показывается, через сколько дней они подрастут."
+cfg_animal_age,Показывать возраст животных
+cfg_animal_age_tip,"Показывать возраст рыбы или крысы, например {0}. У мальков показывается, через сколько дней они подрастут."
+# Show fish weight and meat (new after 1.8.1, below Show animal age; both used to be in Show animal age and weight). In cfg_fish_weight_meat_tip, {0}~{2} = what the fish shows for Weight, Meat and Both ("480g", "420kcal", "480g 420kcal": grams, and the same calorie unit as the feed lines). Meat = the calories of meat you get when you slaughter the fish (the game's "Meat: {0} kcal", mech_feed_dispenser_meat). The choices are opt_dont_show, opt_weight, opt_meat, opt_weight_and_meat.
+cfg_fish_weight_meat,Показывать вес и мясо рыб
+cfg_fish_weight_meat_tip,"Показывать вес или мясо рыбы (калорийность мяса, которое получится при забое).\nНе показывать = ни веса, ни мяса\nВес = например {0}\nМясо = например {1}\nОба = например {2}"
 cfg_animal_status,Показывать состояние животных
 cfg_animal_status_tip,"Показывать самое важное состояние, например «{0}» или «{1}». У икры показывается, оплодотворена ли она, а у беременных крыс — срок беременности, например «{2}». Для «Болеет» и «Прионная болезнь» есть отдельные настройки."
 cfg_animal_health,Показывать здоровье животных
@@ -152,6 +159,9 @@ cfg_feed_line_shows_tip,"Что показывать в строке корма,
 # {1} = info_status_neutered below (the word written on the rat).
 # The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
 # Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+# Show rat weight (new after 1.8.1, first row of the Rats tab; it used to be in Show animal age and weight). {0} in cfg_rat_weight_tip = the weight as drawn on the rat ("120g").
+cfg_rat_weight,Показывать вес крыс
+cfg_rat_weight_tip,"Показывать вес крысы, например {0}."
 cfg_rat_disease,Показывать больных крыс
 cfg_rat_disease_tip,"Показывать «{0}» на больных крысах. Не показывается, пока в организме крысы ещё есть иммунная сыворотка для скота.\nНе показывать = без надписи\nТолько текст = только надпись\nТекст и предупреждение = также предупреждающий знак"
 cfg_rat_prion,Показывать прионную болезнь
@@ -206,6 +216,7 @@ opt_warning_only,Только предупреждение
 opt_warning_and_idle,Предупреждение и простой
 opt_all,Все
 opt_except_empty,Кроме пустых
+opt_turbo_advanced_hypertech,Продвинутые и гипертех
 opt_dont_show,Не показывать
 opt_whole_number,Целое число
 opt_one_decimal,До десятых
@@ -231,6 +242,10 @@ opt_same_condition,То же состояние
 opt_calories_and_days,Калории и дни
 opt_calories,Калории
 opt_days,Дни
+# Show fish weight and meat (new after 1.8.1): the Off choice reuses opt_dont_show.
+opt_weight,Вес
+opt_meat,Мясо
+opt_weight_and_meat,Оба
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Быстрые сведения о предметах: настройки
@@ -280,6 +295,12 @@ info_prefix_filter_long,Фильтр
 # Integrity of the Makeshift Micro Nuclear Reactor ("Integrity 60/100", the game's word). Short is up to 5 letters here.
 info_prefix_integrity_short,Раб.
 info_prefix_integrity_long,Работоспособность
+# Сломанный прибор (Ruined Machine): parts still left to strip ("Части 12", the game's word from the Deconstructor's tooltip). Short is 1 letter.
+info_prefix_parts_short,Ч
+info_prefix_parts_long,Части
+# Charge (the game's tooltip word): Module Programmer "Заряд 3/6" (Hypertech "Заряд 8"), Mind Reprogrammer "Заряд 3", Hypertech Turbo Booster with 2 or more stored boosts "Заряд 2". The word is followed by a space and the number. Short is a short abbreviation.
+info_prefix_charge_short,Зар.
+info_prefix_charge_long,Заряд
 # Module bonus (new in 1.5.0): the highest of a module's three bonuses ("Пок. +16%", the game's mech_module_stat_*).
 # One fixed word each, used with both short and long prefixes: 3 to 5 letters (Japanese and Chinese: one or two characters).
 info_prefix_performance,Пок.
@@ -347,6 +368,16 @@ info_days_long.one,{0} день
 info_days_long.few,{0} дня
 info_days_long.many,{0} дней
 
+# Ammo Reloading Press: the ammo line (days until the materials run out) and the cleaning line (days until all old casings are cleaned), the whole line. {0} = number of days (can be "99+"). Short is the same for every number. Long: 1 день, 3 дня, 5 дней (21 день, 22 дня, 11 дней).
+info_ammo_days_short,Патр. {0}д
+info_ammo_days_long.one,Патроны {0} день
+info_ammo_days_long.few,Патроны {0} дня
+info_ammo_days_long.many,Патроны {0} дней
+info_cleaning_days_short,Очист. {0}д
+info_cleaning_days_long.one,Очистка {0} день
+info_cleaning_days_long.few,Очистка {0} дня
+info_cleaning_days_long.many,Очистка {0} дней
+
 # Liquid volume estimate, shown instead of ml when the container has no scale ("Почти полный"). No prefix. From full to empty.
 info_estimate_full,Полный
 info_estimate_almost_full,Почти полный
@@ -363,6 +394,13 @@ info_reason_no_input,Нет сырья
 info_reason_no_chip,Нет чипа
 # 3D printer: a programmable chip with no recipe selected (shortened from the Chem Finisher's "Рецепт не выбран", mech_chem_finisher_status_no_target; the chip's own strings are English-only in the beta)
 info_reason_no_recipe,Нет рецепта
+# Ammo Reloading Press: the part missing to start the next round (the press's slot labels / the game's Снаряд, Порох, Гильзы, Капсюли)
+info_reason_no_projectile,Нет снаряда
+info_reason_no_powder,Нет пороха
+info_reason_no_casing,Нет гильзы
+info_reason_no_primer,Нет капсюля
+# Переупаковщик (Repackager): no stolen item of yours touches it (краденое, as in cfg_stolen_heat)
+info_reason_no_stolen,Нет краденого
 # No keycard where one is needed
 info_reason_no_card,Нет ключ-карты
 # Hydroponics: no seed
@@ -429,3 +467,21 @@ info_cassette_pristine,Безупречная
 info_cassette_damaged,Повреждённая
 info_cassette_corrupted,Испорченная
 info_cassette_have_one,Уже есть
+# Сломанный прибор: which section is still sealed (light blue, no prefix). Внутри and Тайник are the section names in the machine's window; Не открыт = never opened.
+info_ruined_internal_sealed,Внутри закрыто
+info_ruined_cache_sealed,Тайник закрыт
+info_ruined_unopened,Не открыт
+info_ruined_card_ser,Карта SER
+info_ruined_card_eng,Карта ENG
+info_ruined_card_med,Карта MED
+info_ruined_card_sec,Карта SEC
+info_ruined_card_cmd,Карта CMD
+info_ruined_card_rsc,Карта RSC
+info_ruined_card_sup,Карта SUP
+info_ruined_card_generic,Ключ-карта
+info_compactor_scrap,Металлолом
+info_compactor_junk,Хлам
+info_compactor_electronic,Электр.
+info_compactor_screws,Винты
+info_compactor_wire,Провода
+info_compactor_filament,Нить

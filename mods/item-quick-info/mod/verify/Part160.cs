@@ -69,7 +69,6 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (charge, stored) in new[] { (0, 0), (14, 0), (15, 1), (29, 1), (30, 2), (44, 2), (45, 3), (-1, 0) })
                 Eq(Rules.TurboStored(Hyper(charge, 5, true)), stored, $"超科技儲能 {charge}：存 {stored} 次");
             Eq(Rules.TurboStored(Adv(15, true)), 0, "高級不算次數");
-            Eq(Rules.TurboStoredText(2), "×" + "2", "次數的字：×2");
 
             // 資訊框（跟著顯示進度；放在剩幾天的位置）
             Eq(Join(Rules.MachineLines(EnL, TurboMachine(Adv(5)), All)), "2 days / 41kJ", "高級沒就緒、今晚會充：2 days");
@@ -87,15 +86,23 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.MachineLines(EnL, TurboMachine(Adv(15, true)), All)), "41kJ", "高級就緒：不寫");
             Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(10, 5)), All)), "1 day / 41kJ", "超科技沒就緒：1 day（單數）");
             Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(15, 5, true)), All)), "41kJ", "超科技存 1 次：只有 ✓、不寫");
-            Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(30, 5, true)), All)), "×" + "2 / 41kJ", "超科技存 2 次：×2");
-            Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(47, 5, true)), All)), "×" + "3 / 41kJ", "超科技存 3 次：×3（不寫下一次的天數）");
-            Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(30, 5, true, runs: false)), All)), "×" + "2 / 41kJ", "次數是存著的事實：今晚不會跑也寫");
+            // 存 2 次以上寫「充能 2」（取代「×2」，和模組編程器、心智重編程器同一個前綴）
+            Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(30, 5, true)), All)), "Charge 2 / 41kJ", "超科技存 2 次：Charge 2");
+            Eq(Join(Rules.MachineLines(En, TurboMachine(Hyper(30, 5, true)), All)), "Chg 2 / 41kJ", "短前綴：Chg 2");
+            Eq(Join(Rules.MachineLines(HantL, TurboMachine(Hyper(30, 5, true)), All)), "充能 2 / 41kJ", "繁中長：充能 2");
+            Eq(Join(Rules.MachineLines(Hant, TurboMachine(Hyper(30, 5, true)), All)), "充 2 / 41kJ", "繁中短：充 2");
+            Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(47, 5, true)), All)), "Charge 3 / 41kJ", "超科技存 3 次：Charge 3（不寫下一次的天數）");
+            Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(30, 5, true, runs: false)), All)), "Charge 2 / 41kJ", "次數是存著的事實：今晚不會跑也寫");
+            var stored2 = Rules.MachineLines(HantL, TurboMachine(Hyper(30, 5, true)), All)[0];
+            Check(stored2.Prefix == "充" && stored2.Value == "2" && stored2.Short == "充 2" && stored2.Color == LineColor.White,
+                "充能那行有前綴：放不下時照決定 48 換短（充 2）、拆兩行（充／2），白字");
+            Check(Rules.MachineLines(EnL, TurboMachine(Hyper(30, 5, true)), All).All(l => !l.Text.Contains("×")), "不再寫 ×2");
             Eq(Join(Rules.MachineLines(EnL, TurboMachine(Hyper(30, 5, true)), new Display { MachineProgress = false })), "41kJ", "次數也跟著顯示進度");
-            // 就緒的超科技電不夠：照寫缺電、×2 照寫
+            // 就緒的超科技電不夠：照寫缺電、充能 2 照寫
             var hyperShort = TurboMachine(Hyper(30, 5, true));
             hyperShort.Insufficient = true;
             hyperShort.Reason = Reason.NoPower;
-            Eq(Join(Rules.MachineLines(EnL, hyperShort, All)), "No power / ×" + "2 / 41kJ", "就緒的超科技缺電：缺電、×2");
+            Eq(Join(Rules.MachineLines(EnL, hyperShort, All)), "No power / Charge 2 / 41kJ", "就緒的超科技缺電：缺電、Charge 2");
             // 其他機器不受影響
             Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, All)), "41kJ", "沒有 Turbo 的機器照舊");
             // 和收支一起：天數在電那行前面、收支後面寫還撐幾天
@@ -199,7 +206,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(new IconSettings().TurboReady, "增壓器就緒圖示預設開");
             Check(onlyTurbo.AnySwitch && onlyTurbo.WithFullInfo && !onlyTurbo.WithoutKey, "只開增壓器就緒圖示：照樣算圖示（WithKey）");
             Check(new IconSettings { Mode = StatusIconMode.Always, Warning = false, Idle = IdleIconMode.Off, Done = false }.WithoutKey, "Always、只開增壓器：常駐");
-            Check(!new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, MindReprogrammer = false }.AnySwitch, "四個全關（1.8.0 起連心智重編程器）：不畫");
+            Check(!new IconSettings { Warning = false, Idle = IdleIconMode.Off, Done = false, TurboReady = false, MindReprogrammer = false, ProgrammerReady = false }.AnySwitch, "全關（1.8.0 起連心智重編程器，連模組編程器的 ✓）：不畫");
 
             // 箱子
             var b = new BoxSummary();
@@ -245,7 +252,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         string first = hW && sW && allowed.Contains('W') ? "警告" : !(hW && sW) && hI && sI && allowed.Contains('I') ? "閒置" : null;
                         bool done = (hD && sD || hT && sT) && allowed.Contains('D');
                         string expected = first == null ? (done ? "完成" : "無") : done ? first + "＋完成" : first;
-                        var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, TurboReady = sT, Containers = mode, MindReprogrammer = false };
+                        var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, TurboReady = sT, Containers = mode, MindReprogrammer = false, ProgrammerReady = false };
                         var got = cfg.BoxStatus(box);
                         string where = $"{mode}、開關（警告 {sW}、閒置 {sI}、完成 {sD}、增壓器 {sT}）、裡面（⚠ {hW}、💤 {hI}、✓ {hD}、就緒 {hT}）";
                         // Runner 照樣再過一次 Visible：畫出來的照預期
@@ -278,7 +285,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         ContainerIconMode.WarningAndIdle => sW || sI,
                         _ => sW || sI || sD || sT,
                     };
-                    var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, TurboReady = sT, Containers = mode, MindReprogrammer = false };
+                    var cfg = new IconSettings { Warning = sW, Idle = IdleOf(sI), Done = sD, TurboReady = sT, Containers = mode, MindReprogrammer = false, ProgrammerReady = false };
                     string where = $"{mode}、開關（警告 {sW}、閒置 {sI}、完成 {sD}、增壓器 {sT}）";
                     Eq(cfg.ShowsContainers, expected, $"箱子：要不要查（{where}）");
                     bool anyDrawn = samples.Any(s => !cfg.BoxStatus(s).Equals(default(ItemStatus)));
@@ -478,13 +485,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
         {
             var turbo = SettingDefs.ShowTurboReadyIcon;
             // 決定 366：和在箱子上顯示機器圖示一起搬到機器頁；決定 486 搬到「顯示反應爐」下面，key 照舊
-            Check(turbo.IsToggle && turbo.Default == 1 && turbo.Page == SettingPage.Machines && turbo.Key == "ShowTurboReadyIcon", "增壓器就緒圖示：開關、預設開、機器頁");
+            Check(turbo.IsChoice && turbo.NameOf(turbo.Default) == "All" && turbo.Page == SettingPage.Machines && turbo.Key == "ShowTurboReadyIcon",
+                "增壓器就緒圖示：決定 559 起三選一、預設全部（1.6.0～1.8.1 是開關、預設開）、機器頁");
             Eq(turbo.Index, SettingDefs.ShowReactor.Index + 1, "排在顯示反應爐下面");
-            Eq(SettingDefs.ShowMindReprogrammer.Index, turbo.Index + 1, "後面接顯示心智重編程器");
+            Eq(SettingDefs.ShowModuleProgrammer.Index, turbo.Index + 1, "後面接顯示模組編程器");
+            Eq(SettingDefs.ShowMindReprogrammer.Index, turbo.Index + 2, "再接顯示心智重編程器");
             var left = SettingDefs.ShowItemsLeft;
             Check(left.IsToggle && left.Default == 1 && left.Page == SettingPage.Items && left.Key == "ShowItemsLeft", "還剩幾個：開關、預設開、物品頁");
             Eq(left.Index, SettingDefs.ShowUseCount.Index + 1, "排在顯示使用次數後面");
-            Eq(SettingDefs.ShowDurability.Index, left.Index + 1, "後面接耐久度");
+            Eq(SettingDefs.ShowRuinedMachineStatus.Index, left.Index + 1, "後面接顯示報廢機器狀態");
+            Eq(SettingDefs.ShowDurability.Index, left.Index + 2, "再後面是耐久度");
             var dna = SettingDefs.ShowDnaTrait;
             Check(dna.IsToggle && dna.Default == 1 && dna.Page == SettingPage.Items && dna.Key == "ShowDnaTrait", "DNA 資料碟的特性：開關、預設開、物品頁");
             Eq(dna.Index, SettingDefs.ShowSpecialModuleNames.Index + 1, "排在特殊模組名稱後面（之前是模組加成）");
@@ -495,7 +505,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(wine.IsToggle && wine.Default == 1 && wine.Page == SettingPage.Items && wine.Key == "ShowWineValue", "酒的價值：開關、預設開、物品頁");
             Eq(wine.Index, berry.Index + 1, "排在螢光莓後面（物品頁最後）");
             Eq(SettingDefs.All.Last(d => d.Page == SettingPage.Items).Key, "ShowCassetteHaveOne", "物品頁最後是顯示音樂卡帶的「已有」（把心智重編程器搬到機器頁；1.6.0 時是酒的價值）");
-            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 14, "物品頁 14 個（加特殊模組名稱，1.8.0 第 ② 段加三個；頁區固定 7 列高、超過的捲動）");
+            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 15, "物品頁 15 個（加特殊模組名稱，1.8.0 第 ② 段加三個，加顯示報廢機器狀態；頁區固定 7 列高、超過的捲動）");
             // 分頁數與 window.tab：第 ② 段加動物頁變 9 頁、0～8（Part160Fish 的 AnimalSettings 測）
             var news = new[] { turbo, left, dna, berry, wine };
             foreach (var d in news) Check(!SettingDefs.AffectsSnapshot(d), $"{d.Key} 不影響全店快照（箱子表存原始台數，畫的時候才換算）");
@@ -553,8 +563,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// 不寫死譯文（翻譯會再改），只看規則。例外：info_prefix_hp 每種語言都是 HP（定案）；info_gene_* 是一兩個字母的縮寫、可能剛好和英文同字
         /// （I、F、L），這兩類不比「和英文不一樣」（縮寫另有 7 個互不相同、不含空白、不撞 HP 與熱度短前綴的檢查，在 RatStrings）。
         /// </summary>
-        /// <summary>那個語言本來就和英文同字的（主線核對過遊戲字串表）：法文的老鼠遊戲自己就寫 Rats（NewGame/rancher_gear2）。</summary>
-        static readonly (string lang, string key)[] SameAsEnglish = { ("fr", "ui_tab_rats") };
+        /// <summary>
+        /// 那個語言本來就和英文同字的（主線核對過遊戲字串表）：法文的老鼠遊戲自己就寫 Rats（NewGame/rancher_gear2）；
+        /// 西文零件的短前綴也是 P（遊戲的 piezas，mech_deconstructor_tooltip_capacity）。
+        /// </summary>
+        // de 的通用鑰匙卡照遊戲德文的卡名用 Keycard（Einweg-Keycard），和英文同字
+        static readonly (string lang, string key)[] SameAsEnglish = { ("fr", "ui_tab_rats"), ("es", "info_prefix_parts_short"), ("de", "info_ruined_card_generic") };
 
         static void CheckTranslated(Dictionary<string, Dictionary<string, string>> csvs, string key, string en)
         {
@@ -581,12 +595,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("cfg_turbo_ready_icon", "Show Turbo Booster ready icon", "显示涡轮增压器就绪图标", "顯示渦輪增壓器就緒圖示"),
                 ("cfg_turbo_ready_icon_tip",
                     // 決定 368：最後加「要打開狀態圖示」（搬到機器頁以後看不出它跟著狀態圖示）
-                    "Show a check mark on Turbo Boosters that are ready to use: Disposable ones always, Advanced and Hypertech ones when their status is Ready (needs Status icons).",
-                    "涡轮增压器可以使用时显示对勾：一次性涡轮增压器一直显示，高级、超科技涡轮增压器在状态是“就绪”时显示（要打开“状态图标”）。",
-                    "渦輪增壓器可以使用時顯示勾號：一次性渦輪增壓器一直顯示，高級、超科技渦輪增壓器在狀態是「就緒」時顯示（要打開「狀態圖示」）。"),
+                    "Show a check mark on Turbo Boosters that are ready to use: Advanced and Hypertech ones when their status is Ready. Disposable ones have no status; with All they always show it, and so do boxes holding them (needs Status icons).",
+                    "涡轮增压器可以使用时显示对勾：高级、超科技涡轮增压器在状态是“就绪”时显示；一次性涡轮增压器没有状态，选“全部”时一直显示，放着它的箱子也一样（要打开“状态图标”）。",
+                    "渦輪增壓器可以使用時顯示勾號：高級、超科技渦輪增壓器在狀態是「就緒」時顯示；一次性渦輪增壓器沒有狀態，選「全部」時一直顯示，放著它的箱子也一樣（要打開「狀態圖示」）。"),
                 ("cfg_items_left", "Show how many are left", "显示还剩几个", "顯示還剩幾個"),
-                ("cfg_items_left_tip", "Show how many are left in small containers such as a Bottle of Water Purification Tablets, for example 5/9.",
-                    "显示一瓶净水药片这类小容器里还剩几个，例如 5/9。", "顯示一瓶淨水錠這類小容器裡還剩幾個，例如 5/9。"),
+                // 決定 534：加上壓塊與報廢機器（2026-12-12）；決定 563 拿掉報廢機器（另開「顯示報廢機器狀態」）、加上壓塊機
+                ("cfg_items_left_tip",
+                    "Show how many are left in small containers such as a Bottle of Water Purification Tablets (for example 5/9), in compacted materials such as Compacted Scrap Metal (12/20), and what is inside a compactor such as a Scrap Compactor (Scrap 25/40).",
+                    "显示一瓶净水药片这类小容器里还剩几个（例如 5/9）、废金属压块这类压块里有几份（例如 12/20），以及废料压块机这类压块机里放了什么（例如 废金属 25/40）。",
+                    "顯示一瓶淨水錠這類小容器裡還剩幾個（例如 5/9）、廢金屬壓塊這類壓塊裡有幾份（例如 12/20），以及廢料壓塊機這類壓塊機裡放了什麼（例如 廢金屬 25/40）。"),
                 ("cfg_dna_trait", "Show DNA Data Disk traits", "显示DNA数据盘的特性", "顯示DNA資料碟的特性"),
                 ("cfg_dna_trait_tip", "Show the trait on a DNA Data Disk, for example {0}.", "显示DNA数据盘上的特性，例如{0}。", "顯示DNA資料碟上的特性，例如{0}。"),
                 ("cfg_berry_quality", "Show BloomBerry quality", "显示荧光莓的品质", "顯示螢光莓的品質"),
@@ -633,6 +650,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         $"{lang} 酒的說明：例子是資訊框的 175₡");
                     var leftTip = SettingDefs.ShowItemsLeft.Tip(s);
                     Check(leftTip.Contains(Rules.ItemsLeftLine(5, 9).Value.Text), $"{lang} 還剩幾個的說明：例子是資訊框的 5/9");
+                    Check(leftTip.Contains(Rules.CompactedLine(12).Text), $"{lang} 還剩幾個的說明：壓塊的例子是資訊框的 12/20");
                     Check(!SettingDefs.ShowTurboReadyIcon.Tip(s).Contains('{'), $"{lang} 增壓器就緒圖示的說明沒有佔位符");
                 }
                 // 選項那三行用這個語言自己下拉選單上的字（9 種語言）
@@ -684,17 +702,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 還剩幾個的格數照一顆佔幾格換算（審查抓到的試劑盒 20 格 → 10 張）
             Check(readerCode.Contains("capacity = SmallContainers.Capacity(item.identifier, capacity);"), "ItemsLeft 照一顆佔幾格換算格數");
 
-            // TagString（照 TagInt）：ReadTagString 只在不內聯的 TagStringCore 裡
-            Eq(Regex.Matches(readerCode, @"\bReadTagString\b").Count, 1, "ItemReader 只在一個地方用到 GameItem.ReadTagString");
-            var core = Regex.Match(readerCode, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static string (\w+)\(GameItem item, string tag\)\s*=>\s*item\.ReadTagString\(tag\);");
-            Check(core.Success, "ReadTagString 放在標了 NoInlining、只做這個呼叫的小方法裡");
-            if (core.Success)
-            {
-                string name = Regex.Escape(core.Groups[1].Value);
-                Eq(Regex.Matches(readerCode, $@"\b{name}\b").Count, 2, $"{core.Groups[1].Value} 只有宣告與一個呼叫的地方");
-                Check(Regex.IsMatch(readerCode, $@"internal static string TagString\(GameItem item, string tag\)\s*\{{\s*if \(!_noReadTagString\)\s*\{{\s*try \{{ return {name}\(item, tag\) \?\? """"; \}}\s*catch \((System\.)?MissingMethodException\)\s*\{{\s*_noReadTagString = true;[^{{}}]*\}}\s*\}}\s*return item\.GetTagReadonly\(tag\)\.GetString\(\) \?\? """";\s*\}}"),
-                    $"TagString：{core.Groups[1].Value} 在 try 裡叫，接 MissingMethodException、記住之後改用 GetTagReadonly(tag).GetString()");
-            }
+            // TagString（照 TagInt）：直接叫遊戲的 ReadTagString（拿掉 Rev13／14 的退路），null 當 ""
+            Check(Regex.IsMatch(readerCode, @"internal static string TagString\(GameItem item, string tag\) => item\.ReadTagString\(tag\) \?\? """";"),
+                "TagString：直接叫 ReadTagString、null 當空字串（沒有退路）");
             // DNA 資料碟：特性 id 經 TagString、登記查字典；遊戲會配置的 GetDiskUses／GetDiskRank／GetDiskTrait 不叫；displayName 只在快取裡讀
             Check(reader.Contains("var trait = PlantTraitRegistry.Get(TagString(item, DnaTraitTag));") && reader.Contains("const string DnaDiskTag = \"DNA_DISK_TAG\", DnaTraitTag = \"DNA_DISK_TRAIT_STRING\", DnaUsesTag = \"DNA_DISK_USES_INT\";")
                 && reader.Contains("int uses = item.IsTag(DnaUsesTag) ? System.Math.Max(1, TagInt(item, DnaUsesTag)) : 1;"), "DNA 資料碟：特性 id 用 TagString、次數照遊戲的規則用 TagInt");
@@ -720,17 +730,18 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(reader.Contains("if (ctx.D.ItemsLeft && ItemsLeft(item, out int left, out int capacity)) body = OneLine(Rules.ItemsLeftLine(left, capacity));"), "小容器：開關關掉不讀");
             // 非機器的圖示路線：兩條路與全店快照用同一個判斷
             string readStatus = Body(reader, "internal static ItemStatus ReadStatus(");
-            int otherAt = readStatus.IndexOf("var other = OtherKindOf(item);", StringComparison.Ordinal), boxAt = readStatus.IndexOf("if (item.contentWindow != null) return BoxStatus(item, ctx);", StringComparison.Ordinal);
+            int otherAt = readStatus.IndexOf("var other = OtherKindOf(item);", StringComparison.Ordinal), boxAt = readStatus.IndexOf("if (item.contentWindow != null) return IsRuinedMachine(item) ? default : BoxStatus(item, ctx);", StringComparison.Ordinal);
             Check(otherAt > 0 && boxAt > otherAt, "常駐那條路：非機器的圖示在箱子前面");
             Check(Body(reader, "static List<Line> ReadBody(").Contains("if (other != OtherKind.None) status = OtherStatus(item, other, ctx);"), "完整資訊那條路：非機器的圖示");
-            Check(reader.Contains("ctx.Icons && (kind != OtherKind.MindReprogrammer || ctx.MindReprogrammer) ? MachineLogic.OtherStatus(kind, Facts(item, kind, ctx)) : default;") && reader.Contains("return new OtherFacts { Owned = GeneralHelper.IsItemOwned(item) };"),
+            Check(reader.Contains("if (!ctx.Icons || kind == OtherKind.MindReprogrammer && !ctx.MindReprogrammer) return default;")
+                && reader.Contains("return MachineLogic.OtherStatus(kind, Facts(item, kind, ctx));") && reader.Contains("return new OtherFacts { Owned = GeneralHelper.IsItemOwned(item) };"),
                 "非機器的圖示：狀態圖示關著不讀、一次性增壓器的事實只有擁有權（魚另外讀，Part160Fish）");
             Check(reader.Contains("ctx.BoxMachines = box.MachineSideCount;") && reader.Contains("ctx.BoxAnimals = box.Animals;"),
                 "除錯 log 的台數：機器那一邊（含非機器的物品）與動物那一邊分開數");
             string scan = Src("StoreScan.cs");
             Check(scan.Contains("var kind = ItemReader.OtherKindOf(item);") && scan.Contains(": MachineLogic.OtherStatus(kind, ItemReader.Facts(item, kind, ctx));")
-                && scan.Contains("sum.AddOther(st);"), "全店快照：非機器的物品算到裝它的箱子（魚另外走 FishReader.BoxStatus，Part160Fish）");
-            int boxTicks = scan.IndexOf("if (perf) Lap(t, ref boxTicks);", StringComparison.Ordinal), addOther = scan.IndexOf("sum.AddOther(st);", StringComparison.Ordinal);
+                && scan.Contains("sum.AddOther(st, kind == OtherKind.DisposableTurbo);"), "全店快照：非機器的物品算到裝它的箱子（魚另外走 FishReader.BoxStatus，Part160Fish）");
+            int boxTicks = scan.IndexOf("if (perf) Lap(t, ref boxTicks);", StringComparison.Ordinal), addOther = scan.IndexOf("sum.AddOther(st, kind == OtherKind.DisposableTurbo);", StringComparison.Ordinal);
             Check(addOther > 0 && boxTicks > addOther, "全店快照：非機器的物品算在箱子那一段的時間裡");
             // 增壓器：儲能與速度用 TagInt、就緒用 IsTag、擁有權另外看
             string rules = Src("MachineRules.cs");
@@ -748,7 +759,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(settings.Contains("ItemsLeft = On(SettingDefs.ShowItemsLeft),") && settings.Contains("DnaTrait = On(SettingDefs.ShowDnaTrait),")
                 && settings.Contains("BerryQuality = (BerryQualityMode)Get(SettingDefs.ShowBerryQuality),") && settings.Contains("WineValue = On(SettingDefs.ShowWineValue),"),
                 "Settings.ReadDisplay 讀 4 個物品頁的新設定");
-            Check(settings.Contains("TurboReady = On(SettingDefs.ShowTurboReadyIcon),") && settings.Contains("|| On(SettingDefs.ShowTurboReadyIcon) || On(SettingDefs.ShowMindReprogrammer));"),
+            Check(settings.Contains("TurboReady = On(SettingDefs.ShowTurboReadyIcon),") && settings.Contains("|| On(SettingDefs.ShowTurboReadyIcon) || On(SettingDefs.ShowMindReprogrammer) || On(SettingDefs.ShowModuleProgrammer));"),
                 "Settings：圖示的設定與 AlwaysIcons 都算增壓器就緒圖示");
             // 顏色：遊戲提示框的 LightGreen、LightRed（RenderHandler.ColorPalette 8035658、12615037）
             string renderer = Src("LabelRenderer.cs");

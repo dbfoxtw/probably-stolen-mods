@@ -86,11 +86,15 @@ namespace ProbablyStolenItemQuickInfo
             ModuleBonus = (ModuleBonusMode)Get(SettingDefs.ShowModuleBonus),
             SpecialModuleNames = On(SettingDefs.ShowSpecialModuleNames),
             ItemsLeft = On(SettingDefs.ShowItemsLeft),
+            RuinedStatus = On(SettingDefs.ShowRuinedMachineStatus),
             DnaTrait = On(SettingDefs.ShowDnaTrait),
             BerryQuality = (BerryQualityMode)Get(SettingDefs.ShowBerryQuality),
             WineValue = On(SettingDefs.ShowWineValue),
             AnimalSex = On(SettingDefs.ShowAnimalSex),
             AnimalAge = On(SettingDefs.ShowAnimalAge),
+            // 決定 592～595：拆開以後的魚的體重和肉量、老鼠的體重
+            FishWeight = (FishWeightMode)Get(SettingDefs.ShowFishWeightAndMeat),
+            RatWeight = On(SettingDefs.ShowRatWeight),
             AnimalStatus = On(SettingDefs.ShowAnimalStatus),
             AnimalHealth = On(SettingDefs.ShowAnimalHealth),
             RatDisease = (RatAlertMode)Get(SettingDefs.ShowRatDisease),
@@ -103,6 +107,8 @@ namespace ProbablyStolenItemQuickInfo
             Calories = On(SettingDefs.ShowCalories),
             CassetteTracks = On(SettingDefs.ShowCassetteTracks),
             CassetteHave = (CassetteHaveMode)Get(SettingDefs.ShowCassetteHaveOne),
+            // 模組編程器的可用次數那行；同一個開關的 ✓ 在 ReadIcons
+            ModuleProgrammer = On(SettingDefs.ShowModuleProgrammer),
         };
 
         /// <summary>狀態圖示的設定：每輪重算時讀成一份（拖滑桿改的不透明度下一輪就套上）。</summary>
@@ -118,8 +124,12 @@ namespace ProbablyStolenItemQuickInfo
             Containers = (ContainerIconMode)Get(SettingDefs.ContainerIcons),
             Animals = (AnimalIconMode)Get(SettingDefs.AnimalContainerIcons),
             Reactor = On(SettingDefs.ShowReactor),
+            // 三選一：不是「不顯示」就畫高級、超科技的 ✓（On＝值不是 0，Off 是 0），「全部」才連一次性的也畫
             TurboReady = On(SettingDefs.ShowTurboReadyIcon),
+            DisposableTurbo = (TurboReadyMode)Get(SettingDefs.ShowTurboReadyIcon) == TurboReadyMode.All,
             MindReprogrammer = On(SettingDefs.ShowMindReprogrammer),
+            // 模組編程器的 ✓：「顯示模組編程器」同時管可用次數那行（ReadDisplay），和增壓器的三選一互不影響
+            ProgrammerReady = On(SettingDefs.ShowModuleProgrammer),
         };
 
         /// <summary>
@@ -166,13 +176,13 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 狀態圖示不按鍵也要畫（Always，而且圖示的開關至少開一個；閒置是三選一，不是「不顯示」就算開，1.6.0 起渦輪增壓器就緒圖示也算，
-        /// 1.8.0 起「顯示心智重編程器」也算，和 IconSettings.AnySwitch 同一個條件）：每幀都讀
-        /// （Runner 決定要不要進常駐那條路），不配置記憶體。
+        /// 1.8.0 起「顯示心智重編程器」也算，和 IconSettings.AnySwitch 同一個條件，增壓器是三選一，不是「不顯示」就算開；
+        /// 「顯示模組編程器」也算）：每幀都讀（Runner 決定要不要進常駐那條路），不配置記憶體。
         /// </summary>
         internal static bool AlwaysIcons =>
             (StatusIconMode)Get(SettingDefs.StatusIcons) == StatusIconMode.Always
             && (On(SettingDefs.ShowWarningIcon) || (IdleIconMode)Get(SettingDefs.ShowIdleIcon) != IdleIconMode.Off || On(SettingDefs.ShowDoneIcon)
-                || On(SettingDefs.ShowTurboReadyIcon) || On(SettingDefs.ShowMindReprogrammer));
+                || On(SettingDefs.ShowTurboReadyIcon) || On(SettingDefs.ShowMindReprogrammer) || On(SettingDefs.ShowModuleProgrammer));
 
         /// <summary>按鍵方式（預設 Hold＝按住顯示）：Toggle 是按一下開、再按一下關（Runner、KeySwitch）。每幀都讀。</summary>
         internal static KeyMode KeyMode => (KeyMode)Get(SettingDefs.KeyMode);

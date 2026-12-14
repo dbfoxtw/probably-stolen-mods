@@ -194,7 +194,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(MachineLogic.OtherStatus(OtherKind.Rat, new OtherFacts { Owned = false, RatWarning = true }).IsEmpty, "OtherStatus：客人的老鼠不畫");
             // 「顯示動物的狀態」關掉時，生病設成「寫字並畫 ⚠」照樣畫 ⚠：Icons 不看 Display（四個開關不管 ⚠）
             var sickRat = WithRat(ok, f => { f.Diseased = true; return f; });
-            var hidden = new Display { AnimalStatus = false, AnimalSex = false, AnimalAge = false, AnimalHealth = false, RatDisease = RatAlertMode.Warning, RatGenes = RatGenesMode.NeuteredOnly };
+            var hidden = new Display { AnimalStatus = false, AnimalSex = false, AnimalAge = false, RatWeight = false, AnimalHealth = false, RatDisease = RatAlertMode.Warning, RatGenes = RatGenesMode.NeuteredOnly };
             Eq(RatRules.Lines(EnL, sickRat, RatStatus.None, null, null, hidden, null, null).Count, 0, "四個開關都關、沒絕育（只顯示絕育）：沒有行");
             Eq(RatRules.Icons(sickRat, RatAlertMode.Warning, RatAlertMode.Text).ToString(), "警告", "四個開關都關：生病當 ⚠ 照畫");
             Eq(MachineLogic.OtherKindOf("rat"), OtherKind.Rat, "rat 是老鼠");
@@ -295,14 +295,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     if (want != null) Eq(RatRows(lines.Take(1).ToList()), want, $"狀態 {st}、懷孕 {pg}：狀態＋懷孕那行在最上面");
                 }
             // 沒有第一行（性別、年齡和體重都關）：HP 接在狀態那行的最後，「狀態 懷孕 2/3 HP 45%」的順序（主線定的）
-            var noFirst = new Display { AnimalSex = false, AnimalAge = false, RatGenes = RatGenesMode.Off };
+            var noFirst = new Display { AnimalSex = false, AnimalAge = false, RatWeight = false, RatGenes = RatGenesMode.Off };
             Eq(RatRows(L(EnL, WithRat(preg, f => { f.Diseased = true; f.Health = 45f; return f; }), RatStatus.Diseased, "Diseased", "Pregnant", noFirst)),
                 "<color=#FF6E64>Diseased</color> <color=#AAEBAA>Pregnant 2/3</color> <color=#FFAA50>HP 45%</color>[Rich,Red]", "沒有第一行：狀態 懷孕 HP");
             Eq(RatRows(L(EnL, WithRat(preg, f => { f.Health = 45f; return f; }), RatStatus.None, null, "Pregnant", noFirst)),
                 "<color=#AAEBAA>Pregnant 2/3</color> <color=#FFAA50>HP 45%</color>[Rich,Green]", "沒有第一行：懷孕 HP");
             Eq(RatRows(L(EnL, WithRat(ok, f => { f.Health = 45f; return f; }), RatStatus.None, null, null, noFirst)), "HP 45%[Normal,Orange]", "沒有第一行、只有 HP：一般的行");
             // 只開性別：「♂ HP 45%」一種顏色，是有符號的一般行
-            var sexOnly = new Display { AnimalAge = false, RatGenes = RatGenesMode.Off };
+            var sexOnly = new Display { AnimalAge = false, RatWeight = false, RatGenes = RatGenesMode.Off };
             Eq(RatRows(L(EnL, WithRat(ok, f => { f.Health = 45f; return f; }), RatStatus.None, null, null, sexOnly)), "HP 45%[Male,Orange]", "只開性別：♂ HP 45%");
             Eq(RatRows(L(EnL, ok, RatStatus.None, null, null, sexOnly)), "[Male,White]", "只開性別、沒有 HP：只有符號");
             // HP 的邊界（低於 60% 才寫、低於 25% 紅字；上限是基因決定的最大健康）：只開性別，第一行就是 HP
@@ -335,7 +335,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             for (int mask = 0; mask < 16; mask++)
             {
                 bool sex = (mask & 1) != 0, age = (mask & 2) != 0, status = (mask & 4) != 0, health = (mask & 8) != 0;
-                var d = new Display { AnimalSex = sex, AnimalAge = age, AnimalStatus = status, AnimalHealth = health, RatGenes = RatGenesMode.Off };
+                // 決定 592 拆開以後：迴圈的「年齡」照拆開以前的「年齡和體重」一個開關（年齡、老鼠的體重一起開關）；分開的組合在 FishMeat592
+                var d = new Display { AnimalSex = sex, AnimalAge = age, RatWeight = age, AnimalStatus = status, AnimalHealth = health, RatGenes = RatGenesMode.Off };
                 string what = $"性別{(sex ? "開" : "關")}、年齡{(age ? "開" : "關")}、狀態{(status ? "開" : "關")}、健康{(health ? "開" : "關")}";
                 var lines = RatRules.Lines(EnL, rat, RatStatus.Starving, "Starving", null, d, null, null);
                 bool first = sex || age, second = status || health && !first;
@@ -506,7 +507,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(lines.Count, 3, "第一行（含 HP）、狀態、基因：三行");
             Eq(Regex.Replace(lines[2].Text, "<[^>]+>", ""), "G1.12 L3.2 I33", "基因在最後一行（幼崽也照勾的寫）");
             // 「顯示老鼠的基因和絕育」三選一 × 絕育／沒絕育 × 勾幾項：只看這個下拉與絕育，不看掃描器
-            var bare = new Display { AnimalSex = false, AnimalAge = false, AnimalStatus = false, AnimalHealth = false };
+            var bare = new Display { AnimalSex = false, AnimalAge = false, RatWeight = false, AnimalStatus = false, AnimalHealth = false };
             foreach (var mode in new[] { RatGenesMode.Off, RatGenesMode.NeuteredOnly, RatGenesMode.GenesOrNeutered })
                 foreach (bool neutered in new[] { false, true })
                     foreach (int shown in new[] { 0, 1 << (int)RatGene.Fertility, 7, 127 })
@@ -824,9 +825,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", SettingDefs.ShowRatGenes.Choices), "Off,NeuteredOnly,GenesOrNeutered", "基因和絕育的選項");
             Eq(string.Join(",", SettingDefs.RatGeneValue.Choices), "Average,Best,Worst", "基因的值的選項");
             Eq(string.Join(",", SettingDefs.RatGenesShown.Choices), "Growth,Litter,Immunity,MaxHealth,Longevity,Hunger,Fertility", "勾選列每一項存的名稱");
-            Eq(defs[0].Index, SettingDefs.FeedLineShows.Index + 1, "老鼠頁接在動物頁（1.8.0 起最後是飼料那行顯示）後面");
+            Eq(defs[0].Index, SettingDefs.ShowRatWeight.Index + 1, "老鼠頁接在動物頁（1.8.0 起最後是飼料那行顯示）後面；決定 592 起第一列是老鼠的體重");
+            Eq(SettingDefs.ShowRatWeight.Index, SettingDefs.FeedLineShows.Index + 1, "老鼠的體重是老鼠頁第一列（位置是 Claude 定的）");
             Eq(defs[4].Index, SettingDefs.All.Count - 1, "老鼠頁是最後一頁（1.8.0 拿掉特殊頁）");
-            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Rats), 5, "老鼠頁 5 個");
+            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Rats), 6, "老鼠頁 6 個（加老鼠的體重）");
             Check(SettingDefs.AffectsSnapshot(SettingDefs.ShowRatDisease) && SettingDefs.AffectsSnapshot(SettingDefs.ShowRatPrion)
                 && !SettingDefs.AffectsSnapshot(SettingDefs.ShowRatGenes) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGeneValue) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGenesShown),
                 "會影響全店快照：生病、朊病毒病（箱子的台數跟著變）；基因的三個不影響");
@@ -1186,8 +1188,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "只要圖示：不讀性別（性別、狀態字、懷孕的字才要；絕育的字只有真的絕育的那隻要，「只顯示絕育」時沒絕育的不多讀）");
             Check(read.IndexOf("if (neutered) f.Neutered = item.IsTag(NeuteredTag);", StringComparison.Ordinal) < read.IndexOf("neutered && f.Neutered", StringComparison.Ordinal),
                 "讀性別之前已經讀了絕育");
-            Check(Regex.IsMatch(read, @"if \(text && lines\.AnimalAge\)\s*\{\s*f\.Age = item\.IsTag\(AgeTag\) \? ItemReader\.TagInt\(item, AgeTag\) : 0;\s*f\.WeightGrams = Mathf\.RoundToInt\(ItemReader\.TagFloat\(item, WeightTag\)\);\s*\}"),
-                "只要圖示：不讀年齡、體重");
+            // 決定 592、593：年齡跟「顯示動物的年齡」、體重跟「顯示老鼠的體重」，各自一個條件
+            Check(Regex.IsMatch(read, @"if \(text && lines\.AnimalAge\) f\.Age = item\.IsTag\(AgeTag\) \? ItemReader\.TagInt\(item, AgeTag\) : 0;")
+                && Regex.IsMatch(read, @"if \(text && lines\.RatWeight\) f\.WeightGrams = Mathf\.RoundToInt\(ItemReader\.TagFloat\(item, WeightTag\)\);"),
+                "只要圖示：不讀年齡、體重（年齡跟年齡的開關、體重跟老鼠的體重的開關）");
             Check(read.Contains("if (neutered) f.Neutered = item.IsTag(NeuteredTag);"), "只要圖示：不讀絕育");
             int statusAt = read.IndexOf("if (!status) return f;", StringComparison.Ordinal);
             Check(statusAt > 0 && read.IndexOf("CurrentStat(item, genes, RatGene.Immunity)", StringComparison.Ordinal) > statusAt && read.IndexOf("item.IsTag(PregnantTag)", StringComparison.Ordinal) > statusAt,
@@ -1218,7 +1222,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             }
             // ReadRat：四個開關、基因、圖示都用不到時什麼都不讀；狀態關著不取字；平均時不問掃描器
             string readRat = Body(reader, "static List<Line> ReadRat(");
-            Check(readRat.Contains("bool lines = d.AnimalSex || d.AnimalAge || d.AnimalStatus || d.AnimalHealth || d.RatGenes != RatGenesMode.Off;")
+            Check(readRat.Contains("bool lines = d.AnimalSex || d.AnimalAge || d.RatWeight || d.AnimalStatus || d.AnimalHealth || d.RatGenes != RatGenesMode.Off;")
                 && readRat.Contains("if (!lines && !ctx.Icons) return null;") && readRat.Contains("var f = RatReader.Read(item, ctx, lines ? d : null, ctx.Icons, out var g);")
                 && readRat.Contains("if (ctx.Icons) status = MachineLogic.OtherStatus(OtherKind.Rat, RatReader.Facts(f, ctx));")
                 && readRat.Contains("string text = d.AnimalStatus ? RatReader.StatusText(st, f.Overcrowding, f.Sex, ctx.S) : null;")
@@ -1248,7 +1252,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(body.Contains("if (ctx.Icons || ctx.D.Durability) cage = RatReader.Cage(item);") && body.Contains("if (ctx.Icons) status = MachineLogic.OtherStatus(other, RatReader.Facts(cage.Value));")
                 && body.Contains("if (ctx.D.Durability) body = OneLine(RatRules.CageReason(ctx.S, cage.Value, ctx.D));"), "ReadBody：籠子的耐久讀一次，圖示、原因行（跟著「顯示耐久度」）共用");
             Eq(Regex.Matches(body, @"RatReader\.Cage\(").Count, 1, "ReadBody：籠子的耐久一輪只讀一次");
-            Check(Body(reader, "internal static List<Line> Read(GameItem item, ReadContext ctx, out ItemStatus status)").Contains("ReadExtras(item, ctx.D, cage)"), "Read：籠子的耐久交給 ReadExtras");
+            Check(Body(reader, "internal static List<Line> Read(GameItem item, ReadContext ctx, out ItemStatus status)").Contains("ReadExtras(item, ctx, cage)"), "Read：籠子的耐久交給 ReadExtras");
             string readStatus = Body(reader, "internal static ItemStatus ReadStatus(");
             Check(readStatus.Contains("return item.contentWindow != null ? WithBox(item, own, ctx) : own;"), "ReadStatus：有自己視窗的非機器物品（籠子、捕鼠夾）合併箱子上的圖示");
             Check(Body(reader, "static ItemExtras ReadExtras(").Contains("if (d.Durability && RatReader.IsCage(item))")

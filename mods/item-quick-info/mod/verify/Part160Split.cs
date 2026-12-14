@@ -460,15 +460,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void SplitSettings()
         {
             var all = SettingDefs.All;
-            Eq(all.Count, 63, "設定共 63 個");
+            Eq(all.Count, 67, "設定共 67 個（加魚的體重和肉量、老鼠的體重）");
             Eq(string.Join(",", all.Where(d => d.Page == SettingPage.Icons).Select(d => d.Key)),
                 "StatusIcons,StatusIconPosition,StatusIconBackground,StatusIconOpacity,ShowWarningIcon,ShowIdleIcon,ShowDoneIcon", "狀態圖示頁 7 列與順序");
             var machines = all.Where(d => d.Page == SettingPage.Machines).Select(d => d.Key).ToList();
-            Eq(machines.Count, 12, "機器頁 12 列（1.8.0 加冰箱、水分收集器，心智重編程器從物品頁搬來）");
+            Eq(machines.Count, 13, "機器頁 13 列（1.8.0 加冰箱、水分收集器，心智重編程器從物品頁搬來，加顯示模組編程器）");
             Eq(machines[0], "ContainerIcons", "機器頁第一列：在箱子上顯示機器圖示");
             Eq(machines.IndexOf("ShowTurboReadyIcon"), machines.IndexOf("ShowReactor") + 1, "顯示渦輪增壓器就緒圖示在「顯示反應爐」下面");
             var animals = all.Where(d => d.Page == SettingPage.Animals).Select(d => d.Key).ToList();
-            Eq(animals.Count, 7, "動物頁 7 列（加飼料那行顯示）");
+            Eq(animals.Count, 8, "動物頁 8 列（加飼料那行顯示，加魚的體重和肉量）");
             Eq(animals[0], "AnimalContainerIcons", "動物頁第一列：在箱子上顯示動物圖示");
             var d0 = SettingDefs.AnimalContainerIcons;
             Check(d0.IsChoice && d0.Key == "AnimalContainerIcons" && d0.Page == SettingPage.Animals && d0.Default == (int)AnimalIconMode.All, "新設定：三選一、key AnimalContainerIcons、動物頁、預設全部");
@@ -550,10 +550,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "Show status icons on a container (such as an Animal Cage, a Recirculating Aquaculture System or a backpack) for the fish and rats inside it, such as starving rats or fish that will die tonight; Animal Cages with low durability also get the warning sign. The check mark is added when a Mouse Trap caught a rat or a sturgeon is carrying eggs (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nAll = the check mark too",
                     "箱子（例如动物笼、循环水养殖系统、背包）里的鱼或老鼠需要处理时，箱子上也显示警告，例如挨饿的老鼠、今晚会死的鱼；动物笼耐久低也显示警告。捕鼠夹抓到老鼠、鲟鱼怀卵时加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示动物的图标\n只有警告＝只显示警告\n全部＝也显示对勾",
                     "箱子（例如動物籠、循環水養殖系統、背包）裡的魚或老鼠需要處理時，箱子上也顯示警告，例如挨餓的老鼠、今晚會死的魚；動物籠耐久低也顯示警告。捕鼠夾抓到老鼠、鱘魚懷卵時加上勾號（要打開「狀態圖示」）。\n不顯示＝箱子上不顯示動物的圖示\n只有警告＝只顯示警告\n全部＝也顯示勾號"),
+                // 決定 566 起改成三選一的說明（加的「要打開狀態圖示」照留）
                 ("cfg_turbo_ready_icon_tip",
-                    "Show a check mark on Turbo Boosters that are ready to use: Disposable ones always, Advanced and Hypertech ones when their status is Ready (needs Status icons).",
-                    "涡轮增压器可以使用时显示对勾：一次性涡轮增压器一直显示，高级、超科技涡轮增压器在状态是“就绪”时显示（要打开“状态图标”）。",
-                    "渦輪增壓器可以使用時顯示勾號：一次性渦輪增壓器一直顯示，高級、超科技渦輪增壓器在狀態是「就緒」時顯示（要打開「狀態圖示」）。"),
+                    "Show a check mark on Turbo Boosters that are ready to use: Advanced and Hypertech ones when their status is Ready. Disposable ones have no status; with All they always show it, and so do boxes holding them (needs Status icons).",
+                    "涡轮增压器可以使用时显示对勾：高级、超科技涡轮增压器在状态是“就绪”时显示；一次性涡轮增压器没有状态，选“全部”时一直显示，放着它的箱子也一样（要打开“状态图标”）。",
+                    "渦輪增壓器可以使用時顯示勾號：高級、超科技渦輪增壓器在狀態是「就緒」時顯示；一次性渦輪增壓器沒有狀態，選「全部」時一直顯示，放著它的箱子也一樣（要打開「狀態圖示」）。"),
                 ("info_prefix_feed", "Feed", "饲料", "飼料"),
             };
             foreach (var (key, e, z, h) in finals)
@@ -611,7 +612,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "全店快照：機器狀態存機器的部分，養殖系統動物的部分另外存");
             Check(scan.Contains("sum.Add(kv.Value);") && scan.Contains("if (_rasAnimals.TryGetValue(item, out var animal)) sum.AddRasAnimal(animal);"),
                 "全店快照：機器區裡的養殖系統，機器的部分 Add、動物的部分 AddRasAnimal（不再算成一個動物）");
-            Check(scan.Contains("if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);") && scan.Contains("else sum.AddOther(st);"),
+            Check(scan.Contains("if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);") && scan.Contains("else sum.AddOther(st, kind == OtherKind.DisposableTurbo);"),
                 "全店快照：魚、老鼠、動物籠、捕鼠夾算動物那一邊，一次性增壓器算機器那一邊");
             Check(!Code(Src("FeedRules.cs")).Contains("MeatLimited") && !Code(Src("FeedRules.cs")).Contains("HostKcal") && !Code(Src("FeedRules.cs")).Contains("WithFeedWarning"),
                 "拿掉受肉限制（被取代）與籠子 ⚠ 併進機器那一邊的寫法");

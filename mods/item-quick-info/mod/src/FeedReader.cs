@@ -7,8 +7,7 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 從遊戲讀飼料（1.6.0 第 ④ 段，測完的 366、369～371）：一群（魚缸、一個格子的老鼠）的會吃的動物、能到的牲畜飼料分配器、直接放著的食物，
     /// 交給不碰 Unity 的 FeedRules 模擬，再組循環水養殖系統、動物籠、分配器的行與 ⚠ 的判斷。只讀，不改任何東西。
-    /// 兩條分支都能跑：用到的 MachineFeedDispenser、AnimalCage、MachineRAS、AquacultureHelper、FishSpecies、AnimalSpecies 兩版一樣
-    /// （Rev13 的 MachineFeedDispenser 只少 FlushPendingAutoBlend，不用）；Rev13 沒有的 GameItem.ReadTag* 走 ItemReader.TagInt／TagFloat／TagString 的退路。
+    /// tag 的數字、字串經 ItemReader.TagInt／TagFloat／TagString 讀（遊戲的 ReadTag*，不配置、不建 tag）。
     /// 效能（常駐那條路 Always 時每 0.25 秒）：遊戲的 public 方法（GetAnimalKcal、GetMeatKcal、GetAvailableKcal、GetTargetPercent、GetHunger、
     /// GeneticHelper.GetCurrentStat、GetExpectedDrainTonight…）都走 GetTagReadonly（每次複製一份、Rev13 上 tag 不存在時還會建一個），這裡照抄算式；
     /// 消耗的算式（GetNightlyDrain、private 的 GetWeightAtAge、魚卵）照抄成 FeedRules 的純函式。一群一輪只讀、只算一次（ReadContext.FeedOf：照格子快取，宿主與它的分配器共用），
@@ -56,7 +55,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 一台分配器混合過的熱量（FeedBin；還沒混合的格子裡的東西不算）：桶都先看 IsTag 再 TagInt（沒有的是 0）。遊戲寫進有值的桶只在混合時
         /// （MachineFeedDispenser.TryBlendItem，一律 Enable）；DrawKcal 只改已經存在的桶，清空（EmptyStorage）寫 0、沒有 Enable 時 IsTag 是 false，讀成 0 一樣。
-        /// 先看 IsTag，Rev13 的退路（GetTagReadonly）才不會替分配器建 tag。肉＝STORED_MEAT＋每種動物的肉桶（GetMeatKcal），鼠肉另外記。
+        /// 先看 IsTag（1.8.1 以前 Rev13 的退路 GetTagReadonly 要先看才不會替分配器建 tag；沒啟用的照遊戲當作沒有）。肉＝STORED_MEAT＋每種動物的肉桶（GetMeatKcal），鼠肉另外記。
         /// 「餵食至」照 GetTargetPercent（166 行）：沒有那個 tag 是 85，有的話夾 0～100。
         /// </summary>
         static FeedBin ReadBin(GameItem d)
@@ -91,7 +90,7 @@ namespace ProbablyStolenItemQuickInfo
         static GameItem _known;
         static FeedBin _knownBin;
 
-        /// <summary>是肉（FeedRules.IsMeatFood；MEAT_TYPE_TAG 遊戲設的時候一律 Enable，先看 IsTag 才不會在 Rev13 替物品建 tag）。</summary>
+        /// <summary>是肉（FeedRules.IsMeatFood；MEAT_TYPE_TAG 遊戲設的時候一律 Enable，先看 IsTag）。</summary>
         static bool IsMeat(GameItem item) =>
             FeedRules.IsMeatFood(item.IsTag(MeatFoodTag), item.IsTag(MeatTypeTag) ? ItemReader.TagString(item, MeatTypeTag) : null);
 
