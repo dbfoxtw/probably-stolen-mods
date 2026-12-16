@@ -77,10 +77,20 @@ namespace ProbablyStolenCompactorTooltip
         }
     }
 
-    /// <summary>判斷三種情況、組字、加進遊戲的 builder；使用／裝備那條路的篩選。</summary>
+    /// <summary>判斷四種情況、組字、加進遊戲的 builder；使用／裝備那條路的篩選。</summary>
     static class CompactorTooltip
     {
-        enum Situation { None, Pack, Merge, AddByHand }
+        /// <summary>壓、併入（工具併壓塊）、手動加（散材料加進壓塊）、併壓塊（壓塊併壓塊，遊戲 1.0.1.6 起）。</summary>
+        enum Situation { None, Pack, Merge, AddByHand, MergeBlock }
+
+        /// <summary>
+        /// 遊戲有沒有「壓塊併壓塊」（1.0.1.6 起）：第一次遇到拿壓塊指著同種壓塊時才算（MergeBlockSupported），之後用存著的結果。
+        /// </summary>
+        static bool _mergeBlockChecked, _mergeBlockSupported;
+        /// <summary>版本判斷丟了例外（API 不見了）：除錯 log 照實寫「判斷失敗」，不寫成「1.0.1.6 以前」。</summary>
+        static bool _mergeBlockFailed;
+        /// <summary>除錯模式下版本判斷的結果記過了沒（和算的時候分開記：算的時候除錯標記還沒讀到也補得上）。</summary>
+        static bool _mergeBlockLogged;
 
         /// <summary>除錯 log 的摘要前面標的來源（分得出是哪條路加的）。</summary>
         internal const string SourceSelect = "使用／裝備";
@@ -110,7 +120,7 @@ namespace ProbablyStolenCompactorTooltip
         static int _lastFrame = -1;
         static RichTextBuilder _lastBuilder;
 
-        /// <summary>除錯模式：上一次記進 log 的摘要（不是三種情況時清掉，下次指回來會再記）。</summary>
+        /// <summary>除錯模式：上一次記進 log 的摘要（不是四種情況時清掉，下次指回來會再記）。</summary>
         static string _lastSummary;
 
         /// <summary>組好的那一行：字與顏色（一律只加一行）。</summary>
@@ -189,7 +199,7 @@ namespace ProbablyStolenCompactorTooltip
         }
 
         /// <summary>
-        /// 判斷情況、讀格子、組好那一行的字；不是三種情況（或讀不到格子）時回傳 null。
+        /// 判斷情況、讀格子、組好那一行的字；不是四種情況（或讀不到格子）時回傳 null。
         /// 字組好才交給呼叫的人加進 builder：中途出錯時一行都不加，提示照原版。source 只給除錯 log 用。
         /// 只從 NoInlining 的方法叫（AppendLine、DragTooltip 的第二段），用到的遊戲成員的 JIT 失敗不會跑到篩選段。
         /// </summary>
@@ -206,9 +216,10 @@ namespace ProbablyStolenCompactorTooltip
             var counts = new List<int>();
             bool noRoom;
             TooltipLine pick;
-            if (sit == Situation.AddByHand)
+            if (sit == Situation.AddByHand || sit == Situation.MergeBlock)
             {
-                // 手動加：只看被指的那一塊，已經滿了就是「沒有空位」（規則在 TooltipLines.PickAddByHand）
+                // 手動加、併壓塊：只看被指的那一塊，已經滿了就是「沒有空位」（規則在 TooltipLines.PickAddByHand）。
+                // 併壓塊放不下全部時剩下的留在手上那塊，不另外寫（沒選丙）
                 int n = MaterialCompactorHelper.GetCount(target);
                 counts.Add(n);
                 pick = TooltipLines.PickAddByHand(n, max);
@@ -257,10 +268,14 @@ namespace ProbablyStolenCompactorTooltip
         }
 
         /// <summary>
-        /// 三種情況：都只看 id，不看能不能壓或加（偷來的、有特性的材料出紅字時照樣顯示數量）。
+        /// 四種情況：都只看 id，不看能不能壓、加或併（偷來的、有特性的、不是自己的出紅字時照樣顯示數量）。
         /// - 壓：手上是壓塊工具、指著它收的材料（KindOfToolFor 自己檢查工具標籤與 id）。
         /// - 併入：手上是壓塊工具、指著它的壓塊（就是遊戲私有的 KindOfPackedTarget）。
-        /// - 手動加：手上是可以手動加的散材料（廢料壓塊機的兩種不行）、指著同一種的壓塊。
+        /// - 併壓塊：手上是壓塊、指著同種的另一塊（比 compactedId），只在遊戲 1.0.1.6 以後（MergeBlockSupported）。
+        ///   不呼叫遊戲的 MayMergeInto／CanMergeInto：只有 1.0.1.6 起才有，用了在 1.0.1.5 一 JIT 就丟 MissingMethodException，
+        ///   而且決定 6 本來就不看遊戲讓不讓併。1.0.1.5 沒有這種併法，當成不是任何一種情況。
+        /// - 手動加：手上是可以手動加的散材料（照遊戲的 CanAddByHand：101-Rev5 廢料壓塊機的兩種不行，Rev6 起六種都可以）、
+        ///   指著同一種的壓塊。KindOfMaterial 只認散材料的 id，手上是壓塊時不會走到這裡。
         /// </summary>
         static Situation Classify(GameItem tool, GameItem target, out MaterialCompactorHelper.Kind kind)
         {
@@ -271,6 +286,16 @@ namespace ProbablyStolenCompactorTooltip
             {
                 kind = MaterialCompactorHelper.KindOfCompacted(target);
                 if (kind != null && kind.toolId == tool.identifier) return Situation.Merge;
+                kind = null;
+                return Situation.None;
+            }
+
+            var held = MaterialCompactorHelper.KindOfCompacted(tool);
+            if (held != null)
+            {
+                // 呼叫的人已經擋掉同一個物品（Append、拖曳的兩條），這裡再比一次：指著自己不是併壓塊
+                kind = ReferenceEquals(tool, target) ? null : MaterialCompactorHelper.KindOfCompacted(target);
+                if (kind != null && kind.compactedId == held.compactedId && MergeBlockSupported()) return Situation.MergeBlock;
                 kind = null;
                 return Situation.None;
             }
@@ -292,12 +317,62 @@ namespace ProbablyStolenCompactorTooltip
         static void LogSummary(string source, Situation sit, GameItem tool, GameItem target, List<int> counts, bool noRoom, TooltipLine pick)
         {
             string shown = pick.Warning ? "顯示「沒有空位」" : $"顯示 {pick.Count}/{MaterialCompactorHelper.MAX_STACK}";
-            string summary = sit == Situation.AddByHand
-                ? $"（{source}）手動加：{tool.identifier} 指著 {target.identifier}，這塊 {counts[0]}，{shown}"
+            string summary = sit == Situation.AddByHand || sit == Situation.MergeBlock
+                ? $"（{source}）{(sit == Situation.AddByHand ? "手動加" : "併壓塊")}：{tool.identifier} 指著 {target.identifier}，這塊 {counts[0]}，{shown}"
                 : $"（{source}）{(sit == Situation.Pack ? "壓" : "併入")}：{tool.identifier} 指著 {target.identifier}，壓塊 [{string.Join(", ", counts)}]，{(noRoom ? "沒有空位" : "有空位")}，{shown}";
             if (summary == _lastSummary) return;
             _lastSummary = summary;
             CompactorTooltipMod.DebugLog(summary);
         }
+
+        /// <summary>
+        /// 遊戲有沒有「壓塊併壓塊」：ModHelper.IsGameVersionAtLeast("1.0.1.6")。只算一次，結果存在靜態欄位。
+        /// 只從 Classify 叫（第二段），不放進篩選段 Append：那裡全遊戲每次 Build 都跑，不能多做事。
+        /// 101-Rev5、Rev6 的 ModHelper 都有這兩個 API；萬一以後的版本拿掉了，Mono 是在 JIT 編譯「含有那個呼叫的方法」時
+        /// 丟 MissingMethodException，那個方法就是 NoInlining 的 QueryMergeBlockVersion，例外會在這裡叫它的那一行丟出來、
+        /// 被這裡的 try 接住（當成沒有、記一次）。不讓它往外傳：BuildPatch 遇到 MissingMemberException 會把整條使用／裝備
+        /// （拖曳那邊是整個拖曳）關掉，為了一個新情況賠上原本三種不划算。這個方法自己不直接碰那兩個 API，JIT 它不會失敗；
+        /// 有 try/catch 的方法 Mono 也不會內聯進 Classify。
+        /// </summary>
+        static bool MergeBlockSupported()
+        {
+            if (!_mergeBlockChecked)
+            {
+                // 先設已算過：判斷失敗也不會每幀再試、每幀再丟一次
+                _mergeBlockChecked = true;
+                try { _mergeBlockSupported = QueryMergeBlockVersion(); }
+                catch (Exception e)
+                {
+                    _mergeBlockSupported = false;
+                    _mergeBlockFailed = true;
+                    CompactorTooltipMod.LogOnce("判斷遊戲版本（拿壓塊指著同種壓塊時先不顯示）", e);
+                }
+            }
+            if (CompactorTooltipMod.Debug && !_mergeBlockLogged)
+            {
+                // 實機測試靠這行確認走對了哪一邊
+                _mergeBlockLogged = true;
+                string version;
+                try { version = QueryGameVersion(); }
+                catch (Exception) { version = "（讀不到）"; }
+                CompactorTooltipMod.DebugLog(_mergeBlockFailed
+                    ? $"遊戲版本 {version}：版本判斷失敗，拿壓塊指著同種壓塊時先不顯示"
+                    : _mergeBlockSupported
+                        ? $"遊戲版本 {version}：拿壓塊指著同種壓塊時也顯示"
+                        : $"遊戲版本 {version}（1.0.1.6 以前）：拿壓塊指著同種壓塊時不顯示");
+            }
+            return _mergeBlockSupported;
+        }
+
+        /// <summary>
+        /// 只包一個遊戲 API 的呼叫。NoInlining：不讓 JIT 把它併進 MergeBlockSupported，API 不見時的 JIT 失敗才會落在
+        /// MergeBlockSupported 的 try 裡面（見那裡的說明）。
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool QueryMergeBlockVersion() => ModHelper.IsGameVersionAtLeast("1.0.1.6");
+
+        /// <summary>除錯 log 用的版本字串，NoInlining 的原因同 QueryMergeBlockVersion。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static string QueryGameVersion() => ModHelper.GetGameVersion();
     }
 }

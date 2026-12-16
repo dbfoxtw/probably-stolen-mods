@@ -1,5 +1,17 @@
 # 版本紀錄（Changelog）
 
+## v1.1.0（2026-12-16）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+
+- 拿壓塊、托盤、盒子或捲軸指著同種的另一個、把它併過去時，提示下面也多一行，寫被指的那個，例如「垃圾：12/20」；那個滿了寫「垃圾：沒有空位」。遊戲 101-REV6 起才能這樣併（目前在 beta 分支）。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; the 101-REV6 beta branch is also supported)
+
+- When you hold a block, tray, box or spool over another one of the same kind to merge them, the hint also gets one more line showing the one you're pointing at, such as "Junk: 12/20", or "Junk: no room" when it's full. Merging like this is new in the game's 101-REV6 (currently on the beta branch).
+
 ## v1.0.0（2026-12-13）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）

@@ -8,7 +8,7 @@ namespace ProbablyStolenCompactorTooltip
 {
     // 拖曳時的提示。拖曳走遊戲的 ItemMouseDragHandler.Drag，不經過 ItemSelectHandler：
     // - 能用時遊戲用 RichTextGenerator.UseItemOnOtherItem 組綠字：記下那次的手上、目標與 builder，Build 時照樣在最後加我們的那一行。
-    // - 不能用時遊戲什麼都不叫（提示框停在上一次的字）：遊戲沒組提示、目標又是三種情況之一，就自己補一個提示（紅字＋我們的那一行）。
+    // - 不能用時遊戲什麼都不叫（提示框停在上一次的字）：遊戲沒組提示、目標又是四種情況之一，就自己補一個提示（紅字＋我們的那一行）。
     // 兩個目標都用 Prepare＋TargetMethod（照繁中 mod 的 TextAnimatorPatch）：Drag 是 private、UseItemOnOtherItem 也可能改，
     // 寫在屬性上的話找不到時 PatchAll 丟例外、整個 mod 不能啟用；這樣找不到只少拖曳這部分，使用／裝備照樣有。
     // 目標用 typeof＋字面的名稱與參數型別找，參數型別寫死：簽名變了就不掛（不會綁錯 __0、__1、__4 那幾個位置的參數）。
@@ -178,7 +178,7 @@ namespace ProbablyStolenCompactorTooltip
         static GameItem _useTool, _useTarget;
 
         /// <summary>
-        /// 畫面上是我們補的提示（之後遊戲沒組提示、又不是三種情況時要收掉）；_ownTool 是那時拖的東西。
+        /// 畫面上是我們補的提示（之後遊戲沒組提示、又不是四種情況時要收掉）；_ownTool 是那時拖的東西。
         /// 兩個一起設（補成功時）、一起清（ClearOwnMark）。
         /// </summary>
         static bool _ownShown;
@@ -278,7 +278,7 @@ namespace ProbablyStolenCompactorTooltip
         }
 
         /// <summary>
-        /// Drag 跑完（Postfix）：遊戲沒組提示、目標是三種情況之一、而且遊戲說不能用，就自己補；
+        /// Drag 跑完（Postfix）：遊戲沒組提示、目標是四種情況之一、而且遊戲說不能用，就自己補；
         /// 畫面上是我們補的、這次又不該補就收掉（不留過期的字）。
         /// 規則在 DragRules.Decide（離線測）。NoInlining：用到的遊戲成員不見時，JIT 失敗留在這裡、由 Postfix 接住只關掉拖曳。
         /// </summary>

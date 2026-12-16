@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace ProbablyStolenCompactorTooltip
 {
     /// <summary>
-    /// 壓塊提示：拿著廢料壓塊機、零件整理器或繞線器指著材料時，滑鼠旁的提示多寫工具裡那種材料的壓塊數量（攔截在 Patches.cs、拖曳的在 DragTooltip.cs，挑哪一行的規則在 TooltipLines.cs）。
+    /// 壓塊提示：拿著廢料壓塊機、零件整理器或繞線器指著材料時，滑鼠旁的提示多寫工具裡那種材料的壓塊數量；1.1.0 起拿壓塊指著同種壓塊時也寫被指的那塊（攔截在 Patches.cs、拖曳的在 DragTooltip.cs，挑哪一行的規則在 TooltipLines.cs）。
     /// 官方格式的 mod（manifest.xml 與 IMod，骨架照提示框延遲）：遊戲的 mod 載入器先用自己的 Harmony PatchAll，
     /// 再呼叫 Init、OnEnable；結束遊戲、信任清單封鎖或總開關暫停時呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
     /// 不做設定、不寫任何檔、不宣告任何權限；遊戲存檔完全不碰。

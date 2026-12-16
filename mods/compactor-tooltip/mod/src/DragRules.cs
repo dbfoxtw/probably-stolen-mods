@@ -7,9 +7,9 @@ namespace ProbablyStolenCompactorTooltip
         Nothing,
         /// <summary>畫面上不是（或不再是）我們補的提示：清掉記號，不動畫面。</summary>
         ClearMark,
-        /// <summary>遊戲沒組提示、目標是三種情況之一：自己補一個提示（紅字＋我們的那一行）。</summary>
+        /// <summary>遊戲沒組提示、目標是四種情況之一：自己補一個提示（紅字＋我們的那一行）。</summary>
         ShowOwn,
-        /// <summary>遊戲沒組提示、也不是三種情況，畫面上卻是我們先前補的：收掉，免得留著過期的字。</summary>
+        /// <summary>遊戲沒組提示、也不是四種情況，畫面上卻是我們先前補的：收掉，免得留著過期的字。</summary>
         HideOwn,
     }
 
@@ -22,7 +22,7 @@ namespace ProbablyStolenCompactorTooltip
     {
         /// <summary>
         /// dragging：拖曳中（ItemMouseDragHandler.IsDraggingItem）；gameBuilt：這次 Drag 遊戲有沒有組提示（不管哪一種）；
-        /// situation：手上與目標是三種情況之一（壓、併入、手動加），而且遊戲說不能用（MayTarget && CanTarget 不成立；能用卻沒組提示時不補，紅字才和遊戲一致）；ownShown：畫面上是不是我們補的提示。
+        /// situation：手上與目標是四種情況之一（壓、併入、手動加、併壓塊），而且遊戲說不能用（MayTarget && CanTarget 不成立；能用卻沒組提示時不補，紅字才和遊戲一致）；ownShown：畫面上是不是我們補的提示。
         /// </summary>
         internal static DragAction Decide(bool dragging, bool gameBuilt, bool situation, bool ownShown)
         {

@@ -37,7 +37,7 @@ namespace ProbablyStolenCompactorTooltip
     {
         /// <summary>
         /// counts：照格子順序的每塊數量；max：一塊的上限；noRoom：這種材料沒有空位放。
-        /// 壓傳工具格子裡這種的壓塊與遊戲 HasRoom 的結果；併入傳排除被指那塊的壓塊與 MergeHasRoom 的結果。手動加用 PickAddByHand。
+        /// 壓傳工具格子裡這種的壓塊與遊戲 HasRoom 的結果；併入傳排除被指那塊的壓塊與 MergeHasRoom 的結果。手動加、併壓塊用 PickAddByHand。
         /// </summary>
         internal static TooltipLine Pick(IList<int> counts, int max, bool noRoom)
         {
@@ -49,7 +49,7 @@ namespace ProbablyStolenCompactorTooltip
         }
 
         /// <summary>
-        /// 手動加：只看被指的那一塊。已經滿了（n >= max）就是「沒有空位」，否則寫那塊的數量。
+        /// 手動加、併壓塊：只看被指的那一塊。已經滿了（n >= max）就是「沒有空位」，否則寫那塊的數量。
         /// </summary>
         internal static TooltipLine PickAddByHand(int n, int max) =>
             n >= max ? TooltipLine.WarningLine() : TooltipLine.CountLine(n);
