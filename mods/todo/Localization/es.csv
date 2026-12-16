@@ -45,7 +45,7 @@ save_mode,Guardado
 save_immediate,Al instante
 save_follow,Con la partida
 save_immediate_hint,Los cambios se guardan al instante y se mantienen al cargar una partida.
-save_follow_hint,Los cambios solo cuentan cuando el juego guarda (partida nueva, o al dormir para terminar el día). Si cargas a mitad de un día, la lista vuelve a como estaba en el último guardado.
+save_follow_hint,Los cambios solo cuentan cuando el juego guarda. Al cargar una partida, la lista vuelve a como estaba en el último guardado.
 
 # Styles
 style,Estilo

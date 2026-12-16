@@ -102,6 +102,9 @@ namespace ProbablyStolenTodo
         {
             try { _panel?.FlushEdits(); }
             catch (Exception e) { Log.Warning($"關遊戲前存檔失敗：{LogPaths.Hide(e.Message)}"); }
+            // 編輯中擋著遊戲的自動存檔（或擋的時候失敗、不確定擋了沒）的話解除。遊戲停用 mod 時自己也會清掉，這裡是保險
+            if (_autosave.MaybeBlocked && !GameVersion.TryUnblockAutosave(out _, out var unblockError))
+                Log.Warning($"關遊戲前解除擋自動存檔失敗：{LogPaths.Hide(unblockError)}");
             if (_debug) Log.Msg(InputBlocker.Stats());
             Ready = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -164,7 +167,14 @@ namespace ProbablyStolenTodo
             _debugChecked = true;
             try { _debug = ModHelper.ModFileExists(ModId, "debug"); }
             catch (Exception e) { Log.Warning($"讀取除錯標記失敗：{LogPaths.Hide(e.Message)}"); }
-            if (_debug) Log.Msg("除錯模式：每分鐘把輸入攔截的統計寫進 log");
+            if (_debug)
+            {
+                Log.Msg("除錯模式：每分鐘把輸入攔截的統計寫進 log");
+                // 實機測試靠這行確認走對了哪一邊（兩條 Steam 分支用同一份 DLL）
+                Log.Msg(GameVersion.Rev6
+                    ? "遊戲 1.0.1.6 以後：有白天的自動存檔（「跟著遊戲存檔」時編輯中擋住；自動存檔不算結束這一天）"
+                    : "遊戲 1.0.1.6 以前：沒有白天的自動存檔");
+            }
         }
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -319,6 +329,8 @@ namespace ProbablyStolenTodo
                 }
                 catch (Exception e) { LogOnce("更新懸浮單失敗", e); }
             }
+            // 不在店鋪時也要跑：擋著的時候回主選單，要在這裡解除
+            UpdateAutosaveBlock();
             if (_debug && Time.unscaledTime >= _nextReport)
             {
                 _nextReport = Time.unscaledTime + 60f;
@@ -326,6 +338,75 @@ namespace ProbablyStolenTodo
                 if (stats != _lastStats) Log.Msg(stats);
                 _lastStats = stats;
             }
+        }
+
+        /// <summary>編輯中擋住遊戲自動存檔的狀態（判斷在不碰 Unity 的 AutosaveBlock）。</summary>
+        readonly AutosaveBlock _autosave = new AutosaveBlock();
+        /// <summary>擋住、解除自動存檔失敗的警告各寫過了（失敗後每秒再試，不每次寫）。</summary>
+        bool _blockWarned, _unblockWarned;
+        /// <summary>
+        /// 「懸浮單在編輯中」（TodoPanel.Editing）交給 AutosaveBlock.Want 最後才問（前面的條件不成立就不讀 Unity）。存成欄位：
+        /// 每幀寫 lambda 的話，抓 this 的 lambda 每次都會建一個新的委派。
+        /// </summary>
+        Func<bool> _editing;
+        /// <summary>擋自動存檔的原因：遊戲只在它的除錯畫面顯示（「blocked by the mod dbfoxtw.todo: …」），用英文。</summary>
+        const string AutosaveReason = "the player is editing the Simple To-Do list";
+
+        /// <summary>
+        /// 每一幀（不只在店鋪裡）：「跟著遊戲存檔」時編輯中擋住遊戲白天的自動存檔（1.0.1.6 起）。
+        /// 不擋的話自動存檔時 OnGameSaved 先結束輸入框（FlushEdits），玩家打到一半的字會被中斷；拖動排列中、按住 ↻ 留著空白列時
+        /// 資料是半途的狀態，會被寫進待辦檔（2.2.3 GPT 發布審查 G2、G3）。
+        /// 該不該擋：在店鋪、懸浮單活著、「跟著遊戲存檔」真的生效（和存檔點用的同一個條件）、懸浮單在編輯中（TodoPanel.Editing：
+        /// 讀每列輸入框的 isFocused 與拖動、留著的空白列，懸浮單藏著時一定是 false）。和上次套用的狀態不同時才叫遊戲（AutosaveBlock.Next），其他幀不碰遊戲。
+        /// 1.0.1.5 沒有自動存檔、也沒有這些 API：完全不叫，也不記狀態。
+        /// 判斷是 1.0.1.6 以後、叫遊戲時卻發現沒有這個 API（AutosaveBlock.MissingApi）：寫一次警告，之後停用（AutosaveBlock.Disabled）。
+        /// </summary>
+        void UpdateAutosaveBlock()
+        {
+            if (!GameVersion.Rev6 || _autosave.Disabled) return;
+            if (_editing == null) _editing = () => _panel != null && _panel.Editing();
+            bool want = false;
+            try
+            {
+                want = AutosaveBlock.Want(_inStore, _panel != null && _panel.Alive, _settings.FollowGame, GameHooks.SaveHooked, _editing);
+            }
+            catch (Exception e) { LogOnce("判斷要不要擋自動存檔失敗（當成不擋）", e); }
+            float now = Time.unscaledTime;
+            var call = _autosave.Next(want, now);
+            if (call == AutosaveCall.None) return;
+            Exception error;
+            bool ok;
+            bool wasBlocked = _autosave.Blocked;
+            if (call == AutosaveCall.Block)
+            {
+                ok = GameVersion.TryBlockAutosave(AutosaveReason, out error);
+                if (ok && _debug) Log.Msg("編輯中：擋住遊戲的自動存檔");
+            }
+            else
+            {
+                ok = GameVersion.TryUnblockAutosave(out bool removed, out error);
+                if (ok && _debug) Log.Msg($"結束編輯（或離開店鋪、改了存檔點）：解除擋自動存檔{(removed ? "" : "（遊戲那邊已經沒有擋了）")}");
+            }
+            bool missingApi = !ok && AutosaveBlock.MissingApi(error);
+            if (missingApi)
+            {
+                // 停用後不會再走到這裡，只寫一次。解除的 API 不見而之前擋成了的話，遊戲那邊的擋解除不了
+                Log.Warning(call == AutosaveCall.Unblock
+                    ? $"這版遊戲沒有解除擋自動存檔的 API，之後不再擋（編輯中遊戲照樣可能自動存檔、結束輸入框"
+                      + $"{(wasBlocked ? "；剛才擋住的解除不了，遊戲可能不會自動存檔" : "")}）：{LogPaths.Hide(error)}"
+                    : $"這版遊戲沒有擋自動存檔的 API，之後不再擋（編輯中遊戲照樣可能自動存檔、結束輸入框）：{LogPaths.Hide(error)}");
+            }
+            else if (!ok && call == AutosaveCall.Block && !_blockWarned)
+            {
+                _blockWarned = true;
+                Log.Warning($"擋住遊戲的自動存檔失敗（編輯中遊戲照樣可能自動存檔、結束輸入框）：{LogPaths.Hide(error)}");
+            }
+            else if (!ok && call == AutosaveCall.Unblock && !_unblockWarned)
+            {
+                _unblockWarned = true;
+                Log.Warning($"解除擋自動存檔失敗（之後每秒再試；一直失敗的話遊戲不會自動存檔）：{LogPaths.Hide(error)}");
+            }
+            _autosave.Done(call, ok, now, missingApi);
         }
 
         /// <summary>每 0.5 秒：語言變了就重建介面；這場遊戲（槽位、runID）變了就換一份待辦。</summary>

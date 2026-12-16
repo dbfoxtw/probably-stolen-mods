@@ -834,6 +834,9 @@ namespace ProbablyStolenTodo
         /// </summary>
         public bool Typing => AnyFocused();
 
+        /// <summary>懸浮單在編輯中（打字、拖動排列、按住 ↻ 留著的空白列）：「跟著遊戲存檔」時擋遊戲的自動存檔用（<see cref="AutosaveBlock.Editing"/>）。</summary>
+        public bool Editing() => AutosaveBlock.Editing(AnyFocused(), _visible, Reordering, _keptBlank != null);
+
         public bool AnyFocused()
         {
             if (!_visible) return false;

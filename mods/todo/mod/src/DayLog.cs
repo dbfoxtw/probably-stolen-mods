@@ -5,8 +5,8 @@ namespace ProbablyStolenTodo
 {
     /// <summary>
     /// 這次對照天數是誰觸發的（log 的措辭跟著換）：
-    /// Poll＝每 0.5 秒的輪詢；Saved＝遊戲存檔的通知（結束這一天，天數剛加 1）；Woke＝遊戲官方的起床時機（ModHook.OnWakingUpEarly）。
-    /// 存檔與起床都照「結束這一天」的規則對照（TodoList.ApplyDay 的 dayEnded）。
+    /// Poll＝每 0.5 秒的輪詢（1.0.1.6 起白天的自動存檔也用它，DayTracker.GameSaved）；Saved＝遊戲存檔的通知（結束這一天，天數剛加 1）；
+    /// Woke＝遊戲官方的起床時機（ModHook.OnWakingUpEarly）。存檔與起床都照「結束這一天」的規則對照（TodoList.ApplyDay 的 dayEnded）。
     /// </summary>
     enum DayTrigger { Poll, Saved, Woke }
 

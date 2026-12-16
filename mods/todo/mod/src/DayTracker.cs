@@ -88,13 +88,20 @@ namespace ProbablyStolenTodo
         }
 
         /// <summary>
-        /// 遊戲存檔的通知（不管是不是這一場）：天數可以信了，這一晚記「存檔的通知：有」。
-        /// 是這一場的話，呼叫端接著用 <see cref="Compare"/>（DayTrigger.Saved）對照。
+        /// 遊戲存檔的通知（不管是不是這一場）：天數可以信了。回傳是這一場的話呼叫端接著用 <see cref="Compare"/> 對照時要用的觸發
+        /// （TodoMod 與離線測試共用，傳錯規則測試抓得到）：
+        /// - 不是自動存檔（開新遊戲、結束這一天、1.0.1.5 的存檔、別的 mod 直接叫的存檔）：這一晚記「存檔的通知：有」，
+        ///   用 DayTrigger.Saved（結束這一天的規則）。
+        /// - 白天的自動存檔（autosave，1.0.1.6 起的 PlayerStore.IsAutosaving）：不是結束這一天，只把天數當成可信；
+        ///   不記這一晚的存檔通知（白天的自動存檔不該讓起床那行誤記成收到了結束這一天的存檔）；用 DayTrigger.Poll（輪詢的規則）：
+        ///   天數沒變不動、不寫，這次讀檔還沒對照過就走讀檔的規則（照「結束這一天」的話會把今天勾的取消掉）。
         /// </summary>
-        public void Saved()
+        public DayTrigger GameSaved(bool autosave)
         {
             Trusted = true;
+            if (autosave) return DayTrigger.Poll;
             Night.Saved = true;
+            return DayTrigger.Saved;
         }
 
         /// <summary>睡覺（夜裡結算一開始）：新的一晚，記下睡前天數，寫一行。</summary>
@@ -136,7 +143,8 @@ namespace ProbablyStolenTodo
 
         /// <summary>
         /// 每日待辦對照遊戲天數（規則見 <see cref="TodoList.ApplyDay"/>）：這次讀檔後第一次對照走讀檔的規則；
-        /// 天數比上次對照的大才是玩到下一天；同一天不動。存檔、起床照「結束這一天」（這次還沒對照過天數也算玩到下一天）。
+        /// 天數比上次對照的大才是玩到下一天；同一天不動。存檔、起床照「結束這一天」（這次還沒對照過天數也算玩到下一天；
+        /// 1.0.1.6 起白天的自動存檔除外，<see cref="GameSaved"/> 給的是輪詢的規則）。
         /// 下面沒對照就回去的地方，結束這一天時寫一行原因；天數 0 或負的不對照、每次讀檔最多寫一次值。
         /// 輪詢時天數還不能信（Trusted 是 false，攔截也沒失敗到要用 fallbackTrusted）就回 Untrusted，不讀天數。
         /// 走了玩到下一天就記下「這一晚換過日了」。

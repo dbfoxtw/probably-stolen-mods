@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：在店裡顯示一張懸浮單，記待辦和筆記，每個存檔各一份。2.0.0 以前叫「待辦清單」（To-Do List）。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836877281)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/488)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Simple To-Do 的最新版，標記 `todo-v…`；Demo 版 1.0.x 的標題是 To-Do List）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -32,7 +32,7 @@
 - Enter 後自動新增下一條：換行選 Shift+Enter 時才有作用。按 Enter 完成後，在下面新增一條同種類的接著打；在空白的新項目按 Enter 就停下來。
 - 存檔點：
   - 馬上存（預設）：改了就存，讀檔也不會倒回。
-  - 跟著遊戲存檔：改動要等遊戲存檔（開新遊戲、睡覺結束今日）才算數；白天中途讀檔，會回到上次存檔時的樣子。
+  - 跟著遊戲存檔：改動要等遊戲存檔才算數；讀檔會回到上次存檔時的樣子。打字的時候，遊戲的自動儲存會等你打完。
 
 **按鍵**：遊戲的「選項 → 按鍵綁定」裡的「切換簡易待辦顯示」，預設沒有鍵；在任何輸入框打字時不動作。正下方的「簡易待辦按鍵的作用」選按下時做什麼：摺疊／展開（預設，和標題列的箭頭一樣）或隱藏／顯示（整張藏起來，再按一次出現；重開遊戲也記得）。
 
@@ -92,7 +92,7 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用。
 
 一般玩家請看上面的「安裝」，不需要建置。
 
-需要 Windows、Python 3.10 以上（只用標準函式庫）、.NET SDK 8 以上，以及正式版的遊戲（編譯時參考遊戲的 `Probably Stolen_Data\Managed`，只讀）。
+需要 Windows、Python 3.10 以上（只用標準函式庫）、.NET SDK 8 以上，以及正式版的遊戲（編譯時參考遊戲的 `Probably Stolen_Data\Managed`，只讀）。遊戲目前要切到 beta 分支（VERSION 101-REV6）才建置得過：程式用到這一版才有的自動存檔 API，預設分支（101-REV5）的遊戲缺這些成員。編好的 mod 兩條分支都能用。
 
 原始碼在合併的 repo [dbfoxtw/probably-stolen-mods](https://github.com/dbfoxtw/probably-stolen-mods) 的 `mods/todo` 資料夾：先 `git clone https://github.com/dbfoxtw/probably-stolen-mods.git`，以下的指令都在 `mods\todo` 資料夾裡執行。
 
@@ -110,7 +110,7 @@ Demo 版（v1.0.1 以前，MelonLoader）在正式版不能用。
 
 ## English
 
-A mod for *Probably Stolen*: a floating list in your store for to-dos and notes, with a separate list for each save. Called To-Do List before 2.0.0. Supported game version: full release 1.0 (VERSION 101-REV5). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836877281), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/488) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Simple To-Do, tagged `todo-v…`; the Demo versions 1.0.x are titled To-Do List).
+A mod for *Probably Stolen*: a floating list in your store for to-dos and notes, with a separate list for each save. Called To-Do List before 2.0.0. Supported game version: full release 1.0 (VERSION 101-REV5; the 101-REV6 beta branch is also supported). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836877281), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/488) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Simple To-Do, tagged `todo-v…`; the Demo versions 1.0.x are titled To-Do List).
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/488?tab=bugs). When reporting a problem (for example, daily to-dos not unchecking), search the game's log (`Player.log`, in the same folder as your saves) for `[Simple To-Do]` and include those lines.
 
@@ -132,7 +132,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
 - Show progress in title bar: On (default) / Off.
 - New line: Enter (default; Enter and Shift+Enter both start a new line) or Shift+Enter (Shift+Enter for a new line, Enter finishes editing). Section names always finish with Enter.
 - New item after Enter: only with New line set to Shift+Enter. After you finish an item with Enter, a new item of the same kind is added below it; press Enter on an empty new item to stop.
-- Save: Right away (default; changes are saved immediately and stay when you load a save) or With the game (changes only count once the game saves, at a new game or when you sleep to end the day; loading in the middle of a day brings back the list as it was at the last save).
+- Save: Right away (default; changes are saved immediately and stay when you load a save) or With the game (changes only count once the game saves; loading a save brings back the list as it was at the last save; while you're typing in the list, the game's autosave waits until you're done).
 
 **Key:** the game's Options → Key Binds, "Toggle Simple To-Do", no key by default; it does nothing while you type in any text field. "Simple To-Do key action" right below it sets what the key does: Collapse / expand (default, like the arrow in the title bar) or Hide / show (hides the whole list until you press the key again, even after restarting the game).
 
@@ -171,6 +171,6 @@ The Demo version (v1.0.1 and earlier, MelonLoader) does not work on the full gam
 - While you type in the list, the game treats it like its own text fields: the game's keys don't react (Esc only finishes editing). Mods that wait while you type (such as [Close All Windows](https://www.nexusmods.com/probablystolen/mods/720) and [Window Groups](https://www.nexusmods.com/probablystolen/mods/804)) don't react either; mods that read the keyboard on their own without checking whether you're typing may still react.
 - While the mouse is over the list, the game treats it like its own interface: clicks and the scroll wheel don't reach the items behind it, and the key that throws items in the trash (Delete by default) won't throw away an item hidden behind the list. An item menu that is open closes when the mouse moves onto the list (the game's own interface does the same). Dragging items from the game across the list works as usual.
 
-**Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\todo` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the full game, whose `Probably Stolen_Data\Managed` is referenced read-only; add `--game "game folder"` if the game is not in a default Steam library, `--debug` to log input-blocking statistics to `Player.log` every minute, prefixed `[Simple To-Do]:`). The first time, enable the mod on the Mods screen and restart the game. `python tools/install.py package` builds the player zip (the same one for Nexus and the Steam Workshop); `dotnet run --project mod\verify` runs the offline tests.
+**Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\todo` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the full game, whose `Probably Stolen_Data\Managed` is referenced read-only; for now the game must be on the 101-REV6 beta branch to build, because the code uses autosave APIs that the default branch (101-REV5) doesn't have yet, while the built mod works on both branches; add `--game "game folder"` if the game is not in a default Steam library, `--debug` to log input-blocking statistics to `Player.log` every minute, prefixed `[Simple To-Do]:`). The first time, enable the mod on the Mods screen and restart the game. `python tools/install.py package` builds the player zip (the same one for Nexus and the Steam Workshop); `dotnet run --project mod\verify` runs the offline tests.
 
 **License:** MIT for the code in this folder (`mods/todo`). The game's text, names and assets belong to Questing Goose Studio. Harmony (MIT) is provided by the game and not distributed with this mod.

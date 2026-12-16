@@ -73,10 +73,15 @@ namespace ProbablyStolenTodo
 
     // ── 遊戲的存檔、讀檔（只在之後通知，GameHooks） ──
 
+    /// <summary>
+    /// 遊戲存檔之後。__runOriginal（Harmony 2 的 postfix 讀得到，遊戲的 0Harmony 是 2.4.2）＝SaveGame 本體有沒有跑：
+    /// 別的 mod 的 prefix 回 false 跳過本體時（例如存档优化掛不上 transpiler 時的退路），我們的 postfix 照樣會跑，
+    /// 那時遊戲的 LastSaveWritten 還是上一次存檔的結果，不能拿來判斷這一次（見 TodoMod.OnGameSaved）。
+    /// </summary>
     [HarmonyPatch(typeof(PlayerStore), nameof(PlayerStore.SaveGame))]
     static class SaveGamePatch
     {
-        static void Postfix() => GameHooks.OnSaved();
+        static void Postfix(bool __runOriginal) => GameHooks.OnSaved(__runOriginal);
         [HarmonyCleanup] static Exception Cleanup(Exception ex) => Patches.Cleanup("PlayerStore.SaveGame", ex);
     }
 

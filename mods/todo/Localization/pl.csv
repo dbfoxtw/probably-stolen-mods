@@ -40,7 +40,7 @@ save_mode,Zapisywanie
 save_immediate,Od razu
 save_follow,Razem z grą
 save_immediate_hint,Zmiany są zapisywane od razu i zostają po wczytaniu zapisu.
-save_follow_hint,Zmiany liczą się dopiero wtedy, gdy gra zapisze stan (nowa gra albo pójście spać, by zakończyć dzień). Wczytanie zapisu w trakcie dnia przywraca listę z ostatniego zapisu.
+save_follow_hint,Zmiany liczą się dopiero wtedy, gdy gra zapisze stan. Wczytanie zapisu przywraca listę z ostatniego zapisu.
 
 style,Styl
 style_classic,Klasyczny

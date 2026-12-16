@@ -650,7 +650,7 @@ namespace ProbablyStolenTodo
             catch (Exception e)
             {
                 fromGone = false;
-                Warn($"搬到 {to} 之後刪不掉 {from}（兩份都在，{from}{TmpSuffix} 也留著）：{e.Message}");
+                Warn($"搬到 {to} 之後刪不掉 {from}（兩份都在{TmpNote(from)}）：{e.Message}");
             }
             // 來源的 .tmp 也刪掉：走到這裡時它不是不在，就是內容等於剛搬走的那份（Load 用了它、寫回正式檔又失敗；
             // 讀不了時前面已經不搬，讀不懂時 RecoverTmp 已經刪了）。留在原處的話，之後會被當成那一槽的檔讀回來、
@@ -659,6 +659,17 @@ namespace ProbablyStolenTodo
             // 之後讀那一槽只剩舊的正式檔，換回那一場時看不到 .tmp 裡多的項目（新的那份只在封存區）
             if (fromGone) DropTmp(from + TmpSuffix);
             return true;
+        }
+
+        /// <summary>
+        /// 搬檔時來源刪不掉的警告裡，來源的 .tmp 那一段（2026-12-12 第三次 GPT 發布審查 #2）：.tmp 在才寫「也留著」，
+        /// 上次正常存完（沒有 .tmp）時不寫。查不了在不在時退回「有的話也留著」：只是 log，不能讓搬檔失敗。
+        /// </summary>
+        string TmpNote(string from)
+        {
+            var tmp = from + TmpSuffix;
+            try { return _files.Exists(tmp) ? $"，{tmp} 也留著" : ""; }
+            catch (Exception) { return $"，有 {tmp} 的話也留著"; }
         }
 
         /// <summary>

@@ -8,6 +8,7 @@ namespace ProbablyStolenTodo
     /// 遊戲寫存檔都經過 PlayerStore.SaveGame：
     /// - 開新遊戲（EmporiumEntry.Start → InitialSave）。
     /// - 晚上按「結束這一天」，過場跑完後（EndNight → BeginDay（天數先加 1）→ SaveGame）。
+    /// - 1.0.1.6 起還有白天的自動存檔（PlayerStore.AutoSave → SaveGame，天數不變）。
     /// 回主選單、關遊戲都不存；沒有手動存檔。讀檔是進店鋪場景時的 PlayerStore.LoadGame（正式版讀前幾天的備份也走它）。
     ///
     /// 另外收遊戲官方的時機（ModHook）：讀檔的最後一步（和攔 LoadGame 的通知互為備援）、
@@ -25,8 +26,12 @@ namespace ProbablyStolenTodo
     /// </summary>
     static class GameHooks
     {
-        /// <summary>遊戲剛寫完存檔（這時天數已經是新的一天）。</summary>
-        internal static Action Saved;
+        /// <summary>
+        /// 遊戲剛跑完存檔（PlayerStore.SaveGame 之後）。結束這一天的存檔時天數已經是新的一天；白天的自動存檔（1.0.1.6 起）天數沒變；
+        /// 1.0.1.6 起也可能沒寫成（存檔檔案被鎖住，PlayerStore.LastSaveWritten 是 false）。
+        /// 參數：SaveGame 本體有沒有跑（Harmony 的 __runOriginal；false＝被別的 mod 的 prefix 跳過）。
+        /// </summary>
+        internal static Action<bool> Saved;
         /// <summary>遊戲剛讀完存檔（參數：true＝遊戲官方的 ModHook.OnGameLoadedLate，false＝攔 PlayerStore.LoadGame 的 postfix）。</summary>
         internal static Action<bool> Loaded;
         /// <summary>
@@ -45,7 +50,7 @@ namespace ProbablyStolenTodo
         static readonly SlotOps _ops = new SlotOps();
 
         // 由遊戲那邊呼叫（Patches.cs 的 prefix／postfix／finalizer），例外不能丟回去
-        internal static void OnSaved() => Fire(Saved, "遊戲存檔後（每日待辦換日）"); // 出錯時那行也有「每日待辦」，玩家搜得到
+        internal static void OnSaved(bool ranOriginal) => Fire(() => Saved?.Invoke(ranOriginal), "遊戲存檔後（每日待辦換日）"); // 出錯時那行也有「每日待辦」，玩家搜得到
         internal static void OnLoaded() => Fire(() => Loaded?.Invoke(false), "遊戲讀檔後（攔截）");
 
         // 遊戲官方的時機（ModHook 的靜態事件，TodoMod 在 Init 訂閱、OnDisable 退訂）。ModHook 自己也會接住每個訂閱的例外，

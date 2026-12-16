@@ -17,6 +17,7 @@
     <Compile Include="..\src\IconShapes.cs" Link="IconShapes.cs" />
     <Compile Include="..\src\MathUtil.cs" Link="MathUtil.cs" />
     <Compile Include="..\src\SaveGate.cs" Link="SaveGate.cs" />
+    <Compile Include="..\src\AutosaveBlock.cs" Link="AutosaveBlock.cs" />
     <Compile Include="..\src\Hotkey.cs" Link="Hotkey.cs" />
     <Compile Include="..\src\LocPick.cs" Link="LocPick.cs" />
     <Compile Include="..\src\InputRules.cs" Link="InputRules.cs" />

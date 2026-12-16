@@ -39,7 +39,7 @@ save_mode,存档点
 save_immediate,马上存
 save_follow,跟着游戏存档
 save_immediate_hint,改了马上存，读档也不会倒回。
-save_follow_hint,改动要等游戏存档（开新游戏、睡觉结束今日）才算数；白天中途读档，会回到上次存档时的样子。
+save_follow_hint,改动要等游戏存档才算数；读档会回到上次存档时的样子。
 
 style,样式
 style_classic,经典

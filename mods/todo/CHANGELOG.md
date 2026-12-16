@@ -1,5 +1,29 @@
 # 版本紀錄（Changelog）
 
+## v2.2.3（2026-12-16）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+
+- beta 分支 101-REV6 白天會自動存檔，跟著調整：
+  - 存檔點選「跟著遊戲存檔」時，在懸浮單打字的期間，遊戲的自動儲存會等你打完；以前自動存檔的那一刻會結束正在打字的輸入框。
+  - 白天的自動存檔不算睡覺結束今日，遊戲的 log 也不會每次自動存檔都多一行。
+  - 遊戲這次存檔沒寫成時（例如存檔檔案被別的程式占著），「跟著遊戲存檔」這次也不寫待辦，等下一次存檔。
+- 存檔點「跟著遊戲存檔」的說明不再列出遊戲什麼時候存檔。
+- 封存或搬回待辦檔後刪不掉舊檔時，log 的警告照實寫有沒有留下暫存檔。
+- 對應遊戲版本加上 beta 分支的 101-REV6。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; the 101-REV6 beta branch is also supported)
+
+- Changes for the daytime autosave of the 101-REV6 beta branch:
+  - With Save set to "With the game", the game's autosave now waits while you're typing in the list. Before, the autosave ended the text field you were typing in.
+  - Daytime autosaves are no longer treated as the end of the day, and no longer add a line to the game's log each time.
+  - When the game fails to write a save (for example, the save file is held by another program), "With the game" doesn't save the list that time either and waits for the next save.
+- The "With the game" description no longer lists when the game saves.
+- After archiving or restoring a to-do file, if the old file can't be deleted, the log warning now says correctly whether a temp file was left.
+- Supported game version now includes the 101-REV6 beta branch.
+
 ## v2.2.2（2026-12-12）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）

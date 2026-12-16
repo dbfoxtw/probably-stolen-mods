@@ -266,6 +266,7 @@ namespace ProbablyStolenTodo.Verify
             DayScenarios();
             Sections();
             FollowGame(Path.Combine(dir, "gate"));
+            AutosaveBlockCheck();
             SettingsPage(Path.Combine(dir, "settings"));
             InputRulesCheck();
             EditRulesCheck();
@@ -677,6 +678,34 @@ namespace ProbablyStolenTodo.Verify
             files.DeleteFailOn = null;
             Check(Names(store.Open(56, "r56a").Items) == "A,B" && !File.Exists(P("slot_56.json.tmp")), "還沒存新的一場就換回來：從 .tmp 讀到 A、B");
 
+            // 搬檔：來源上次正常存完（沒有 .tmp）、刪不掉時，警告不寫「.tmp 也留著」（第三次 GPT 發布審查 #2）
+            var f58 = store.Open(58, "r58a");
+            f58.Items.Add(Item(TodoItem.KindTodo, "A"));
+            store.Save(f58);
+            Check(!File.Exists(P("slot_58.json.tmp")), "來源沒有 .tmp：前提");
+            files.DeleteFailOn = "slot_58.json";
+            n = log.Lines.Count;
+            var b58 = store.Open(58, "r58b");
+            files.DeleteFailOn = null;
+            Check(b58 != null && Text("archive/slot_58_r58a.json").Contains("\"A\"") && File.Exists(P("slot_58.json")), "來源沒有 .tmp、刪不掉時封存：照樣封存、來源留著");
+            Check(log.Lines.Skip(n).Any(l => l == "[警告] 搬到 archive/slot_58_r58a.json 之後刪不掉 slot_58.json（兩份都在）：模擬刪不掉")
+                  && !log.Lines.Skip(n).Any(l => l.Contains("slot_58.json.tmp")),
+                  "來源沒有 .tmp、刪不掉時封存：警告只寫「兩份都在」，不提 .tmp");
+
+            // 查 .tmp 在不在本身丟例外：退回「有的話也留著」，搬檔照樣成功
+            var f59 = store.Open(59, "r59a");
+            f59.Items.Add(Item(TodoItem.KindTodo, "A"));
+            store.Save(f59);
+            files.DeleteFailOn = "slot_59.json";
+            files.ExistsFailOn = "slot_59.json.tmp";
+            n = log.Lines.Count;
+            var b59 = store.Open(59, "r59b");
+            files.DeleteFailOn = null;
+            files.ExistsFailOn = null;
+            Check(b59 != null && Text("archive/slot_59_r59a.json").Contains("\"A\""), "查不了 .tmp 在不在：搬檔照樣成功");
+            Check(log.Lines.Skip(n).Any(l => l == "[警告] 搬到 archive/slot_59_r59a.json 之後刪不掉 slot_59.json（兩份都在，有 slot_59.json.tmp 的話也留著）：模擬刪不掉"),
+                  "查不了 .tmp 在不在：警告寫「有的話也留著」");
+
             // 搬檔：來源只有 .tmp（第一次寫正式檔就失敗）時封存：刪來源回傳「本來就不在」，.tmp 照樣刪掉
             files.FailOn = "slot_57.json";
             var f57 = store.Open(57, "r57a");
@@ -939,10 +968,14 @@ namespace ProbablyStolenTodo.Verify
             // 遊戲存檔：寫進去
             // 遊戲存檔時寫失敗：留著「有改動」，下次遊戲存檔再寫
             files.FailOn = "slot_1.json.tmp";
-            Check(!gate.GameSaved(d) && gate.Dirty && Saved() == "a", "遊戲存檔時寫失敗：留著改動");
+            Check(gate.GameSaved(d, true) == GateSave.Nothing && gate.Dirty && Saved() == "a", "遊戲存檔時寫失敗：留著改動");
             files.FailOn = null;
-            Check(gate.GameSaved(d) && Saved() == "a,b" && !gate.Dirty, "遊戲存檔時寫入");
-            Check(!gate.GameSaved(d), "沒有改動時遊戲存檔不必再寫");
+            // 遊戲這次存檔沒寫成（1.0.1.6 起的 LastSaveWritten）：不寫、留著改動，下一次寫成的存檔才寫
+            Check(gate.GameSaved(d, false) == GateSave.Held && gate.Dirty && Saved() == "a", "遊戲存檔沒寫成：不寫、留著改動");
+            Check(gate.GameSaved(d, false) == GateSave.Held && gate.Dirty && Saved() == "a", "遊戲存檔又沒寫成：照樣留著");
+            Check(gate.GameSaved(d, true) == GateSave.Wrote && Saved() == "a,b" && !gate.Dirty, "遊戲存檔時寫入");
+            Check(gate.GameSaved(d, true) == GateSave.Nothing, "沒有改動時遊戲存檔不必再寫");
+            Check(gate.GameSaved(d, false) == GateSave.Nothing, "沒有改動時遊戲存檔沒寫成：沒有東西留著，不警告");
 
             // 白天又改了，然後讀檔：丟掉，重新打開是上次遊戲存檔時的樣子
             d.Items.RemoveAt(0);
@@ -961,6 +994,133 @@ namespace ProbablyStolenTodo.Verify
             Check(!gate.SettingsChanged(d) && gate.Dirty, "切回馬上存時補寫失敗：留著改動");
             files.FailOn = null;
             Check(gate.SettingsChanged(d) && Saved() == "a,b,e" && !gate.Dirty, "切回馬上存時補寫還沒存的改動");
+
+            // 馬上存不受遊戲存檔有沒有寫成影響：改了就寫，遊戲存檔沒寫成時什麼都不做
+            d.Items.Add(Item(TodoItem.KindTodo, "f"));
+            gate.Changed(d);
+            Check(Saved() == "a,b,e,f" && !gate.Dirty && gate.GameSaved(d, false) == GateSave.Nothing, "馬上存：遊戲存檔沒寫成也照樣改了就寫");
+        }
+
+        /// <summary>
+        /// 編輯中擋住遊戲的自動存檔（AutosaveBlock）：該不該擋的組法（Want、Editing）、狀態變了才叫遊戲、叫失敗後之後還會再試解除（隔 1 秒）、
+        /// 擋著時離開店鋪就解除、這版遊戲沒有 API 時停用。TodoMod 每幀用 Want 組出 want 交給 Next、叫完把結果交給 Done，這裡照那個順序跑。
+        /// </summary>
+        static void AutosaveBlockCheck()
+        {
+            // ── 該不該擋（Want）：五個條件都成立才擋，缺任何一個都不擋 ──
+            int asked = 0;
+            Func<bool> Focused(bool v) => () => { asked++; return v; };
+            Check(AutosaveBlock.Want(true, true, true, true, Focused(true)), "該不該擋：在店鋪、懸浮單活著、跟著遊戲存檔、攔得到存檔、有焦點：擋");
+            Check(!AutosaveBlock.Want(false, true, true, true, Focused(true)), "該不該擋：不在店鋪：不擋");
+            Check(!AutosaveBlock.Want(true, false, true, true, Focused(true)), "該不該擋：懸浮單沒了：不擋");
+            Check(!AutosaveBlock.Want(true, true, false, true, Focused(true)), "該不該擋：馬上存：不擋");
+            Check(!AutosaveBlock.Want(true, true, true, false, Focused(true)), "該不該擋：攔不到遊戲存檔（跟著遊戲存檔沒生效）：不擋");
+            Check(!AutosaveBlock.Want(true, true, true, true, Focused(false)), "該不該擋：沒有輸入框有焦點：不擋");
+            asked = 0;
+            AutosaveBlock.Want(false, true, true, true, Focused(true));
+            AutosaveBlock.Want(true, true, false, true, Focused(true));
+            Check(asked == 0, "該不該擋：前面的條件不成立時不問有沒有焦點（不讀 Unity）");
+
+            // ── 編輯中（Editing）：打字、拖動排列、按住 ↻ 留著的空白列（2.2.3 GPT 發布審查 G2、G3）──
+            // 拖動中直接搬資料、放開才算改動；按住 ↻ 時空白的新列先留著、放開才決定：這段時間自動存檔會寫進半途的狀態
+            Check(AutosaveBlock.Editing(true, true, false, false), "編輯中：有輸入框有焦點");
+            Check(AutosaveBlock.Editing(false, true, true, false), "編輯中：拖動排列中（放開才算改動）");
+            Check(AutosaveBlock.Editing(false, true, false, true), "編輯中：按住 ↻ 留著的空白列（放開才決定留不留）");
+            Check(!AutosaveBlock.Editing(false, true, false, false), "編輯中：都沒有就不算");
+            Check(!AutosaveBlock.Editing(false, false, true, true), "編輯中：懸浮單藏著時，留著的拖動、空白列不算（藏著時清不掉，算進來會一直擋）");
+            Check(AutosaveBlock.Want(true, true, true, true, () => AutosaveBlock.Editing(false, true, true, false)),
+                  "該不該擋：跟著遊戲存檔、拖動排列中：擋");
+            Check(!AutosaveBlock.Want(true, true, false, true, () => AutosaveBlock.Editing(false, true, true, true)),
+                  "該不該擋：馬上存時拖動排列、留著空白列都不擋（不會寫進待辦檔）");
+
+            // ── 叫遊戲失敗的例外：沒有這個 API 的才停用 ──
+            Check(AutosaveBlock.MissingApi(new MissingMethodException()) && AutosaveBlock.MissingApi(new MissingFieldException())
+                  && AutosaveBlock.MissingApi(new MissingMemberException()) && AutosaveBlock.MissingApi(new TypeLoadException()),
+                  "沒有 API 的例外：MissingMethod、MissingField、MissingMember、TypeLoad");
+            Check(!AutosaveBlock.MissingApi(new InvalidOperationException()) && !AutosaveBlock.MissingApi(new NullReferenceException())
+                  && !AutosaveBlock.MissingApi(null),
+                  "其他例外（API 本身出錯）不算沒有 API");
+
+            var b = new AutosaveBlock();
+            var calls = new List<AutosaveCall>();
+            // 一幀：want＝該不該擋、now＝時間、ok＝這次叫遊戲會不會成功、missing＝失敗的話是不是「這版沒有這個 API」
+            void Frame(bool want, float now, bool ok = true, bool missing = false)
+            {
+                var c = b.Next(want, now);
+                if (c == AutosaveCall.None) return;
+                calls.Add(c);
+                b.Done(c, ok, now, !ok && missing);
+            }
+
+            Frame(false, 0f); Frame(false, 0.1f);
+            Check(calls.Count == 0 && !b.MaybeBlocked, "沒打字：不叫遊戲");
+            Frame(true, 1f); Frame(true, 1.1f); Frame(true, 1.2f);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block }) && b.Blocked && b.MaybeBlocked, "開始打字：只擋一次，之後幾幀不再叫");
+            Frame(false, 2f); Frame(false, 2.1f);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block, AutosaveCall.Unblock }) && !b.Blocked && !b.MaybeBlocked, "結束打字：解除一次");
+
+            // 解除失敗：之後還會再試，但隔 1 秒，不每幀叫
+            calls.Clear();
+            Frame(true, 10f);
+            Frame(false, 11f, ok: false);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block, AutosaveCall.Unblock }) && b.MaybeBlocked && !b.Blocked, "解除失敗：還當成可能擋著");
+            Frame(false, 11.5f);
+            Check(calls.Count == 2, "解除失敗後 1 秒內不再叫");
+            Frame(false, 12f);
+            Check(calls.Count == 3 && calls[2] == AutosaveCall.Unblock && !b.MaybeBlocked, "解除失敗後 1 秒再試解除，成功就不再叫");
+            Frame(false, 13f);
+            Check(calls.Count == 3, "解除成功後不再叫");
+
+            // 擋住失敗：當成可能擋著（不擋時照樣叫解除），要擋的話 1 秒後再試擋
+            calls.Clear();
+            Frame(true, 20f, ok: false);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block }) && !b.Blocked && b.MaybeBlocked, "擋住失敗：不算擋著，但當成可能擋著");
+            Frame(true, 20.5f);
+            Check(calls.Count == 1, "擋住失敗後 1 秒內不再叫");
+            Frame(true, 21f);
+            Check(calls.Count == 2 && calls[1] == AutosaveCall.Block && b.Blocked, "擋住失敗後 1 秒再試擋");
+            calls.Clear();
+            b = new AutosaveBlock();
+            Frame(true, 30f, ok: false);
+            Frame(false, 31f);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block, AutosaveCall.Unblock }) && !b.MaybeBlocked, "擋住失敗後不打字了：寧可多叫一次解除");
+
+            // 擋著時離開店鋪：TodoMod 每幀照樣用 Want 組 want，回主選單時 inStore 是 false（其他條件都還成立），解除
+            calls.Clear();
+            b = new AutosaveBlock();
+            Frame(AutosaveBlock.Want(true, true, true, true, () => true), 40f);
+            Frame(AutosaveBlock.Want(false, true, true, true, () => true), 40.02f); // 回主選單（_inStore false），輸入框的焦點還沒清
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block, AutosaveCall.Unblock }) && !b.MaybeBlocked, "擋著時離開店鋪：解除");
+            // 擋著時切成馬上存：同樣解除
+            calls.Clear();
+            b = new AutosaveBlock();
+            Frame(AutosaveBlock.Want(true, true, true, true, () => true), 41f);
+            Frame(AutosaveBlock.Want(true, true, false, true, () => true), 41.02f);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block, AutosaveCall.Unblock }) && !b.MaybeBlocked, "擋著時切成馬上存：解除");
+
+            // 判斷是 1.0.1.6、這版遊戲卻沒有擋的 API：停用，不記可能擋著，之後一律不叫（不每秒丟例外、OnDisable 也不叫解除）
+            calls.Clear();
+            b = new AutosaveBlock();
+            Frame(true, 50f, ok: false, missing: true);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block }) && b.Disabled && !b.Blocked && !b.MaybeBlocked, "沒有擋的 API：停用、不記可能擋著");
+            Frame(true, 52f); Frame(false, 53f); Frame(true, 60f);
+            Check(calls.Count == 1, "沒有擋的 API：之後要擋、不擋都不再叫遊戲");
+            Check(b.Next(true, 100f) == AutosaveCall.None && b.Next(false, 100f) == AutosaveCall.None, "停用後 Next 一律 None");
+
+            // 擋成了、解除的 API 卻沒有：一樣停用（解除不了，不再每秒試）
+            calls.Clear();
+            b = new AutosaveBlock();
+            Frame(true, 70f);
+            Frame(false, 71f, ok: false, missing: true);
+            Check(calls.SequenceEqual(new[] { AutosaveCall.Block, AutosaveCall.Unblock }) && b.Disabled && !b.Blocked && !b.MaybeBlocked, "沒有解除的 API：停用");
+            Frame(false, 73f);
+            Check(calls.Count == 2, "沒有解除的 API：之後不再叫");
+
+            // 其他例外照舊再試（不停用）
+            calls.Clear();
+            b = new AutosaveBlock();
+            Frame(true, 80f, ok: false, missing: false);
+            Check(!b.Disabled && b.MaybeBlocked, "其他例外：不停用，照舊當成可能擋著");
         }
 
         /// <summary>設定頁的設定存了再讀回來；預設值。</summary>
@@ -1497,11 +1657,19 @@ namespace ProbablyStolenTodo.Verify
             }
             public void Sleep() => Take(T.Sleep(Read(), Data));
             public void NightDone() => T.NightDone();
-            public void Save()
+            /// <summary>
+            /// 遊戲存檔的通知（TodoMod.OnGameSaved 的順序）：DayTracker.GameSaved 設好狀態、給要用的觸發，是這一場就照它對照。
+            /// 觸發由 GameSaved 決定、不在這裡另外寫：TodoMod 用的是同一個方法，傳錯規則這裡的情境測試會抓到。
+            /// </summary>
+            void GameSave(bool autosave)
             {
-                T.Saved();
-                if (Current) Take(T.Compare(DayTrigger.Saved, D, InStore, Read));
+                var trigger = T.GameSaved(autosave);
+                if (Current) Take(T.Compare(trigger, D, InStore, Read));
             }
+            /// <summary>結束這一天（或開新遊戲、1.0.1.5）的存檔。</summary>
+            public void Save() => GameSave(false);
+            /// <summary>遊戲白天的自動存檔（1.0.1.6 起）：天數可以信了，是這一場就照輪詢的規則對照。</summary>
+            public void AutoSave() => GameSave(true);
             public void Wake() => Take(T.Wake(Read(), InStore, Data));
             public void Leave() => Take(T.LeftStore(PatchHooked));
             public void Tick(TodoItem i, bool done) => TodoList.SetDone(i, done, T.SeenDay);
@@ -1702,6 +1870,72 @@ namespace ProbablyStolenTodo.Verify
             s = new DaySim();
             s.Load(); s.Bind(); s.Poll(); s.NoDay = true; s.Save();
             Check(s.Log.Last() == "[警告] 遊戲存檔時讀不到遊戲的天數，每日待辦沒有對照", "存檔時讀不到天數");
+
+            // ── 1.0.1.6 白天的自動存檔：不算結束這一天 ──
+            // 存檔的通知要用哪個規則（DayTracker.GameSaved，TodoMod.OnGameSaved 與 DaySim 共用）
+            var gt = new DayTracker();
+            Check(gt.GameSaved(true) == DayTrigger.Poll && gt.Trusted && !gt.Night.Saved, "自動存檔的通知：輪詢的規則、天數可信、不記這一晚的存檔通知");
+            gt = new DayTracker();
+            Check(gt.GameSaved(false) == DayTrigger.Saved && gt.Trusted && gt.Night.Saved, "其他存檔的通知：結束這一天的規則、天數可信、記這一晚的存檔通知");
+
+            // 讀檔 → 輪詢 → 勾選 →（天數不變）自動存檔：勾選不動、不寫「天數和上次對照的一樣」、不記這一晚的存檔通知
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            from = s.Log.Count;
+            s.AutoSave(); s.AutoSave();
+            Check(s.Since(from).Count == 0 && a.Done && a.DoneDay == 47, "自動存檔、天數不變：勾選不動、不寫 log");
+            Check(!s.Log.Any(l => l.Contains("天數和上次對照的一樣")), "自動存檔：不寫「天數和上次對照的一樣」");
+            Check(!s.T.Night.Saved, "自動存檔：不記這一晚的存檔通知");
+
+            // 讀檔的通知都沒到（天數還不能信、這次讀檔還沒對照過）時自動存檔：走讀檔的規則補記今天，不取消今天勾的
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Bind(); s.Poll(); s.Tick(a, true);
+            Check(!s.T.Trusted && s.T.SeenDay == null && a.DoneDay == null, "讀檔通知都沒到：自動存檔之前天數不能信");
+            from = s.Log.Count;
+            s.AutoSave();
+            lines = s.Since(from);
+            Check(s.T.Trusted && s.T.SeenDay == 47 && a.Done && a.DoneDay == 47 && lines.Count == 1 && lines[0].StartsWith("第 47 天（讀檔）"),
+                  "讀檔通知都沒到時自動存檔：天數變成可信、照讀檔的規則補記今天、不取消勾選");
+
+            // 自動存檔之後照常睡覺 → 天數加 1 → 晚上的存檔 → 起床：照舊換日，起床那行「遊戲存檔的通知：有」
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.D.Items.Add(Item(TodoItem.KindDaily, "b"));
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            s.AutoSave();
+            from = s.Log.Count;
+            s.Sleep(); s.NightDone(); s.Day = 48; s.Save(); s.Poll(); s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 3 && lines[0] == "睡覺：第 47 天（每日待辦勾著 1／2 項）"
+                  && lines[1] == "第 48 天：每日待辦取消勾選 1 項（結束這一天，上次對照是第 47 天；現在勾著 0／2 項）"
+                  && lines[2] == "起床：第 48 天（夜裡結算跑完了；遊戲存檔的通知：有；每日待辦勾著 0／2 項）" && !a.Done,
+                  "自動存檔後照常睡覺：晚上的存檔照舊換日，起床那行存檔的通知是「有」");
+            from = s.Log.Count;
+            s.AutoSave();
+            Check(s.Since(from).Count == 0 && !s.T.Night.Saved, "起床後的自動存檔：不動、不寫");
+
+            // 沒收到睡覺的通知：白天的自動存檔不讓起床那行誤記成「遊戲存檔的通知：有」
+            s = new DaySim();
+            a = Item(TodoItem.KindDaily, "a");
+            s.D.Items.Add(a);
+            s.Load(); s.Bind(); s.Poll(); s.Tick(a, true);
+            s.AutoSave();
+            from = s.Log.Count;
+            s.Wake();
+            lines = s.Since(from);
+            Check(lines.Count == 2 && lines[0] == "起床：第 47 天（沒收到睡覺的通知；遊戲存檔的通知：沒有；每日待辦勾著 1／1 項）"
+                  && lines[1].StartsWith("[警告] 打開了早上的報告但天數沒變") && a.Done,
+                  "沒收到睡覺、白天自動存檔過：起床那行的存檔通知是「沒有」，勾選不動");
+
+            // 不是這一場時自動存檔：天數照樣當成可信，不對照、不寫（TodoMod 只在除錯模式寫一行）
+            s = new DaySim { Current = false };
+            s.AutoSave();
+            Check(s.T.Trusted && s.Log.Count == 0 && !s.T.Night.Saved, "不是這一場時自動存檔：不對照、不寫");
         }
 
         static string Names(List<TodoItem> items) => string.Join(",", items.Select(i => i.Text));

@@ -68,7 +68,7 @@ save_immediate,Right away
 save_follow,With the game
 # Explanation under those buttons (wraps, shrinks if it does not fit)
 save_immediate_hint,Changes are saved right away and stay when you load a save.
-save_follow_hint,Changes only count once the game saves (new game, or sleeping to end the day). Loading in the middle of a day brings back how the list was at the last save.
+save_follow_hint,Changes only count once the game saves. Loading a save brings back the list as it was at the last save.
 
 # Label above the six style buttons, and the style names (three buttons per row: about 95 units each when narrowest)
 style,Style

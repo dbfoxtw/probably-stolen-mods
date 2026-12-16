@@ -38,7 +38,7 @@ save_mode,Speichern
 save_immediate,Sofort
 save_follow,Mit dem Spiel
 save_immediate_hint,Änderungen werden sofort gespeichert und bleiben erhalten, wenn du einen Spielstand lädst.
-save_follow_hint,Änderungen zählen erst, wenn das Spiel speichert (neues Spiel oder Schlafen, um den Tag zu beenden). Lädst du mitten am Tag einen Spielstand, ist die Liste wieder so wie beim letzten Speichern.
+save_follow_hint,Änderungen zählen erst, wenn das Spiel speichert. Lädst du einen Spielstand, ist die Liste wieder so wie beim letzten Speichern.
 
 style,Stil
 style_classic,Klassisch
