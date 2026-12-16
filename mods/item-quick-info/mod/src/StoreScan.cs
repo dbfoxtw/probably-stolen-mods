@@ -131,12 +131,14 @@ namespace ProbablyStolenItemQuickInfo
             // 老鼠的生病、朊病毒病當不當 ⚠（1.6.0 第 ③ 段）也照設定，箱子裡老鼠的 ⚠ 和老鼠自己身上的一樣；
             // 「顯示飼料」（第 ④ 段）也照設定：循環水養殖系統今晚有魚吃不到的 ⚠ 和畫它自己時一樣，機器區跟著；
             // 「水分收集器裝滿才打勾」（1.8.0）也照設定：水分收集器的 ✓ 和畫它自己時一樣，箱子上的 ✓ 跟著。
+            // 掃描器頁的「要求有水質掃描器」「要求有植物分析儀」也照設定：淨水器、蒸發器的 💤＋✓、水耕機的 ⚠ 和畫它自己時一樣，擁有的掃描器問這一份自己（Scan = this）。
             // 全店核對重新算的那份也走這裡，同一個設定
             var ctx = new ReadContext
             {
                 D = Display.AllOff(), Icons = true, Scan = this, MineralWarning = Settings.MineralWarning,
                 IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery, RatDisease = Settings.RatDisease, RatPrion = Settings.RatPrion,
                 Feed = Settings.Feed, MoistureFarmFullOnly = Settings.MoistureFarmFullOnly,
+                RequireAquaScan = Settings.RequireAquaScan, RequirePlantAnalyser = Settings.RequirePlantAnalyser,
             };
             foreach (var item in _all)
             {
@@ -156,7 +158,9 @@ namespace ProbablyStolenItemQuickInfo
             // ITEM_BEHIND_LOCK_TAG（遊戲 LockHelper.SetChildBehindLock 只標第一層，箱子上的圖示也只算第一層）。鎖著的箱子裡有什麼，
             // 玩家最多用遊戲的 X 光掃描器看到黑色的輪廓（名稱一律「Scanned Item」），算進去的話箱子上的 ✓ 💤 ⚠ 等於透露內容與狀態（工程箱的一次性渦輪增壓器會畫 ✓）。
             // 下面三段都在記到箱子前跳過；機器自己的狀態（_status）照算，和遊戲每晚的處理一樣（遊戲不跳過鎖著的），鎖著的那幾台現在只有全店核對用得到。
-            // 開鎖要用掉鑰匙卡，經過物品進出的攔截，下一輪就跟上。
+            // 開鎖時：普通的一次性鑰匙卡會被用掉（key.Destroy() → Expel），經過物品進出的攔截，下一輪就跟上；駭客空白門卡（HackedKeycardHelper.UseOnLock）
+            // 只扣次數、改 tag（LockHelper.UnlockContainer 的 DisableChildBehindLock 也只改 tag），不是物品進出：這兩段每 2 秒另外重算（RefreshBoxes，
+            // SnapshotRule.BoxMaxAge）時重新看 tag，最多晚 2 秒；快照本身（清單、擁有的掃描器 Scanners）要等超過上限（MaxAge 10 秒）或有別的變化（不另外攔）。
             // 直接裝著它的是報廢機器時（ItemReader.IsRuinedMachine）三段也都不記：報廢機器不算箱子、不畫任何圖示，
             // 裡面的東西（撬開的戰利品，例如一次性渦輪增壓器）也不往外算到裝著報廢機器的箱子（只算直接那一層）
             _boxes = new Dictionary<GameItem, BoxSummary>();
@@ -296,6 +300,39 @@ namespace ProbablyStolenItemQuickInfo
                         break;
                     }
                 _ownConverter = found;
+                return found;
+            }
+        }
+
+        // 店裡擁有哪幾種掃描器（Scanners）：第一次問到才掃，跟著這一份丟掉
+        ScannerSet? _scanners;
+
+        /// <summary>
+        /// 店裡擁有哪幾種掃描器（掃描器頁的四格「要求有＜工具＞」看它）：照 HasOwnConverter 的掃法，全店清單（FindAllItem，只有自己的）裡
+        /// identifier 是四種之一（ScannerRules.KindOf，只比字串）、沒有 ITEM_BEHIND_LOCK_TAG（服務類戰利品箱有機會裝著水質掃描器：基礎 15%、乘上箱子的幸運倍率，PreBuiltItemHelper.LuckRoll；買下還沒打開的不算，
+        /// 不然買下那一刻純度就冒出來、等於透露箱子內容）、是自己的。放在箱子裡也算。垃圾場藏匿處停放的（HiddenStashHelper.GetParkedItems）
+        /// 不算：101-Rev6 的 IsPlayerOwnThisItem 會算，這版不跟（那時人在店裡也用不到；和卡帶的一起記在 TODO）。
+        /// 只有勾選開著、真的遇到要判斷的東西時才問（ReadContext.ScannersIf），所以第一次問到才掃、一次掃完四種存起來（四種都找到就停）。
+        /// 買到、賣掉、搬進搬出掃描器時快照照舊會重建、重新掃（物品進出；只改擁有權的買法經過擁有權的攔截）。打開鎖著的箱子：普通的一次性鑰匙卡
+        /// 會被用掉（物品進出，下一輪就跟上）；駭客空白門卡（HackedKeycardHelper.UseOnLock）只扣次數、改 tag，不是物品進出，箱子裡的掃描器要等快照超過上限
+        /// （SnapshotRule.MaxAge 10 秒）或有別的變化才算進去（不另外攔）。
+        /// 不在店鋪畫面時清單是空的，當作都沒有（遊戲的場景裡一直有 EmporiumEntry，外出時也在）。
+        /// </summary>
+        internal ScannerSet Scanners
+        {
+            get
+            {
+                if (_scanners.HasValue) return _scanners.Value;
+                var found = ScannerSet.None;
+                foreach (var item in _all)
+                {
+                    if (item == null) continue;
+                    var kind = ScannerRules.KindOf(item.identifier);
+                    if (kind == ScannerSet.None || (found & kind) != 0 || item.IsTag(BehindLockTag) || !GeneralHelper.IsItemOwned(item)) continue;
+                    found |= kind;
+                    if (found == ScannerSet.All) break;
+                }
+                _scanners = found;
                 return found;
             }
         }

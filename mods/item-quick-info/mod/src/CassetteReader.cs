@@ -122,12 +122,13 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 是遊戲認得的、自己的卡帶就算一卷（同一個物品只算一次）。**鎖在箱子裡的不算**：沒開的戰利品箱
-        /// （客人在櫃台上賣的；證物箱 PreBuiltItemHelper.FillEvidence 15%、服務箱 FillService 20% 放一卷損壞的卡帶）裡的東西有 ITEM_BEHIND_LOCK_TAG。
+        /// （客人在櫃台上賣的；證物箱 PreBuiltItemHelper.FillEvidence 基礎 15%、服務箱 FillService 基礎 20%（都乘上箱子的幸運倍率，LuckRoll）放一卷損壞的卡帶）裡的東西有 ITEM_BEHIND_LOCK_TAG。
         /// 鎖著的箱子裡有什麼，玩家最多用遊戲的 X 光掃描器看到黑色的輪廓（名稱一律「Scanned Item」，看不出是哪一首、什麼狀態），算進去的話，客人賣同一首時的「已有」等於透露箱子的內容；
         /// 沒掃描過的箱子開箱時遊戲還可能整箱重抽
         /// （TryRefillForBetterLuck），那卷不一定留得下來。遊戲自己算價值、賣出檢查、找電流轉換器也都跳過這個標記
-        /// （StoreScan.HasOwnConverter 照做）。開鎖要用掉鑰匙卡（LockHelper.TryOpenLock 先 key.Destroy() → Expel，經過物品進出的攔截），
-        /// 同一幀拿掉標記，下一輪重建快照就算進去；沒攔到的情況最多晚 10 秒（快照的上限）。
+        /// （StoreScan.HasOwnConverter 照做）。用普通鑰匙卡開鎖會用掉那張卡（LockHelper.TryOpenLock 先 key.Destroy() → Expel，經過物品進出的攔截），
+        /// 同一幀拿掉標記，下一輪重建快照就算進去；駭客空白門卡（HackedKeycardHelper.UseOnLock）只扣卡上的次數、改 tag，
+        /// LockHelper.UnlockContainer 的 DisableChildBehindLock 也只改 tag，不經過物品進出，要等快照過了上限才算進去（最多晚 10 秒）。
         /// </summary>
         internal void TryAdd(GameItem item)
         {

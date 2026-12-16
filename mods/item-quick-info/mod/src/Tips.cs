@@ -4,11 +4,12 @@ using System.Globalization;
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 設定說明裡有例子的那幾條（37 條；加機器頁的模組編程器 ModuleProgrammer；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；1.6.0 加 DNA 資料碟 DnaTrait、螢光莓 BerryQuality、酒 WineValue，
+    /// 設定說明裡有例子的那幾條（決定 598 起 37 條；決定 575 加機器頁的模組編程器 ModuleProgrammer；1.5.0 加模組加成 ModuleBonus、顯示「沒濾材」NoFilter；1.6.0 加 DNA 資料碟 DnaTrait、螢光莓 BerryQuality、酒 WineValue，
     /// 第 ② 段加動物的年齡和體重 AnimalAge、狀態 AnimalStatus、健康值 AnimalHealth，警告圖示多一個魚和老鼠的例子；
     /// 第 ③ 段加老鼠頁的生病 RatDisease、朊病毒病 RatPrion、基因 RatGenes；第 ④ 段加動物頁的顯示飼料 ShowFeed；
-    /// 1.8.0 第 ② 段加物品頁的熱量 Calories、卡帶的曲名 CassetteTracks、已有 CassetteHaveOne、心智重編程器 MindReprogrammer；加飼料那行顯示 FeedLineShows；
-    /// 加魚的體重和肉量 FishWeightAndMeat、老鼠的體重 RatWeight，年齡 AnimalAge 只剩年齡；
+    /// 1.8.0 第 ② 段加物品頁的熱量 Calories、卡帶的曲名 CassetteTracks、已有 CassetteHaveOne、心智重編程器 MindReprogrammer；決定 504 加飼料那行顯示 FeedLineShows；
+    /// 決定 598 加魚的體重和肉量 FishWeightAndMeat、老鼠的體重 RatWeight，年齡 AnimalAge 只剩年齡；
+    /// 決定 637 加掃描器頁的要求有水質掃描器 RequireAquaScan、要求有基因掃描器 RequireGeneScanner（39 條），決定 633 液量 WaterVolume 多一個空容器的例子；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -49,8 +50,27 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>資訊框上那一行的樣子（前綴＋空格＋數值）。</summary>
         static string Ex(string prefix, string value) => Line.Prefixed(prefix, prefix, value).Text;
 
-        /// <summary>液量：{0} 是資訊框那行實際畫的字（「250ml」，數字和 ml 中間夾零寬空格，沒有前綴）。</summary>
-        internal static string WaterVolume(Strings s) => Loc.Get("cfg_water_volume_tip", Volume);
+        /// <summary>
+        /// 液量：{0} 是資訊框那行實際畫的字（「250ml」，數字和 ml 中間夾零寬空格，沒有前綴），
+        /// {1} 是空的容器選「一直顯示」時畫的字（「0ml」，同一個組法：同一個 250ml 的瓶子空了）。
+        /// </summary>
+        internal static string WaterVolume(Strings s) => Loc.Get("cfg_water_volume_tip", Volume, EmptyVolume);
+
+        /// <summary>空的容器的液量：裝在 250ml 的瓶子裡、空了，Rules.VolumeText 寫「0ml」。</summary>
+        static readonly string EmptyVolume = Rules.VolumeText(0, 250000);
+
+        /// <summary>
+        /// 要求有水質掃描器：{0} 是資訊框的「已淨化完」（info_reason_max_purity，Strings.MaxPurity），
+        /// 沒有掃描器時淨水器不寫的那個原因，說明裡的字和資訊框上的對得上。
+        /// </summary>
+        internal static string RequireAquaScan(Strings s) => Loc.Get("cfg_require_aquascan_tip", s.MaxPurity);
+
+        /// <summary>
+        /// 要求有基因掃描器：{0}～{2} 是「基因顯示哪個值」三個選項的字（最佳、最差、平均：opt_best、opt_worst、opt_average），
+        /// 英文也用佔位符填，選項改字時說明跟著。
+        /// </summary>
+        internal static string RequireGeneScanner(Strings s) =>
+            Loc.Get("cfg_require_gene_scanner_tip", Loc.Get("opt_best"), Loc.Get("opt_worst"), Loc.Get("opt_average"));
 
         /// <summary>純度：{0}～{2} 是整數、小數一位、小數兩位時資訊框那行實際畫的字（「98%」「98.5%」「98.52%」，沒有前綴）。</summary>
         internal static string WaterPurity(Strings s) => Loc.Get("cfg_water_purity_tip", PurityWhole, PurityOne, PurityTwo);

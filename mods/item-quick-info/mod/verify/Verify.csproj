@@ -22,6 +22,8 @@
     <Compile Include="..\src\FishRules.cs" Link="FishRules.cs" />
     <!-- 老鼠、基因、動物籠、捕鼠夾（1.6.0 第 ③ 段）：狀態、⚠、資訊框的行、基因那行（不碰 Unity 的那一半；讀遊戲的在 RatReader） -->
     <Compile Include="..\src\RatRules.cs" Link="RatRules.cs" />
+    <!-- 掃描器頁「要求有＜工具＞」（決定 635～637）：認掃描器、每格管的資訊這一輪顯不顯示（不碰 Unity 的那一半；擁有的掃描器在 StoreScan.Scanners 掃） -->
+    <Compile Include="..\src\ScannerRules.cs" Link="ScannerRules.cs" />
     <!-- 飼料（1.6.0 第 ④ 段）：一群的逐晚模擬、熱量、原因、鼠肉、⚠（不碰 Unity 的那一半；讀遊戲的在 FeedReader） -->
     <Compile Include="..\src\FeedRules.cs" Link="FeedRules.cs" />
     <!-- 模組顯示最高的加成（1.5.0）：白名單、取哪一項、那一行的字、形狀裡選哪一塊、換成圖層座標（不碰 Unity 的那一半） -->

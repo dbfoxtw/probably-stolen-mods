@@ -25,8 +25,8 @@ cfg_name_text_size_tip,"Размер названий: Мелкий, Средн�
 cfg_wrap_names,Переносить длинный текст
 cfg_wrap_names_tip,"Если включено, названия и длинные строки в плашке (например, черты дисков для записи генетических данных и гены крыс), которые шире предмета, переносятся на несколько строк и не выходят за его ширину.\nЕсли выключено, они выступают за края предмета."
 cfg_water_volume,Показывать объём жидкости
-# {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml)
-cfg_water_volume_tip,"Показывать, сколько жидкости в контейнере, например {0}."
+# {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
+cfg_water_volume_tip,"Показывать, сколько жидкости в контейнере, например {0}.\nНе показывать = без строки объёма\nКроме пустых = пустые контейнеры пропускаются, так что строка означает, что жидкость есть\nВсегда = пустые контейнеры тоже показывают {1}"
 cfg_water_purity,Показывать чистоту
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
 cfg_water_purity_tip,"Показывать, какую долю жидкости составляет её основной компонент. Для воды это чистота воды. Для пустых контейнеров не показывается.\nНе показывать = без строки чистоты\nЦелое число = {0} (чистую воду не отличить)\nДо десятых = {1}\nДо сотых = {2}"
@@ -172,6 +172,15 @@ cfg_rat_gene_value,Значение генов
 cfg_rat_gene_value_tip,"Какое значение показывать для каждого гена.\nСреднее = число из всплывающей подсказки\nЛучшее = лучшее из двух чисел генетического сканера\nХудшее = худшее из двух чисел генетического сканера"
 cfg_rat_genes_shown,Какие гены показывать
 cfg_rat_genes_shown_tip,"Р = скорость роста, Д = ожидаемое количество детёнышей, И = иммунитет, Зд = максимальное здоровье, Ж = продолжительность жизни, Г = скорость наступления голода, Ф = фертильность. Если выбрать много, на маленьких крысах всё не поместится."
+# Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
+cfg_require_aquascan,Требовать аквасканер
+cfg_require_aquascan_tip,"Если включено, связанные сведения, например чистота жидкостей и «{0}» на очистителях воды, показываются, только если у вас есть аквасканер. Спектрометр тоже подходит."
+cfg_require_chem_scanner,Требовать спектрометр
+cfg_require_chem_scanner_tip,"Если включено, связанные сведения, например чистота препаратов, показываются, только если у вас есть спектрометр."
+cfg_require_gene_scanner,Требовать генетический сканер
+cfg_require_gene_scanner_tip,"Если включено, связанные сведения, например значения генов «{0}» и «{1}», показываются, только если у вас есть генетический сканер (включать его не нужно). Без генетического сканера показывается значение «{2}»."
+cfg_require_plant_analyser,Требовать анализатор растений
+cfg_require_plant_analyser_tip,"Если включено, связанные сведения, например предупреждение о диапазоне минералов в гидропонике (нужен оптимальный диапазон питательных веществ семени), показываются, только если у вас есть анализатор растений. Предупреждению нужен и состав воды, поэтому если настройка «Требовать аквасканер» тоже включена, нужен ещё и аквасканер или спектрометр."
 # Last rows of the Machines tab (1.8.0; the Fridge one was on the Special tab in 1.5.0-1.7.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Игнорировать холодильники без батареи
 cfg_ignore_fridges_without_battery_tip,"Холодильник без батареи не показывает значки состояния и причины вроде «{0}». Удобно, если вы используете холодильники как склад."
@@ -221,6 +230,9 @@ opt_dont_show,Не показывать
 opt_whole_number,Целое число
 opt_one_decimal,До десятых
 opt_two_decimals,До сотых
+# Show liquid volume (a dropdown after 1.9.0): the Off choice reuses opt_dont_show; these two are new (not opt_except_empty, which is about machines, nor opt_icons_always, which is about icons).
+opt_except_empty_containers,Кроме пустых
+opt_always_show,Всегда
 # BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
 opt_berry_quality,Качество
 opt_berry_wine_score,Вклад в вино
@@ -258,6 +270,7 @@ ui_tab_icons,Значки состояния
 ui_tab_items,Предметы
 ui_tab_animals,Животные
 ui_tab_rats,Крысы
+ui_tab_scanners,Сканеры
 ui_reset,Сбросить вкладку
 ui_reset_sure,Точно?
 ui_reset_tip,"Вернуть все настройки на этой вкладке к значениям по умолчанию. Нажмите ещё раз, чтобы подтвердить."

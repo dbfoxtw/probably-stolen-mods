@@ -259,6 +259,11 @@ namespace ProbablyStolenItemQuickInfo
         /// 一律是真實的成分。容器是空的時候不用。
         /// </summary>
         public int Purity;
+        /// <summary>
+        /// 掃描器頁「要求有水質掃描器」勾著又沒有水質掃描器或成分光譜儀：不寫純度那行（不寫「?」），液量那行照舊。
+        /// ItemReader.HidePurity 照 ReadContext 填（純度那行本來就要寫的時候才去問全店）；離線測試直接設。
+        /// </summary>
+        public bool PurityHidden;
     }
 
     /// <summary>
@@ -423,7 +428,7 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public FilterInfo Filters;
         /// <summary>
-        /// 水耕機的礦物質：「水培礦物質範圍警告」開著時才讀（ReadContext.MineralWarning，不管今晚會不會跑），
+        /// 水耕機的礦物質：「水培礦物質範圍警告」作用時才讀（ReadContext.MineralShown：再加上掃描器頁兩格的條件；不管今晚會不會跑），
         /// 範圍外時原因那行後面加一行橘字（Rules.MachineLines）。關著、其他機器、沒種子、沒水時是什麼都沒有（Result 是 Ok）。
         /// </summary>
         public MineralCheck Mineral;
@@ -554,7 +559,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 箱子（有自己視窗、不是機器的物品）的名稱、機器的名稱、其他物品的名稱（水桶、金屬錠…藍色標籤機什麼都能取名）。
         /// </summary>
         public bool ContainerName = true, MachineName = true, ItemName = true;
-        public bool WaterVolume = true;
+        /// <summary>液量那行（不顯示／空容器除外／一直顯示；1.9.0 以前是開關）。</summary>
+        public WaterVolumeMode WaterVolume = WaterVolumeMode.Always;
         /// <summary>純度那行寫到小數第幾位（Off＝不寫，第⑧段以前是開關）。</summary>
         public PurityFormat WaterPurity = PurityFormat.OneDecimal;
         /// <summary>單獨的電池的電量、今晚會充多少（兩個各自獨立）。</summary>
@@ -566,6 +572,12 @@ namespace ProbablyStolenItemQuickInfo
         /// 水罐這類液體容器只管裝了濾材時的「濾材 400」，循環水養殖系統裝了、沒裝都管（1.5.0 起）。
         /// </summary>
         public bool StolenHeat = true, UseCount = true, Durability = true, IngotPurity = true, DrugPurity = true;
+        /// <summary>
+        /// 掃描器頁的「要求有成分光譜儀」「要求有基因掃描器」（預設關）：只管資訊框的字（藥品純度那行、基因那行用哪個值），
+        /// 有沒有那台工具由 ReadContext 問全店（勾著、真的遇到要判斷的東西時才問）。只畫圖示的那一輪（全關的一份）用不到。
+        /// 「要求有水質掃描器」「要求有植物分析儀」也管狀態圖示，不在這裡：照「水培礦物質範圍警告」另外由 ReadContext 給。
+        /// </summary>
+        public bool RequireChemScanner, RequireGeneScanner;
         /// <summary>
         /// 液體容器（水罐這類 FILTER_CONTAINER_TAG 的東西）沒裝濾材時的「沒濾材」（1.5.0）。
         /// 拿水罐存液體的人不想一直看到橘字，又不想連其他物品的耐久一起關掉，所以和「顯示耐久度」分開。
@@ -640,7 +652,7 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static Display AllOff() => new Display
         {
-            ContainerName = false, MachineName = false, ItemName = false, WaterVolume = false, WaterPurity = PurityFormat.Off,
+            ContainerName = false, MachineName = false, ItemName = false, WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off,
             BatteryCharge = false, BatteryTonightCharge = false,
             MachinePower = false, MachineTonightNet = false, MachineReason = false, MachineProgress = false, MachineOutput = false, MachineWater = false,
             StolenHeat = false, UseCount = false, Durability = false, IngotPurity = false, DrugPurity = false, ModuleBonus = ModuleBonusMode.Off, SpecialModuleNames = false,
@@ -701,6 +713,14 @@ namespace ProbablyStolenItemQuickInfo
     /// 存名稱，不要改；宣告順序就是下拉選單的順序。
     /// </summary>
     enum PurityFormat { Off, Whole, OneDecimal, TwoDecimals }
+
+    /// <summary>
+    /// 液量那行（設定 ShowWaterVolume；1.9.0 以前是開關）：Off＝不寫；ExceptEmpty＝空的容器不寫（每種液體都是 0、總量 0 µl，
+    /// 等同遊戲 WaterHelper.IsEmpty；只剩一點點、四捨五入寫成 0ml 的照寫），看到這行就表示有液體；Always（新裝的預設）＝空的也寫 0ml
+    /// 。舊的 true 搬成 Always、false 搬成 Off（SettingDefs.ChoiceFromToggle）。
+    /// 存名稱，不要改；宣告順序就是下拉選單的順序（Off 是 0：SettingDeps 的「顯示機器裡的液體」照 != 0 判斷）。
+    /// </summary>
+    enum WaterVolumeMode { Off, ExceptEmpty, Always }
 
     /// <summary>
     /// 狀態圖示的設定（Settings.ReadIcons 每輪重算時讀成一份，離線測試直接建）：什麼時候畫、位置、底色與它的不透明度、
@@ -1912,8 +1932,9 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 液體容器的行：由上往下濾材、比例、液量。液量一行（開關「顯示液體量」）在最下面；
-        /// 容器不是空的才在它上面加比例一行（「顯示純度」不是「關」時；空的不顯示）。純度一律是真實的成分。兩個都關時是空的清單（沒有標籤）。
+        /// 液體容器的行：由上往下濾材、比例、液量。液量一行（「顯示液體量」三選一：不顯示／空容器除外／一直顯示）在最下面；
+        /// 容器不是空的才在它上面加比例一行（「顯示純度」不是「關」時；空的不顯示；掃描器頁「要求有水質掃描器」勾著又沒有時不寫）。
+        /// 純度一律是真實的成分。兩個都不寫時是空的清單（沒有標籤）。
         /// filters：裝濾材的東西（水罐）裡的濾材，在比例、液量上面加一行（所有液體容器的液量都在最下面一行、比例和液量連在一起；
         /// 沒裝時開關「顯示「沒濾材」」、有裝時「顯示耐久度」）；不是裝濾材的東西是 null。
         /// </summary>
@@ -1933,14 +1954,23 @@ namespace ProbablyStolenItemQuickInfo
         /// 不寫是哪種液體，水也一樣。
         /// 兩行都沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（對液體兩行不再作用）。空的容器不寫比例。
         /// 1.4.0 第⑥段以前水寫「水量 4000ml」「水質 98.52%」、主成分不是水時寫液體名稱，決定 178 改成這樣。
+        /// 決定 636、630：掃描器頁「要求有水質掃描器」勾著又沒有掃描器（w.PurityHidden）時不寫比例，液量照舊。
+        /// 決定 633：液量照三選一（WritesVolume），選「空容器除外」時空的容器不寫液量那行。
         /// </summary>
         static void AddWater(List<Line> lines, Strings s, WaterInfo w, Display d)
         {
             if (w == null) return;
-            if (d.WaterPurity != PurityFormat.Off && w.VolumeUl > 0) lines.Add(new Line(PurityText(w.Purity, d.WaterPurity)));
-            if (d.WaterVolume)
+            if (d.WaterPurity != PurityFormat.Off && w.VolumeUl > 0 && !w.PurityHidden) lines.Add(new Line(PurityText(w.Purity, d.WaterPurity)));
+            if (WritesVolume(d.WaterVolume, w.VolumeUl))
                 lines.Add(new Line(w.ExactVolume ? VolumeText(w.VolumeUl, w.CapacityUl) : s.Estimates[EstimateIndex(w.VolumeUl, w.CapacityUl)]));
         }
+
+        /// <summary>
+        /// 液量那行寫不寫：不顯示不寫；一直顯示一律寫（空的寫 0ml）；空容器除外只在容器不是空的時候寫。
+        /// 「空」＝總量 0 µl 以下（每種液體都是 0，遊戲 WaterHelper.IsEmpty）：只剩一點點、四捨五入寫成 0ml 的不是空的，照寫。
+        /// </summary>
+        internal static bool WritesVolume(WaterVolumeMode mode, int volumeUl) =>
+            mode == WaterVolumeMode.Always || mode == WaterVolumeMode.ExceptEmpty && volumeUl > 0;
 
         /// <summary>濾材那行是誰的：開關的規則兩邊不一樣，由 AddFilter 分開看。</summary>
         enum FilterOwner

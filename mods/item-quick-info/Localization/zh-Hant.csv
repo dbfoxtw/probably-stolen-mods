@@ -26,8 +26,8 @@ cfg_name_text_size_tip,名稱的文字大小，四級和「文字大小」一樣
 cfg_wrap_names,長文字換行
 cfg_wrap_names_tip,打開時，比物品寬的名稱和資訊框裡的長行（例如DNA資料碟的特性、老鼠的基因）會換行，寬度不超過物品。\n關掉時照樣伸出物品外。
 cfg_water_volume,顯示液體量
-# {0}＝資訊框上液量那行實際畫的字（250ml；數字和 ml 中間夾了看不見的零寬空格）
-cfg_water_volume_tip,顯示容器裡裝了多少液體，例如{0}。
+# {0}＝資訊框上液量那行實際畫的字（250ml；數字和 ml 中間夾了看不見的零寬空格），{1}＝空的容器那行的字（0ml）；選項是 opt_dont_show、opt_except_empty_containers、opt_always_show
+cfg_water_volume_tip,顯示容器裡裝了多少液體，例如{0}。\n不顯示＝不顯示液體量\n空容器除外＝空的容器不寫，有這行就表示有液體\n一直顯示＝空的容器也寫{1}
 cfg_water_purity,顯示純度
 # {0}、{1}、{2}＝整數、小數一位、小數兩位時資訊框上純度那行實際畫的字（98%、98.5%、98.52%：主要成分佔了多少）；選項的字是 opt_dont_show、opt_whole_number、opt_one_decimal、opt_two_decimals
 cfg_water_purity_tip,顯示主要成分佔了多少；裝水時就是水質。空的容器不顯示。\n不顯示＝不顯示純度\n整數＝{0}（分不出純水）\n小數一位＝{1}\n小數兩位＝{2}
@@ -169,6 +169,15 @@ cfg_rat_gene_value,基因顯示哪個值
 cfg_rat_gene_value_tip,基因那行顯示的數值。\n平均＝提示框的數字\n最佳＝基因掃描器兩個數字中較好的\n最差＝基因掃描器兩個數字中較差的
 cfg_rat_genes_shown,顯示哪些基因
 cfg_rat_genes_shown_tip,長＝生長速度、仔＝預期產仔數、免＝免疫力、健＝最大健康值、壽＝壽命、餓＝飢餓速度、繁＝繁殖力。勾太多時小隻的老鼠放不下。
+# 掃描器頁（新的，最後一頁）：一格一台工具「要求有＜工具＞」。cfg_require_aquascan_tip 的 {0}＝下面的淨水器原因 info_reason_max_purity；cfg_require_gene_scanner_tip 的 {0}、{1}、{2}＝選項 opt_best、opt_worst、opt_average；cfg_require_plant_analyser_tip 裡引用第一格的名稱（cfg_require_aquascan），兩邊要一樣
+cfg_require_aquascan,要求有水質掃描器
+cfg_require_aquascan_tip,勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度、淨水器的「{0}」等等。有成分光譜儀也算。
+cfg_require_chem_scanner,要求有成分光譜儀
+cfg_require_chem_scanner_tip,勾選時，要擁有成分光譜儀才顯示相關資訊，例如藥品純度。
+cfg_require_gene_scanner,要求有基因掃描器
+cfg_require_gene_scanner_tip,勾選時，要擁有基因掃描器（不用打開）才顯示相關資訊，例如老鼠基因的「{0}」「{1}」值；沒有時顯示「{2}」。
+cfg_require_plant_analyser,要求有植物分析儀
+cfg_require_plant_analyser_tip,勾選時，要擁有植物分析儀才顯示相關資訊，例如水培系統的礦物質警告（要知道種子的最佳養分濃度）。這個警告也要看水的成分，所以「要求有水質掃描器」也勾著時，還要有水質掃描器或成分光譜儀。
 # 機器頁最後幾列（1.8.0；冰箱那個 1.5.0～1.7.0 在特殊分頁）。{0}＝下面的一個原因（info_reason_no_power）
 cfg_ignore_fridges_without_battery,忽略沒裝電池的冰箱
 cfg_ignore_fridges_without_battery_tip,沒裝電池的冰箱不顯示狀態圖示，也不顯示{0}這類原因。適合把冰箱當倉庫用的時候。
@@ -217,6 +226,9 @@ opt_dont_show,不顯示
 opt_whole_number,整數
 opt_one_decimal,小數一位
 opt_two_decimals,小數兩位
+# 顯示液體量（1.9.0 以後改成下拉）：不顯示用 opt_dont_show；這兩個是新的（不借 opt_except_empty「空機器除外」、opt_icons_always）
+opt_except_empty_containers,空容器除外
+opt_always_show,一直顯示
 # 螢光莓的品質（1.6.0 加）：不顯示用 opt_dont_show
 opt_berry_quality,品質
 opt_berry_wine_score,釀酒加分
@@ -254,6 +266,7 @@ ui_tab_icons,狀態圖示
 ui_tab_items,物品
 ui_tab_animals,動物
 ui_tab_rats,老鼠
+ui_tab_scanners,掃描器
 ui_reset,恢復預設
 ui_reset_sure,確定？
 ui_reset_tip,把這一頁的設定全部恢復成預設值。按一下後再按一次才會恢復。

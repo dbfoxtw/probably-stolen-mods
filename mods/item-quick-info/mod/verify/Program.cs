@@ -136,6 +136,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             PartNewMachines();
             PartAmmoRepack();
             PartModuleProgrammer();
+            PartScanners();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -534,14 +535,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void Toggles()
         {
             var w = Water(4000000, 9852);
-            Eq(Join(Rules.WaterLines(En, w, new Display { WaterVolume = false })), "98.5%", "關水量：只剩水質");
+            Eq(Join(Rules.WaterLines(En, w, new Display { WaterVolume = WaterVolumeMode.Off })), "98.5%", "關水量：只剩水質");
             Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.Off })), "4000ml", "關水質：只剩水量");
-            Eq(Rules.WaterLines(En, w, new Display { WaterVolume = false, WaterPurity = PurityFormat.Off }).Count, 0, "水量水質都關：沒有標籤");
+            Eq(Rules.WaterLines(En, w, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off }).Count, 0, "水量水質都關：沒有標籤");
             Eq(Rules.BatteryLines(8, new Display { BatteryCharge = false }).Count, 0, "關電池電量：沒有標籤");
 
             var m = RunningMachine();
             Eq(Join(Rules.MachineLines(En, m, new Display { MachineWater = false })), "3d / 87kJ", "關機器裡的水");
-            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = false })), "99.0% / 3d / 87kJ", "機器裡的水也照「顯示水量」");
+            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = WaterVolumeMode.Off })), "99.0% / 3d / 87kJ", "機器裡的水也照「顯示水量」");
             Eq(Join(Rules.MachineLines(En, m, new Display { WaterPurity = PurityFormat.Off })), "4000ml / 3d / 87kJ", "機器裡的水也照「顯示水質」");
             Eq(Join(Rules.MachineLines(En, m, new Display { MachineProgress = false })), "99.0% / 4000ml / 87kJ", "關進度");
             Eq(Join(Rules.MachineLines(En, m, new Display { MachinePower = false })), "99.0% / 4000ml / 3d", "會動的關電量");
@@ -551,9 +552,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var x in new[] { m, f })
                 Eq(Rules.MachineLines(En, x, new Display { MachineWater = false, MachineProgress = false, MachineReason = false, MachinePower = false }).Count, 0,
                     "機器的四個都關：沒有標籤");
-            Eq(Join(Rules.MachineLines(En, f, new Display { WaterVolume = false, WaterPurity = PurityFormat.Off, BatteryCharge = false })), "Max purity / 87kJ",
+            Eq(Join(Rules.MachineLines(En, f, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, BatteryCharge = false })), "Max purity / 87kJ",
                 "水容器與電池的開關不影響機器的原因、電");
-            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = false, WaterPurity = PurityFormat.Off, BatteryCharge = false })), "3d / 87kJ",
+            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, BatteryCharge = false })), "3d / 87kJ",
                 "水容器與電池的開關不影響機器的進度、電");
         }
 
@@ -2664,7 +2665,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.WaterLines(HantL, w, All, none)), "沒濾材 / 98.5% / 2000ml", "水罐沒裝：沒濾材");
             Eq(Join(Rules.WaterLines(HantL, Water(0, 0), All, one)), "濾材 400 / 0ml", "空的水罐：照樣有濾材那行");
             Eq(Join(Rules.WaterLines(HantL, w, new Display { Durability = false }, one)), "98.5% / 2000ml", "關耐久度：沒有濾材那行");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = false, WaterPurity = PurityFormat.Off }, one)), "濾材 400", "水量、水質關掉：只剩濾材");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off }, one)), "濾材 400", "水量、水質關掉：只剩濾材");
             Eq(Join(Rules.WaterLines(HantL, w, All)), "98.5% / 2000ml", "不是裝濾材的東西（null）：沒有這行");
             Eq(Join(Rules.WithExtras(Rules.WithName("Pitcher", true, Rules.WaterLines(HantL, w, All, one)), HantL, Heat(30), All)),
                 "Pitcher / 熱度 30% / 濾材 400 / 98.5% / 2000ml", "水罐的行序：名稱、熱度、濾材、比例、液量");
@@ -2805,7 +2806,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 決定 179 的定稿：液體的三個設定與分頁
                 ("ui_tab_water", "Liquids", "液体", "液體"),
                 ("cfg_water_volume", "Show liquid volume", "显示液体量", "顯示液體量"),
-                ("cfg_water_volume_tip", "Show how much liquid a container holds, for example {0}.", "显示容器里装了多少液体，例如{0}。", "顯示容器裡裝了多少液體，例如{0}。"),
+                // 決定 633 的定稿：改成三選一，說明一行說明＋一個選項一行
+                ("cfg_water_volume_tip",
+                    "Show how much liquid a container holds, for example {0}.\nOff = don't show\nExcept empty = skip empty containers, so a line means there's liquid\nAlways = empty containers show {1} too",
+                    "显示容器里装了多少液体，例如{0}。\n不显示＝不显示液体量\n空容器除外＝空的容器不写，有这行就表示有液体\n一直显示＝空的容器也写{1}",
+                    "顯示容器裡裝了多少液體，例如{0}。\n不顯示＝不顯示液體量\n空容器除外＝空的容器不寫，有這行就表示有液體\n一直顯示＝空的容器也寫{1}"),
                 ("cfg_water_purity", "Show purity", "显示纯度", "顯示純度"),
                 // 決定 191（整數那行補「分不出純水」：優質水 99% 以上、純水 99.9% 以上，整數都寫 99%；簡短）：顯示純度改成四選一（關、整數、小數一位、小數兩位），說明一行說明＋一個選項一行
                 ("cfg_water_purity_tip",
@@ -3631,7 +3636,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "Output full / Output 12 / 5kJ", "位置：原因下面、電上面");
             Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Battery, Energy = 5 }, new Display { MachineReason = false, MachineProgress = false })),
                 "Output 3 / 5kJ", "成品數不受原因、進度的開關影響");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Empty }, new Display { MachineWater = false, WaterVolume = false })),
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Empty }, new Display { MachineWater = false, WaterVolume = WaterVolumeMode.Off })),
                 "Output 3", "成品數不受水的開關影響（沒電池：沒有電那行）");
 
             // 輸出區在第幾格（MachineHelper.GetBodyStorage 的編號；只列有電池槽的機器）
@@ -4483,24 +4488,28 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 (SettingPage.Animals, "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows"),
                 // 老鼠（1.6.0 第 ③ 段）：動物頁後面（最後一頁），生病、朊病毒病、基因、基因的值、顯示哪些基因；決定 593 在第一列加老鼠的體重
                 (SettingPage.Rats, "ShowRatWeight,ShowRatDisease,ShowRatPrion,ShowRatGenes,RatGeneValue,RatGenesShown"),
+                // 掃描器：最後一頁，一格一台工具
+                (SettingPage.Scanners, "RequireAquaScan,RequireChemScanner,RequireGeneScanner,RequirePlantAnalyser"),
                 // 特殊：1.5.0～1.7.0 的最後一頁，只有忽略沒裝電池的冰箱；1.8.0 搬到機器頁、拿掉這頁
             };
             var all = SettingDefs.All;
-            Eq(all.Count, 67, "設定共 67 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重）");
-            Eq(SettingDefs.PageCount, 9, "9 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠，1.8.0 拿掉特殊）");
+            Eq(all.Count, 71, "設定共 71 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格）");
+            Eq(SettingDefs.PageCount, 10, "10 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器）");
             Eq(Enum.GetNames(typeof(SettingPage)).Length, SettingDefs.PageCount, "PageCount 和 SettingPage 的個數一樣");
             Check(!Enum.GetNames(typeof(SettingPage)).Contains("Special"), "沒有特殊頁");
-            Eq(all[all.Count - 1].Key, "RatGenesShown", "顯示哪些基因排最後（老鼠頁是最後一頁）");
+            Eq(all[all.Count - 1].Key, "RequirePlantAnalyser", "要求有植物分析儀排最後（掃描器頁是最後一頁）");
             Eq(string.Join(",", all.Select(d => d.Page).Distinct()), string.Join(",", expected.Select(x => x.page)), "分頁的順序（照原本的段落）");
             Eq(string.Join(",", all.Select(d => d.Key)), string.Join(",", expected.Select(x => x.keys)), "全部的順序（分頁一頁接一頁）");
             foreach (var (page, keys) in expected)
                 Eq(string.Join(",", all.Where(d => d.Page == page).Select(d => d.Key)), keys, $"{page} 頁裡的順序");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的 Index");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 67, "key 不重複");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 71, "key 不重複");
 
             // 預設值：開關
             // WrapLongNames 1.4.0 起預設開；忽略沒裝電池的冰箱預設關（更新後畫面不變）；水分收集器裝滿才打勾預設關
-            var offByDefault = new[] { "AlwaysShowNames", "IgnoreFridgesWithoutBattery", "MoistureFarmFullOnly" };
+            // 掃描器頁的四格預設關（不勾的玩家什麼都不變）
+            var offByDefault = new[] { "AlwaysShowNames", "IgnoreFridgesWithoutBattery", "MoistureFarmFullOnly",
+                "RequireAquaScan", "RequireChemScanner", "RequireGeneScanner", "RequirePlantAnalyser" };
             foreach (var d in all.Where(d => d.IsToggle))
                 Eq(d.NameOf(d.Default), offByDefault.Contains(d.Key) ? "false" : "true", $"{d.Key} 的預設");
             // 有選項的：存的名稱、順序（下拉選單照這個順序）、預設
@@ -4541,8 +4550,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("ShowTurboReadyIcon", "Off,AdvancedOnly,All", "All"),
                 // 決定 592、594：顯示魚的體重和肉量（四選一，預設肉量）
                 ("ShowFishWeightAndMeat", "Off,Weight,Meat,Both", "Meat"),
+                // 決定 633：顯示液體量從開關改成三選一（key 照舊）
+                ("ShowWaterVolume", "Off,ExceptEmpty,Always", "Always"),
             };
-            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 24 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量）");
+            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 25 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一）");
             foreach (var (key, names, def) in choices)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4557,7 +4568,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var percents = new (string key, SettingPage page, string def)[] { ("InfoBoxOpacity", SettingPage.General, "90"), ("StatusIconOpacity", SettingPage.Icons, "80") };
             Eq(string.Join(",", all.Where(d => d.IsPercent).Select(d => d.Key)), "InfoBoxOpacity,StatusIconOpacity", "百分比的設定兩個");
             Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "RatGenesShown", "勾選列一個（顯示哪些基因）");
-            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 67, "每個設定都是開關、下拉、百分比、勾選列其中一種");
+            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 71, "每個設定都是開關、下拉、百分比、勾選列其中一種");
             foreach (var (key, page, def) in percents)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4618,7 +4629,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(v.Get(SettingDefs.Prefix), 0, "「 Short 」（前後空白）→ Short");
             Eq(v.Get(SettingDefs.TextSize), 3, "EXTRALARGE → ExtraLarge");
             Check(v.On(SettingDefs.AlwaysShowNames), "True → 開");
-            Check(!v.On(SettingDefs.ShowWaterVolume), "false → 關");
+            Eq(v.Get(SettingDefs.ShowWaterVolume), (int)WaterVolumeMode.Off, "false → 不顯示（是三選一：舊的 false 搬成 Off）");
             Eq(v.Get(SettingDefs.StatusIcons), 2, "Always");
             Eq(v.Get(SettingDefs.StatusIconBackground), 1, "light → Light");
             Eq(v.Get(SettingDefs.InfoBoxOpacity), 45, "InfoBoxOpacity 45");
@@ -4644,13 +4655,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(name, value.ToString(), $"{key} 的名稱就是數字");
                 }
             }
-            Eq(written.Count, 67, "寫出 67 個");
-            Eq(toggles, 40, "開關 40 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重）");
+            Eq(written.Count, 71, "寫出 71 個");
+            Eq(toggles, 43, "開關 43 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重；加掃描器頁的四格、顯示液體量改成三選一，加四減一）");
             Eq(percentCount, 2, "百分比 2 個");
             Eq(written["InfoBoxOpacity"], "45", "百分比寫數字");
             Eq(written["KeyMode"], "Toggle", "寫出去的是名稱（照 enum 的大小寫）");
             Eq(written["TextSize"], "ExtraLarge", "寫出去的是名稱");
-            Eq(written["ShowWaterVolume"], "false", "開關寫 false");
+            Eq(written["ShowWaterVolume"], "Off", "三選一寫名稱（舊的 false 讀成不顯示、寫回 Off）");
+            Eq(written["ShowWaterPurity"], "OneDecimal", "選項寫名稱");
+            Eq(written["RequireAquaScan"], "false", "開關寫 false");
             var back = SettingValues.Parse(written, problems);
             Check(SettingDefs.All.All(x => back.Get(x) == v.Get(x)), "讀寫來回一樣");
 
@@ -5140,7 +5153,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(opts.Distinct().Count(), opts.Count, $"{lang} {d.Key} 的選項不重複：{string.Join("／", opts)}");
                 }
                 var pages = Enumerable.Range(0, SettingDefs.PageCount).Select(i => SettingDefs.PageLabel((SettingPage)i)).ToList();
-                Eq(pages.Distinct().Count(), 9, $"{lang} 9 個分頁的名稱不重複：{string.Join("／", pages)}");
+                Eq(pages.Distinct().Count(), 10, $"{lang} 10 個分頁的名稱不重複：{string.Join("／", pages)}");
                 Check(pages.All(x => !string.IsNullOrWhiteSpace(x) && !x.StartsWith("ui_tab_", StringComparison.Ordinal)), $"{lang} 每個分頁都有名稱");
                 Check(SettingDefs.OnOff(true) != SettingDefs.OnOff(false), $"{lang} 開、關的字不一樣");
                 var corners = SettingDefs.CornerLabels();
@@ -5334,7 +5347,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.ExtraLines(EnL, x, new Display { StolenHeat = false })), "Dur 320 / High / Uses 3", "關熱度");
             Eq(Rules.ExtraLines(EnL, x, ExtrasOff).Count, 0, "四個都關：沒有行");
             Check(Rules.WithExtras(null, EnL, x, ExtrasOff) == null, "只有這四種資訊的物品、四個都關：沒有標籤");
-            var off = new Display { ContainerName = false, MachineName = false, WaterVolume = false, WaterPurity = PurityFormat.Off, BatteryCharge = false,
+            var off = new Display { ContainerName = false, MachineName = false, WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, BatteryCharge = false,
                 MachinePower = false, MachineReason = false, MachineProgress = false, MachineWater = false };
             Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, m, off), EnL, x, off)), "Heat 45% / Dur 320 / High / Uses 3",
                 "原本的開關全關：不影響這四種");
@@ -5572,7 +5585,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(two.All(l => l.Color == LineColor.White && l.Prefix == null && l.Short == l.Text && l.Kind == LineKind.Normal), "液體兩行：白字、沒有前綴、長短一樣");
             Eq(Rules.ChooseForm(two, 1f, FakeMeasure(8f)), LabelForm.Normal, "液體兩行不觸發換短、拆兩行（不再作用）");
             Eq(Join(Rules.WaterLines(EnL, Water(0, 0), All)), "0ml", "空的容器只寫液量");
-            Eq(Join(Rules.WaterLines(EnL, Water(250000, 7000), new Display { WaterVolume = false })), "70.0%", "關掉液量：只有純度");
+            Eq(Join(Rules.WaterLines(EnL, Water(250000, 7000), new Display { WaterVolume = WaterVolumeMode.Off })), "70.0%", "關掉液量：只有純度");
             Eq(Join(Rules.WaterLines(EnL, Water(250000, 7000), new Display { WaterPurity = PurityFormat.Off })), "250ml", "關掉純度：只有液量");
             Eq(Join(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), All)), "98.5% / Almost full", "沒刻度：估計的字也沒有前綴");
             Eq(Join(Rules.WaterLines(EnL, Water(250000, 9600), All, FiltersOf((0, 400)))), "Filter 0 / 96.0% / 250ml", "水罐：濾材那行在比例、液量上面");
@@ -5588,7 +5601,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var s = longS ?? LangStrings.For(lang);
                 Loc.Use(lang);
                 var vol = Tips.WaterVolume(s);
-                Check(vol.Contains(Rules.VolumeText(250000, 250000)) && !vol.Contains('{') && !vol.Contains('\n'), $"{lang} 液量的說明：例子是資訊框畫的 250ml（含零寬空格）");
+                Check(vol.Contains(Rules.VolumeText(250000, 250000)) && vol.Contains(Rules.VolumeText(0, 250000)) && !vol.Contains('{') && vol.Split('\n').Length == 4,
+                    $"{lang} 液量的說明：一行說明＋三個選項，例子是資訊框畫的 250ml、0ml（含零寬空格）");
                 var pur = Tips.WaterPurity(s);
                 var purRows = pur.Split('\n');
                 Check(purRows.Length == 5 && purRows[2].Contains("98%") && !purRows[2].Contains("98.") && purRows[3].EndsWith("98.5%") && purRows[4].EndsWith("98.52%") && !pur.Contains('{'),
@@ -5598,7 +5612,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     $"{lang} 機器裡的液體的說明提到兩個設定的名稱（照各語言的字）");
             }
             Loc.Use(Lang.En);
-            Eq(Tips.WaterVolume(EnL), "Show how much liquid a container holds, for example 250" + Rules.Zwsp + "ml.", "en 液量的說明填好");
+            Eq(Tips.WaterVolume(EnL), "Show how much liquid a container holds, for example 250" + Rules.Zwsp + "ml.\nOff = don't show\n"
+                + "Except empty = skip empty containers, so a line means there's liquid\nAlways = empty containers show 0" + Rules.Zwsp + "ml too", "en 液量的說明填好");
             Eq(Tips.WaterPurity(EnL),
                 "Show how much of the liquid is its main component. For water, it's the water purity. Not shown for empty containers.\nOff = don't show\nWhole number = 98% (can't spot Pure Water)\n1 decimal = 98.5%\n2 decimals = 98.52%",
                 "en 純度的說明填好");
@@ -6105,7 +6120,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!readWater.Contains("GetWaterPurity") && !readWater.Contains("GetTotalVolume") && readWater.Contains("pick.Add(TagInt(c, liquids[i].currentPart));")
                 && readWater.Contains("Purity = pick.Ratio,"), "ReadWater：同一個迴圈加總量、算主成分的比例（不另外叫 GetWaterPurity）");
             Check(reader.Contains("ChemicalProductHelper.HasChemicalPurity(item)") && reader.Contains("x.DrugPurity = ChemicalProductHelper.GetPurity(item);")
-                && reader.Contains("if (d.DrugPurity && ChemicalProductHelper.HasChemicalPurity(item) && item.IsTag(DrugPurityTag))")
+                && reader.Contains("if (d.DrugPurity && ChemicalProductHelper.HasChemicalPurity(item) && item.IsTag(DrugPurityTag)\n"
+                    + "                && ScannerRules.DrugPurityShown(d.RequireChemScanner, ctx.ScannersIf(d.RequireChemScanner)))")
                 && reader.Contains("const string DrugPurityTag = \"CHEMICAL_PRODUCT_PURITY_TAG\";"),
                 "ReadExtras：藥品純度照遊戲的方法讀、開關關掉不讀、沒有純度 tag 的不畫");
             // 決定 528：Rev13／14 的退路（反應爐的存電、ReadTag* 包在不內聯的小方法裡接 MissingMethodException）拿掉了，直接叫遊戲的方法。註解與字串拿掉後看
@@ -6331,7 +6347,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
             string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
             string rules = Src("MachineRules.cs");
-            int readMineral = rules.IndexOf("if (kind == MachineKind.Hydroponic && ctx.MineralWarning) info.Mineral = ReadMineral(m, ctx);", StringComparison.Ordinal);
+            // 決定 636 起經過 ReadContext.MineralShown（「水培礦物質範圍警告」＋掃描器頁的兩格）
+            int readMineral = rules.IndexOf("if (kind == MachineKind.Hydroponic && ctx.MineralShown()) info.Mineral = ReadMineral(m, ctx);", StringComparison.Ordinal);
             int firstReturn = rules.IndexOf("if (kind == MachineKind.Other && !net && !noPower && !icons) return info;", StringComparison.Ordinal);
             int secondReturn = rules.IndexOf("if (!ctx.D.MachineReason && !ctx.D.MachineProgress && !net && !icons) return info;", StringComparison.Ordinal);
             Check(readMineral > 0 && readMineral < firstReturn && readMineral < secondReturn, "MachineRules：礦物質在提早回去之前讀（不管今晚會不會跑、只畫圖示的那一輪也讀）");
@@ -6528,8 +6545,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // ── 全店快照作廢：會影響快照的設定只有兩個 ──
             foreach (var d in SettingDefs.All)
                 Eq(SettingDefs.AffectsSnapshot(d), d.Key == "MineralWarning" || d.Key == "IgnoreFridgesWithoutBattery" || d.Key == "ShowRatDisease" || d.Key == "ShowRatPrion"
-                    || d.Key == "ShowFeed" || d.Key == "MoistureFarmFullOnly",
-                    $"{d.Key} 會不會影響全店快照（1.6.0 第 ③ 段加老鼠的生病、朊病毒病：當不當 ⚠ 會改箱子表的台數；第 ④ 段加顯示飼料：循環水養殖系統的飼料 ⚠；1.8.0 加水分收集器裝滿才打勾：✓）");
+                    || d.Key == "ShowFeed" || d.Key == "MoistureFarmFullOnly" || d.Key == "RequireAquaScan" || d.Key == "RequirePlantAnalyser",
+                    $"{d.Key} 會不會影響全店快照（1.6.0 第 ③ 段加老鼠的生病、朊病毒病：當不當 ⚠ 會改箱子表的台數；第 ④ 段加顯示飼料：循環水養殖系統的飼料 ⚠；1.8.0 加水分收集器裝滿才打勾：✓；加要求有水質掃描器：淨水器、蒸發器的 💤＋✓與水耕機的 ⚠、要求有植物分析儀：水耕機的 ⚠）");
             string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
             string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
             string Body(string code, string signature)
@@ -6558,7 +6575,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "DropSnapshot：丟快照、除錯 log 寫是哪個設定");
             Check(settings.Contains("internal static bool IgnoreFridgesWithoutBattery => On(SettingDefs.IgnoreFridgesWithoutBattery);"), "Settings：忽略沒裝電池的冰箱的屬性");
             Check(settings.Contains("if (SettingDefs.TryReadTab((int)tab, out int n)) _windowTab = n;") && !settings.Contains("n < SettingDefs.PageCount")
-                && !settings.Contains("IsValidTab"), "Settings：window.tab 照 TryReadTab 讀（1.7.0 以前的特殊頁換成機器頁）");
+                && !settings.Contains("IsValidTab"), "Settings：window.tab 照 TryReadTab 讀");
             // 三個建 ReadContext 的地方都照設定給
             string runner = Src("Runner.cs");
             Eq(Regex.Matches(runner, @"new ReadContext\s*\{[^}]*\bIgnoreFridgesWithoutBattery = Settings\.IgnoreFridgesWithoutBattery,[^}]*\}").Count, 2,
@@ -6621,15 +6638,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             old.Remove(def.Key);
             migrated = SettingValues.FromOldConfig(old, problems, notes);
             Check(!migrated.On(def) && problems.Count == 0 && notes.Count == 0, "從舊 ModConfig 搬（沒有這個 key）：預設關、不記 log");
-            // window.tab：1.8.0 起 0～8 照讀（1.4.0 存的 0～6、1.5.0 存的 7、第 ② 段開發中存的 8 照讀）；1.6.0～1.7.0 存的 9（特殊頁）打開機器頁；
-            // 10 以上與負的不收
-            for (int tab = 0; tab < 9; tab++)
+            // window.tab：0～9 照讀（1.4.0 存的 0～6、1.5.0 存的 7、第 ② 段開發中存的 8 照讀）；1.8.0～1.9.0 把 1.6.0～1.7.0 存的 9（特殊頁）導到機器頁，
+            // 決定 635 加的掃描器頁正好是 9，拿掉那個做法、照讀（不然停在掃描器頁的人每次都回到機器頁）；10 以上與負的不收
+            for (int tab = 0; tab < 10; tab++)
                 Check(SettingDefs.IsValidTab(tab) && SettingDefs.TryReadTab(tab, out int got) && got == tab, $"window.tab {tab} 讀得回來、照原頁");
-            Check(!SettingDefs.IsValidTab(9) && !SettingDefs.IsValidTab(10) && !SettingDefs.IsValidTab(-1) && !SettingDefs.IsValidTab(int.MaxValue), "IsValidTab：9、10、-1 不收");
-            Check(SettingDefs.TryReadTab(9, out int fromSpecial) && fromSpecial == (int)SettingPage.Machines, "window.tab 9（1.6.0～1.7.0 的特殊頁）讀成機器頁");
-            Eq(SettingDefs.OldSpecialTab, 9, "舊的特殊頁是 9");
-            // 以後往後加分頁時，第 10 頁的號碼正好是 9：TryReadTab 會把存著它的玩家導到機器頁，加頁時這裡先擋下來（審查建議）
-            Check(SettingDefs.PageCount <= SettingDefs.OldSpecialTab, "分頁數沒有超過舊的特殊頁號碼（加第 10 頁時要一起改 TryReadTab）");
+            Check(!SettingDefs.IsValidTab(10) && !SettingDefs.IsValidTab(-1) && !SettingDefs.IsValidTab(int.MaxValue), "IsValidTab：10、-1 不收");
+            Check(SettingDefs.TryReadTab(9, out int nine) && nine == (int)SettingPage.Scanners, "window.tab 9 是掃描器頁");
             foreach (int bad in new[] { 10, 11, -1, int.MaxValue, int.MinValue })
                 Check(!SettingDefs.TryReadTab(bad, out _), $"window.tab {bad} 不收（從第一頁開）");
             Eq((int)SettingPage.Machines, 4, "機器頁是第 4 頁（從 0 數）");
@@ -6685,13 +6699,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 Loc.Use(lang);
                 var lens = Enumerable.Range(0, SettingDefs.PageCount).Select(i => SettingDefs.PageLabel((SettingPage)i).Length).ToList();
-                Eq(string.Join(",", lens.OrderBy(x => x)), "2,2,2,2,2,2,2,2,4", $"{lang} 分頁的字數（估寬的前提：8 個兩個字、1 個四個字）");
+                Eq(string.Join(",", lens.OrderBy(x => x)), "2,2,2,2,2,2,2,2,3,4", $"{lang} 分頁的字數（估寬的前提：8 個兩個字、1 個三個字（掃描器）、1 個四個字）");
             }
             float arrow = (float)Math.Ceiling(IconArt.ArrowLeft[0].Length * IconArt.GearUnitsPerPixel + padding);
             foreach (var glyph in new[] { 14f, 16f })
             {
-                // 照繁中的順序：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠
-                var widths = new[] { 2, 2, 2, 2, 2, 4, 2, 2, 2 }.Select(n => n * glyph + padding).ToArray();
+                // 照繁中的順序：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠、掃描器
+                var widths = new[] { 2, 2, 2, 2, 2, 4, 2, 2, 2, 3 }.Select(n => n * glyph + padding).ToArray();
                 float min = TabStrip.MinContentWidth(widths, arrow, spacing);
                 Eq(min, 4 * glyph + padding + 2 * (arrow + spacing) + spacing, $"每個字 {glyph} 寬：下限＝最寬的分頁（四個字）＋兩個箭頭與間距＋撐開的空白的間距");
                 for (int selected = 0; selected < widths.Length; selected++)
@@ -7052,7 +7066,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Water && def.Key == "ShowNoFilter", "顯示「沒濾材」：開關、預設開、液體頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowWaterPurity.Index + 1, "排在顯示純度後面");
             Eq(SettingDefs.ShowMachineWater.Index, def.Index + 1, "排在顯示機器裡的液體前面");
-            Eq(all.Count, 67, "設定共 67 個");
+            Eq(all.Count, 71, "設定共 71 個");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只少資訊框的一行，快照存的機器狀態不用重算）");
             Check(new Display().NoFilter, "Display 的 NoFilter 預設開（更新後畫面不變）");
             Check(!Display.AllOff().NoFilter, "全關的 Display 也關「沒濾材」");
@@ -7372,7 +7386,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!src.Contains("ModHelper.GetLocalized"), $"{file} 取字都經過 Loc（最長字串模式也涵蓋設定）");
             // 設定與遊戲選項那幾列的名稱都有說明（選項、分頁、視窗的字 opt_、ui_ 沒有）
             var labels = used.Where(k => (k.StartsWith("cfg_", StringComparison.Ordinal) || k.StartsWith("key_", StringComparison.Ordinal)) && !k.EndsWith("_tip")).ToList();
-            Eq(labels.Count, 70, "設定的名稱數（67 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
+            Eq(labels.Count, 74, "設定的名稱數（71 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
             foreach (var k in labels)
             {
                 Check(used.Contains(k + "_tip"), $"Settings 的 {k} 有說明");
@@ -7442,7 +7456,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Tips.WaterPurity(HantL), "顯示主要成分佔了多少；裝水時就是水質。空的容器不顯示。\n不顯示＝不顯示純度\n整數＝98%（分不出純水）\n小數一位＝98.5%\n小數兩位＝98.52%", "zh-Hant：說明與例子都用 zh-Hant.csv 的字");
             // 沒有前綴的不加例子
             var multiLine = new[] { "cfg_name_position", "cfg_idle_name_position", "cfg_wrap_names", "cfg_machine_tonight_net",
-                "cfg_status_icons", "cfg_status_icon_position", "cfg_info_box_opacity", "cfg_status_icon_opacity", "cfg_container_icons", "cfg_idle_icon", "cfg_water_purity" };
+                "cfg_status_icons", "cfg_status_icon_position", "cfg_info_box_opacity", "cfg_status_icon_opacity", "cfg_container_icons", "cfg_idle_icon", "cfg_water_purity",
+                "cfg_water_volume" };
             foreach (var key in new[] { "cfg_container_name", "cfg_machine_name", "cfg_item_name", "cfg_machine_reason", "cfg_battery_charge", "cfg_ingot_purity", "cfg_text_size",
                 "cfg_name_position", "cfg_idle_name_position", "cfg_name_text_size", "cfg_wrap_names", "cfg_battery_tonight_charge", "cfg_machine_tonight_net",
                 "cfg_status_icons", "cfg_status_icon_position", "cfg_status_icon_background", "cfg_warning_icon", "cfg_idle_icon", "cfg_done_icon",
@@ -7599,7 +7614,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (name, csv) in allLangs)
             {
                 Check(!csv.ContainsKey("cfg_real_purity") && !csv.ContainsKey("cfg_real_purity_tip"), $"{name}.csv 沒有 cfg_real_purity");
-                Check(csv.TryGetValue("cfg_water_volume_tip", out var wvt) && !wvt.Contains('\n') && wvt.Contains("{0}") && !wvt.Contains("{1}"), $"{name}.csv cfg_water_volume_tip 一句、只有 {{0}}");
+                // 決定 633：液量改成三選一，一行說明＋三個選項各一行，{0}＝250ml、{1}＝0ml
+                Check(csv.TryGetValue("cfg_water_volume_tip", out var wvt) && wvt.Split('\n').Length == 4 && wvt.Contains("{0}") && wvt.Contains("{1}") && !wvt.Contains("{2}"),
+                    $"{name}.csv cfg_water_volume_tip 四行、佔位符是 {{0}}、{{1}}");
                 // 純度：一行說明＋四個選項各一行，{0}～{2} 是三種位數的例子
                 Check(csv.TryGetValue("cfg_water_purity_tip", out var wpt) && wpt.Split('\n').Length == 5 && wpt.Contains("{0}") && wpt.Contains("{1}") && wpt.Contains("{2}") && !wpt.Contains("{3}"),
                     $"{name}.csv cfg_water_purity_tip 五行、佔位符是 {{0}}～{{2}}");
@@ -9260,8 +9277,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(SettingDefs.IgnoreFridgesWithoutBattery.Key, "IgnoreFridgesWithoutBattery", "冰箱的 key 不變（玩家的值照讀）");
             Check(SettingValues.Parse(new Dictionary<string, string> { ["IgnoreFridgesWithoutBattery"] = "true" }, problems).On(SettingDefs.IgnoreFridgesWithoutBattery),
                 "1.7.0 存的冰箱 true 照讀（搬頁不影響）");
-            Eq(SettingDefs.PageCount, 9, "分頁 9 個");
-            Check(SettingDefs.TryReadTab(9, out int tab9) && tab9 == (int)SettingPage.Machines, "舊的 window.tab 9（特殊頁）讀成機器頁");
+            Eq(SettingDefs.PageCount, 10, "分頁 10 個（加掃描器）");
+            Check(SettingDefs.TryReadTab(9, out int tab9) && tab9 == (int)SettingPage.Scanners, "window.tab 9 是掃描器頁（不再導到機器頁）");
             // 說明：en、zh、zh-Hant 的定稿，9 種語言都有、沒有佔位符
             var finals = new (string lang, string label, string tip)[]
             {

@@ -153,8 +153,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "駭客卡：讀晶片的門卡，查得到門鎖＝能寫（!= null；拿掉 Rev13 的退路，直接叫）");
             // 註解與字串拿掉後看（註解裡會提到 1.8.1 的寫法）
             string rulesCode = Regex.Replace(Regex.Replace(Regex.Replace(rules, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", ""), @"""(?:[^""\\\n]|\\.)*""", @"""""");
-            Check(!Regex.IsMatch(rulesCode, @"\b(HackedKeycardLockCore|RepackagerTargetsCore|NoApi|_noHackedKeycardApi|_noRepackagerApi|TypeLoadException|MissingMemberException|MethodImpl)\b"),
+            Check(!Regex.IsMatch(rulesCode, @"\b(HackedKeycardLockCore|RepackagerTargetsCore|NoApi|_noHackedKeycardApi|_noRepackagerApi|TypeLoadException|MissingMemberException)\b"),
                 "MachineRules 沒有 Rev13 的退路");
+            // 不內聯的小方法只剩決定 638 的 GameAmmoSpeed（彈藥復裝機每晚點數叫遊戲的 GetSpeed，退路是讀 tag，不是 Rev13 的退路）
+            Eq(Regex.Matches(rulesCode, @"\bMethodImpl\b").Count, 1, "MachineRules 的 MethodImpl 只有一個");
+            Check(Regex.IsMatch(rulesCode, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static int GameAmmoSpeed\("), "MachineRules 唯一的 MethodImpl 是 GameAmmoSpeed");
         }
 
         /// <summary>

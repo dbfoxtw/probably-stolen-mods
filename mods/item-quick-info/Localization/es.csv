@@ -26,8 +26,8 @@ cfg_name_text_size_tip,"Tamaño de los nombres: Pequeño, Mediano, Grande o Muy 
 cfg_wrap_names,Ajustar los textos largos
 cfg_wrap_names_tip,"Si está activado, los nombres y las líneas largas del cuadro de información (como los atributos de los disquetes de ADN y los genes de las ratas) que son más anchos que el objeto se parten en varias líneas para no superar el ancho del objeto.\nSi está desactivado, sobresalen del objeto."
 cfg_water_volume,Mostrar volumen de líquido
-# {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml)
-cfg_water_volume_tip,"Muestra cuánto líquido tiene un recipiente, por ejemplo, {0}."
+# {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
+cfg_water_volume_tip,"Muestra cuánto líquido tiene un recipiente, por ejemplo, {0}.\nNo mostrar = sin la línea de volumen\nExcepto vacíos = omite los recipientes vacíos, así que si hay línea, hay líquido\nSiempre = los recipientes vacíos también muestran {1}"
 cfg_water_purity,Mostrar pureza
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
 cfg_water_purity_tip,"Muestra cuánto del líquido es su componente principal. En el agua, es la pureza del agua. No se muestra en recipientes vacíos.\nNo mostrar = sin la línea de pureza\nNúmero entero = {0} (no se distingue el aguapura)\n1 decimal = {1}\n2 decimales = {2}"
@@ -173,6 +173,15 @@ cfg_rat_gene_value,Valor de los genes
 cfg_rat_gene_value_tip,"El valor que se muestra para cada gen.\nMedia = el número de la descripción de la rata\nMejor = el mejor de los dos números del escáner genético\nPeor = el peor de los dos números del escáner genético"
 cfg_rat_genes_shown,Genes que mostrar
 cfg_rat_genes_shown_tip,"V = velocidad de crecimiento, C = pronóstico del tamaño de la camada, I = sistema inmune, S = salud máx., L = longevidad, M = metabolismo, F = fertilidad. Si eliges muchos, no caben en las ratas pequeñas."
+# Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
+cfg_require_aquascan,Requerir AquaScan
+cfg_require_aquascan_tip,"Si está activado, la información relacionada, como la pureza de los líquidos y «{0}» en los purificadores de agua, solo se muestra si tienes un AquaScan. Un espectrómetro de composición también cuenta."
+cfg_require_chem_scanner,Requerir espectrómetro de composición
+cfg_require_chem_scanner_tip,"Si está activado, la información relacionada, como la pureza de los fármacos, solo se muestra si tienes un espectrómetro de composición."
+cfg_require_gene_scanner,Requerir escáner genético
+cfg_require_gene_scanner_tip,"Si está activado, la información relacionada, como los valores de genes «{0}» y «{1}», solo se muestra si tienes un escáner genético (no hace falta que esté encendido). Sin escáner genético, se muestra «{2}»."
+cfg_require_plant_analyser,Requerir analizador de cultivos
+cfg_require_plant_analyser_tip,"Si está activado, la información relacionada, como el aviso de rango de minerales de la hidroponía (necesita el nivel óptimo de nutrientes de la semilla), solo se muestra si tienes un analizador de cultivos. El aviso también necesita la composición del agua, así que si «Requerir AquaScan» también está activado, necesitas además un AquaScan o un espectrómetro de composición."
 # Last rows of the Machines tab (1.8.0; the Fridge one was on the Special tab in 1.5.0-1.7.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,Ignorar neveras sin batería
 cfg_ignore_fridges_without_battery_tip,Una nevera sin batería no muestra iconos de estado ni motivos como «{0}». Útil si usas las neveras como almacén.
@@ -222,6 +231,9 @@ opt_dont_show,No mostrar
 opt_whole_number,Número entero
 opt_one_decimal,1 decimal
 opt_two_decimals,2 decimales
+# Show liquid volume (a dropdown after 1.9.0): the Off choice reuses opt_dont_show; these two are new (not opt_except_empty, which is about machines, nor opt_icons_always, which is about icons).
+opt_except_empty_containers,Excepto vacíos
+opt_always_show,Siempre
 # BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
 opt_berry_quality,Calidad
 opt_berry_wine_score,Puntos de vino
@@ -259,6 +271,7 @@ ui_tab_icons,Iconos de estado
 ui_tab_items,Objetos
 ui_tab_animals,Animales
 ui_tab_rats,Ratas
+ui_tab_scanners,Escáneres
 ui_reset,Restablecer pestaña
 ui_reset_sure,¿Seguro?
 ui_reset_tip,Devuelve todos los ajustes de esta pestaña a su valor predeterminado. Haz clic otra vez para confirmar.

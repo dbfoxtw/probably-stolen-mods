@@ -503,12 +503,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(SettingDefs.ShowFeed.Index, defs[3].Index + 1, "顯示飼料接在健康值後面（第 ④ 段，動物頁最後）");
             Eq(SettingDefs.ShowRatWeight.Index, SettingDefs.FeedLineShows.Index + 1, "老鼠頁接在動物頁後面（第 ③ 段，1.8.0 起動物頁最後是飼料那行顯示；老鼠頁第一列是老鼠的體重）");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Animals), 8, "動物頁 8 個（第 ④ 段加顯示飼料、測完在最上面加在箱子上顯示動物圖示，加飼料那行顯示，加魚的體重和肉量）");
-            Eq(SettingDefs.All.Count, 67, "設定共 67 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示，加特殊模組名稱，1.8.0 加水分收集器裝滿才打勾、物品頁四個與飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重）");
-            Eq(SettingDefs.PageCount, 9, "分頁 9 個（第 ③ 段加老鼠，1.8.0 拿掉特殊）");
+            Eq(SettingDefs.All.Count, 71, "設定共 71 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示，加特殊模組名稱，1.8.0 加水分收集器裝滿才打勾、物品頁四個與飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格）");
+            Eq(SettingDefs.PageCount, 10, "分頁 10 個（第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器）");
             Eq(((int)SettingPage.Items, (int)SettingPage.Animals, (int)SettingPage.Rats), (6, 7, 8),
                 "物品 6、動物 7、老鼠 8（1.5.0 存的 7 讀進來是動物頁，主線定的 7）");
             for (int tab = 0; tab <= 8; tab++) Check(SettingDefs.IsValidTab(tab), $"window.tab {tab} 收");
-            Check(!SettingDefs.IsValidTab(9) && !SettingDefs.IsValidTab(-1), "window.tab 9（1.7.0 以前的特殊頁，另外由 TryReadTab 換成機器頁）、-1 不收");
+            Check(SettingDefs.IsValidTab(9) && !SettingDefs.IsValidTab(10) && !SettingDefs.IsValidTab(-1), "window.tab 9（是掃描器頁）收、10、-1 不收");
             // 讀：沒寫用預設、不記問題；舊 ModConfig 一樣
             var problems = new List<string>();
             var v = SettingValues.Parse(new Dictionary<string, string> { ["ShowUseCount"] = "false" }, problems);

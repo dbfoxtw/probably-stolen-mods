@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace ProbablyStolenItemQuickInfo
@@ -28,7 +29,12 @@ namespace ProbablyStolenItemQuickInfo
             // 機器裡的水：淨水器、水分收集器、蒸餾器的容器格，水耕機的水格，循環水養殖系統的水箱。
             // 只用來畫那兩行（1.4.0 起原因不再看水質看不看得到），開關關掉時不讀
             int waterSlot = MachineLogic.WaterSlot(kind);
-            if (waterSlot >= 0 && ctx.D.MachineWater) info.Water = ItemReader.ReadWater(SlotItem(m, waterSlot));
+            if (waterSlot >= 0 && ctx.D.MachineWater)
+            {
+                info.Water = ItemReader.ReadWater(SlotItem(m, waterSlot));
+                // 掃描器頁「要求有水質掃描器」勾著又沒有掃描器時不寫純度那行（和單獨的液體容器同一個判斷）
+                ItemReader.HidePurity(info.Water, ctx);
+            }
             // 輸出區的成品數：和機器裡的水一樣，不管今晚會不會跑都讀（客人的機器也顯示），只看開關；
             // 狀態圖示的 ✓ 也看它，要畫圖示時開關關掉也讀（Rules.MachineLines 照開關決定畫不畫那行）
             int outputCount = 0;
@@ -58,8 +64,9 @@ namespace ProbablyStolenItemQuickInfo
             // TickTank；客人的也寫字，和濾材一樣），所以放在下面幾個提早回去的前面。⚠ 在下面合併（今晚會跑才畫）
             if (kind == MachineKind.Ras && ctx.D.Feed != FeedMode.Off) FeedReader.RasLines(m, info, ctx);
             // 水耕機的礦物質：「水培礦物質範圍警告」開著時，不管今晚會不會跑都讀（客人的水耕機也寫橘字，和濾材、機器裡的水一樣），
-            // 所以放在下面幾個提早回去的前面；狀態圖示的 ⚠ 由 MachineLogic.Status 看 facts.Mineral（今晚會跑才畫）
-            if (kind == MachineKind.Hydroponic && ctx.MineralWarning) info.Mineral = ReadMineral(m, ctx);
+            // 所以放在下面幾個提早回去的前面；狀態圖示的 ⚠ 由 MachineLogic.Status 看 facts.Mineral（今晚會跑才畫）。
+            // 掃描器頁的「要求有植物分析儀」「要求有水質掃描器」各管一半，勾著又沒有時當作關掉（ctx.MineralShown：勾著才問全店）
+            if (kind == MachineKind.Hydroponic && ctx.MineralShown()) info.Mineral = ReadMineral(m, ctx);
             // 模組編程器：充能只對模組編程器、要寫次數那行或要畫圖示時讀一次（ItemReader.TagInt：不建 tag、不配置；不叫遊戲的
             // GetEnergy／GetCharges／IsReady，那幾個經過 GetTagReadonly 會複製），次數那行與下面的就緒 ✓ 共用。
             // 次數那行（「充能 3/6」，超科技版「充能 8」）照「顯示模組編程器」（ctx.D.ModuleProgrammer；只畫圖示的那一輪是全關的一份，不組字），
@@ -390,6 +397,12 @@ namespace ProbablyStolenItemQuickInfo
                     // 0 電池、1 模組、2 容器、3 說明
                     var bottle = Container(m, f);
                     if (bottle == null || f.ContainerTotal <= 0) return;
+                    // 掃描器頁「要求有水質掃描器」勾著又沒有掃描器：容器不空之後的「已淨化完」「缺水」不判斷（照會運作算），上限與雜質不用讀
+                    if (!ctx.CompositionKnown())
+                    {
+                        f.CompositionUnknown = true;
+                        return;
+                    }
                     f.PurifierCap = MachinePurifier.GetMaxPurityCap(MachineryHelper.GetCurrentQualityBonus(m));
                     foreach (var liquid in Liquid.Liquids)
                         if (liquid.identifier != "water" && liquid.canBeRemovedByPurifier)
@@ -410,7 +423,14 @@ namespace ProbablyStolenItemQuickInfo
                 {
                     // 0 電池、1 模組、2 容器、3 餾出液、4 說明。餾出液格不讀：✓ 只看輸入的容器
                     var bottle = Container(m, f);
-                    if (bottle != null) f.Evaporable = MachineEvaporator.CanEvaporateContainer(bottle);
+                    if (bottle == null) return;
+                    // 掃描器頁「要求有水質掃描器」勾著又沒有掃描器：容器不空時的「缺水」（沒有會蒸發的液體）不判斷，照會運作算；容器空了照常
+                    if (f.ContainerTotal > 0 && !ctx.CompositionKnown())
+                    {
+                        f.CompositionUnknown = true;
+                        return;
+                    }
+                    f.Evaporable = MachineEvaporator.CanEvaporateContainer(bottle);
                     return;
                 }
                 case MachineKind.Furnace:
@@ -609,11 +629,11 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 彈藥復裝機的 tag（AmmoPressHelper、MachineProgressHelper 的常數；這裡寫字串，和 Deconstructor 的 RuinedMachineTag 一樣）：
-        /// 狀態、清洗中的產出 id、清洗的目標與進度、速度升級次數、在裝的那一發的進度與目標（MachineProgressHelper.GetProgress 讀的）；
-        /// 零件的 tag（IsComponent、GetUsesLeft、GetCaliber、彈頭與用過彈殼的欄位）。
+        /// 狀態、清洗中的產出 id、清洗的目標與進度、每晚點數的副本（CURRENT_PROCESSING_SPEED_TAG，只在叫不到 GetSpeed 時讀，AmmoSpeed）、
+        /// 在裝的那一發的進度與目標（MachineProgressHelper.GetProgress 讀的）；零件的 tag（IsComponent、GetUsesLeft、GetCaliber、彈頭與用過彈殼的欄位）。
         /// </summary>
         const string StateTag = "MACHINE_STATE_TAG", AmmoCleanOutputTag = "AMMO_PRESS_CLEAN_OUTPUT_ID_STRING", AmmoCleanTargetTag = "AMMO_PRESS_CLEAN_TARGET_INT",
-            AmmoCleanProgressTag = "AMMO_PRESS_CLEAN_PROGRESS_INT", AmmoSpeedUpgradeTag = "AMMO_PRESS_SPEED_UPGRADE_COUNT_INT",
+            AmmoCleanProgressTag = "AMMO_PRESS_CLEAN_PROGRESS_INT", ProcessingSpeedTag = "CURRENT_PROCESSING_SPEED_TAG",
             ProgressCurrentTag = "MACHINE_PROGRESS_CURRENT_TAG", ProgressTargetTag = "MACHINE_PROGRESS_TARGET_TAG";
         const string ComponentTag = "RELOAD_COMPONENT_TAG", ComponentKindTag = "RELOAD_COMPONENT_KIND_STRING", ComponentSingleTag = "RELOAD_COMPONENT_SINGLE_TAG",
             UseCountTag = "CURRENT_USE_COUNT_INT", CaliberTag = "RELOAD_COMPONENT_CALIBER_INT", NoPrimerTag = "RELOAD_PROJECTILE_NO_PRIMER_TAG",
@@ -634,9 +654,9 @@ namespace ProbablyStolenItemQuickInfo
         ///   在裝一發時那一發的進度用 TagInt 讀 MACHINE_PROGRESS_CURRENT_TAG／TARGET_TAG（不走 GetProgress 的 GetTagReadonly）。所以在裝一發時也要讀四格。
         /// - 清洗：只在裝填缺料（要知道今晚會不會清洗：💤、缺電與扣電）或「顯示進度」開著（清洗天數）時讀：清洗中（IsCleaning）、
         ///   清洗輸入格有會洗的用過彈殼（AmmoCleanable）就是今晚會清洗（CleanPending）；進度開著時再算洗完要幾天。
-        /// - 兩邊的每晚點數照遊戲 GetSpeed（速度升級用 TagInt 讀，只在進度開著時讀一次）。
+        /// - 兩邊的每晚點數叫遊戲的 GetSpeed（AmmoSpeed：101-Rev5 與 Rev6 的值不同；只在進度開著時叫一次）。
         /// 拿不到五個格子之一（遊戲以後改了面板順序）時當作有事做：沒有原因、照算耗電、不寫天數（照 2026-12-08 審查後的「寧可多算耗電」）。
-        /// 不叫 AmmoPressHelper（TryFindRound 每次建清單、還叫 DirectoryMaster；GetTagReadonly 每次複製），全用字串讀 tag。
+        /// 除了 GetSpeed（只讀一個 int tag、不配置），不叫 AmmoPressHelper（TryFindRound 每次建清單、還叫 DirectoryMaster；GetTagReadonly 每次複製），全用字串讀 tag。
         /// 四格讀進重複用的靜態清單（值型別），模擬直接改清單裡的剩幾次，用完清掉：不配置記憶體。
         /// </summary>
         static void FillAmmoPress(GameItem m, MachineFacts f, ReadContext ctx)
@@ -650,7 +670,7 @@ namespace ProbablyStolenItemQuickInfo
             f.State = ItemReader.TagString(m, StateTag);
             bool working = f.State == MachineLogic.StateWorking;
             bool progress = ctx.D.MachineProgress;
-            int speed = progress ? MachineLogic.AmmoPressSpeed(ItemReader.TagInt(m, AmmoSpeedUpgradeTag)) : 0;
+            int speed = progress ? AmmoSpeed(m) : 0;
             // 不在裝一發時要挑下一發（原因）；要寫彈藥天數時在裝一發也要讀四格（之後的每一發）
             if (!working || progress)
             {
@@ -682,6 +702,41 @@ namespace ProbablyStolenItemQuickInfo
             }
             _usedCasings.Clear();
         }
+
+        /// <summary>
+        /// 叫遊戲的 GetSpeed 出過錯（AmmoSpeed）：之後這個工作階段不再叫，直接讀 tag（例外很貴：按住時資訊框每 0.25 秒重算，每台都會問；
+        /// 常駐圖示與全店快照用全關的 Display，「顯示進度」關著，不問）。
+        /// </summary>
+        static bool _ammoSpeedFailed;
+
+        /// <summary>
+        /// 彈藥復裝機每晚的點數：叫遊戲的 AmmoPressHelper.GetSpeed（101-Rev5 是 40＋10×速度升級、101-Rev6 改成 80＋…；遊戲每晚裝填、清洗
+        /// 與讀檔、升級時的 ApplyUpgrades 都用它）。它只讀一個 int tag（ReadTagInt，不配置）。
+        /// 叫不到或出錯（以後遊戲改了這個方法）時 LogOnce、之後不再叫，改讀機器的 CURRENT_PROCESSING_SPEED_TAG（遊戲建造時設成基準值、讀檔與升級時用 GetSpeed 重寫；
+        /// 彈藥復裝機沒有模組格，所以和 GetSpeed 一樣）；那個也讀不到（0）時回 0，彈藥與清洗的天數不寫（AmmoLoadDays、AmmoCleaningDays 對 speed ≤ 0 回 0）。
+        /// 不自己留 40 或 80 當退路：猜錯一條分支就是錯的天數。
+        /// </summary>
+        static int AmmoSpeed(GameItem m)
+        {
+            if (!_ammoSpeedFailed)
+            {
+                try { return GameAmmoSpeed(m); }
+                catch (Exception e)
+                {
+                    _ammoSpeedFailed = true;
+                    ItemQuickInfoMod.LogOnce("取遊戲的彈藥復裝機每晚點數（之後改讀機器的 CURRENT_PROCESSING_SPEED_TAG）", e);
+                }
+            }
+            return Math.Max(0, ItemReader.TagInt(m, ProcessingSpeedTag));
+        }
+
+        /// <summary>
+        /// 遊戲的 GetSpeed 單獨放一個不內聯的方法：遊戲以後拿掉或改了它（MissingMethodException）、拿掉整個 AmmoPressHelper（TypeLoadException）
+        /// 或改成不公開（MethodAccessException）時，JIT 編這個方法才丟，丟在 AmmoSpeed 的 try 裡接得到（catch 要接 Exception，不能只接其中一種；
+        /// 寫在同一個方法裡，例外在 JIT 編 AmmoSpeed 時就丟、try 接不到；ItemReader.PrecisionName 的註解同一件事）。只准 AmmoSpeed 叫它（離線測試查）。
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static int GameAmmoSpeed(GameItem m) => AmmoPressHelper.GetSpeed(m);
 
         /// <summary>
         /// 一個格子的直接子物品讀成 AmmoPart（照遊戲 AmmoPressHelper.InGridOrder 拿的同一層：grid.childItems，每次新建一份清單，一格讀一次）。

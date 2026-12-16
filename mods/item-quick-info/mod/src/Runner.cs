@@ -298,6 +298,8 @@ namespace ProbablyStolenItemQuickInfo
                 RatDisease = Settings.RatDisease,
                 RatPrion = Settings.RatPrion,
                 Feed = Settings.Feed,
+                RequireAquaScan = Settings.RequireAquaScan,
+                RequirePlantAnalyser = Settings.RequirePlantAnalyser,
             };
             var style = Style(font, ShowState.Full);
             // 按下那一幀的畫標籤細項：perf 標記、開始顯示那一次才記（Perf 決定，其他時候是 null）；週期重算不記，免得每 0.25 秒多一堆時間戳
@@ -434,12 +436,14 @@ namespace ProbablyStolenItemQuickInfo
             // 「顯示飼料」也照設定給（循環水養殖系統、動物籠的飼料 ⚠；Display 是全關的一份）
             // 「水分收集器裝滿才打勾」也照設定給（水分收集器的 ✓）
             // 「顯示心智重編程器」也照設定給（心智重編程器的 ✓；Display 是全關的一份，和「顯示反應爐」一樣另外給）
+            // 掃描器頁的「要求有水質掃描器」「要求有植物分析儀」也照設定給（淨水器、蒸發器的 💤＋✓、水耕機的 ⚠）
             var iconCtx = icons.WithoutKey
                 ? new ReadContext
                 {
                     D = Display.AllOff(), Icons = true, IconSet = icons, MineralWarning = Settings.MineralWarning, Reactor = Settings.ShowReactor,
                     IgnoreFridgesWithoutBattery = Settings.IgnoreFridgesWithoutBattery, RatDisease = Settings.RatDisease, RatPrion = Settings.RatPrion,
                     Feed = Settings.Feed, MoistureFarmFullOnly = Settings.MoistureFarmFullOnly, MindReprogrammer = Settings.ShowMindReprogrammer,
+                    RequireAquaScan = Settings.RequireAquaScan, RequirePlantAnalyser = Settings.RequirePlantAnalyser,
                 }
                 : null;
             var style = Style(font, ShowState.Names);

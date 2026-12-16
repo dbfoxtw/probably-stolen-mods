@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)（訂閱就好，見下面「安裝」）、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Item Quick Info 的最新版，標記 `item-quick-info-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -21,7 +21,7 @@
   - 裝了濾材的水罐，濾材耐久用完時畫 ⚠。
   - 設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱（例如拿來當倉庫用的）不畫圖示、不寫原因。
   - 設定打開「水分收集器裝滿才打勾」時，水分收集器的容器裝滿了才畫 ✓（關著時有水就畫）。
-- **液體**：液量（ml）與純度（量最多的那種液體佔多少，例如 `98.5%`），水和其他液體都一樣。純度一律是真實的值，不用水質掃描器檢測。
+- **液體**：液量（ml）與純度（量最多的那種液體佔多少，例如 `98.5%`），水和其他液體都一樣。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁（見下面「設定」）。
 - **電池**：剩下的電量；今晚會充電時，上面用綠字顯示會充多少，例如 `+4kJ`。充能器裡的電池每顆一行。
 - **機器**：
   - 今晚不會運作的原因（橘字，排在最上面），例如缺料、缺電、產出滿了。
@@ -85,21 +85,22 @@
 
 按鍵是點一下那列、再按想用的鍵，按套用就生效；Esc 和其他列已經用掉的鍵，遊戲會擋下來。
 
-**設定視窗**有 9 個分頁，放不下時用 ◀ ▶ 換頁；設定多的分頁可以捲動。分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的（例如「狀態圖示」選「不顯示」時，其他圖示的設定）。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
+**設定視窗**有 10 個分頁，放不下時用 ◀ ▶ 換頁；設定多的分頁可以捲動。分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的（例如「狀態圖示」選「不顯示」時，其他圖示的設定）。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
 
 | 分頁 | 設定 |
 |---|---|
 | 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、長文字換行、資訊框不透明度 |
 | 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
-| 液體 | 顯示液體量、顯示純度、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
+| 液體 | 顯示液體量（不顯示／空容器除外／一直顯示）、顯示純度、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
 | 電池 | 顯示電池電量、顯示今晚會充多少電 |
 | 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示（不顯示／高級與超科技／全部）、顯示模組編程器、顯示心智重編儀、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
 | 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
 | 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
 | 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡、顯示魚的體重和肉量（不顯示／體重／肉量／都寫）、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
 | 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
+| 掃描器 | 要求有水質掃描器、要求有成分光譜儀、要求有基因掃描器、要求有植物分析儀 |
 
-開關一開始只有「總是顯示名稱」「忽略沒裝電池的冰箱」「水分收集器裝滿才打勾」是關的，其他都是開的。
+開關一開始只有「總是顯示名稱」「忽略沒裝電池的冰箱」「水分收集器裝滿才打勾」與「掃描器」頁的四個是關的，其他都是開的。
 
 設定、按鍵與設定鈕的位置存在存檔資料夾（`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`）的 `ModData\dbfoxtw_item-quick-info\settings.json`。從 1.3.0 以前的版本更新的，第一次開遊戲時舊的設定（`ModConfigs\dbfoxtw.item-quick-info.json`）會自動搬過來，之後不再讀寫那個舊檔。
 
@@ -175,7 +176,7 @@
 
 ## English
 
-A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen; release to hide. Machines also get status icons. Supported game version: full release 1.0 (VERSION 101-REV5). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Item Quick Info, tagged `item-quick-info-v…`).
+A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen; release to hide. Machines also get status icons. Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Item Quick Info, tagged `item-quick-info-v…`).
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues), a comment on the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or the Bugs tab on Nexus.
 
@@ -190,7 +191,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - A Water Pitcher with a filter gets ⚠ when the filter is used up.
   - With Ignore Fridges without a battery on, a Fridge with an empty battery slot (e.g. one kept as storage) gets no icon and no reason.
   - With Moisture Farm check mark only when full on, a Moisture Farm gets ✓ only when its container is full (otherwise as soon as there's water).
-- **Liquids**: volume (ml) and purity (the share of the main liquid, e.g. `98.5%`), for water and any other liquid. Purity is always the real value, no AquaScan needed.
+- **Liquids**: volume (ml) and purity (the share of the main liquid, e.g. `98.5%`), for water and any other liquid. Purity is always the real value, no AquaScan needed; to show it only once you own one, use the Scanners tab (see Settings below).
 - **Batteries**: the energy left; when a battery will be charged tonight, a green line above shows how much, e.g. `+4kJ`. Each battery in a Recharger gets its own line.
 - **Machines**:
   - Why it won't run tonight (in orange, at the top), e.g. No input, No power, Output full.
@@ -246,21 +247,22 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 
 - **Open the settings**: in your shop, hold Tab and click the Item Quick Info button at the top right of the screen (a hint shows the first time you enter the shop), or bind a key to Open Item Quick Info settings and press it to open and close the window. Changes apply right away; no Apply button, no restart. The gear on the Mods screen of the main menu is gray (from 1.4.0 the settings aren't there).
 - **Keys and the button**: in the game's Options (open it from the main menu, or press Esc in your shop), the Item Quick Info section after Key Binds: Show item info (Tab by default), Open Item Quick Info settings (not bound at first), and Settings button (Top right, Top left, Bottom right, Bottom left or Hidden). Click a key row, press the key you want, and apply. The game won't let you pick Esc or a key another row already uses.
-- **The settings window** has 9 tabs; ◀ ▶ switch tabs when they don't all fit, and tabs with many settings scroll. The tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off). Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
+- **The settings window** has 10 tabs; ◀ ▶ switch tabs when they don't all fit, and tabs with many settings scroll. The tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off). Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
 
 | Tab | Settings |
 |---|---|
 | General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Wrap long text, Info box opacity |
 | Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Show container names; Show machine names; Show other item names |
-| Liquids | Show liquid volume, Show purity, Show "No filter" on liquid containers, Show liquid in machines |
+| Liquids | Show liquid volume (Off / Except empty / Always), Show purity, Show "No filter" on liquid containers, Show liquid in machines |
 | Batteries | Show battery charge, Show tonight's charge |
 | Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon (Off / Advanced and Hypertech / All), Show Module Programmer, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
 | Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
 | Items | Show stolen heat, Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
 | Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age, Show fish weight and meat (Off / Weight / Meat / Both), Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
 | Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
+| Scanners | Require AquaScan, Require Composition Spectrometer, Require Gene Scanner, Require Plant Analyzer |
 
-Of the switches, only Always show names, Ignore Fridges without a battery and Moisture Farm check mark only when full start off. The settings, keys and the button's position are kept in `ModData\dbfoxtw_item-quick-info\settings.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`). If you update from 1.3.0 or earlier, your old settings (`ModConfigs\dbfoxtw.item-quick-info.json`) are moved over the first time you start the game; the old file isn't read or written after that.
+Of the switches, only Always show names, Ignore Fridges without a battery and Moisture Farm check mark only when full and the four on the Scanners tab start off. The settings, keys and the button's position are kept in `ModData\dbfoxtw_item-quick-info\settings.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`). If you update from 1.3.0 or earlier, your old settings (`ModConfigs\dbfoxtw.item-quick-info.json`) are moved over the first time you start the game; the old file isn't read or written after that.
 
 **Languages:** the info boxes, the settings window, the three rows in Options and the hint follow the game language: English, Simplified Chinese (Traditional Chinese with the [Traditional Chinese mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3828909380)), Russian, German, Japanese, French, Spanish or Polish, English for any other language.
 

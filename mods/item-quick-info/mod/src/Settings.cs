@@ -67,7 +67,7 @@ namespace ProbablyStolenItemQuickInfo
             ContainerName = On(SettingDefs.ShowContainerName),
             MachineName = On(SettingDefs.ShowMachineName),
             ItemName = On(SettingDefs.ShowItemName),
-            WaterVolume = On(SettingDefs.ShowWaterVolume),
+            WaterVolume = (WaterVolumeMode)Get(SettingDefs.ShowWaterVolume),
             WaterPurity = (PurityFormat)Get(SettingDefs.ShowWaterPurity),
             BatteryCharge = On(SettingDefs.ShowBatteryCharge),
             BatteryTonightCharge = On(SettingDefs.ShowBatteryTonightCharge),
@@ -109,6 +109,9 @@ namespace ProbablyStolenItemQuickInfo
             CassetteHave = (CassetteHaveMode)Get(SettingDefs.ShowCassetteHaveOne),
             // 模組編程器的可用次數那行；同一個開關的 ✓ 在 ReadIcons
             ModuleProgrammer = On(SettingDefs.ShowModuleProgrammer),
+            // 掃描器頁：只管資訊框的字的兩格；水質掃描器、植物分析儀那兩格另外給 ReadContext（RequireAquaScan、RequirePlantAnalyser）
+            RequireChemScanner = On(SettingDefs.RequireChemScanner),
+            RequireGeneScanner = On(SettingDefs.RequireGeneScanner),
         };
 
         /// <summary>狀態圖示的設定：每輪重算時讀成一份（拖滑桿改的不透明度下一輪就套上）。</summary>
@@ -137,6 +140,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 每輪重算時給 ReadContext（完整資訊、常駐的圖示、全店快照）。
         /// </summary>
         internal static bool MineralWarning => On(SettingDefs.MineralWarning);
+
+        /// <summary>
+        /// 掃描器頁的「要求有水質掃描器」「要求有植物分析儀」（預設關）：除了資訊框的字，也管淨水器、蒸發器的 💤＋✓（靠成分判斷的原因）與水耕機的 ⚠，
+        /// 所以和 MineralWarning 一樣每輪重算時給 ReadContext（完整資訊、常駐的圖示、全店快照），箱子上的圖示才會跟著。
+        /// </summary>
+        internal static bool RequireAquaScan => On(SettingDefs.RequireAquaScan);
+        internal static bool RequirePlantAnalyser => On(SettingDefs.RequirePlantAnalyser);
 
         /// <summary>
         /// 顯示反應爐（預設開）：自製反應爐的今晚爆炸、完好度、存的電與今晚爆炸的 ⚠。每輪重算時給 ReadContext（完整資訊、常駐的圖示）。
@@ -403,7 +413,7 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 if (w[WindowTabField] is JValue tab && tab.Type == JTokenType.Integer)
                 {
-                    // 1.6.0～1.7.0 存的特殊頁（9）打開機器頁：冰箱的設定搬去那裡（SettingDefs.TryReadTab）
+                    // 0～9 照讀（SettingDefs.TryReadTab；1.8.0～1.9.0 把舊的特殊頁 9 導到機器頁，9 是掃描器頁，照讀）
                     if (SettingDefs.TryReadTab((int)tab, out int n)) _windowTab = n;
                 }
             }

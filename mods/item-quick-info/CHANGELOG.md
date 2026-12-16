@@ -1,5 +1,35 @@
 # 版本紀錄（Changelog）
 
+## v1.10.0（2026-12-16）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+
+- 新的「掃描器」分頁（第 10 頁，排在「老鼠」後面），四個設定預設關閉。打開一個，就要擁有對應的工具，才顯示下面那些資訊；擁有＝店裡任何地方有自己的，放在箱子裡也算，鎖著還沒打開的箱子裡的不算。
+  - 要求有水質掃描器：液體的純度（單獨的容器、機器裡的液體）、淨水器的「已淨化完」、淨水器與蒸發器容器不空時的「缺水」。有成分光譜儀也算。
+  - 要求有成分光譜儀：藥品純度。
+  - 要求有基因掃描器：老鼠基因的最佳與最差值（掃描器不用打開）；沒有時寫平均。
+  - 要求有植物分析儀：水培礦物質範圍警告。這個警告也要看水的成分，「要求有水質掃描器」也勾著時，還要有水質掃描器或成分光譜儀。
+  - 沒有那台工具時，那些資訊不寫；淨水器、蒸發器照會運作算，不寫靠液體成分判斷的原因。
+- 「顯示液體量」從開關改成三選一：不顯示、空容器除外、一直顯示。
+  - 空容器除外：空的容器不寫液量那行，看到這行就表示有液體；只剩一點點、寫成 0ml 的照寫。機器的容器空了照樣寫「缺水」。
+  - 1.9.0 開著的變成「一直顯示」，關著的變成「不顯示」。
+- 彈藥復裝機的「彈藥」「清洗」天數改用遊戲自己的每晚速度：beta 分支 101-REV6 把基礎速度從 40 改成 80，兩條分支都算得對。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta)
+
+- New Scanners tab (the 10th tab, after Rats) with four settings, all off by default. With one on, the info below only shows once you own the matching tool: one of yours anywhere in your store, in a container too, but not in a locked crate you haven't opened.
+  - Require AquaScan: liquid purity (in containers and in machines), Max purity on Water Purifiers, and No water on Water Purifiers and Evaporators whose container isn't empty. A Composition Spectrometer also counts.
+  - Require Composition Spectrometer: drug purity.
+  - Require Gene Scanner: the Best and Worst rat gene values (the scanner doesn't need to be on); Average shows otherwise.
+  - Require Plant Analyzer: the hydroponic mineral range warning. The warning also needs the water's composition, so with Require AquaScan also on, you need an AquaScan or a Composition Spectrometer too.
+  - Without the tool, that info isn't shown; Water Purifiers and Evaporators are treated as running, without the reasons that depend on the liquid's composition.
+- Show liquid volume is now a dropdown: Off / Except empty / Always.
+  - Except empty: empty containers show no volume line, so a volume line means there's liquid; a container with a trace left that shows as 0ml still shows it. A machine's empty container still shows No water.
+  - If you had it on in 1.9.0 it becomes Always; off becomes Off.
+- The Ammo Reloading Press's Ammo and Cleaning days now use the game's own nightly speed: the 101-REV6 beta raised its base speed from 40 to 80, and both branches now come out right.
+
 ## v1.9.0（2026-12-15）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）

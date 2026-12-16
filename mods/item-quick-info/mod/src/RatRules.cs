@@ -196,8 +196,11 @@ namespace ProbablyStolenItemQuickInfo
         ///   GenesOrNeutered 寫勾選的基因（GeneLine），絕育的不寫基因、改寫「絕育」。一項都沒勾時沒絕育的沒有那行、絕育的照寫「絕育」。
         /// statusText＝狀態字（RatReader 照遊戲語言、性別、擁擠等級取好的；status 是 None 時不用），pregnantText＝遊戲的「懷孕」（照性別；
         /// 沒懷孕或「顯示動物的狀態」關著時不用），neuteredText＝「絕育」（mod 自己的字 Strings.Neutered，照性別）。genes 是 null（沒讀）時沒有基因那行。
+        /// owned＝店裡擁有的掃描器：掃描器頁「要求有基因掃描器」勾著又沒有基因掃描器時，最佳、最差改用平均（ScannerRules.GeneValue）；
+        /// 沒勾或選平均時不看它。呼叫端只在要判斷時才問全店（不用問時給 None）；沒給是 All（舊的呼叫照設定）。
         /// </summary>
-        internal static List<Line> Lines(Strings s, RatFacts f, RatStatus status, string statusText, string pregnantText, Display d, RatGenes genes, string neuteredText)
+        internal static List<Line> Lines(Strings s, RatFacts f, RatStatus status, string statusText, string pregnantText, Display d, RatGenes genes, string neuteredText,
+            ScannerSet owned = ScannerSet.All)
         {
             if (f.Dead) return null;
             var lines = new List<Line>(3);
@@ -217,20 +220,22 @@ namespace ProbablyStolenItemQuickInfo
                 var kind = !sex ? LineKind.Normal : f.Sex == AnimalSex.Female ? LineKind.Female : LineKind.Male;
                 lines.Add(FishRules.Segments(kind, age, LineColor.White, hp, hpColor).Value);
             }
-            var last = GenesOrNeutered(s, f, d, genes, neuteredText);
+            var last = GenesOrNeutered(s, f, d, genes, neuteredText, owned);
             if (last.HasValue) lines.Add(last.Value);
             return lines;
         }
 
         /// <summary>
         /// 最後一行：「顯示老鼠的基因和絕育」是 Off 時沒有；絕育的（NeuteredOnly、GenesOrNeutered 都是）灰字「絕育」；
-        /// 沒絕育的只有 GenesOrNeutered 寫勾選的基因（一項都沒勾、genes 是 null 時沒有）。不看基因掃描器。
+        /// 沒絕育的只有 GenesOrNeutered 寫勾選的基因（一項都沒勾、genes 是 null 時沒有）。不看基因掃描器開沒開；
+        /// 掃描器頁「要求有基因掃描器」勾著時看店裡擁有沒有（owned，沒有時最佳、最差改用平均）。
         /// </summary>
-        static Line? GenesOrNeutered(Strings s, RatFacts f, Display d, RatGenes genes, string neuteredText)
+        static Line? GenesOrNeutered(Strings s, RatFacts f, Display d, RatGenes genes, string neuteredText, ScannerSet owned)
         {
             if (d.RatGenes == RatGenesMode.Off) return null;
             if (f.Neutered) return string.IsNullOrEmpty(neuteredText) ? (Line?)null : new Line(neuteredText, LineColor.Grey);
-            return d.RatGenes == RatGenesMode.GenesOrNeutered ? GeneLine(s, genes, d.RatGenesShown, d.RatGeneValue) : null;
+            return d.RatGenes == RatGenesMode.GenesOrNeutered
+                ? GeneLine(s, genes, d.RatGenesShown, ScannerRules.GeneValue(d.RatGeneValue, d.RequireGeneScanner, owned)) : null;
         }
 
         /// <summary>
@@ -280,7 +285,8 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 一個基因要寫的值（加成前）：平均＝兩份等位值的平均（Average）；最佳、最差＝兩份等位值裡好的、差的那份（飢餓速度越低越好）。
-        /// 不看基因掃描器：遊戲只在掃描器開著時寫兩份等位值，這裡照決定 117（水質一律寫真實值）的先例直接寫。
+        /// 不看基因掃描器開沒開：遊戲只在掃描器開著時寫兩份等位值，這裡照決定 117（水質一律寫真實值）的先例直接寫；
+        /// 掃描器頁「要求有基因掃描器」勾著又沒有時，呼叫端（GenesOrNeutered）先經 ScannerRules.GeneValue 換成平均。
         /// </summary>
         internal static float GeneValue(RatGenes g, RatGene gene, RatGeneValueMode mode)
         {

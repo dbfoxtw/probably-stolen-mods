@@ -4,17 +4,18 @@ using System.Collections.Generic;
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 店內設定視窗的 9 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
-    /// Machines、Status icons、Items），1.6.0 在 Items 後面加 Animals（動物）、Rats（老鼠，第 ③ 段）。
+    /// 店內設定視窗的 10 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
+    /// Machines、Status icons、Items），1.6.0 在 Items 後面加 Animals（動物）、Rats（老鼠，第 ③ 段），
+    /// 決定 635 在最後加 Scanners（掃描器）。
     /// 分頁名稱的字在 csv（ui_tab_*）。Water 這頁決定 179 改名「液體」（Liquids），enum 名稱與 key 照舊。
     /// 1.5.0～1.7.0 最後還有一頁 Special（特殊），裡面只有「忽略沒裝電池的冰箱」；1.8.0 搬到機器頁、拿掉這頁，
     /// 拿掉的是最後一頁，前面的號碼不變。
     /// 數字存進 settings.json 的 window.tab：1.6.0 插了 Animals、Rats，1.5.0 存的 7（特殊）讀進來會打開動物頁（主線定的 7：接受、不另外搬）；
-    /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來打開老鼠頁（主線定的：1.6.0 還沒發布，接受、不搬）；1.6.0～1.7.0 存的 9（特殊）讀進來打開機器頁
-    /// （SettingDefs.TryReadTab，冰箱的設定搬去的那頁）。
+    /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來打開老鼠頁（主線定的：1.6.0 還沒發布，接受、不搬）；1.6.0～1.7.0 存的 9（特殊）1.8.0～1.9.0 讀進來打開機器頁
+    /// （冰箱的設定搬去的那頁），決定 635 起 9 是掃描器頁，照樣打開掃描器頁（SettingDefs.TryReadTab）。
     /// 之後別再插在中間，往後加。
     /// </summary>
-    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Animals, Rats }
+    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Animals, Rats, Scanners }
 
     /// <summary>
     /// 設定鈕放在畫面的哪個角（遊戲「選項 → 按鍵綁定」的下拉）：Hidden＝不顯示。存名稱，不要改；
@@ -191,11 +192,11 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 67 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 71 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
     /// 動物頁的飼料那行顯示，物品頁的顯示報廢機器狀態，機器頁的顯示模組編程器，
-    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重）與分頁的字。
+    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -282,8 +283,12 @@ namespace ProbablyStolenItemQuickInfo
         // 液體（1.4.0 第⑦段以前叫 Water containers「水容器」）：顯示液體量、顯示純度、顯示「沒濾材」、
         // 顯示機器裡的液體（從機器頁搬來，排在單獨的容器的設定後面）。
         // key 照舊（ShowWaterVolume、ShowWaterPurity、ShowMachineWater），玩家的設定才不會被重設
-        internal static readonly SettingDef ShowWaterVolume = Toggle("ShowWaterVolume", SettingPage.Water, true,
-            () => Loc.Get("cfg_water_volume"), Tips.WaterVolume);
+        // 顯示液體量（1.9.0 以前是開關）：不顯示／空容器除外／一直顯示（新裝的預設）。key 照舊；舊的 true 換成一直顯示（升級後畫面不變）、
+        // false 換成不顯示（照顯示純度的 ChoiceFromToggle）。「不顯示」用 opt_dont_show（和其他下拉一樣）；另外兩個是新字：
+        // opt_except_empty 的中文是「空機器除外」、opt_icons_always 在西、法、波蘭文配「圖示」的形，都不能借
+        internal static readonly SettingDef ShowWaterVolume = ChoiceFromToggle("ShowWaterVolume", SettingPage.Water, WaterVolumeMode.Always,
+            WaterVolumeMode.Always, WaterVolumeMode.Off, () => Loc.Get("cfg_water_volume"), Tips.WaterVolume,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_except_empty_containers"), () => Loc.Get("opt_always_show"));
         // 顯示純度（第⑧段以前是開關）：不顯示／整數／小數一位（新裝的預設）／小數兩位。key 照舊；舊的 true 換成小數兩位
         // （1.3.0 升上來的照舊兩位小數，畫面不變）、false 換成不顯示。
         // 「不顯示」用自己的 opt_dont_show（和其他下拉一樣是「不顯示」；opt_icons_off 在西、法、波蘭文是配「圖示」的複數形）
@@ -500,14 +505,32 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("info_gene_growth"), () => Loc.Get("info_gene_litter"), () => Loc.Get("info_gene_immunity"), () => Loc.Get("info_gene_max_health"),
             () => Loc.Get("info_gene_longevity"), () => Loc.Get("info_gene_hunger"), () => Loc.Get("info_gene_fertility"));
 
+        // 掃描器：一格一台工具「要求有＜工具＞」，開關、預設關（勾＝多一個條件，沒勾＝和以前一樣，更新後畫面不變）。
+        // 不跟其他頁的設定連動、不變灰（SettingDeps 沒有規則）。每格管哪些資訊（一樣資訊只歸一格管）：
+        // - 要求有水質掃描器：液體的純度（單獨的容器、機器裡的液體）、淨水器的「已淨化完」、淨水器與蒸發器容器不空時的「缺水」、礦物質警告的水那一半；
+        //   擁有水質掃描器或成分光譜儀都算。也管箱子上的圖示（淨水器、蒸發器的 💤＋✓、水耕機的 ⚠），所以在 AffectsSnapshot。說明的 {0} 是資訊框的「已淨化完」。
+        // - 要求有成分光譜儀：藥品純度（液體不歸它管）。只管資訊框的字。
+        // - 要求有基因掃描器：基因的最佳、最差（有就算、不用開著；沒有時改寫平均）。只管資訊框的字。說明的 {0}～{2} 是三個選項的字。
+        // - 要求有植物分析儀：礦物質警告的種子那一半（最佳養分濃度）。也管水耕機的 ⚠，在 AffectsSnapshot。說明沒有佔位符，裡面的「要求有水質掃描器」照各語言那一格的名稱寫。
+        // key 是主線定的。舊的 settings.json 沒有這四個 key，用預設、不記 log
+        internal static readonly SettingDef RequireAquaScan = Toggle("RequireAquaScan", SettingPage.Scanners, false,
+            () => Loc.Get("cfg_require_aquascan"), Tips.RequireAquaScan);
+        internal static readonly SettingDef RequireChemScanner = Toggle("RequireChemScanner", SettingPage.Scanners, false,
+            () => Loc.Get("cfg_require_chem_scanner"), _ => Loc.Get("cfg_require_chem_scanner_tip"));
+        internal static readonly SettingDef RequireGeneScanner = Toggle("RequireGeneScanner", SettingPage.Scanners, false,
+            () => Loc.Get("cfg_require_gene_scanner"), Tips.RequireGeneScanner);
+        internal static readonly SettingDef RequirePlantAnalyser = Toggle("RequirePlantAnalyser", SettingPage.Scanners, false,
+            () => Loc.Get("cfg_require_plant_analyser"), _ => Loc.Get("cfg_require_plant_analyser_tip"));
+
         /// <summary>
-        /// 全部 67 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 71 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
         /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
         /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
-        /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重），
+        /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重；
+        /// 在最後加掃描器頁的四格，變 71 個），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
@@ -521,7 +544,8 @@ namespace ProbablyStolenItemQuickInfo
             ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowRuinedMachineStatus, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowSpecialModuleNames, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
             ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
             AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowFishWeightAndMeat, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
-            ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown);
+            ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
+            RequireAquaScan, RequireChemScanner, RequireGeneScanner, RequirePlantAnalyser);
 
         static IReadOnlyList<SettingDef> Build(params SettingDef[] defs)
         {
@@ -531,32 +555,27 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 分頁的數量（SettingPage 的個數；1.5.0 加 Special 變 8，1.6.0 加 Animals 變 9，第 ③ 段加 Rats 變 10，
-        /// 1.8.0 拿掉 Special 變 9）。
+        /// 1.8.0 拿掉 Special 變 9，加 Scanners 變 10）。
         /// </summary>
-        internal const int PageCount = 9;
+        internal const int PageCount = 10;
 
         /// <summary>
-        /// settings.json 的 window.tab 直接讀得回來的分頁（0～PageCount-1，1.8.0 起 0～8；Settings 讀檔時經過 TryReadTab，不收的從第一頁開）。
+        /// settings.json 的 window.tab 直接讀得回來的分頁（0～PageCount-1，0～9；Settings 讀檔時經過 TryReadTab，不收的從第一頁開）。
         /// 1.4.0 存的 0～6 照讀；1.5.0 存的 7（特殊）讀進來是動物頁（Animals 插在 Special 前面，主線定的：接受、不另外搬）；
         /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來是老鼠頁（主線定的：還沒發布，接受、不搬）。
-        /// 之後減少分頁時，超出的舊值也照這裡不收（1.6.0～1.7.0 的特殊頁 9 由 TryReadTab 先換成機器頁）。
+        /// 之後減少分頁時，超出的舊值也照這裡不收。
         /// </summary>
         internal static bool IsValidTab(int tab) => tab >= 0 && tab < PageCount;
 
         /// <summary>
-        /// 1.6.0～1.7.0 的特殊頁存進 window.tab 的號碼（1.8.0 拿掉這頁）。以後往後加第 10 頁時，它的號碼正好是 9，
-        /// 存著 9 的玩家會被 TryReadTab 導到機器頁：加頁時要一起改這裡（離線測試擋 PageCount &lt;= OldSpecialTab）。
-        /// </summary>
-        internal const int OldSpecialTab = 9;
-
-        /// <summary>
-        /// settings.json 的 window.tab 存的號碼 → 打開哪一頁（Settings 讀檔時叫；回傳 false＝不收，從第一頁開）。
-        /// 1.6.0～1.7.0 存的 9 是特殊頁：那頁唯一的設定「忽略沒裝電池的冰箱」1.8.0 搬到機器頁，上次停在特殊頁的玩家要找的就是它，
-        /// 所以打開機器頁、不當成不收的值從第一頁開。其他號碼照 IsValidTab。
+        /// settings.json 的 window.tab 存的號碼 → 打開哪一頁（Settings 讀檔時叫；回傳 false＝不收，從第一頁開）：照 IsValidTab。
+        /// 1.8.0～1.9.0 把 1.6.0～1.7.0 存的 9（特殊頁）導到機器頁；決定 635 加的掃描器頁正好是第 9 頁，
+        /// 再導過去的話停在掃描器頁的玩家每次都會回到機器頁，所以拿掉（Claude 定的：只有停在特殊頁之後、1.8.0 起設定檔一次都沒寫過的人
+        /// 會打開掃描器頁，無害；打開視窗不存分頁，換了分頁、改了設定或拖了視窗才寫新的號碼）。
         /// </summary>
         internal static bool TryReadTab(int saved, out int tab)
         {
-            tab = saved == OldSpecialTab ? (int)SettingPage.Machines : saved;
+            tab = saved;
             return IsValidTab(tab);
         }
 
@@ -565,11 +584,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 「水培礦物質範圍警告」（水耕機的 ⚠）、「忽略沒裝電池的冰箱」（被忽略的冰箱在箱子表裡是沒有狀態的一台）、
         /// 1.6.0 第 ③ 段的「顯示生病的老鼠」「顯示朊病毒病」（生病、朊病毒病當不當 ⚠：箱子表存的老鼠 ⚠ 台數跟著變）、
         /// 第 ④ 段的「顯示飼料」（不顯示時循環水養殖系統沒有飼料的 ⚠，機器區跟著）、
-        /// 1.8.0 的「水分收集器裝滿才打勾」（水分收集器的 ✓，箱子表存的完成台數跟著變）。
+        /// 1.8.0 的「水分收集器裝滿才打勾」（水分收集器的 ✓，箱子表存的完成台數跟著變）、
+        /// 掃描器頁的「要求有水質掃描器」（淨水器、蒸發器靠成分的原因不判斷時沒有 💤＋✓，水耕機的 ⚠）、「要求有植物分析儀」（水耕機的 ⚠）。
         /// 其他設定只影響畫的時候怎麼換算（IconSettings.BoxStatus）或資訊框的行，快照存的原始台數不用重算。
         /// </summary>
         internal static bool AffectsSnapshot(SettingDef d) => ReferenceEquals(d, MineralWarning) || ReferenceEquals(d, IgnoreFridgesWithoutBattery)
-            || ReferenceEquals(d, ShowRatDisease) || ReferenceEquals(d, ShowRatPrion) || ReferenceEquals(d, ShowFeed) || ReferenceEquals(d, MoistureFarmFullOnly);
+            || ReferenceEquals(d, ShowRatDisease) || ReferenceEquals(d, ShowRatPrion) || ReferenceEquals(d, ShowFeed) || ReferenceEquals(d, MoistureFarmFullOnly)
+            || ReferenceEquals(d, RequireAquaScan) || ReferenceEquals(d, RequirePlantAnalyser);
 
         /// <summary>分頁的名稱。</summary>
         internal static string PageLabel(SettingPage page)
@@ -584,6 +605,7 @@ namespace ProbablyStolenItemQuickInfo
                 case SettingPage.Icons: return Loc.Get("ui_tab_icons");
                 case SettingPage.Animals: return Loc.Get("ui_tab_animals");
                 case SettingPage.Rats: return Loc.Get("ui_tab_rats");
+                case SettingPage.Scanners: return Loc.Get("ui_tab_scanners");
                 default: return Loc.Get("ui_tab_items");
             }
         }
@@ -612,7 +634,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 67 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 71 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues
@@ -717,6 +739,10 @@ namespace ProbablyStolenItemQuickInfo
             var purity = SettingDefs.ShowWaterPurity;
             if (purity.IsOldToggleValue(Raw(purity.Key)))
                 notes?.Add($"顯示純度的舊值 {Raw(purity.Key).Trim()} 轉成 {purity.NameOf(v.Get(purity))}（1.4.0 改成選項）");
+            // 顯示液體量（改成三選一）：1.3.0 以前的 ModConfig 存的一定是 true／false，由 TryParse 轉，照顯示純度記一行
+            var volume = SettingDefs.ShowWaterVolume;
+            if (volume.IsOldToggleValue(Raw(volume.Key)))
+                notes?.Add($"顯示液體量的舊值 {Raw(volume.Key).Trim()} 轉成 {volume.NameOf(v.Get(volume))}（改成三選一）");
             // 顯示模組加成是 1.5.0 才加的，1.3.0 以前的 ModConfig 照理不會有；萬一有（手寫的）照樣由 TryParse 轉、記一行
             var module = SettingDefs.ShowModuleBonus;
             if (module.IsOldToggleValue(Raw(module.Key)))
@@ -845,13 +871,13 @@ namespace ProbablyStolenItemQuickInfo
 
     /// <summary>
     /// 設定之間的依賴：控制它的設定在某個值時，這一列沒有作用，店內設定視窗把它變灰、點不動（值保留不改，條件回來時照舊）。
-    /// 只做使用者定的六組，同一頁的控制的列都在被控制的列上面（「狀態圖示」那組有三列在別頁，「水分收集器裝滿才打勾」的兩個控制的列都在別頁）：
+    /// 只做使用者定的這幾組（掃描器頁的四格不變灰），同一頁的控制的列都在被控制的列上面（「狀態圖示」那組有三列在別頁，「水分收集器裝滿才打勾」的兩個控制的列都在別頁）：
     /// - 老鼠頁：「顯示老鼠的基因和絕育」不是「顯示基因或絕育」時，「基因顯示哪個值」「顯示哪些基因」。
     /// - 狀態圖示頁：「狀態圖示」選「不顯示」時，下面 6 列（位置、底色、不透明度、警告、閒置、完成），和搬到別頁的 3 列
     ///   （機器頁最上面的在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示，動物頁的在箱子上顯示動物圖示）。
     ///   顯示心智重編程器、顯示模組編程器也管資訊框的行，不在這組。
     /// - 名稱頁：「總是顯示名稱」關著時，「名稱位置（資訊框未顯示時）」。
-    /// - 液體頁：「顯示液體量」關、而且「顯示純度」是「不顯示」時，「顯示機器裡的液體」（「顯示「沒濾材」」不受影響）。
+    /// - 液體頁：「顯示液體量」是「不顯示」（以前是關）、而且「顯示純度」是「不顯示」時，「顯示機器裡的液體」（「顯示「沒濾材」」不受影響）。
     /// - 機器頁（1.8.0）：「狀態圖示」選「不顯示」或「顯示完成圖示」關著時，「水分收集器裝滿才打勾」（它只管 ✓ 什麼時候畫，
     ///   ✓ 畫不出來時沒有作用）。控制的兩列在別頁（狀態圖示頁），和決定 366 搬到別頁的那 3 列一樣跨頁讀值。
     /// - 動物頁（1.8.0）：「顯示飼料」不是「全部」時，「飼料那行顯示」（不顯示、只有警告都不寫飼料那行）。控制的列就在它上面。

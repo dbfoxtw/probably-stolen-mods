@@ -27,8 +27,8 @@ cfg_name_text_size_tip,名前の大きさ：小、中、大、特大（「文字
 cfg_wrap_names,長いテキストを折り返す
 cfg_wrap_names_tip,"オンにすると、アイテムより幅の広い名前や、情報ボックスの長い行（DNAデータディスクの特性、ネズミの遺伝子など）は複数行に折り返され、アイテムの幅に収まる。\nオフにすると、アイテムからはみ出す。"
 cfg_water_volume,液体の量を表示
-# {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml)
-cfg_water_volume_tip,容器に入っている液体の量を表示する（例：{0}）。
+# {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
+cfg_water_volume_tip,容器に入っている液体の量を表示する（例：{0}）。\n表示しない＝液体の量を表示しない\n空の容器以外＝空の容器には表示しない。表示があれば液体が入っている\n常に表示＝空の容器にも「{1}」と表示する
 cfg_water_purity,純度を表示
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
 cfg_water_purity_tip,液体のうち主成分がどれだけを占めるかを表示する。水の場合は水の純度。空の容器には表示しない。\n表示しない＝純度を表示しない\n整数＝{0}（純水を見分けられない）\n小数点以下1桁＝{1}\n小数点以下2桁＝{2}
@@ -174,6 +174,15 @@ cfg_rat_gene_value,遺伝子の値
 cfg_rat_gene_value_tip,"遺伝子ごとに表示する値。\n平均＝ツールチップの数値\n最良＝遺伝子スキャナーの2つの数値のうち良いほう\n最悪＝遺伝子スキャナーの2つの数値のうち悪いほう"
 cfg_rat_genes_shown,表示する遺伝子
 cfg_rat_genes_shown_tip,"成＝成長速度、産＝予想出産数、免＝免疫力、体＝最大HP、寿＝寿命、腹＝空腹速度、繁＝繁殖力。たくさん選ぶと、小さいネズミには収まらない。"
+# Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
+cfg_require_aquascan,アクアスキャンを必須にする
+cfg_require_aquascan_tip,オンにすると、液体の純度や浄水器の「{0}」などの関連情報は、アクアスキャンを持っているときだけ表示する。組成スペクトロメーターでもよい。
+cfg_require_chem_scanner,組成スペクトロメーターを必須にする
+cfg_require_chem_scanner_tip,オンにすると、薬品の純度などの関連情報は、組成スペクトロメーターを持っているときだけ表示する。
+cfg_require_gene_scanner,遺伝子スキャナーを必須にする
+cfg_require_gene_scanner_tip,オンにすると、ネズミの遺伝子の「{0}」「{1}」の値などの関連情報は、遺伝子スキャナーを持っているときだけ表示する（スキャナーはオンにしなくてよい）。持っていないときは「{2}」の値を表示する。
+cfg_require_plant_analyser,植物アナライザーを必須にする
+cfg_require_plant_analyser_tip,オンにすると、水耕の鉱物範囲の警告（種の最適な栄養範囲が必要）などの関連情報は、植物アナライザーを持っているときだけ表示する。この警告には水の成分も必要なので、「アクアスキャンを必須にする」もオンのときは、アクアスキャンか組成スペクトロメーターも必要。
 # Last rows of the Machines tab (1.8.0; the Fridge one was on the Special tab in 1.5.0-1.7.0). {0} = one of the reasons below (info_reason_no_power)
 cfg_ignore_fridges_without_battery,バッテリーのない冷蔵庫を無視
 cfg_ignore_fridges_without_battery_tip,バッテリーのない冷蔵庫には、状態アイコンも「{0}」などの理由も表示しない。冷蔵庫を倉庫として使うときに便利。
@@ -223,6 +232,9 @@ opt_dont_show,表示しない
 opt_whole_number,整数
 opt_one_decimal,小数点以下1桁
 opt_two_decimals,小数点以下2桁
+# Show liquid volume (a dropdown after 1.9.0): the Off choice reuses opt_dont_show; these two are new (not opt_except_empty, which is about machines, nor opt_icons_always, which is about icons).
+opt_except_empty_containers,空の容器以外
+opt_always_show,常に表示
 # BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
 opt_berry_quality,品質
 opt_berry_wine_score,ワインの点数
@@ -260,6 +272,7 @@ ui_tab_icons,状態アイコン
 ui_tab_items,アイテム
 ui_tab_animals,動物
 ui_tab_rats,ネズミ
+ui_tab_scanners,スキャナー
 ui_reset,このタブを初期化
 ui_reset_sure,本当に？
 ui_reset_tip,このタブの設定をすべて初期値に戻す。もう一度クリックすると戻る。

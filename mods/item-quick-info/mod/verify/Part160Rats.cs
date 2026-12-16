@@ -827,7 +827,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", SettingDefs.RatGenesShown.Choices), "Growth,Litter,Immunity,MaxHealth,Longevity,Hunger,Fertility", "勾選列每一項存的名稱");
             Eq(defs[0].Index, SettingDefs.ShowRatWeight.Index + 1, "老鼠頁接在動物頁（1.8.0 起最後是飼料那行顯示）後面；決定 592 起第一列是老鼠的體重");
             Eq(SettingDefs.ShowRatWeight.Index, SettingDefs.FeedLineShows.Index + 1, "老鼠的體重是老鼠頁第一列（位置是 Claude 定的）");
-            Eq(defs[4].Index, SettingDefs.All.Count - 1, "老鼠頁是最後一頁（1.8.0 拿掉特殊頁）");
+            Eq(defs[4].Index, SettingDefs.RequireAquaScan.Index - 1, "老鼠頁後面是掃描器頁（1.8.0 拿掉特殊頁，加掃描器頁）");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Rats), 6, "老鼠頁 6 個（加老鼠的體重）");
             Check(SettingDefs.AffectsSnapshot(SettingDefs.ShowRatDisease) && SettingDefs.AffectsSnapshot(SettingDefs.ShowRatPrion)
                 && !SettingDefs.AffectsSnapshot(SettingDefs.ShowRatGenes) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGeneValue) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGenesShown),
@@ -886,8 +886,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Eq(SettingDefs.PageLabel(SettingPage.Rats), tab, $"{lang} 老鼠頁的名稱");
             }
             Loc.Use(Lang.En);
-            Eq(((int)SettingPage.Animals, (int)SettingPage.Rats, SettingDefs.PageCount), (7, 8, 9), "動物 7、老鼠 8、共 9 頁（1.8.0 拿掉特殊頁）");
-            Check(Enumerable.Range(0, 9).All(SettingDefs.IsValidTab) && !SettingDefs.IsValidTab(9), "window.tab 0～8 收、9 不直接收（開發中存的 8 讀進來是老鼠頁，主線定的；9 由 TryReadTab 換成機器頁）");
+            Eq(((int)SettingPage.Animals, (int)SettingPage.Rats, (int)SettingPage.Scanners, SettingDefs.PageCount), (7, 8, 9, 10), "動物 7、老鼠 8、掃描器 9、共 10 頁（1.8.0 拿掉特殊頁，加掃描器）");
+            Check(Enumerable.Range(0, 10).All(SettingDefs.IsValidTab) && !SettingDefs.IsValidTab(10), "window.tab 0～9 收（9 是掃描器頁）、10 不收");
         }
 
         /// <summary>勾選列（SettingKind.Flags）的存法：None、大小寫、空白、認不得的名稱。</summary>
@@ -1214,11 +1214,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(crowd.Contains("if (!(inv is GameGridInventory)) return 0;") && cCache > 0 && cCall > cCache && crowd.Contains("_crowdLevel[_crowdCount++] = level;"),
                 "ReadContext.CrowdOf：格槽是 0、先查這一輪的快取、沒有才叫遊戲的、記下");
             Eq(Regex.Matches(reader + ratCode, @"GetAnimalOvercrowdingLevel").Count, 1, "擁擠等級只在 CrowdOf 叫");
-            // 不看基因掃描器：原始碼裡沒有 isGeneScannerScanning、沒有 ReadContext.GeneScanner
+            // 不看基因掃描器開沒開：原始碼裡沒有 isGeneScannerScanning、沒有遊戲讀開沒開的 PlantGeneticsHelper.IsScannerOn，
+            // 除了 ScannerRules.cs（「要求有基因掃描器」看的是擁有，ScannerSet.GeneScanner 只在那裡）以外沒有 GeneScanner 這個名字（ReadContext.GeneScanner 拿掉了）
             foreach (var file in Directory.GetFiles(Path.Combine(root, "mod", "src"), "*.cs"))
             {
-                string code = Code(File.ReadAllText(file));
-                Check(!File.ReadAllText(file).Contains("isGeneScannerScanning") && !Regex.IsMatch(code, @"\bGeneScanner\b"), $"{Path.GetFileName(file)} 不看基因掃描器");
+                string raw = File.ReadAllText(file), code = Code(raw);
+                bool scannerRules = Path.GetFileName(file) == "ScannerRules.cs";
+                Check(!raw.Contains("isGeneScannerScanning") && !Regex.IsMatch(code, @"\bIsScannerOn\b") && (scannerRules || !Regex.IsMatch(code, @"\bGeneScanner\b")),
+                    $"{Path.GetFileName(file)} 不看基因掃描器開沒開");
             }
             // ReadRat：四個開關、基因、圖示都用不到時什麼都不讀；狀態關著不取字；平均時不問掃描器
             string readRat = Body(reader, "static List<Line> ReadRat(");
@@ -1228,7 +1231,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && readRat.Contains("string text = d.AnimalStatus ? RatReader.StatusText(st, f.Overcrowding, f.Sex, ctx.S) : null;")
                 && readRat.Contains("string pregnant = d.AnimalStatus && f.Pregnant ? RatReader.PregnantText(f.Sex) : null;")
                 && readRat.Contains("string neutered = d.RatGenes != RatGenesMode.Off && f.Neutered ? RatReader.NeuteredText(f.Sex, ctx.S) : null;")
-                && readRat.Contains("return RatRules.Lines(ctx.S, f, st, text, pregnant, d, g, neutered);"), "ReadRat：用不到時不讀、狀態關著不取字（懷孕也是）、絕育照下拉取字");
+                && readRat.Contains("return RatRules.Lines(ctx.S, f, st, text, pregnant, d, g, neutered, owned);"), "ReadRat：用不到時不讀、狀態關著不取字（懷孕也是）、絕育照下拉取字");
             // ⚠ 的設定（生病、朊病毒病）三個建 ReadContext 的地方都照 Settings 給；Facts 照 ctx（不照全關的 Display）
             Check(Code(Src("RatReader.cs")).Contains("RatRules.Icons(f, ctx.RatDisease, ctx.RatPrion)"), "RatReader.Facts：⚠ 照 ReadContext 的設定");
             string runner = Code(Src("Runner.cs")), scan = Code(Src("StoreScan.cs"));

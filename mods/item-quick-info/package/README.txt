@@ -5,7 +5,7 @@ Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組的加成與效果、魚和老鼠的狀態與基因、
 飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆，還有你取的名稱；放開就消失。
 機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383 的留言、
@@ -37,7 +37,7 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   ✓ 是有東西可以收。可以改成一直顯示；機器收在箱子裡時，箱子上也畫裡面機器的圖示。
   設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱不畫圖示、不寫原因。
   設定打開「水分收集器裝滿才打勾」時，水分收集器的容器裝滿了才畫 ✓。
-- 液體：液量（ml）與純度（量最多的那種液體佔多少，例如 98.5%）。純度一律是真實的值，不用水質掃描器檢測。
+- 液體：液量（ml）與純度（量最多的那種液體佔多少，例如 98.5%）。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁。
 - 電池：剩下的電量；今晚會充電時，上面用綠字顯示會充多少（例如 +4kJ）。充能器裡的電池每顆一行。
 - 機器：今晚不會運作的原因（橘字，排在最上面）、還要幾天完成（例如 剩3天）、電量（不夠今晚用時變紅；
   接了電流轉換器時改寫今晚的電費，電池槽裡的轉換器也寫）、今晚的電力收支（在電量上面；增加綠字、減少橘字，括號裡是電池還撐幾天，例如 -8kJ (10天)）、
@@ -66,7 +66,7 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 
 【設定】
 - 打開設定：在店裡按住 Tab，點畫面右上角的「物品速覽」設定鈕；也可以替「打開物品速覽設定」綁一個鍵。
-  改了馬上生效，不用重開遊戲。9 個分頁：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠；
+  改了馬上生效，不用重開遊戲。10 個分頁：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠、掃描器；
   設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的。主選單「模組」畫面的齒輪是灰的（1.4.0 起設定不在那裡）。
 - 按鍵與設定鈕的位置：遊戲「選項」裡「按鍵綁定」後面的「物品速覽」一區（顯示物品資訊預設 Tab）。
 - 設定、按鍵存在存檔資料夾的 ModData\dbfoxtw_item-quick-info\settings.json。
@@ -99,7 +99,7 @@ battery charge, tonight's net energy, why a machine won't run tonight, days left
 stolen heat, module bonuses and effects, the status and genes of fish and rats, how long the feed lasts, food calories,
 Music Cassette tracks, the parts left in Ruined Machines, and the names you gave things. Release to hide.
 Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
-Supported game version: full release 1.0 (VERSION 101-REV5)
+Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
@@ -140,7 +140,7 @@ Features
   With Ignore Fridges without a battery on, a Fridge with an empty battery slot gets no icon and no reason.
   With Moisture Farm check mark only when full on, a Moisture Farm gets ✓ only when its container is full.
 - Liquids: volume (ml) and purity (the share of the main liquid, e.g. 98.5%). Purity is always the real
-  value, no AquaScan needed.
+  value, no AquaScan needed; to show it only once you own one, use the Scanners tab in the settings.
 - Batteries: the energy left; when a battery will be charged tonight, a green line above shows how much
   (e.g. +4kJ). Each battery in a Recharger gets its own line.
 - Machines: why it won't run tonight (in orange, at the top), days left (e.g. 3 days), power (red when
@@ -191,7 +191,7 @@ to this mod, not to the game developers.
 Settings
 - Open the settings: in your shop, hold Tab and click the Item Quick Info button at the top right of the
   screen, or bind a key to Open Item Quick Info settings. Changes apply right away; no restart needed.
-  9 tabs: General, Names, Liquids, Batteries, Machines, Status icons, Items, Animals, Rats;
+  10 tabs: General, Names, Liquids, Batteries, Machines, Status icons, Items, Animals, Rats, Scanners;
   point at the ⓘ after a setting's name to see what it does. Settings with no effect are grayed out.
   The gear on the Mods screen of the main menu is gray (from 1.4.0 the settings aren't there).
 - Keys and where the button goes: the Item Quick Info section after Key Binds in the game's Options

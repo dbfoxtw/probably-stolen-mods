@@ -76,7 +76,7 @@ namespace ProbablyStolenItemQuickInfo
         ///   擁擠、分配器。不讀性別、年齡、體重、絕育、免疫力、懷孕。
         /// - 兩個都要（完整資訊、狀態圖示開著）：兩邊都讀。
         /// 基因（genes）只在上限、免疫力或基因那行用得到時拿（第一次讀之後查快取）：基因那行只在「顯示基因或絕育」、有勾任何一項、
-        /// 而且沒絕育時要（RatRules.WritesGenes），「只顯示絕育」只讀 ANIMAL_NEUTERED_TAG、不讀基因。不看基因掃描器。
+        /// 而且沒絕育時要（RatRules.WritesGenes），「只顯示絕育」只讀 ANIMAL_NEUTERED_TAG、不讀基因。不看基因掃描器開沒開；掃描器頁「要求有基因掃描器」勾著時看的是店裡擁有沒有（ItemReader.ReadRat 問，讀法不變：兩份等位值照樣讀）。
         /// </summary>
         internal static RatFacts Read(GameItem item, ReadContext ctx, Display lines, bool icons, out RatGenes genes)
         {

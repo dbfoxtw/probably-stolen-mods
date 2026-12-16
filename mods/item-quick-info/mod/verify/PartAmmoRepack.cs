@@ -171,12 +171,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
         /// <summary>
         /// 彈藥天數：材料全部用完要幾晚＝（在裝的那一發剩的＋之後照 TryFindRound 一發一發挑、照 StartRound 扣料到挑不出來的每一發的功）÷ 每晚點數、進一。
-        /// 每晚點數 GetSpeed＝40＋10×速度升級（夾 0～10）。剩 1 天也寫；到 99 天以上寫 99+。
+        /// 每晚點數由呼叫端傳進來（MachineRules.AmmoSpeed 叫遊戲的 GetSpeed）：這裡用 101-Rev5 沒升級的 40 驗大部分，另外驗 Rev6 的 80、升級的值。
+        /// 剩 1 天也寫；到 99 天以上寫 99+。
         /// </summary>
         static void AmmoDays()
         {
-            foreach (var (up, want) in new[] { (0, 40), (1, 50), (3, 70), (10, 140), (12, 140), (-1, 40) })
-                Eq(MachineLogic.AmmoPressSpeed(up), want, $"速度升級 {up} 次：每晚 {want} 點");
             long Days(List<AmmoPart> proj, List<AmmoPart> powder, List<AmmoPart> casing, List<AmmoPart> primer, int speed = 40, bool working = false, int current = 0, int target = 0) =>
                 MachineLogic.AmmoLoadDays(working, current, target, proj, powder, casing, primer, speed);
             // .22（功 20、一發 2 次火藥）、每晚 40：一晚兩發
@@ -185,6 +184,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Days(L(AP(Proj, uses: 1)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50))), 1L, "只夠一發：1 天");
             Eq(Days(L(AP(Proj, uses: 4)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50))), 2L, "四發 80 點：剛好 2 天");
             Eq(Days(L(AP(Proj, uses: 10)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50)), 50), 4L, "十發 200 點、速度升級 1 次（50）：4 天");
+            // 101-Rev6 的每晚點數：實機測試的 SP1、SP2（劇本 ammo-speed）。Rev5 的 40 是 5 天
+            Eq(Days(L(AP(Proj, uses: 9)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50)), 80), 3L, "Rev6 每晚 80、九發 180 點：3 天");
+            Eq(Days(L(AP(Proj, uses: 9)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50)), 40), 5L, "同樣九發、Rev5 每晚 40：5 天");
+            Eq(Days(L(AP(Proj, uses: 9)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50)), 100), 2L, "Rev6 速度升級 2 次（100）：2 天");
+            Eq(Days(L(AP(Proj, uses: 5)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50)), 80), 2L, "Rev6 過一晚做了四發、剩五發 100 點：2 天");
+            Eq(Days(L(AP(Proj, uses: 4)), L(AP(Powd, uses: 60)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50)), 100), 1L, "升級 2 次過一晚做了五發、剩四發 80 點：1 天");
             // 哪一樣先用完
             Eq(Days(L(AP(Proj, uses: 10)), L(AP(Powd, uses: 6)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50))), 2L, "火藥 6 次、一發 2 次：三發 60 點＝2 天");
             Eq(Days(L(AP(Proj, uses: 10)), L(AP(Powd, uses: 7)), L(AP(Cas, uses: 20)), L(AP(Prim, uses: 50))), 2L, "火藥 7 次：三發（剩 1 次不夠一發）");
@@ -240,8 +245,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Days(L(AP(Proj, uses: 198)), L(AP(Powd, uses: 1000)), L(AP(Cas, uses: 1000)), L(AP(Prim, uses: 1000))), 99L, "198 發 3960 點＝剛好 99 天");
             Eq(Days(L(AP(Proj, uses: 199)), L(AP(Powd, uses: 1000)), L(AP(Cas, uses: 1000)), L(AP(Prim, uses: 1000))), 100L, "199 發 3980 點：超過 99 天，回上限（99+）");
             Eq(Days(L(AP(Proj, uses: 1000000)), L(AP(Powd, uses: 10000000)), L(AP(Cas, uses: 1000000)), L(AP(Prim, uses: 1000000))), 100L, "材料很多：模擬到上限就停");
-            Eq(Days(L(AP(Proj, uses: 1000000, work: 0)), L(AP(Powd, uses: 10000000)), L(AP(Cas, uses: 1000000)), L(AP(Prim, uses: 1000000)), 140), 100L,
-                "每發 1 點、每晚 140：最多挑 99×140＋1 發就停");
+            Eq(Days(L(AP(Proj, uses: 1000000, work: 0)), L(AP(Powd, uses: 10000000)), L(AP(Cas, uses: 1000000)), L(AP(Prim, uses: 1000000)), 180), 100L,
+                "每發 1 點、每晚 180（Rev6 升滿）：最多挑 99×180＋1 發就停");
             // 資訊框的那行：剩 1 天也寫、99+、電不夠不寫
             var noPower = new Display { MachinePower = false, MachineTonightNet = false, MachineOutput = false };
             string AmmoText(long days, Strings s = null, bool insufficient = false, PowerKind power = PowerKind.Battery, Display d = null) =>
@@ -288,7 +293,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(MachineLogic.AmmoCleaningLeft(true, 50, 20, queue), 30L + 50 + 80, "清洗中 20/50 剩 30＋排隊 50＋80（不會洗的不算）：160");
             Eq(MachineLogic.AmmoCleaningLeft(false, 50, 20, queue), 130L, "沒在清洗：目標、進度不算");
             Eq(MachineLogic.AmmoCleaningLeft(true, 50, 60, L()), 0L, "進度超過目標：剩 0");
-            foreach (var (work, speed, want) in new (long, int, long)[] { (160, 40, 4), (40, 40, 1), (41, 40, 2), (80, 40, 2), (0, 40, 0), (-5, 40, 0), (100, 0, 0), (100, 50, 2) })
+            // Rev6 的每晚 80。(130, 80, 2)、(50, 80, 1)、(130, 40, 4)：實機測試的 SP3（劇本 ammo-speed：.22 舊彈殼 10 次 × 5＋10mm 舊彈殼 10 次 × 8）
+            // 在 Rev6 是清洗2天、過一晚剩 50 點是 1 天，Rev5 的 40 是 4 天
+            foreach (var (work, speed, want) in new (long, int, long)[] { (160, 40, 4), (40, 40, 1), (41, 40, 2), (80, 40, 2), (0, 40, 0), (-5, 40, 0), (100, 0, 0), (100, 50, 2),
+                (100, 80, 2), (20, 80, 1), (130, 80, 2), (50, 80, 1), (130, 40, 4) })
                 Eq(MachineLogic.AmmoCleaningDays(work, speed), want, $"清洗 {work} 點、每晚 {speed}：{want} 天");
             // 那行的字：中文長短一樣「清洗3天」；英文長「Cleaning 3 days」、短「Clean 3d」（取代「清洗 剩2天」）
             Eq(Rules.CleaningLine(HantL, 2).Text, "清洗2天", "繁中長");
@@ -714,7 +722,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// <summary>
         /// 碰 Unity 那一半只讀原始碼查：彈藥復裝機的格子與讀法（不複製的 tag、零件先看 IsTag 與擁有權、只排彈頭）、清洗只在要用時讀、空機器的五格、
         /// 再包裝機的原因、贓物的綠字（只走再包裝機那一格、IsAdjacent 最後、電照紅字的判斷、表存在快照裡、只問自己的贓物）、
-        /// 不叫 AmmoPressHelper、RepackagerHelper.GetTargets、DirectoryMaster。
+        /// 不叫 AmmoPressHelper（每晚點數叫遊戲的，退路讀 tag）、RepackagerHelper.GetTargets、DirectoryMaster。
         /// </summary>
         static void AmmoRepackSource()
         {
@@ -743,9 +751,27 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(ammo.Contains("if (f.AmmoShortage == Reason.None && !progress) return;"), "FillAmmoPress：開得了、不寫進度時不讀清洗輸入格");
             Check(ammo.Contains("bool cleaning = ItemReader.TagString(m, AmmoCleanOutputTag).Length > 0;") && ammo.Contains("if (MachineLogic.AmmoCleanable(p)) { pending = true; break; }")
                 && ammo.Contains("f.CleanPending = pending;"), "FillAmmoPress：清洗中或有會洗的用過彈殼＝今晚會清洗");
-            Check(ammo.Contains("int speed = progress ? MachineLogic.AmmoPressSpeed(ItemReader.TagInt(m, AmmoSpeedUpgradeTag)) : 0;")
+            Check(ammo.Contains("int speed = progress ? AmmoSpeed(m) : 0;") && Regex.Matches(ammo, @"\bAmmoSpeed\(").Count == 1
                 && ammo.Contains("f.CleaningDays = MachineLogic.AmmoCleaningDays(left, speed);"),
-                "FillAmmoPress：兩邊的每晚點數照 GetSpeed（速度升級用 TagInt 讀，只讀一次）");
+                "FillAmmoPress：兩邊的每晚點數問 AmmoSpeed（遊戲的 GetSpeed），只在進度開著時問一次");
+            // 每晚點數叫遊戲的 GetSpeed：不內聯的小方法裡叫，例外在呼叫端接得到；出錯一次就不再叫、改讀 CURRENT_PROCESSING_SPEED_TAG；
+            // 自己不留 40、80 這種基準值（猜錯一條分支就是錯的天數）
+            string speedBody = Body(rules, "static int AmmoSpeed(GameItem m)");
+            Check(speedBody.Contains("if (!_ammoSpeedFailed)") && speedBody.Contains("try { return GameAmmoSpeed(m); }")
+                && speedBody.Contains("_ammoSpeedFailed = true;") && speedBody.Contains("ItemQuickInfoMod.LogOnce(")
+                && speedBody.Contains("return Math.Max(0, ItemReader.TagInt(m, ProcessingSpeedTag));"),
+                "AmmoSpeed：叫 GameAmmoSpeed，出錯記一次、之後讀 CURRENT_PROCESSING_SPEED_TAG（最少 0）");
+            // 接 Exception（遊戲拿掉方法是 MissingMethodException、拿掉類別是 TypeLoadException、改成不公開是 MethodAccessException，只接一種會漏）
+            Check(speedBody.Contains("catch (Exception e)"), "AmmoSpeed：接所有的例外");
+            // GameAmmoSpeed 只在 AmmoSpeed 的 try 裡叫：別處直接叫的話 JIT 的例外沒人接，也不會切到退路（定義一次＋呼叫一次）
+            Eq(Regex.Matches(Code(rules), @"\bGameAmmoSpeed\(").Count, 2, "GameAmmoSpeed 只有 AmmoSpeed 叫");
+            Check(Regex.IsMatch(rules, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static int GameAmmoSpeed\(GameItem m\) => AmmoPressHelper\.GetSpeed\(m\);"),
+                "GameAmmoSpeed：不內聯，只叫遊戲的 AmmoPressHelper.GetSpeed");
+            Check(rules.Contains("static bool _ammoSpeedFailed;") && Regex.Matches(Code(rules), @"AmmoPressHelper\.").Count == 1,
+                "MachineRules 只在 GameAmmoSpeed 叫 AmmoPressHelper（註解不算）");
+            string logicSrc = Src("MachineLogic.cs");
+            Check(!logicSrc.Contains("AmmoPressSpeed") && !logicSrc.Contains("AmmoBaseSpeed") && !logicSrc.Contains("AmmoSpeedStep"),
+                "MachineLogic 不再自己算每晚點數");
             Check(!ammo.Contains("GetProgress(") && !ammo.Contains("StartTarget"), "FillAmmoPress：不叫 GetProgress（GetTagReadonly）、不再填 StartTarget（彈藥天數不走一般機器的進度）");
             Check(rules.Contains("ProgressCurrentTag = \"MACHINE_PROGRESS_CURRENT_TAG\", ProgressTargetTag = \"MACHINE_PROGRESS_TARGET_TAG\";"), "在裝的那一發的進度 tag 照遊戲的常數");
             // 模擬不配置記憶體：MachineLogic.AmmoLoadDays 與挑一發的小方法裡沒有 new、沒有 LINQ
@@ -780,7 +806,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && rules.Contains("PowderUsesTag = \"RELOAD_PROJECTILE_POWDER_USES_INT\"") && rules.Contains("ProjectileWorkTag = \"RELOAD_PROJECTILE_WORK_INT\"") && rules.Contains("AmmoIdTag = \"RELOAD_PROJECTILE_AMMO_ID_STRING\"")
                 && rules.Contains("CleanIdTag = \"RELOAD_USED_CASING_CLEAN_ID_STRING\"") && rules.Contains("CleanWorkTag = \"RELOAD_USED_CASING_WORK_INT\"")
                 && rules.Contains("AmmoCleanTargetTag = \"AMMO_PRESS_CLEAN_TARGET_INT\"") && rules.Contains("AmmoCleanProgressTag = \"AMMO_PRESS_CLEAN_PROGRESS_INT\"")
-                && rules.Contains("AmmoSpeedUpgradeTag = \"AMMO_PRESS_SPEED_UPGRADE_COUNT_INT\"") && rules.Contains("RepackagerHeatUpgradeTag = \"REPACKAGER_HEAT_UPGRADE_COUNT_INT\""),
+                && rules.Contains("ProcessingSpeedTag = \"CURRENT_PROCESSING_SPEED_TAG\"") && rules.Contains("RepackagerHeatUpgradeTag = \"REPACKAGER_HEAT_UPGRADE_COUNT_INT\""),
                 "tag 名稱照遊戲的常數");
             Check(Src("MachineLogic.cs").Contains("AmmoProjectile = \"projectile\", AmmoPowder = \"powder\", AmmoCasing = \"casing\", AmmoPrimer = \"primer\", AmmoUsedCasing = \"used_casing\""),
                 "零件種類照遊戲的 KIND_*");
@@ -828,7 +854,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 string code = Code(File.ReadAllText(f));
                 string name = Path.GetFileName(f);
-                Check(!Regex.IsMatch(code, @"\bAmmoPressHelper\b|\bGetTargets\b|\bDirectoryMaster\b"), $"{name}：不叫 AmmoPressHelper、RepackagerHelper.GetTargets、DirectoryMaster");
+                // AmmoPressHelper 只准 MachineRules.GameAmmoSpeed 叫 GetSpeed 這一次（只讀一個 int tag、不配置）；TryFindRound 那些每次建清單的不叫
+                int allowed = name == "MachineRules.cs" ? 1 : 0;
+                Check(Regex.Matches(code, @"\bAmmoPressHelper\b").Count == allowed && Regex.Matches(code, @"\bAmmoPressHelper\.GetSpeed\(").Count == allowed
+                    && !Regex.IsMatch(code, @"\bGetTargets\b|\bDirectoryMaster\b"),
+                    $"{name}：不叫 AmmoPressHelper（只有 MachineRules 叫 GetSpeed）、RepackagerHelper.GetTargets、DirectoryMaster");
             }
         }
     }

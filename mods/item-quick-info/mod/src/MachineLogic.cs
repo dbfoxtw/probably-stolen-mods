@@ -379,6 +379,12 @@ namespace ProbablyStolenItemQuickInfo
         public int FreeCapacity;
         /// <summary>蒸餾器：MachineEvaporator.CanEvaporateContainer(容器)。</summary>
         public bool Evaporable;
+        /// <summary>
+        /// 容器的成分看不到：掃描器頁「要求有水質掃描器」勾著又沒有水質掃描器或成分光譜儀（ReadContext.CompositionKnown）。這時淨水器、蒸餾器
+        /// 容器不空之後靠成分判斷的原因（已淨化完、沒有水或沒有會蒸發的液體的缺水）不判斷，照會運作算：沒有原因、沒有 💤 ✓，今晚的電力收支照算耗電
+        /// （照 1.3.0 做法）。容器空了的缺水、沒容器照常（液量本來就看得到）。MachineRules.Fill 只在容器不空時填；水分收集器的 ✓ 不看它。
+        /// </summary>
+        public bool CompositionUnknown;
 
         // ── 熔爐 ──
         public bool OutputFitsIngot = true, OutputFitsScrap = true, BlastModule, JunkModule;
@@ -618,8 +624,8 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>彈藥復裝機零件的種類（AmmoPressHelper 的 KIND_*，RELOAD_COMPONENT_KIND_STRING 的值）。這個檔不碰遊戲，自己寫同樣的字串。</summary>
         internal const string AmmoProjectile = "projectile", AmmoPowder = "powder", AmmoCasing = "casing", AmmoPrimer = "primer", AmmoUsedCasing = "used_casing";
 
-        /// <summary>一發的功最少 1（遊戲 StartRound 的 Mathf.Max(1, RELOAD_PROJECTILE_WORK_INT)）；每晚點數的基準與每次速度升級加多少、最多幾次（AmmoPressHelper.BASE_SPEED、SPEED_UPGRADE_STEP、MAX_SPEED_UPGRADES）。</summary>
-        internal const int AmmoBaseSpeed = 40, AmmoSpeedStep = 10, AmmoMaxSpeedUpgrades = 10;
+        // 每晚的點數不在這裡算：遊戲 101-Rev5 是 40＋10×速度升級、101-Rev6 改成 80＋…，一份 DLL 要兩條分支都對，
+        // 所以由 MachineRules.AmmoSpeed 執行時叫遊戲的 AmmoPressHelper.GetSpeed，算好的值傳進 AmmoLoadDays、AmmoCleaningDays。
 
         /// <summary>
         /// 剩幾次（照遊戲 AmmoPressHelper.GetUsesLeft，101-Rev5 的 349～356 行）：一次性的零件（RELOAD_COMPONENT_SINGLE_TAG）一律 1，其他是 CURRENT_USE_COUNT_INT。
@@ -731,13 +737,6 @@ namespace ProbablyStolenItemQuickInfo
         internal static bool IsAmmoShortage(Reason r) => r == Reason.NoProjectile || r == Reason.NoPowder || r == Reason.NoCasing || r == Reason.NoPrimer;
 
         /// <summary>
-        /// 每晚的點數（照遊戲 AmmoPressHelper.GetSpeed，583～586 行）：40＋10×速度升級（AMMO_PRESS_SPEED_UPGRADE_COUNT_INT，夾在 0～10）。
-        /// 裝填、清洗各有一份同樣多的點數（RunPressing、RunCleaning 各自 GetSpeed，不互搶）。
-        /// </summary>
-        internal static int AmmoPressSpeed(int speedUpgrades) =>
-            AmmoBaseSpeed + Math.Max(0, Math.Min(AmmoMaxSpeedUpgrades, speedUpgrades)) * AmmoSpeedStep;
-
-        /// <summary>
         /// 清洗輸入格裡這件會被拿去洗（照遊戲 AmmoPressHelper.FindUsedCasing，958～968 行）：可用的用過彈殼（AmmoUsable(…, "used_casing")），
         /// 而且有清洗後的 id（RELOAD_USED_CASING_CLEAN_ID_STRING 不是空的）。沒有 id 的遊戲永遠不洗，剩幾天也不算它。
         /// </summary>
@@ -763,7 +762,8 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 清洗還要幾天：work ÷ speed 進一；沒有要洗的（work ≤ 0）或速度 ≤ 0 時 0（不寫）。和 Rules.DaysLeft 不同：那個剩 0 也算 1 天
-        /// （機器在做、今晚就完成），這裡 0 是「沒在洗」。
+        /// （機器在做、今晚就完成），這裡 0 是「沒在洗」。speed 是遊戲 GetSpeed 的值（MachineRules.AmmoSpeed，裝填、清洗各有一份同樣多的點數，
+        /// RunPressing、RunCleaning 各自 GetSpeed，不互搶）；問不到時是 0，天數不寫。
         /// </summary>
         internal static long AmmoCleaningDays(long work, int speed) => work <= 0 || speed <= 0 ? 0 : (work + speed - 1) / speed;
 
@@ -774,7 +774,8 @@ namespace ProbablyStolenItemQuickInfo
         internal const int AmmoDaysCap = 100;
 
         /// <summary>
-        /// 彈藥天數：材料全部用完要幾晚。照遊戲 AmmoPressHelper.RunPressing（101-Rev5 的 807～857 行）：每晚的點數（speed，GetSpeed）固定、沒有隨機，
+        /// 彈藥天數：材料全部用完要幾晚。照遊戲 AmmoPressHelper.RunPressing（101-Rev5 的 807～857 行，Rev6 一樣）：每晚的點數（speed，遊戲 GetSpeed 的值，
+        /// MachineRules.AmmoSpeed 叫的，問不到時是 0，回 0 不寫）固定、沒有隨機，
         /// 做完一發剩的點數馬上接著開下一發，做到一半的進度留到隔天，產出放不下會溢到店裡（PlaceOrSpill → EmporiumTryAdd）、不會停，
         /// 所以全部天數＝總共的功 ÷ 每晚點數、進一（照今晚電夠算：電不夠時 Rules.MachineLines 不寫這行）。
         /// - 總共的功＝在裝一發（working，STATE_WORKING）時那一發剩的（target − current，最少 0）＋之後一發一發挑（照 TryFindRound，AmmoFindRound）、
@@ -782,8 +783,8 @@ namespace ProbablyStolenItemQuickInfo
         /// - 火藥、底火只看可用的總次數（遊戲照格子順序扣，但之後挑的時候只看總數與「有沒有」）；彈殼照格子順序扣第一件合口徑的（遊戲 FindComponent），
         ///   彈頭扣挑到的那件。一次性的零件（RELOAD_COMPONENT_SINGLE_TAG）扣了就沒了（遊戲 Destroy）。
         /// - 在裝一發、之後一發都挑不出來、剩的是 0（目前已經 ≥ 目標）時算 1 天（今晚做完，同 Rules.DaysLeft）；不在裝一發又挑不出來時 0（不寫）。
-        /// - 上限（Claude 定的）：累計的功超過 (AmmoDaysCap − 1) × speed 就停、回 AmmoDaysCap（寫 99+）。每一發至少 1 點，所以最多挑 99 × 140＋1 發就停；
-        ///   實際上彈頭格 4×4、一件 20 次，最多三百多發，每發 14 點以上。
+        /// - 上限（Claude 定的）：累計的功超過 (AmmoDaysCap − 1) × speed 就停、回 AmmoDaysCap（寫 99+）。每一發至少 1 點，
+        ///   每晚點數最多 180（101-Rev6 的 80＋10×10；Rev5 是 140），所以最多挑 99 × 180＋1 發就停；實際上彈頭格 4×4、一件 20 次，最多三百多發，每發 14 點以上。
         /// 料斗晚上補料不預測；電池中途沒電照樣寫（同其他機器）。
         /// 四個清單是 MachineRules 讀好的四格（料斗、別人的、剩 0 次的照樣在裡面，AmmoUsable 自己排除），**會被改掉**：彈頭、彈殼照格子順序排過，
         /// 挑到的零件剩幾次減掉（AmmoPart 是值型別，直接改清單裡那一格；不配置記憶體）。呼叫端讀完就清掉。
@@ -1370,12 +1371,14 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 淨水器（MachinePurifier.WaterPurifier 的每晚處理）：容器格空 → 沒容器；容器空 → 缺水；
         /// 之後照遊戲淨化的方法算會不會去掉 0（PurifierReason）。1.4.0 起靠容器成分判斷的這幾種一律照真實的成分
-        /// （拿掉「水質看得到才顯示」）。
+        /// （拿掉「水質看得到才顯示」）；決定 636 起掃描器頁「要求有水質掃描器」勾著又沒有掃描器（f.CompositionUnknown）時
+        /// 容器不空之後不判斷，照會運作算（照做法）。
         /// </summary>
         static Reason Purifier(MachineFacts f)
         {
             if (!f.HasContainer) return Reason.NoContainer;
             if (f.ContainerTotal <= 0) return Reason.NoWater;
+            if (f.CompositionUnknown) return Reason.None;
             return PurifierReason(f.ContainerTotal, f.ContainerWater, f.PurifierCap, f.PurifierRemovable);
         }
 
@@ -1403,11 +1406,13 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 蒸餾器（MachineEvaporator）：容器格空 → 沒容器；容器空 → 缺水；不空但沒有會蒸發的液體（CanEvaporateContainer 不成立）
         /// → 缺水（1.4.0 起一律照真實的成分）。餾出液格不在判斷裡，沒有「產出滿了」。
+        /// 決定 636：掃描器頁「要求有水質掃描器」勾著又沒有掃描器（f.CompositionUnknown）時容器不空的那個缺水不判斷，照會運作算。
         /// </summary>
         static Reason Evaporator(MachineFacts f)
         {
             if (!f.HasContainer) return Reason.NoContainer;
             if (f.ContainerTotal <= 0) return Reason.NoWater;
+            if (f.CompositionUnknown) return Reason.None;
             return f.Evaporable ? Reason.None : Reason.NoWater;
         }
 

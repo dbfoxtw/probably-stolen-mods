@@ -460,7 +460,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void SplitSettings()
         {
             var all = SettingDefs.All;
-            Eq(all.Count, 67, "設定共 67 個（加魚的體重和肉量、老鼠的體重）");
+            Eq(all.Count, 71, "設定共 71 個（加魚的體重和肉量、老鼠的體重，加掃描器頁的四格）");
             Eq(string.Join(",", all.Where(d => d.Page == SettingPage.Icons).Select(d => d.Key)),
                 "StatusIcons,StatusIconPosition,StatusIconBackground,StatusIconOpacity,ShowWarningIcon,ShowIdleIcon,ShowDoneIcon", "狀態圖示頁 7 列與順序");
             var machines = all.Where(d => d.Page == SettingPage.Machines).Select(d => d.Key).ToList();

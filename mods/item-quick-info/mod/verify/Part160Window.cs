@@ -98,8 +98,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Check(SettingDeps.IsEnabled(Def(k), v.Get), $"總是顯示名稱{(on ? "開" : "關")}：{k} 照樣能用");
             }
 
-            // 液體頁：液量關、而且純度不顯示時才灰；「沒濾材」不受影響
-            foreach (var vol in new[] { 0, 1 })
+            // 液體頁：液量關、而且純度不顯示時才灰；「沒濾材」不受影響。決定 633 起液量是三選一，不是「不顯示」就算開
+            foreach (var vol in new[] { 0, 1, 2 })
                 foreach (PurityFormat purity in Enum.GetValues(typeof(PurityFormat)))
                 {
                     v = new SettingValues();
@@ -131,8 +131,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             v.Set(SettingDefs.ShowWaterVolume, 0);
             v.Set(SettingDefs.ShowWaterPurity, (int)PurityFormat.Off);
             v.Set(SettingDefs.ShowFeed, (int)FeedMode.WarningOnly);
+            // 掃描器頁的四格不變灰：管的設定都關了也一樣
+            v.Set(SettingDefs.ShowDrugPurity, 0);
+            v.Set(SettingDefs.MineralWarning, 0);
+            v.Set(SettingDefs.RatGeneValue, (int)RatGeneValueMode.Average);
             Eq(Names(Disabled(v)), Names(new HashSet<string>(deps.Keys)),
-                "六組都不成立時：灰的剛好是決定 353、354、366 的 13 列加 1.8.0 的水分收集器裝滿才打勾、飼料那行顯示");
+                "每組的條件都不成立時：灰的剛好是決定 353、354、366 的 13 列加 1.8.0 的水分收集器裝滿才打勾、飼料那行顯示（掃描器頁不變灰）");
             Eq(deps.Count, 15, "變灰的一共 15 列");
             // 使用者定了不改的：三個名稱開關都關、四個圖示開關都關、動物頁「顯示動物的狀態」關 → 沒有多出灰的
             v = new SettingValues();

@@ -163,7 +163,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var w = Water(250000, 7000);
             Eq(Join(Rules.WaterLines(HantL, w, All)), "70.0% / 250ml", "液體容器：比例在液量上面");
             Eq(Join(Rules.WaterLines(HantL, Water(0, 0), All)), "0ml", "空的：只有液量");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = false })), "70.0%", "液量關：只有比例");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = WaterVolumeMode.Off })), "70.0%", "液量關：只有比例");
             Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterPurity = PurityFormat.Off })), "250ml", "比例關：只有液量");
             var one = new FilterInfo();
             one.Add(320, 400);
@@ -365,7 +365,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
         /// <summary>
         /// 設定：機器頁與物品頁的順序、渦輪增壓器與心智重編程器的 key 不變、「飼料那行顯示」的位置、種類、預設、讀寫、變灰、不影響快照、
-        /// 設定共 67 個（加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重）。
+        /// 設定共 71 個（加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重）。
         /// </summary>
         static void AlignSettings()
         {
@@ -381,8 +381,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）；顯示報廢機器狀態在還剩幾個下面");
             Eq(Page(SettingPage.Animals), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
                 "動物頁：「飼料那行顯示」在「顯示飼料」下面、魚的體重和肉量在年齡下面");
-            Eq(all.Count, 67, "設定共 67 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重）");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 67, "key 不重複");
+            Eq(all.Count, 71, "設定共 71 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格）");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 71, "key 不重複");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的位置");
             Check(SettingDefs.ShowTurboReadyIcon.Key == "ShowTurboReadyIcon" && SettingDefs.ShowMindReprogrammer.Key == "ShowMindReprogrammer"
                 && SettingDefs.ShowTurboReadyIcon.NameOf(SettingDefs.ShowTurboReadyIcon.Default) == "All" && SettingDefs.ShowMindReprogrammer.Default == 1,

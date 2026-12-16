@@ -481,6 +481,8 @@ namespace ProbablyStolenItemQuickInfo
             var w = ReadWater(item);
             if (w != null)
             {
+                // 掃描器頁「要求有水質掃描器」勾著又沒有掃描器時不寫純度那行
+                HidePurity(w, ctx);
                 // 水罐：比例、液量上面加濾材那行（有裝看「顯示耐久度」、沒裝看「顯示「沒濾材」」，
                 // 客人的、沒裝的照樣寫），自己的水罐裝了濾材、耐久 0 才畫警告圖示（不看這兩個開關）。
                 // 「顯示耐久度」關、「顯示「沒濾材」」開時也要讀濾材，才知道是不是沒裝
@@ -781,7 +783,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 免疫力低下、朊病毒病與絕育是 mod 自己的字），懷孕的「懷孕」另外取、接在狀態後面；
         /// 照開關只讀用得到的 tag（RatReader.Read 的 lines、icons）：狀態字和狀態圖示都用不到時（「顯示動物的狀態」關、這一輪 ctx.Icons 關）不算擁擠、
         /// 不讀免疫力；只畫字的那一輪不找飼料分配器（只管 ⚠）。
-        /// 基因與絕育跟著「顯示老鼠的基因和絕育」，不看基因掃描器；基因每隻快取（RatReader.GenesOf）。
+        /// 基因與絕育跟著「顯示老鼠的基因和絕育」，不看基因掃描器開沒開；掃描器頁「要求有基因掃描器」勾著時，最佳、最差看店裡擁有沒有
+        /// （ScannerRules.GeneValue）。基因每隻快取（RatReader.GenesOf）。
         /// ⚠ 走非機器的圖示路線（MachineLogic.OtherStatus），和常駐那條路、全店快照同一個判斷（生病、朊病毒病當不當 ⚠ 照 ctx）。
         /// </summary>
         static List<Line> ReadRat(GameItem item, ReadContext ctx, out ItemStatus status)
@@ -797,7 +800,10 @@ namespace ProbablyStolenItemQuickInfo
             string text = d.AnimalStatus ? RatReader.StatusText(st, f.Overcrowding, f.Sex, ctx.S) : null;
             string pregnant = d.AnimalStatus && f.Pregnant ? RatReader.PregnantText(f.Sex) : null;
             string neutered = d.RatGenes != RatGenesMode.Off && f.Neutered ? RatReader.NeuteredText(f.Sex, ctx.S) : null;
-            return RatRules.Lines(ctx.S, f, st, text, pregnant, d, g, neutered);
+            // 「要求有基因掃描器」：勾著、選最佳或最差、這隻真的要寫基因那行（讀了基因、顯示基因或絕育、有勾、沒絕育：
+            // RatRules.WritesGenes）時才問全店擁有的掃描器；不用問時給 None（ScannerRules.GeneValue 在那種情況下不看它）。沒有時 RatRules 改用平均
+            var owned = ctx.ScannersIf(g != null && RatRules.WritesGenes(d, f.Neutered) && ScannerRules.GeneValueAsks(d.RatGeneValue, d.RequireGeneScanner));
+            return RatRules.Lines(ctx.S, f, st, text, pregnant, d, g, neutered, owned);
         }
 
         /// <summary>
@@ -1144,8 +1150,10 @@ namespace ProbablyStolenItemQuickInfo
                 }
             }
             // 藥品純度：7 種化學成品。一律是真值（成分光譜儀用沒用過、標籤機改沒改過都一樣：只有玩家自己會改，不算洩漏）。
-            // HasChemicalPurity 只看成品的 tag，純度的 tag 另外看：沒有的（照理只有別的 mod 的成品）GetPurity 回 0，不畫，免得寫 0%
-            if (d.DrugPurity && ChemicalProductHelper.HasChemicalPurity(item) && item.IsTag(DrugPurityTag))
+            // HasChemicalPurity 只看成品的 tag，純度的 tag 另外看：沒有的（照理只有別的 mod 的成品）GetPurity 回 0，不畫，免得寫 0%。
+            // 「要求有成分光譜儀」勾著時要擁有成分光譜儀，沒有時整行不寫：擁有放在最後問（是化學成品、勾著才去拿全店快照）
+            if (d.DrugPurity && ChemicalProductHelper.HasChemicalPurity(item) && item.IsTag(DrugPurityTag)
+                && ScannerRules.DrugPurityShown(d.RequireChemScanner, ctx.ScannersIf(d.RequireChemScanner)))
             {
                 x ??= new ItemExtras();
                 x.HasDrugPurity = true;
@@ -1182,6 +1190,17 @@ namespace ProbablyStolenItemQuickInfo
                 ExactVolume = c.IsTag(GraduatedTag) || StartingPerk.IsExperiencedChemist(),
                 Purity = pick.Ratio,
             };
+        }
+
+        /// <summary>
+        /// 掃描器頁「要求有水質掃描器」勾著又沒有水質掃描器或成分光譜儀：記在 WaterInfo.PurityHidden，Rules.AddWater 不寫純度那行。
+        /// 純度那行本來就要寫（「顯示純度」不是不顯示、容器不是空的）時才判斷；ReadContext.CompositionKnown 在勾選沒開時不問全店：
+        /// 沒勾的玩家、只畫圖示的那一輪（全關的一份）、空瓶都不多拿快照。單獨的液體容器（ReadBody）與機器裡的液體（MachineRules.Read）都經過這裡。
+        /// </summary>
+        internal static void HidePurity(WaterInfo w, ReadContext ctx)
+        {
+            if (w == null || ctx.D.WaterPurity == PurityFormat.Off || w.VolumeUl <= 0) return;
+            w.PurityHidden = !ctx.CompositionKnown();
         }
 
         /// <summary>
@@ -1525,7 +1544,8 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public int BoxMachines, BoxAnimals;
         /// <summary>
-        /// 「水培礦物質範圍警告」：開著時 MachineRules 讀水耕機的礦物質（資訊框的橘字、狀態圖示的 ⚠）。
+        /// 「水培礦物質範圍警告」：開著時 MachineRules 讀水耕機的礦物質（資訊框的橘字、狀態圖示的 ⚠）；決定 636 起再加上掃描器頁兩格的條件，
+        /// MachineRules 一律經過 MineralShown 問，不直接看這個欄位。
         /// 完整資訊、常駐的圖示、全店快照讀全店機器的狀態（StoreScan.Build，全店核對也是它）都照 Settings 給，箱子上的圖示才會跟著。
         /// </summary>
         public bool MineralWarning;
@@ -1564,6 +1584,39 @@ namespace ProbablyStolenItemQuickInfo
         /// （完整資訊那條路兩份一樣）。
         /// </summary>
         public FeedMode Feed;
+        /// <summary>
+        /// 掃描器頁的「要求有水質掃描器」「要求有植物分析儀」（預設關）：除了資訊框的字，也管淨水器、蒸發器靠成分判斷的原因（💤 ✓）與水耕機的 ⚠，
+        /// 所以和 MineralWarning 一樣，完整資訊、常駐的圖示、全店快照（StoreScan.Build）三個建 ReadContext 的地方都照 Settings 給，箱子上的圖示才會跟著。
+        /// 「要求有成分光譜儀」「要求有基因掃描器」只管資訊框的字，在 Display。
+        /// </summary>
+        public bool RequireAquaScan, RequirePlantAnalyser;
+
+        /// <summary>
+        /// 店裡擁有哪幾種掃描器（StoreScan.Scanners：全店清單第一次問到才掃、存在快照裡）。ask 是 false（勾選沒開、或已經確定不用問）時回 None、
+        /// 不碰全店；要問時第一次才向 StoreSnapshot 拿快照（和 RunsTonight 同一份，一輪最多重建一次），之後這一輪都用記下的值。
+        /// 結果交給 ScannerRules 的純函式（它們在不用問的情況下不看 owned）。StoreScan.Build 讀全店機器時 Scan 就是正在建的那份，用它自己的清單。
+        /// </summary>
+        internal ScannerSet ScannersIf(bool ask)
+        {
+            if (!ask) return ScannerSet.None;
+            if (!_scanners.HasValue) _scanners = Snapshot().Scanners;
+            return _scanners.Value;
+        }
+
+        ScannerSet? _scanners;
+
+        /// <summary>
+        /// 液體的成分看得到嗎（「要求有水質掃描器」那格，ScannerRules.CompositionKnown）：沒勾一律看得到（不碰全店）；勾著時要有水質掃描器或成分光譜儀。
+        /// 看不到時純度那行不寫（ItemReader.HidePurity），淨水器、蒸發器靠成分判斷的原因也不判斷（MachineRules.Fill → MachineFacts.CompositionUnknown）。
+        /// </summary>
+        internal bool CompositionKnown() => ScannerRules.CompositionKnown(RequireAquaScan, ScannersIf(RequireAquaScan));
+
+        /// <summary>
+        /// 水培礦物質範圍警告這一輪作不作用（ScannerRules.MineralShown）：「水培礦物質範圍警告」開著，而且掃描器頁的兩格各管一半
+        /// （植物分析儀：種子的最佳養分濃度；水質掃描器或成分光譜儀：水的礦物質比例）。警告關著、兩格都沒勾時不碰全店。MachineRules 讀水耕機的礦物質前問。
+        /// </summary>
+        internal bool MineralShown() =>
+            ScannerRules.MineralShown(MineralWarning, RequirePlantAnalyser, RequireAquaScan, ScannersIf(MineralWarning && (RequirePlantAnalyser || RequireAquaScan)));
 
         /// <summary>
         /// 這一輪算過的飼料的一群（FeedReader：魚缸的格子、老鼠的格子），宿主與它的分配器共用、一群一輪只算一次。第一次用到時才建（4 格，不夠再加倍）；
@@ -1747,7 +1800,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>這一輪問箱子時當場更新了箱子那兩段（Runner 把那份的時間交給 Perf）。</summary>
         internal bool BoxesUpdated;
 
-        /// <summary>這一輪用到了全店（問過 RunsTonight、ChargeOf、BoxOf、SeedOf、電流轉換器或卡帶的「已有」HaveCassette）：Runner 照它猜下一輪要不要在前一幀先重建。</summary>
+        /// <summary>這一輪用到了全店（問過 RunsTonight、ChargeOf、BoxOf、SeedOf、電流轉換器、卡帶的「已有」HaveCassette 或掃描器 ScannersIf）：Runner 照它猜下一輪要不要在前一幀先重建。</summary>
         internal bool UsedStore => Scan != null;
 
         /// <summary>
