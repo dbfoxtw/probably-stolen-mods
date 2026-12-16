@@ -34,11 +34,11 @@ DEMO_GAME_DIR_EXAMPLE = r"D:\SteamLibrary\steamapps\common\Probably Stolen Demo"
 # Releases 一眼看得出來。只給還沒移植的 MelonLoader mod（Mod.package）用；官方格式的 zip 不加
 ZIP_EDITION = "Demo"
 # 官方格式的 manifest 的 <GameVersions>：測過的遊戲版本，所有 mod 一起跟著改；清單裡有一個符合，mod 清單就不顯示
-# 紅字警告。官方指南建議填、每次更新 mod 時跟著改：遊戲改版號後，測過再改這裡、重新打包上傳。兩個寫法並存：
-# - 0.46：100-Rev13 以前拿 Application.version 比（正式版 1.0 回報「0.46D」，去掉數字與 . 以外的字）。
-# - 1.0：100-Rev14 起改比 1.0.0.14 這種版本號，前綴相同就算（涵蓋 1.0.x）；0 開頭的舊編號忽略、不警告。
-#   Rev13 不認得 1.0，只在 mod 詳細資料把它顯示成紅字，有 0.46 符合就不警告。
-GAME_VERSIONS = ["0.46", "1.0"]
+# 紅字警告。官方指南建議填、每次更新 mod 時跟著改：遊戲改版號後，測過再改這裡、重新打包上傳。
+# 1.0：100-Rev14 起遊戲比 1.0.0.14 這種版本號，前綴相同就算（涵蓋 1.0.0.x 與 101 的 1.0.1.x）。
+# 2026-11-10～12-16 另外寫了 0.46，給 100-Rev13 以前比 Application.version（「0.46D」）用；兩條分支都到 101 以後
+# 用不到了（Rev14 起 0 開頭的編號本來就忽略、只多一個灰字的版本號），2026-12-16 拿掉。
+GAME_VERSIONS = ["1.0"]
 # 遊戲的 Application.persistentDataPath（存檔、官方 mod 的設定 ModConfigs\ 與資料 ModData\ 都在這裡）；只拿來印訊息
 DATA_ROOT = Path(os.environ.get("USERPROFILE", "~")) / "AppData" / "LocalLow" / "Questing Goose Studio" / "Probably Stolen"
 # 官方格式的「最長字串模式」標記檔（install --longest）：mod 用 ModHelper.ModFileExists(<ID>, "longest") 判斷，
