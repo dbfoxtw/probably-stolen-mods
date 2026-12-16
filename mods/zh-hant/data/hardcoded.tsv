@@ -133,6 +133,12 @@ Build in use:	(?<![A-Za-z])Build in use: default, with another one ready for gam
 another build	(?<![A-Za-z])the game now runs another build of it, which the mod scanner refuses(?![A-Za-z])	遊戲現在改用它的另一個組建，模組掃描檢查不通過
 another build	(?<![A-Za-z])the game now runs another build of it, which uses capabilities it does not declare: (?=\S)	遊戲現在改用它的另一個組建，其中使用了未宣告的權限：
 another build	(?<![A-Za-z])the game now runs another build of it, which asks for capabilities you did not approve: (?=\S)	遊戲現在改用它的另一個組建，其中請求了你尚未批准的權限：
+# 101-Rev6（buildid 27394229，2026-12-16 查）同三個 key 的英文改了（上面三條是 Rev3～Rev5 的英文，預設分支還在用），
+# 英文字串表也收了這幾條，簡中還沒有。譯法照同一組的 ui_mods_note_scan_failed／_undeclared／_new_capabilities（「新版本…」），主詞換成這份組建；
+# 和它們連續 8 字相同的地方照上面三條換了說法（「模組掃描檢查不通過」，「請求了新權限」少一個「的」）
+build for this game	(?<![A-Za-z])this mod's build for this game version was refused by the mod scanner(?![A-Za-z])	此模組對應這版遊戲的組建，模組掃描檢查不通過
+build for this game	(?<![A-Za-z])this mod's build for this game version uses capabilities it does not declare: (?=\S)	此模組對應這版遊戲的組建使用了未宣告的權限：
+build for this game	(?<![A-Za-z])this mod's build for this game version asks for new capabilities: (?=\S)	此模組對應這版遊戲的組建請求了新權限：
 
 # 100-Rev15 beta（buildid 26711633，2026-11-18 查）新加、字串表沒有的英文：程式用 LocHelper.GetLocalized*OrDefault，key 不在任何語言的字串表，
 # 遊戲顯示寫死的英文預設值。100-Rev16 新加的幾句也是同一種。101-Rev5（2026-12-11）官方補了這些 key 的簡中，
@@ -307,6 +313,8 @@ screws	(?<=(?:^|\n|>) ?)Metal(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{
 pressed	(?<=(?:^|\n|>) ?)Junk(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))pressed(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))into(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))a(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))block\.(?=<|\n|$)	壓成方塊的垃圾。
 # inline Mechanic/mech_hacked_keycard_exchange：101-Rev3 起：駭改空白鑰匙卡提示框的一行（HackedKeycardHelper.CreateTooltip，交易所開了才有）
 Underground	(?<![A-Za-z0-9])In(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)the(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)trash(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)can,(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)its(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)stored(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)access(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)pays(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)for(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Underground(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Exchange(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)deals(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)in(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)place(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)of(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)keycards\.(?![A-Za-z0-9])	放在垃圾桶裡時，已儲存的權限可代替鑰匙卡，用於地下交易所的交易。
+# label UI/ui_tooltip_autosave_minutes_info：101-Rev6 起：同一個滑桿資訊圖示的提示框（GameOptionRegistry），純文字；排隊照 inte_client_counter
+Autosave	(?<=^\s*(?:<[^<>]+>\s*)*)Autosave is only possible when there's no customer left in the line\.(?=\s*(?:<[^<>]+>\s*)*$)	只有在沒有顧客排隊時才能自動儲存。
 # inline Mechanic/mech_gutterflow_pellet_blend：101-Rev3 起：汙泥飼料粒提示框的一行（GutterflowPelletHelper.CreateTooltip，{0} 寫死 20）
 Organic	(?<![A-Za-z0-9])Blend(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)to(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)turn(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)it(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)back(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)into(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Organic(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Waste,(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)1(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)mL(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)per(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)kcal(?![A-Za-z0-9])	用攪拌機打碎可變回有機廢棄物（每${1}千卡1毫升）
 # inline Item/item_printer_chip_projectile_25_ab_name（跟官方的譯名）：ReloadDirectory.CreateIngotChip 的 name（物品名稱），沒有參數
@@ -455,6 +463,8 @@ Machine	(?<![A-Za-z0-9])Ruined(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-
 Reloading	(?<![A-Za-z0-9])Ammo(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Reloading(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Press(?![A-Za-z0-9])	=Item/item_ammo_press_name
 # inline Item/item_hacked_blank_keycard_name（跟官方的譯名）：物品名稱（HackedKeycardHelper.Create）
 Keycard	(?<![A-Za-z0-9])Hacked(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Blank(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Keycard(?![A-Za-z0-9])	=Item/item_hacked_blank_keycard_name
+# inline Mechanic/mech_packing_tool_tooltip_works_as：101-Rev6 起：三種壓塊工具提示框的一行（MaterialCompactorHelper；{0} 是工具名稱，取代零件整理器那句）
+works	(?<![A-Za-z0-9])Also(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)works(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)as(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)a(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)([^\n<>]+?)\.(?![A-Za-z0-9])	也能當${1}使用。
 # inline Item/item_used_casing_22_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
 Casings	(?<![A-Za-z0-9])Used(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\.22(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)SR(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Casings(?![A-Za-z0-9])	=Item/item_used_casing_22_name
 # inline Item/item_casing_box_25_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
@@ -481,6 +491,8 @@ AP	(?<![A-Za-z0-9])(?:25mm(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6
 Frame	(?<![A-Za-z0-9])(?:Stinger(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)SMG|Stinger衝鋒槍)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Frame(?![A-Za-z0-9])	=Item/item_stinger_smg_frame_name
 # inline Item/item_module_programmer_name（跟官方的譯名）：物品名稱（ModuleProgrammerHelper.Build）
 Programmer	(?<![A-Za-z0-9])Module(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Programmer(?![A-Za-z0-9])	=Item/item_module_programmer_name
+# label MainMenu/option_autosave_minutes：101-Rev6 起：選項「遊戲」分頁的滑桿名稱（GameOptionRegistry）；儲存照字串表的「正在儲存……」
+Autosave	(?<=^\s*(?:<[^<>]+>\s*)*)Autosave interval(?=\s*(?:<[^<>]+>\s*)*$)	自動儲存間隔
 # inline Item/item_projectile_10_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
 Projectiles	(?<![A-Za-z0-9])10mm(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Projectiles(?![A-Za-z0-9])	=Item/item_projectile_10_name
 # inline Item/item_grip_express_name（跟官方的譯名）：物品名稱，顯示在物品提示框標題、議價畫面、代入別的句子（GunModDirectory.CreateGripExpress，沒有製造商）
@@ -559,6 +571,8 @@ Recycler	(?<![A-Za-z0-9])Recycler(?![A-Za-z0-9])	=Item/item_recycler_name
 Primers	(?<![A-Za-z0-9])Primers(?![A-Za-z0-9])	=Item/item_primer_name
 # inline Item/item_pipette_name（跟官方的譯名）：物品名稱（FoodItemDirectory）
 Pipette	(?<![A-Za-z0-9])Pipette(?![A-Za-z0-9])	=Item/item_pipette_name
+# label MainMenu/option_autosave_minutes_value：101-Rev6 起：同一個滑桿的數值（3～25 的整數）
+min	(?<=^\s*(?:<[^<>]+>\s*)*)(-?\d+(?:[.,]\d+)?) min(?=\s*(?:<[^<>]+>\s*)*$)	${1}分鐘
 # inline Mechanic/mech_armor_tooltip_label：ArmorHelper.CreateArmorItemTooltip 的 builder.Add（後面接空格與耐久進度條、(目前/上限)），同一行還有別的字
 Armor	(?<![A-Za-z0-9])Armor:(?![A-Za-z0-9])	護甲：
 # <<< 101-Rev2 beta 粗翻

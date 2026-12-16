@@ -822,14 +822,12 @@ Mechanic	mech_afterhour_effect_restock_percent	4e0f7c58534b3de7	1	5		10	12	{0}%
 Mechanic	note_lou_locker_again_body	ca662b344accee37	16	17	不見	45	47	打烊	71	73	啾
 Mechanic	mech_gutterflow_press_tooltip_last_night	cbd0d7c373707bcd	1	2	製	14	18	千卡
 Mechanic	mech_gutterflow_press_tooltip_rate	0488b667867d387c	10	12	毫升	23	27	千卡
-Mechanic	mech_rm_anti_tamper_double_feed	9298e4de9b1bc5db	4	5	顆	13	14	顆
 Mechanic	event_serpico_dead_desc	43712ac75c284c35	26	28	貪汙
 Mechanic	event_serpico_rev_news	74ae94a68265e87a	3	5	貪汙
 Mechanic	event_serpico_rev_desc	55fd3aa564e6979e	10	12	貪汙	48	49	究
 Mechanic	event_serpico_sec_news	83c8c1986bab4994	7	9	貪汙
 Mechanic	event_serpico_sec_desc	a3ebf2e83d0dccbc	36	37	貪	39	39	小
 Mechanic	type_security_supply	cef5105031697da9	0	2	治安
-Mechanic	mech_compacted_tooltip_add	d6fba5961d4d18be	1	2	它	9	10		11	11	入
 Mechanic	mech_end_lou_debt_desc	06f9e38019ad1328	17	18	算	19	19	這筆
 Mechanic	mech_mind_reprogrammer_charge_hint	749de5f8c948471a	1	2	它
 Mechanic	mech_module_programmer_hypertech_upgrade_hint	2c1102781a98f787	1	2	它	19	20	會	28	29		30	30	電量
