@@ -174,6 +174,23 @@ cfg_rat_gene_value,遺伝子の値
 cfg_rat_gene_value_tip,"遺伝子ごとに表示する値。\n平均＝ツールチップの数値\n最良＝遺伝子スキャナーの2つの数値のうち良いほう\n最悪＝遺伝子スキャナーの2つの数値のうち悪いほう"
 cfg_rat_genes_shown,表示する遺伝子
 cfg_rat_genes_shown_tip,"成＝成長速度、産＝予想出産数、免＝免疫力、体＝最大HP、寿＝寿命、腹＝空腹速度、繁＝繁殖力。たくさん選ぶと、小さいネズミには収まらない。"
+# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-. Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
+cfg_printer_chip_names,3Dプリンターチップの名前を表示
+cfg_printer_chip_names_tip,3Dプリンターチップが作るものの略称を表示する（例：「{0}」）。3Dプリンターにも中のチップを表示する。
+cfg_printer_chip_have_one,3Dプリンターチップの「同種有」を表示
+cfg_printer_chip_have_one_tip,客が売っている3Dプリンターチップに、店に同じ種類のチップがもうあるとき「{0}」と表示する。\n表示しない＝何も表示しない\nチップのみ＝実物のチップだけ数える\n+ レシピ＝プログラミング可能な3Dプリンターチップに保存されたレシピも数える
+cfg_ammo_codes,弾薬の口径と種類を表示
+cfg_ammo_codes_tip,弾薬、弾丸、薬莢に口径と種類を表示する（例：{0}、{1}）。\nAP＝徹甲、NL＝非致死性・致死性未満、HE＝高火力、AB＝空中爆発、G＝ゲージ
+cfg_firearm_stats,銃器の数値を表示
+cfg_firearm_stats_tip,銃器の火力、スタイル、信頼性、反動の制御、人間工学、精度を表示する。銃器の基本の値より高いときは緑色、低いときはオレンジ色。
+cfg_firearm_condition,銃器の状態を表示
+cfg_firearm_condition_tip,銃器の状態を表示する（例：「{0}」）。
+cfg_firearm_suppressor,銃器のサプレッサーを表示
+cfg_firearm_suppressor_tip,銃器に付いているサプレッサーを表示する（例：「{0}」）。
+cfg_firearm_size,銃器の大きさを表示
+cfg_firearm_size_tip,銃器の大きさを表示する（例：「{0}」）。改造パーツを含めて何マス占めるか。
+cfg_gun_mod_effects,改造パーツの増減を表示
+cfg_gun_mod_effects_tip,改造パーツがどの数値を上げ、どの数値を下げるかを表示する（例：緑色の{0}、オレンジ色の{1}）。文字は銃器の数値の行頭の言葉。
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,アクアスキャンを必須にする
 cfg_require_aquascan_tip,オンにすると、液体の純度や浄水器の「{0}」などの関連情報は、アクアスキャンを持っているときだけ表示する。組成スペクトロメーターでもよい。
@@ -260,6 +277,9 @@ opt_days,日数
 opt_weight,体重
 opt_meat,肉
 opt_weight_and_meat,両方
+# Show "Have one" on 3D Printer Chips (new in 1.11.0): the Off choice reuses opt_dont_show.
+opt_chips_only,チップのみ
+opt_with_programmable,+ レシピ
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,アイテム早見の設定
@@ -272,6 +292,7 @@ ui_tab_icons,状態アイコン
 ui_tab_items,アイテム
 ui_tab_animals,動物
 ui_tab_rats,ネズミ
+ui_tab_firearms,銃器
 ui_tab_scanners,スキャナー
 ui_reset,このタブを初期化
 ui_reset_sure,本当に？
@@ -489,3 +510,68 @@ info_compactor_electronic,電子部品
 info_compactor_screws,ネジ
 info_compactor_wire,ワイヤー
 info_compactor_filament,フィラメント
+# 3D Printer Chips (new in 1.11.0): a short name of what each chip prints, drawn in light blue on the 1x1 chip (measured with the game's font at the default text size, about 5 Latin letters or 3 CJK characters fit;
+# every word on a chip must fit in one square, tools/chip_widths.py measures them; info_chip_have_one too). The two .22 Pistol chips share info_chip_pistol; the one that prints 2 adds a second line "×2". Ammo component chips show
+# info_chip_projectile with the ammo code below it (.22AP), info_chip_casing with the caliber below it (10mm), or info_chip_primer; codes and calibers are the same in every language.
+info_chip_pistol,.22銃
+info_chip_makeshift_rds,簡RDS
+info_chip_toy_laser,玩具
+info_chip_small_bottle,ボトル
+info_chip_springs,バネ
+info_chip_beer_bottle,ビール
+info_chip_wine_bottle,ワイン
+info_chip_rds,RDS
+info_chip_laser_sight,レーザ
+info_chip_silencer,サプレ
+info_chip_db_stock,銃床
+info_chip_db_grip,二連握
+info_chip_foregrip,フォア
+info_chip_compact_scope,照準鏡
+info_chip_variable_scope,1-8x
+info_chip_reflex,反射
+info_chip_barrel,長銃身
+info_chip_22_mag,.22弾倉
+info_chip_22_mag_ext,.22拡張
+info_chip_22_mag_high,.22大容
+info_chip_10_mag,10弾倉
+info_chip_10_mag_ext,10拡張
+info_chip_10_mag_high,10大容
+info_chip_nestfire,ネスト
+info_chip_ironcraft,Iron10
+info_chip_stinger,Sting
+info_chip_decker,デッカ
+info_chip_gun_part,銃部品
+info_chip_shotgun,散弾銃
+info_chip_box_cutter,カッタ
+info_chip_kitchen_knife,包丁
+info_chip_hatchet,手斧
+info_chip_cleaver,肉切り
+info_chip_combat_knife,ナイフ
+info_chip_machete,マチェ
+info_chip_projectile,弾丸
+info_chip_casing,薬莢
+info_chip_primer,雷管
+info_chip_have_one,同種有
+# Firearm stats (new in 1.11.0), in the game's tooltip order: _short = one or two letters, _long = a short word (English Fire, Style, Rel, Recoil, Ergo, Acc):
+# a few letters of the game's mech_gun_* word, best containing the short one. Gun mod effects use them too (long "Style+Acc+", short "ST+AC+"). When Long doesn't fit, the info box uses short words. info_prefix_gun_size = the game's mech_gun_size ("Size 14"), used with both.
+# Conditions = the game's mech_condition_equip_*; suppressors = the game's item_silencer_name and item_silencer_makeshift_name.
+info_gun_stat_firepower_short,火
+info_gun_stat_style_short,ス
+info_gun_stat_reliability_short,信
+info_gun_stat_recoil_short,反
+info_gun_stat_ergonomics_short,工
+info_gun_stat_accuracy_short,精
+info_gun_stat_firepower_long,火力
+info_gun_stat_style_long,スタイル
+info_gun_stat_reliability_long,信頼
+info_gun_stat_recoil_long,反動
+info_gun_stat_ergonomics_long,工学
+info_gun_stat_accuracy_long,精度
+info_prefix_gun_size,大きさ
+info_gun_condition_new,新品
+info_gun_condition_excellent,非常に良好
+info_gun_condition_good,良好
+info_gun_condition_fair,普通
+info_gun_condition_poor,不良
+info_gun_suppressor,サプレッサー
+info_gun_suppressor_makeshift,即席のサプレッサー

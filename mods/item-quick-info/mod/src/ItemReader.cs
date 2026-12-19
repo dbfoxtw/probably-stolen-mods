@@ -109,12 +109,16 @@ namespace ProbablyStolenItemQuickInfo
             return _visible;
         }
 
-        /// <summary>換場景（Runner.Reset）：資料端出過錯的記號清掉（再試一次），找到的清單清掉（不留上一個場景的物品）。</summary>
+        /// <summary>
+        /// 換場景（Runner.Reset）：資料端出過錯的記號清掉（再試一次），找到的清單清掉（不留上一個場景的物品）。
+        /// 出門選背包視窗的對應（BackpackChoices）也清掉。
+        /// </summary>
         internal static void Reset()
         {
             _dataFailed = false;
             _visible.Clear();
             MindReader.Reset();
+            BackpackChoices.Reset();
         }
 
         /// <summary>
@@ -434,12 +438,25 @@ namespace ProbablyStolenItemQuickInfo
         /// - 音樂卡帶：「已有」（只有客人賣的）、狀態、曲名（CassetteRules.Lines），取過名的前面照「顯示其他物品名稱」加名稱。
         /// - 心智重編程器：充能、冷卻還剩幾天（Rules.MindLines，跟著「顯示心智重編程器」），用得上時 ✓。
         /// - 有熱量的物品：本來的行後面加熱量那行（FeedRules.CalorieLine，跟著「顯示熱量」；走魚那條路的不加），在 Read 裡、耐久這些前面。
+        /// - 出門選背包視窗裡背包的選項（BackpackChoices）：選項是遊戲另外建的空物品，只畫真正背包取的名稱（照「顯示箱子名稱」），其他都不讀、沒有圖示。
+        /// - 印表機晶片、子彈、彈藥復裝機的彈頭、槍、槍械模組（1.11.0 第二段，FirearmReader、FirearmRules）：晶片的「已有」與短名、子彈代碼、
+        ///   槍的狀態、消音器、大小與六項、槍械模組的加減，各自跟槍械頁的開關。3D 印表機上插著的晶片在機器那條（MachineRules 填 MachineInfo.ChipName）。
         /// status：狀態圖示（ctx.Icons 時才算，不然是什麼都沒有）：機器照 MachineLogic.Status，水罐看濾材，
         /// 箱子（有自己視窗、不是機器、不是水容器）照裡面的機器換算（BoxStatus），反應爐今晚會爆炸時 ⚠，其他物品沒有。
         /// 行全被關掉時照樣算（圖示和資訊框的開關各自獨立）。
         /// </summary>
         internal static List<Line> Read(GameItem item, ReadContext ctx, out ItemStatus status)
         {
+            // 出門選背包視窗裡背包的選項：只畫真正背包取的名稱，不讀選項物品（遊戲另外建的空物品）的其他東西，也沒有圖示
+            if (BackpackChoices.TryGet(item, out var backpack))
+            {
+                status = default;
+                // 和 ReadBody 一開頭一樣重設這一個物品的箱子台數與礦物質（除錯 log 讀它們），不帶到前一個物品的值
+                ctx.BoxMachines = ctx.BoxAnimals = 0;
+                ctx.Mineral = default;
+                return Rules.ShowsName(NameKind.Container, ctx.D) && GeneralHelper.HasCustomName(backpack)
+                    ? Rules.WithName(GeneralHelper.GetCustomName(backpack), true, null) : null;
+            }
             var body = ReadBody(item, ctx, out status, out var cage);
             // 熱量（1.8.0 第 ② 段）：有 CALORIE_VALUE_TAG 的都畫（不看物品種類 FOOD：飼料粒、工業魚飼料、夢帽菇、魚類邊角料也畫），
             // 接在那個物品本來的資訊後面（螢光莓的品質、取過的名稱這些），耐久這些（ReadExtras）前面；熱度照決定 490 在最上面。讀當下的 tag（收成的特性、分包的飼料會變）。
@@ -599,6 +616,38 @@ namespace ProbablyStolenItemQuickInfo
                 // 三種壓塊機：裡面每種壓塊一行「廢金屬 25/40」、空的灰字「空」，跟著「顯示還剩幾個」；客人賣的也畫。
                 // 沒有電池槽、有自己的視窗：mod 當箱子（名稱照「顯示箱子名稱」、箱子上的圖示照舊，下面 WithBox），分類不變。繞線器的模式不寫
                 if (ctx.D.ItemsLeft) body = ReadCompactor(item, ctx.S);
+            }
+            // 1.11.0 第二段：印表機晶片、子彈、彈藥復裝機的彈頭、槍、槍械模組。開關關著時連判斷都不做（和特殊模組一樣走到下面其他種類）。
+            // 都沒有視窗（槍可以改裝，有自己的視窗：名稱照「顯示箱子名稱」，分類不變），取過名的前面照名稱的開關加名稱；客人的也畫
+            else if ((ctx.D.ChipNames || ctx.D.ChipHave != ChipHaveMode.Off) && FirearmReader.IsChip(item))
+            {
+                // 印表機晶片：由上往下「已有」（灰字，只有不是自己的，跟著三選一）、短名（淡藍，跟著「顯示3D印表機晶片名稱」）
+                body = FirearmReader.ChipLines(item, ctx);
+            }
+            else if (ctx.D.AmmoCodes && FirearmReader.IsAmmo(item))
+            {
+                // 子彈：口徑與種類的代碼一行（淡藍）
+                body = OneLine(FirearmReader.AmmoLine(item));
+            }
+            else if (ctx.D.AmmoCodes && FirearmReader.IsProjectile(item))
+            {
+                // 彈藥復裝機的彈頭：會做成的子彈的代碼一行，在「剩餘 N」（任何物品都有的使用次數，下面 ReadExtras）上面
+                body = OneLine(FirearmReader.ProjectileLine(item));
+            }
+            else if (ctx.D.AmmoCodes && FirearmReader.IsCasing(item))
+            {
+                // 彈藥復裝機的彈殼箱、用過的彈殼：不帶種類的口徑一行（.22、10mm、12G、25mm），也在「剩餘 N」上面
+                body = OneLine(FirearmReader.CasingLine(item));
+            }
+            else if ((ctx.D.GunStats || ctx.D.GunCondition || ctx.D.GunSuppressor || ctx.D.GunSize) && FirearmReader.IsGun(item))
+            {
+                // 槍：狀態、消音器、大小，然後六項兩項一行（LabelRenderer 對齊第二欄）
+                body = FirearmRules.GunLines(ctx.S, ctx.D, FirearmReader.ReadGun(item, ctx.D));
+            }
+            else if (ctx.D.GunModEffects && FirearmReader.IsGunMod(item))
+            {
+                // 槍械模組：加的一行、減的一行（槍的前綴＋正負號，跟著「前綴長短」）；裝在槍上（改裝視窗裡）的也畫
+                body = FirearmReader.ModLines(item, ctx.S);
             }
             else if (CassetteReader.TryRead(item, out int cassetteTrack, out var cassetteCondition))
             {
@@ -1077,6 +1126,12 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static List<Line> ReadName(GameItem item, Display d, List<Line> into)
         {
+            // 出門選背包視窗裡背包的選項：名稱用真正背包取的，分類照「顯示箱子名稱」（和物品欄裡的背包一樣）
+            if (BackpackChoices.TryGet(item, out var backpack))
+            {
+                if (!GeneralHelper.HasCustomName(backpack) || !Rules.ShowsName(NameKind.Container, d)) return null;
+                return Rules.PinnedNameLines(GeneralHelper.GetCustomName(backpack), true, false, into);
+            }
             if (!GeneralHelper.HasCustomName(item) || !Rules.ShowsName(NameKindOf(item), d)) return null;
             return Rules.PinnedNameLines(GeneralHelper.GetCustomName(item), true, HopperHelper.IsHopper(item), into);
         }
@@ -1163,10 +1218,10 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>提示框看得到這個值嗎（判斷與理由見 Rules.FeatureVisible）。</summary>
-        static bool Visible(ItemFeature f) => Rules.FeatureVisible(f.IsExposed(), f.IsFeatureDiscovered(), f.GetPublicHidden());
+        internal static bool Visible(ItemFeature f) => Rules.FeatureVisible(f.IsExposed(), f.IsFeatureDiscovered(), f.GetPublicHidden());
 
         /// <summary>顯示真值還是物品標示的值（判斷與理由見 Rules.FeatureShowsReal）。</summary>
-        static bool ShowsReal(ItemFeature f) => Rules.FeatureShowsReal(f.IsExposed(), f.IsFeatureDiscovered(), f.IsFeatureMatch());
+        internal static bool ShowsReal(ItemFeature f) => Rules.FeatureShowsReal(f.IsExposed(), f.IsFeatureDiscovered(), f.IsFeatureMatch());
 
         /// <summary>
         /// 液體容器：條件照遊戲 WaterHelper.CreateWaterContainerTooltip（液體容器、不是酒瓶），不是就回 null。
@@ -1780,6 +1835,12 @@ namespace ProbablyStolenItemQuickInfo
         internal TonightCharge ChargeOf(GameItem battery) => Snapshot().ChargeOf(battery);
 
         /// <summary>
+        /// 全店清單裡有沒有垃圾場藏匿處（StoreScan.StashInStore）：false 時電池槽裡的電流轉換器、幻影投影機不叫 HiddenStashHelper.IsInStash
+        /// （它往上走父節點、每一層都 new 清單），直接當作不在藏匿處。和 RunsTonight、ChargeOf 同一份快照，一輪最多重建一次；只對那兩種問。
+        /// </summary>
+        internal bool StashInStore => Snapshot().StashInStore;
+
+        /// <summary>
         /// 這個箱子裡的機器的狀態（StoreScan.BoxOf）：和 RunsTonight、ChargeOf 同一份快照，一輪最多重建一次。
         /// 這一輪第一次問到時記下用到了箱子（UsedBoxes：Runner 照它猜下一輪要不要先更新箱子），
         /// 箱子那兩段太舊（2 秒）或沒建就當場重算（StoreSnapshot.RefreshBoxesIfStale，BoxesUpdated）。
@@ -1816,6 +1877,12 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal bool HaveCassette(int track, CassetteCondition condition, CassetteHaveMode mode) =>
             Snapshot().HasCassette(track, condition, mode);
+
+        /// <summary>
+        /// 店裡有沒有同一種晶片算「已有」（1.11.0 第二段，StoreScan.HasChip：全店自己的晶片第一次問到才收集、存在快照裡）：
+        /// 只有不是自己的晶片才問（FirearmRules.AsksHaveOne）。和 RunsTonight、ChargeOf 同一份快照，一輪最多重建一次。
+        /// </summary>
+        internal bool HaveChip(string identifier, ChipHaveMode mode) => Snapshot().HasChip(identifier, mode);
 
         /// <summary>
         /// 這件自己的贓物今晚被再包裝機降多少熱度（StoreScan.HeatDropOf：表存在快照裡、第一次問到才建）：和 RunsTonight、ChargeOf 同一份快照，

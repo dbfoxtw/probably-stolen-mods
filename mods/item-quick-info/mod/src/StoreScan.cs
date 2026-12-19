@@ -81,7 +81,7 @@ namespace ProbablyStolenItemQuickInfo
             s._runs = new HashSet<GameItem>(s._all);
             if (perf) t = Lap(t, ref s.RunsTicks);
 
-            try { s._charges = PowerReader.Build(s._all); }
+            try { s._charges = PowerReader.Build(s._all, () => s.StashInStore); }
             catch (Exception e)
             {
                 // 算不出來時當作都不會充（紅字照現在的電量，和原本一樣）
@@ -304,14 +304,70 @@ namespace ProbablyStolenItemQuickInfo
             }
         }
 
+        // 全店清單裡有沒有垃圾場藏匿處（StashInStore）：第一次問到才掃，跟著這一份丟掉
+        bool? _stashInStore;
+
+        /// <summary>
+        /// 全店清單（_all，FindAllItem）裡有沒有垃圾場藏匿處（HiddenStashHelper.IsStash：看 HIDDEN_STASH_TAG，不配置）。決定 677 的四種
+        /// （電流轉換器、幻影投影機、能量陣列、充能器）只有這個是 true 時才叫 HiddenStashHelper.IsInStash：它走 FindParentWithIdentifier，
+        /// 每往上一層讀 parents 都 new 一個清單（一次約 20～30 個），平常人在店裡、店裡沒有藏匿處時答案一定是 false。
+        /// 人在垃圾場時藏匿處擺在地上（afterhourWindow，全店清單有）；放在店裡任何一區（例如用開發工具放在檯面上）也在清單裡；
+        /// 停放時（stashHolderElement）不在清單，那時停放的物品也不在清單與畫面上，mod 不讀它們。停放、擺回地上都經過物品進出的攔截，
+        /// 快照跟著重建，這個值不會過時。第一次問到才掃一遍清單、存起來（PowerReader.Build 建充電表時、ReadContext.StashInStore）。
+        /// 只看自己的（全店清單只有自己的）：別人的藏匿處裡放著自己的機器這種情況不管（照理碰不到）。
+        /// </summary>
+        internal bool StashInStore
+        {
+            get
+            {
+                if (_stashInStore.HasValue) return _stashInStore.Value;
+                bool found = false;
+                foreach (var item in _all)
+                    if (item != null && HiddenStashHelper.IsStash(item))
+                    {
+                        found = true;
+                        break;
+                    }
+                _stashInStore = found;
+                return found;
+            }
+        }
+
+        // 垃圾場藏匿處停放的物品（ParkedItems）：第一次問到才拿，跟著這一份丟掉
+        List<GameItem> _parked;
+
+        /// <summary>
+        /// 垃圾場藏匿處停放在店裡看不到的地方的物品（藏匿處本身與裡面的東西，遊戲 HiddenStashHelper.GetParkedItems：EmporiumEntry.stashHolderElement
+        /// 往下找全部的物品，每次 new 一個清單、走整個停放區）。卡帶的「已有」（HasCassette）、掃描器的「擁有」（Scanners）照遊戲每晚處理與 101-Rev6 的
+        /// IsPlayerOwnThisItem 多算這一份（晶片的「已有」HasChip 也用它，1.11.0 第二段）；擁有權、鎖著的箱子這些各自照舊判斷。
+        /// 離開垃圾場時遊戲把藏匿處停放到這裡（HiddenStashHelper.Park），到垃圾場再擺回地上（afterhourInventory，那時全店清單 FindAllItem 本來就包含，
+        /// 停放區是空的），兩邊不會同時有。藏匿處本身不會被清掉。
+        /// 停放、擺回地上都是 GameGridInventory 的 Expel／UncheckedAccept（Park、PlaceOnGround），經過物品進出的攔截（GridAcceptPatch、GridExpelPatch），
+        /// 快照下一輪就重建、這一份跟著丟掉；停放時玩家拿不到藏匿處，裡面的東西只有每晚處理會動（之後有睡覺的遊戲事件，快照照樣重建），
+        /// 其他漏掉的變化照快照的上限（SnapshotRule.MaxAge 10 秒）跟上，不另外攔。
+        /// 第一次問到才拿、存起來（不每 0.25 秒走停放區）。沒有 EmporiumEntry、停放區還沒建時是空的（遊戲 GetParkedItems 自己回空清單）；
+        /// 出錯時當作沒有（照舊只算全店清單）、LogOnce。HiddenStashHelper.GetParkedItems 101-Rev5 就有。
+        /// </summary>
+        internal List<GameItem> ParkedItems
+        {
+            get
+            {
+                if (_parked != null) return _parked;
+                try { _parked = EmporiumEntry.Instance != null ? HiddenStashHelper.GetParkedItems() : null; }
+                catch (Exception e) { ItemQuickInfoMod.LogOnce("找垃圾場藏匿處停放的物品", e); }
+                _parked ??= new List<GameItem>();
+                return _parked;
+            }
+        }
+
         // 店裡擁有哪幾種掃描器（Scanners）：第一次問到才掃，跟著這一份丟掉
         ScannerSet? _scanners;
 
         /// <summary>
         /// 店裡擁有哪幾種掃描器（掃描器頁的四格「要求有＜工具＞」看它）：照 HasOwnConverter 的掃法，全店清單（FindAllItem，只有自己的）裡
         /// identifier 是四種之一（ScannerRules.KindOf，只比字串）、沒有 ITEM_BEHIND_LOCK_TAG（服務類戰利品箱有機會裝著水質掃描器：基礎 15%、乘上箱子的幸運倍率，PreBuiltItemHelper.LuckRoll；買下還沒打開的不算，
-        /// 不然買下那一刻純度就冒出來、等於透露箱子內容）、是自己的。放在箱子裡也算。垃圾場藏匿處停放的（HiddenStashHelper.GetParkedItems）
-        /// 不算：101-Rev6 的 IsPlayerOwnThisItem 會算，這版不跟（那時人在店裡也用不到；和卡帶的一起記在 TODO）。
+        /// 不然買下那一刻純度就冒出來、等於透露箱子內容）、是自己的。放在箱子裡也算。垃圾場藏匿處停放的（ParkedItems）也算，
+        /// 同樣的條件（照 101-Rev6 的 IsPlayerOwnThisItem）；人在垃圾場時藏匿處擺在地上，全店清單本來就有。
         /// 只有勾選開著、真的遇到要判斷的東西時才問（ReadContext.ScannersIf），所以第一次問到才掃、一次掃完四種存起來（四種都找到就停）。
         /// 買到、賣掉、搬進搬出掃描器時快照照舊會重建、重新掃（物品進出；只改擁有權的買法經過擁有權的攔截）。打開鎖著的箱子：普通的一次性鑰匙卡
         /// 會被用掉（物品進出，下一輪就跟上）；駭客空白門卡（HackedKeycardHelper.UseOnLock）只扣次數、改 tag，不是物品進出，箱子裡的掃描器要等快照超過上限
@@ -323,18 +379,29 @@ namespace ProbablyStolenItemQuickInfo
             get
             {
                 if (_scanners.HasValue) return _scanners.Value;
-                var found = ScannerSet.None;
-                foreach (var item in _all)
-                {
-                    if (item == null) continue;
-                    var kind = ScannerRules.KindOf(item.identifier);
-                    if (kind == ScannerSet.None || (found & kind) != 0 || item.IsTag(BehindLockTag) || !GeneralHelper.IsItemOwned(item)) continue;
-                    found |= kind;
-                    if (found == ScannerSet.All) break;
-                }
+                var found = AddScanners(_all, ScannerSet.None);
+                // 藏匿處停放的：全店清單裡四種都找到了就不用拿
+                if (found != ScannerSet.All) found = AddScanners(ParkedItems, found);
                 _scanners = found;
                 return found;
             }
+        }
+
+        /// <summary>
+        /// items 裡擁有的掃描器加進 found（Scanners 的掃法：先比 identifier、跳過已經有的、鎖著的與不是自己的，四種都找到就停）。
+        /// 全店清單與藏匿處停放的那份各叫一次。
+        /// </summary>
+        static ScannerSet AddScanners(List<GameItem> items, ScannerSet found)
+        {
+            foreach (var item in items)
+            {
+                if (item == null) continue;
+                var kind = ScannerRules.KindOf(item.identifier);
+                if (kind == ScannerSet.None || (found & kind) != 0 || item.IsTag(BehindLockTag) || !GeneralHelper.IsItemOwned(item)) continue;
+                found |= kind;
+                if (found == ScannerSet.All) break;
+            }
+            return found;
         }
 
         /// <summary>鎖在箱子裡的物品（遊戲 UpdateServiceCost 跳過的那種；箱子上的圖示也跳過）。</summary>
@@ -383,7 +450,7 @@ namespace ProbablyStolenItemQuickInfo
         CassetteCollection _cassettes;
 
         /// <summary>
-        /// 店裡有沒有同一首算「已有」（1.8.0 第 ② 段，只問客人賣的卡帶）：全店自己的卡帶（這一份的清單＋卡帶播放器的兩格，CassetteReader.Collect）
+        /// 店裡有沒有同一首算「已有」（1.8.0 第 ② 段，只問客人賣的卡帶）：全店自己的卡帶（這一份的清單＋卡帶播放器的兩格＋垃圾場藏匿處停放的（ParkedItems），CassetteReader.Collect）
         /// 第一次問到才數、存起來（不每 0.25 秒走全店），跟著這一份的壽命：快照重建（物品進出：播放器的兩格也是儲存區、有攔；擁有權：買下客人的卡帶，
         /// 遊戲事件；超過上限）、換場景、mod 停用時一起丟。箱子每 2 秒的更新不丟（只改 tag 的變化動不到卡帶）。
         /// 存的是每首、每種狀態的卷數（原始的），三選一在這裡才套：換「顯示音樂卡帶的「已有」」不用重建快照。數的時候出錯當作店裡沒有卡帶、LogOnce。
@@ -392,7 +459,7 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (_cassettes == null)
             {
-                try { _cassettes = CassetteReader.Collect(_all); }
+                try { _cassettes = CassetteReader.Collect(_all, ParkedItems); }
                 catch (Exception e)
                 {
                     ItemQuickInfoMod.LogOnce("數店裡的音樂卡帶", e);
@@ -400,6 +467,30 @@ namespace ProbablyStolenItemQuickInfo
                 }
             }
             return _cassettes.Has(track, condition, mode);
+        }
+
+        // 店裡自己的晶片（HasChip）：第一次問到才收集，跟著這一份丟掉
+        ChipSet _chips;
+
+        /// <summary>
+        /// 店裡有沒有同一種晶片算「已有」（1.11.0 第二段，只問不是自己的晶片）：全店自己的晶片（這一份的清單，3D 印表機的晶片格在裡面；
+        /// 加上垃圾場藏匿處停放的 ParkedItems；FirearmReader.CollectChips）與自己的可編程晶片記住的配方。同一種＝identifier 一樣。
+        /// 第一次問到才收集、存起來，跟著這一份的壽命（同 HasCassette：插拔晶片、買下晶片是物品進出或擁有權，快照重建）。可編程晶片掃描新的配方、選配方只改 tag、
+        /// 不是物品進出，要等快照超過上限（SnapshotRule.MaxAge 10 秒）或有別的變化才跟上（不另外攔）。
+        /// 存的是原始的（實體與記住的配方分開），三選一在這裡才套：換設定不用重建快照。收集時出錯當作店裡沒有晶片、LogOnce。
+        /// </summary>
+        internal bool HasChip(string identifier, ChipHaveMode mode)
+        {
+            if (_chips == null)
+            {
+                try { _chips = FirearmReader.CollectChips(_all, ParkedItems); }
+                catch (Exception e)
+                {
+                    ItemQuickInfoMod.LogOnce("收集店裡的印表機晶片", e);
+                    _chips = new ChipSet();
+                }
+            }
+            return _chips.Has(identifier, mode);
         }
 
         // 全店核對（除錯模式，Check）用的，第一次核對時才建、重複用，用完清掉（不留著遊戲物件的參照）：玩家的版本不配置

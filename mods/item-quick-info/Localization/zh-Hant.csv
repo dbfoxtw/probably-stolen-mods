@@ -169,6 +169,23 @@ cfg_rat_gene_value,基因顯示哪個值
 cfg_rat_gene_value_tip,基因那行顯示的數值。\n平均＝提示框的數字\n最佳＝基因掃描器兩個數字中較好的\n最差＝基因掃描器兩個數字中較差的
 cfg_rat_genes_shown,顯示哪些基因
 cfg_rat_genes_shown_tip,長＝生長速度、仔＝預期產仔數、免＝免疫力、健＝最大健康值、壽＝壽命、餓＝飢餓速度、繁＝繁殖力。勾太多時小隻的老鼠放不下。
+# 槍械頁（1.11.0 新增，掃描器頁前面）。cfg_printer_chip_names_tip 的 {0}＝下面紅點瞄準鏡晶片的短名（info_chip_rds）；cfg_printer_chip_have_one_tip 的 {0}＝下面的 info_chip_have_one（中文和音樂卡帶的 info_cassette_have_one 同一個字；英文和其他語言用一格放得下、意思是「已經有了」的短字），選項是 opt_dont_show、opt_chips_only、opt_with_programmable；cfg_ammo_codes_tip 的 {0}、{1}＝代碼 .22AP、12G（各語言一樣）；cfg_firearm_condition_tip 的 {0}＝info_gun_condition_good；cfg_firearm_suppressor_tip 的 {0}＝info_gun_suppressor_makeshift；cfg_firearm_size_tip 的 {0}＝info_prefix_gun_size 加 14；cfg_gun_mod_effects_tip 的 {0}、{1}＝1-8x變倍瞄準鏡那兩行（長前綴 info_gun_stat_*_long 加 + 或 -，例「風格+精準+」「工學-」）。用詞照遊戲：零件叫槍械模組（type_gun_mod），子彈叫彈藥（type_ammunition）。
+cfg_printer_chip_names,顯示3D印表機晶片名稱
+cfg_printer_chip_names_tip,在3D印表機晶片上顯示它印的東西的簡稱，例如{0}。3D印表機上也顯示裡面的晶片。
+cfg_printer_chip_have_one,顯示3D印表機晶片的「已有」
+cfg_printer_chip_have_one_tip,客人賣的3D印表機晶片，店裡已經有同一種時標出{0}。\n不顯示＝不標\n只算晶片＝店裡要有那片晶片\n含可編程＝可編程3D印表機晶片存著的配方也算
+cfg_ammo_codes,顯示彈藥的口徑與種類
+cfg_ammo_codes_tip,在彈藥、彈頭與彈殼上顯示口徑與種類，例如{0}、{1}。\nAP＝穿甲、NL＝非致命或低致命、HE＝高爆、AB＝空炸、G＝號（霰彈）
+cfg_firearm_stats,顯示槍械數值
+cfg_firearm_stats_tip,在槍械上顯示火力、風格、可靠性、後坐力控制、人體工學、精準度。比槍械原本的值高是綠字，低是橘字。
+cfg_firearm_condition,顯示槍械狀態
+cfg_firearm_condition_tip,在槍械上顯示狀態，例如{0}。
+cfg_firearm_suppressor,顯示槍械的消音器
+cfg_firearm_suppressor_tip,在槍械上顯示裝著的消音器，例如{0}。
+cfg_firearm_size,顯示槍械大小
+cfg_firearm_size_tip,在槍械上顯示大小，例如{0}：佔幾格，包含裝上的槍械模組。
+cfg_gun_mod_effects,顯示槍械模組的加減
+cfg_gun_mod_effects_tip,顯示槍械模組讓哪幾項數值變好、變差，例如綠字{0}、橘字{1}。字是槍械數值的前綴。
 # 掃描器頁（新的，最後一頁）：一格一台工具「要求有＜工具＞」。cfg_require_aquascan_tip 的 {0}＝下面的淨水器原因 info_reason_max_purity；cfg_require_gene_scanner_tip 的 {0}、{1}、{2}＝選項 opt_best、opt_worst、opt_average；cfg_require_plant_analyser_tip 裡引用第一格的名稱（cfg_require_aquascan），兩邊要一樣
 cfg_require_aquascan,要求有水質掃描器
 cfg_require_aquascan_tip,勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度、淨水器的「{0}」等等。有成分光譜儀也算。
@@ -254,6 +271,9 @@ opt_days,天數
 opt_weight,體重
 opt_meat,肉量
 opt_weight_and_meat,都寫
+# 顯示3D印表機晶片的「已有」（1.11.0 新增）：「不顯示」沿用 opt_dont_show。
+opt_chips_only,只算晶片
+opt_with_programmable,含可編程
 
 # ---- 店裡的設定視窗（1.4.0 加的）。ui_hint 的 {0}＝「顯示物品資訊」現在的鍵（遊戲的鍵名），{1}＝設定鈕在哪個角（ui_hint_top_right 這些） ----
 ui_title,物品速覽設定
@@ -266,6 +286,7 @@ ui_tab_icons,狀態圖示
 ui_tab_items,物品
 ui_tab_animals,動物
 ui_tab_rats,老鼠
+ui_tab_firearms,槍械
 ui_tab_scanners,掃描器
 ui_reset,恢復預設
 ui_reset_sure,確定？
@@ -464,3 +485,66 @@ info_compactor_electronic,電子
 info_compactor_screws,螺絲
 info_compactor_wire,線
 info_compactor_filament,耗材
+# 3D印表機晶片（1.11.0 新增）：晶片印的東西的簡稱，淡藍字畫在 1×1 的晶片上（照遊戲字型量，中字級一格約 3 個中文字；晶片上的字都要放得進一格，tools/chip_widths.py 量）。兩種 .22 手槍晶片共用 info_chip_pistol，
+# 一次印 2 把的下一行另外寫「×2」。彈藥零件的晶片寫 info_chip_projectile 下一行接子彈代碼（.22AP）、info_chip_casing 下一行接口徑（10mm），或 info_chip_primer；代碼與口徑各語言一樣。
+info_chip_pistol,.22槍
+info_chip_makeshift_rds,簡紅點
+info_chip_toy_laser,玩具筆
+info_chip_small_bottle,塑膠瓶
+info_chip_springs,彈簧
+info_chip_beer_bottle,啤酒瓶
+info_chip_wine_bottle,果釀瓶
+info_chip_rds,紅點
+info_chip_laser_sight,雷射瞄
+info_chip_silencer,消音器
+info_chip_db_stock,雙管托
+info_chip_db_grip,雙管握
+info_chip_foregrip,前握把
+info_chip_compact_scope,緊湊鏡
+info_chip_variable_scope,變倍鏡
+info_chip_reflex,反射鏡
+info_chip_barrel,長槍管
+info_chip_22_mag,.22匣
+info_chip_22_mag_ext,.22長匣
+info_chip_22_mag_high,.22大匣
+info_chip_10_mag,10匣
+info_chip_10_mag_ext,10長匣
+info_chip_10_mag_high,10大匣
+info_chip_nestfire,巢火
+info_chip_ironcraft,鐵鑄10
+info_chip_stinger,Stinger
+info_chip_decker,Decker
+info_chip_gun_part,槍零件
+info_chip_shotgun,霰彈槍
+info_chip_box_cutter,美工刀
+info_chip_kitchen_knife,廚刀
+info_chip_hatchet,短柄斧
+info_chip_cleaver,切肉刀
+info_chip_combat_knife,匕首
+info_chip_machete,砍刀
+info_chip_projectile,彈頭
+info_chip_casing,彈殼
+info_chip_primer,底火
+info_chip_have_one,已有
+# 槍械數值（1.11.0 新增），照遊戲提示框的順序：_short＝一個字，_long＝兩個字的短詞（火力 風格 可靠 後坐 工學 精準：遊戲的 mech_gun_* 裡的兩個字、含短前綴那個字）。槍械模組的加減也用它們（長「風格+精準+」、短「風+準+」）。長的放不下時整框換短的。
+# info_prefix_gun_size＝遊戲的 mech_gun_size（「大小 14」），長短一樣。狀態＝遊戲的 mech_condition_equip_*；消音器＝遊戲的 item_silencer_name、item_silencer_makeshift_name。
+info_gun_stat_firepower_short,火
+info_gun_stat_style_short,風
+info_gun_stat_reliability_short,靠
+info_gun_stat_recoil_short,後
+info_gun_stat_ergonomics_short,工
+info_gun_stat_accuracy_short,準
+info_gun_stat_firepower_long,火力
+info_gun_stat_style_long,風格
+info_gun_stat_reliability_long,可靠
+info_gun_stat_recoil_long,後坐
+info_gun_stat_ergonomics_long,工學
+info_gun_stat_accuracy_long,精準
+info_prefix_gun_size,大小
+info_gun_condition_new,全新
+info_gun_condition_excellent,極佳
+info_gun_condition_good,良好
+info_gun_condition_fair,一般
+info_gun_condition_poor,較差
+info_gun_suppressor,消音器
+info_gun_suppressor_makeshift,簡易消音器

@@ -857,8 +857,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // AmmoPressHelper 只准 MachineRules.GameAmmoSpeed 叫 GetSpeed 這一次（只讀一個 int tag、不配置）；TryFindRound 那些每次建清單的不叫
                 int allowed = name == "MachineRules.cs" ? 1 : 0;
                 Check(Regex.Matches(code, @"\bAmmoPressHelper\b").Count == allowed && Regex.Matches(code, @"\bAmmoPressHelper\.GetSpeed\(").Count == allowed
-                    && !Regex.IsMatch(code, @"\bGetTargets\b|\bDirectoryMaster\b"),
-                    $"{name}：不叫 AmmoPressHelper（只有 MachineRules 叫 GetSpeed）、RepackagerHelper.GetTargets、DirectoryMaster");
+                    && !Regex.IsMatch(code, @"\bGetTargets\b") && Regex.Matches(code, @"\bDirectoryMaster\b").Count == (name == "FirearmReader.cs" ? 2 : 0),
+                    $"{name}：不叫 AmmoPressHelper（只有 MachineRules 叫 GetSpeed）、RepackagerHelper.GetTargets、DirectoryMaster（FirearmReader 的 Temp 例外，1.11.0 第二段）");
             }
         }
     }

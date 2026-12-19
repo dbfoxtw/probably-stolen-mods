@@ -64,10 +64,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 兩邊都只收自己的（GeneralHelper.IsItemOwned；播放器的兩格本來就只收自己的卡帶）、遊戲認得的卡帶（TryRead），同一個物品只算一次；
         /// 鎖在箱子裡的不算（CassetteCollection.TryAdd）。
         /// 清單裡垃圾桶底下今晚會被清掉的不算（2026-12-06 審查後加：TrashedItems；快照的清單本身不動，其他用途照舊）。
+        /// 垃圾場藏匿處停放的（parked：StoreScan.ParkedItems，HiddenStashHelper.GetParkedItems）也算：遊戲判斷店裡有沒有時
+        /// （不再賣進階化學手冊這些）與 101-Rev3 起自己的卡帶「已有」（CassetteHelper.GetOwnedCassetteIds）都加這一份自己的。條件和清單那份一樣（TryAdd）；
+        /// 停放區沒有垃圾桶，不用扣垃圾桶的。人在垃圾場時藏匿處擺在地上、在全店清單裡，停放區是空的。
         /// 不在店鋪畫面（沒有 EmporiumEntry）時只有清單那一份（照理是空的）。全店快照第一次問到才叫（StoreScan.HasCassette），跟著快照一起丟。
         /// 出錯由呼叫端接住。
         /// </summary>
-        internal static CassetteCollection Collect(List<GameItem> store)
+        internal static CassetteCollection Collect(List<GameItem> store, List<GameItem> parked)
         {
             var c = new CassetteCollection();
             var entry = EmporiumEntry.Instance;
@@ -77,6 +80,8 @@ namespace ProbablyStolenItemQuickInfo
                 foreach (var item in store)
                     if (trashed == null || !trashed.Contains(item)) c.TryAdd(item);
             }
+            if (parked != null)
+                foreach (var item in parked) c.TryAdd(item);
             if (entry != null)
             {
                 var player = entry.cassettePlayer;
@@ -94,7 +99,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 從 EmporiumEntry.trashcan 往下找全部的物品（同一個 GraphUtils.FindAllChildrenType；全店清單是從裝它的 trashInvWindow 找的），扣掉夾層裡的。
         /// Collect 一份快照只叫一次。拿不到垃圾桶（null）或出錯時回 null：照舊全部都算，出錯 LogOnce。Rev13 的 trashcan、GraphUtils 和 Rev16 一樣。
         /// </summary>
-        static HashSet<GameItem> TrashedItems(EmporiumEntry entry)
+        internal static HashSet<GameItem> TrashedItems(EmporiumEntry entry)
         {
             try
             {

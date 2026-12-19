@@ -1,5 +1,41 @@
 # 版本紀錄（Changelog）
 
+## v1.11.0（2026-12-19）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+
+- 新的「槍械」分頁（第 10 頁，排在「掃描器」前面，掃描器變第 11 頁），8 個設定一開始都是開的：
+  - 顯示3D印表機晶片名稱：晶片寫它印的東西的短名（淡藍字），例如 `紅點`、`.22槍`（一次印 2 把的下一行寫 `×2`）；彈藥零件的晶片寫兩行，例如 `彈頭`／`.22AP`、`彈殼`／`10mm`。可編程晶片寫選用中的配方，沒選不寫。3D印表機也寫插著的晶片，在原因下面、剩幾天上面。認不得的晶片（例如別的 mod 加的）寫做出來的東西的名稱。8 種語言的字都放得進晶片的一格。
+  - 顯示3D印表機晶片的「已有」：客人擺在檯面上賣的晶片，店裡已經有同一種時，在短名上面寫灰字「已有」。三選一：不顯示／只算晶片／含可編程（預設；自己的可編程晶片存著的配方也算）。可編程晶片本身不標。插在印表機裡、放在停放的隱蔽儲物格裡的也算；垃圾桶、鎖著還沒打開的箱子裡的不算。
+  - 顯示彈藥的口徑與種類（淡藍字）：子彈寫 `.22AP`、`10NL`、`12G`、`25HE` 這樣的代碼（AP＝穿甲、NL＝非致命或低致命、HE＝高爆、AB＝空炸、G＝號）；彈頭寫它會做成的子彈的代碼，彈殼箱和用過的彈殼寫口徑（`.22`、`10mm`、`12G`、`25mm`），都在「剩餘 N」上面。
+  - 顯示槍械數值：火力、風格、可靠性、後坐力控制、人體工學、精準度，兩項一行、第二欄對齊；比槍原本的值高是綠字、低是橘字。前綴長的是 `火力 風格 可靠 後坐 工學 精準`、短的是 `火 風 靠 後 工 準`，放不下時整框換短。客人拿來的槍、商人賣的槍也寫。
+  - 顯示槍械狀態：全新、極佳、良好、一般、較差。
+  - 顯示槍械的消音器：裝了消音器寫「消音器」，簡易的寫「簡易消音器」；沒裝不寫。
+  - 顯示槍械大小：例如 `大小 14`，裝上槍械模組後佔幾格。
+  - 顯示槍械模組的加減：讓哪幾項變好（綠字一行）、變差（橘字一行），例如 `風格+精準+`、`工學-`；跟著「每行開頭的字」用長或短的前綴，放不下時整框換短，還放不下就在項目之間換行。裝在槍上（打開槍的改裝視窗）時也寫；共用一張圖的特殊模組只寫加減。
+- 出門時「選擇要攜帶的背包」的視窗裡，背包也畫你取的名稱（照「顯示箱子名稱」與「總是顯示名稱」）。
+- 熔爐只放了助熔劑時算空機器：「顯示閒置圖示」選「空機器除外」時不畫 Zz（原因照舊寫「缺料」）。
+- 隱蔽儲物格裡的充能器、能量陣列、電流轉換器、幻影投影機不算今晚會運作：裡面的電池不寫會充多少，不算耗電、不寫電費，也不寫「缺電」、不畫 ⚠。
+- 隱蔽儲物格停放在看不到的地方時（人在店裡），裡面的東西也算擁有：音樂卡帶與晶片的「已有」、「掃描器」分頁的四個設定都照這樣算。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta)
+
+- New Firearms tab (the 10th tab, before Scanners, which becomes the 11th) with 8 settings, all on by default:
+  - Show 3D Printer Chip names: a chip shows a short name of what it prints, in light blue, e.g. `RDS` or `Pistol` (with `×2` below for the chip that prints two); ammo part chips show two lines, e.g. `Proj` / `.22AP` or `Case` / `10mm`. A Programmable 3D Printer Chip shows its active recipe, or nothing without one. A 3D Printer shows the chip inside it too, below the reason and above days left. Chips the mod doesn't know (e.g. from other mods) show the name of what they make. The text fits in one chip square in all 8 languages.
+  - Show "Have" on 3D Printer Chips: a chip a customer is selling shows Have in grey above its name when your store already has the same chip. Off / Chips only / + Programmable (the default; recipes saved on your own Programmable 3D Printer Chips count too). Programmable chips themselves are never marked. Chips in a 3D Printer or in your parked Hidden Stash count; ones in a trash can or a locked crate you haven't opened don't.
+  - Show ammo caliber and type (light blue): ammunition shows a code such as `.22AP`, `10NL`, `12G` or `25HE` (AP = armor-piercing, NL = non-lethal or less-than-lethal, HE = high explosive, AB = airburst, G = gauge); a projectile shows the code of the ammo it makes, and casing boxes and used casings show their caliber (`.22`, `10mm`, `12G`, `25mm`), above Uses N.
+  - Show firearm stats: Firepower, Style, Reliability, Recoil Control, Ergonomics and Accuracy, two per line with the second column aligned; green when above the firearm's base value, orange when below. Long prefixes are `Fire Style Rel Recoil Ergo Acc`, short ones `FP ST RL RC ER AC`; the whole box switches to short ones when the long ones don't fit. Customers' and merchants' firearms show them too.
+  - Show firearm condition: New, Excellent, Good, Fair or Poor.
+  - Show firearm suppressor: Suppressor or Makeshift Suppressor; nothing without one.
+  - Show firearm size: e.g. `Size 14`, the squares it takes up with its gun mods.
+  - Show gun mod effects: the stats a gun mod raises (one green line) and lowers (one orange line), e.g. `Style+Acc+` and `Ergo-`; uses long or short prefixes like the rest, switches to short when a line doesn't fit, and wraps between stats if even that doesn't fit. Also shown on a firearm's mod window; the special mods that share one picture show only the effects.
+- The Select a Backpack To Take window shows the names you gave your backpacks (following Show container names and Always show names).
+- Furnaces holding only Flux Smelting Agents count as empty machines: with Show idle icon set to Except empty they get no Zz (the reason is still No input).
+- Rechargers, PowerBlocs, Current Converters and Mirage Projectors inside a Hidden Stash no longer count as running tonight: no charge on their batteries, no power use or bill, no No power and no ⚠.
+- While your Hidden Stash is parked out of sight (you're in your store), what's in it counts as yours: Have on Music Cassettes and chips, and all four Scanners tab settings.
+
 ## v1.10.0（2026-12-16）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）

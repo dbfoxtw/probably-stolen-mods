@@ -137,6 +137,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             PartAmmoRepack();
             PartModuleProgrammer();
             PartScanners();
+            Part677();
+            PartFirearms();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -1842,7 +1844,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Check(found.Contains(type + "." + method), $"快照：攔 {type}.{method}（Prepare 找不到就略過），postfix 只在 __result 時把計數加 1");
             Eq(post.Matches(patchesWithStrings).Count, 8, "快照：物品進出的 postfix 剛好 8 個");
             // LogPatches 比對用的名稱清單和 8 個 patch 類別一樣
-            var names = Regex.Match(patchesWithStrings, @"internal static string\[\] Names\(\) => new\[\]\s*\{([^}]*)\}");
+            var names = Regex.Match(patchesWithStrings, @"static class MoveTarget\s*\{\s*internal static string\[\] Names\(\) => new\[\]\s*\{([^}]*)\}");
             var listed = new HashSet<string>(Regex.Matches(names.Groups[1].Value, @"""([\w.]+)""").Cast<Match>().Select(m => m.Groups[1].Value));
             Check(names.Success && listed.Count == 8 && listed.SetEquals(found), "快照：MoveTarget.Names 的 8 個和 patch 類別攔的一樣");
             // 找到的方法要不是 abstract、回傳 bool 才攔（拿掉 override、改了回傳型別都當作找不到）
@@ -1850,8 +1852,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "快照：MoveTarget.Usable 只收不是 abstract、回傳 bool 的");
             Check(!Regex.IsMatch(patches, @"AccessTools\.\w+\((?!typeof\()"), "快照：AccessTools 的型別都是字面的 typeof（不然官方掃描算 reflection-external）");
             Eq(Regex.Matches(patches, @"\[HarmonyPatch\(typeof").Count, 6, "快照：寫在屬性上的只有設定視窗的 6 個");
-            Eq(Regex.Matches(patches, @"\[HarmonyPatch\]").Count, 12, "快照：物品進出的 8 個與全店快照的其他變化 4 個用 Prepare＋TargetMethod");
-            Check(Regex.IsMatch(patches, @"internal const int Expected = 18;"), "快照：Patches.Expected 是 18");
+            Eq(Regex.Matches(patches, @"\[HarmonyPatch\]").Count, 13, "快照：物品進出的 8 個、全店快照的其他變化 4 個與出門選背包的 1 個用 Prepare＋TargetMethod");
+            Check(Regex.IsMatch(patches, @"internal const int Expected = 19;"), "快照：Patches.Expected 是 19（加出門選背包的 1 個）");
             Check(Regex.IsMatch(patches, @"internal const int ExpectedSnapshot = 4;"), "快照：Patches.ExpectedSnapshot 是 4");
             SnapshotPatchesSource(patchesWithStrings);
             Check(Regex.IsMatch(patches, @"internal const int ExpectedMoves = 8;"), "快照：Patches.ExpectedMoves 是 8");
@@ -4488,13 +4490,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 (SettingPage.Animals, "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows"),
                 // 老鼠（1.6.0 第 ③ 段）：動物頁後面（最後一頁），生病、朊病毒病、基因、基因的值、顯示哪些基因；決定 593 在第一列加老鼠的體重
                 (SettingPage.Rats, "ShowRatWeight,ShowRatDisease,ShowRatPrion,ShowRatGenes,RatGeneValue,RatGenesShown"),
+                // 槍械（1.11.0 第二段）：掃描器頁前面，8 列
+                (SettingPage.Firearms, "ShowPrinterChipNames,ShowPrinterChipHaveOne,ShowAmmoCodes,ShowFirearmStats,ShowFirearmCondition,ShowFirearmSuppressor,ShowFirearmSize,ShowGunModEffects"),
                 // 掃描器：最後一頁，一格一台工具
                 (SettingPage.Scanners, "RequireAquaScan,RequireChemScanner,RequireGeneScanner,RequirePlantAnalyser"),
                 // 特殊：1.5.0～1.7.0 的最後一頁，只有忽略沒裝電池的冰箱；1.8.0 搬到機器頁、拿掉這頁
             };
             var all = SettingDefs.All;
-            Eq(all.Count, 71, "設定共 71 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格）");
-            Eq(SettingDefs.PageCount, 10, "10 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器）");
+            Eq(all.Count, 79, "設定共 79 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格；1.11.0 第二段加槍械頁的 8 列）");
+            Eq(SettingDefs.PageCount, 11, "11 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器；1.11.0 第二段在掃描器前面加槍械）");
             Eq(Enum.GetNames(typeof(SettingPage)).Length, SettingDefs.PageCount, "PageCount 和 SettingPage 的個數一樣");
             Check(!Enum.GetNames(typeof(SettingPage)).Contains("Special"), "沒有特殊頁");
             Eq(all[all.Count - 1].Key, "RequirePlantAnalyser", "要求有植物分析儀排最後（掃描器頁是最後一頁）");
@@ -4503,7 +4507,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (page, keys) in expected)
                 Eq(string.Join(",", all.Where(d => d.Page == page).Select(d => d.Key)), keys, $"{page} 頁裡的順序");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的 Index");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 71, "key 不重複");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 79, "key 不重複");
 
             // 預設值：開關
             // WrapLongNames 1.4.0 起預設開；忽略沒裝電池的冰箱預設關（更新後畫面不變）；水分收集器裝滿才打勾預設關
@@ -4552,8 +4556,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("ShowFishWeightAndMeat", "Off,Weight,Meat,Both", "Meat"),
                 // 決定 633：顯示液體量從開關改成三選一（key 照舊）
                 ("ShowWaterVolume", "Off,ExceptEmpty,Always", "Always"),
+                // 1.11.0 第二段：印表機晶片的「已有」三選一，預設含可編程
+                ("ShowPrinterChipHaveOne", "Off,ChipsOnly,WithProgrammable", "WithProgrammable"),
             };
-            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 25 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一）");
+            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 26 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一，加晶片的「已有」）");
             foreach (var (key, names, def) in choices)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4568,7 +4574,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var percents = new (string key, SettingPage page, string def)[] { ("InfoBoxOpacity", SettingPage.General, "90"), ("StatusIconOpacity", SettingPage.Icons, "80") };
             Eq(string.Join(",", all.Where(d => d.IsPercent).Select(d => d.Key)), "InfoBoxOpacity,StatusIconOpacity", "百分比的設定兩個");
             Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "RatGenesShown", "勾選列一個（顯示哪些基因）");
-            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 71, "每個設定都是開關、下拉、百分比、勾選列其中一種");
+            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 79, "每個設定都是開關、下拉、百分比、勾選列其中一種");
             foreach (var (key, page, def) in percents)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4655,8 +4661,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(name, value.ToString(), $"{key} 的名稱就是數字");
                 }
             }
-            Eq(written.Count, 71, "寫出 71 個");
-            Eq(toggles, 43, "開關 43 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重；加掃描器頁的四格、顯示液體量改成三選一，加四減一）");
+            Eq(written.Count, 79, "寫出 79 個");
+            Eq(toggles, 50, "開關 50 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重；加掃描器頁的四格、顯示液體量改成三選一，加四減一；1.11.0 第二段加槍械頁的 7 個開關）");
             Eq(percentCount, 2, "百分比 2 個");
             Eq(written["InfoBoxOpacity"], "45", "百分比寫數字");
             Eq(written["KeyMode"], "Toggle", "寫出去的是名稱（照 enum 的大小寫）");
@@ -5153,7 +5159,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(opts.Distinct().Count(), opts.Count, $"{lang} {d.Key} 的選項不重複：{string.Join("／", opts)}");
                 }
                 var pages = Enumerable.Range(0, SettingDefs.PageCount).Select(i => SettingDefs.PageLabel((SettingPage)i)).ToList();
-                Eq(pages.Distinct().Count(), 10, $"{lang} 10 個分頁的名稱不重複：{string.Join("／", pages)}");
+                Eq(pages.Distinct().Count(), 11, $"{lang} 11 個分頁的名稱不重複：{string.Join("／", pages)}");
                 Check(pages.All(x => !string.IsNullOrWhiteSpace(x) && !x.StartsWith("ui_tab_", StringComparison.Ordinal)), $"{lang} 每個分頁都有名稱");
                 Check(SettingDefs.OnOff(true) != SettingDefs.OnOff(false), $"{lang} 開、關的字不一樣");
                 var corners = SettingDefs.CornerLabels();
@@ -5365,7 +5371,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// 長短會換的欄位：上面六個加反應爐的完好度、報廢機器的零件與充能（三個都不在 cfg_prefix_tip 的對照裡）。
         /// 彈藥復裝機的清洗前綴（Cleaning）決定 610 拿掉：清洗那行改成整行一組字。
         /// </summary>
-        static readonly string[] LongShortFields = PrefixFields.Concat(new[] { "Integrity", "Parts", "Charge" }).ToArray();
+        static readonly string[] LongShortFields = PrefixFields.Concat(new[] { "Integrity", "Parts", "Charge", "GunStats" }).ToArray();
 
         /// <summary>六個欄位畫出來的字（剩幾天用 3 天的例子，和 cfg_prefix_tip 的對照一樣）。</summary>
         static IEnumerable<string> PrefixesOf(Strings s) =>
@@ -6158,7 +6164,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string rules = Src("MachineRules.cs");
             Check(rules.Contains("Rules.Credits(CurrentConverterHelper.GetHostUsage(m), CurrentConverterHelper.GetRate(converter))")
                 && rules.Contains("CurrentConverterHelper.ToCredits(kj, rate)") && rules.Contains("bool tonight = powered && ctx.ConverterServiceTonight();")
-                && rules.Contains("bool powered = CurrentConverterHelper.IsOn(converter) && !CurrentConverterHelper.IsBlackedOut();")
+                && rules.Contains("bool powered = CurrentConverterHelper.IsOn(converter) && !CurrentConverterHelper.IsBlackedOut()\n                && !(ctx.StashInStore && HiddenStashHelper.IsInStash(converter));")
                 && !rules.Contains("IsServiceActive"), "電流轉換器：費率與按次的價錢叫遊戲的方法、服務照預測（不看現在的 IsServiceActive）");
             Check(rules.Contains("MachineBottlePrinter.SMALL_PRINT_COST, MachineBottlePrinter.NORMAL_PRINT_COST, MachineBottlePrinter.LARGE_PRINT_COST")
                 && rules.Contains("printer && MachineBottlePrinter.IsNormalUnlocked(m), printer && MachineBottlePrinter.IsLargeUnlocked(m)") && rules.Contains("AugScanner.ACTIVATION_COST"),
@@ -6383,7 +6389,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(reader.Contains("MachineHelper.GetBodyStorage(recharger, 0) is GameInventory inv") && reader.Contains("else if (item.IsID(RechargerId))")
                 && reader.Contains("if (ctx.D.BatteryCharge) body = Rules.RechargerLines(RechargerEnergies(item), ctx.D);"),
                 "ItemReader：充能器照 PowerReader 的讀法（儲存區 0 的 childItems），跟著顯示電池電量");
-            Check(reader.Contains("ctx.Mineral = m.Mineral;") && Regex.Matches(reader, @"ctx\.Mineral = default;").Count == 2, "ItemReader：除錯 log 的礦物質每個物品先清掉");
+            Check(reader.Contains("ctx.Mineral = m.Mineral;") && Regex.Matches(reader, @"ctx\.Mineral = default;").Count == 3, "ItemReader：除錯 log 的礦物質每個物品先清掉（ReadBody、ReadStatus、出門選背包的選項）");
         }
 
         /// <summary>
@@ -6574,7 +6580,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Regex.IsMatch(Body(settings, "static void DropSnapshot(string key)"), @"\{\s*StoreSnapshot\.Reset\(\);\s*ItemQuickInfoMod\.DebugLog\(\$""\{key\} 改了："),
                 "DropSnapshot：丟快照、除錯 log 寫是哪個設定");
             Check(settings.Contains("internal static bool IgnoreFridgesWithoutBattery => On(SettingDefs.IgnoreFridgesWithoutBattery);"), "Settings：忽略沒裝電池的冰箱的屬性");
-            Check(settings.Contains("if (SettingDefs.TryReadTab((int)tab, out int n)) _windowTab = n;") && !settings.Contains("n < SettingDefs.PageCount")
+            Check(settings.Contains("if (SettingDefs.TryReadTab((int)tab, beforeFirearms, out int n)) _windowTab = n;") && !settings.Contains("n < SettingDefs.PageCount")
                 && !settings.Contains("IsValidTab"), "Settings：window.tab 照 TryReadTab 讀");
             // 三個建 ReadContext 的地方都照設定給
             string runner = Src("Runner.cs");
@@ -6640,12 +6646,20 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!migrated.On(def) && problems.Count == 0 && notes.Count == 0, "從舊 ModConfig 搬（沒有這個 key）：預設關、不記 log");
             // window.tab：0～9 照讀（1.4.0 存的 0～6、1.5.0 存的 7、第 ② 段開發中存的 8 照讀）；1.8.0～1.9.0 把 1.6.0～1.7.0 存的 9（特殊頁）導到機器頁，
             // 決定 635 加的掃描器頁正好是 9，拿掉那個做法、照讀（不然停在掃描器頁的人每次都回到機器頁）；10 以上與負的不收
-            for (int tab = 0; tab < 10; tab++)
+            // 1.11.0 第二段把槍械頁插在掃描器頁前面：1.11.0 起寫的設定檔 0～10 照讀；1.10.0 以前寫的（beforeFirearms）9 導到掃描器頁 10，其他照讀
+            for (int tab = 0; tab < 11; tab++)
                 Check(SettingDefs.IsValidTab(tab) && SettingDefs.TryReadTab(tab, out int got) && got == tab, $"window.tab {tab} 讀得回來、照原頁");
-            Check(!SettingDefs.IsValidTab(10) && !SettingDefs.IsValidTab(-1) && !SettingDefs.IsValidTab(int.MaxValue), "IsValidTab：10、-1 不收");
-            Check(SettingDefs.TryReadTab(9, out int nine) && nine == (int)SettingPage.Scanners, "window.tab 9 是掃描器頁");
-            foreach (int bad in new[] { 10, 11, -1, int.MaxValue, int.MinValue })
+            for (int tab = 0; tab < 9; tab++)
+                Check(SettingDefs.TryReadTab(tab, true, out int got) && got == tab, $"1.10.0 以前的 window.tab {tab} 照原頁");
+            Check(!SettingDefs.IsValidTab(11) && !SettingDefs.IsValidTab(-1) && !SettingDefs.IsValidTab(int.MaxValue), "IsValidTab：11、-1 不收");
+            Check(SettingDefs.TryReadTab(9, out int nine) && nine == (int)SettingPage.Firearms, "1.11.0 起的 window.tab 9 是槍械頁");
+            Check(SettingDefs.TryReadTab(9, true, out int oldNine) && oldNine == (int)SettingPage.Scanners, "1.10.0 以前的 window.tab 9（掃描器頁）導到現在的掃描器頁");
+            Check(SettingDefs.TryReadTab(10, out int ten) && ten == (int)SettingPage.Scanners, "1.11.0 起的 window.tab 10 是掃描器頁");
+            foreach (int bad in new[] { 11, 12, -1, int.MaxValue, int.MinValue })
+            {
                 Check(!SettingDefs.TryReadTab(bad, out _), $"window.tab {bad} 不收（從第一頁開）");
+                Check(!SettingDefs.TryReadTab(bad, true, out _), $"1.10.0 以前的 window.tab {bad} 不收");
+            }
             Eq((int)SettingPage.Machines, 4, "機器頁是第 4 頁（從 0 數）");
 
             // ── 說明：9 種語言，{0}＝那個語言資訊框的「缺電」 ──
@@ -6699,13 +6713,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 Loc.Use(lang);
                 var lens = Enumerable.Range(0, SettingDefs.PageCount).Select(i => SettingDefs.PageLabel((SettingPage)i).Length).ToList();
-                Eq(string.Join(",", lens.OrderBy(x => x)), "2,2,2,2,2,2,2,2,3,4", $"{lang} 分頁的字數（估寬的前提：8 個兩個字、1 個三個字（掃描器）、1 個四個字）");
+                Eq(string.Join(",", lens.OrderBy(x => x)), "2,2,2,2,2,2,2,2,2,3,4", $"{lang} 分頁的字數（估寬的前提：9 個兩個字（1.11.0 第二段加槍械）、1 個三個字（掃描器）、1 個四個字）");
             }
             float arrow = (float)Math.Ceiling(IconArt.ArrowLeft[0].Length * IconArt.GearUnitsPerPixel + padding);
             foreach (var glyph in new[] { 14f, 16f })
             {
-                // 照繁中的順序：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠、掃描器
-                var widths = new[] { 2, 2, 2, 2, 2, 4, 2, 2, 2, 3 }.Select(n => n * glyph + padding).ToArray();
+                // 照繁中的順序：一般、名稱、液體、電池、機器、狀態圖示、物品、動物、老鼠、槍械（1.11.0 第二段）、掃描器
+                var widths = new[] { 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 3 }.Select(n => n * glyph + padding).ToArray();
                 float min = TabStrip.MinContentWidth(widths, arrow, spacing);
                 Eq(min, 4 * glyph + padding + 2 * (arrow + spacing) + spacing, $"每個字 {glyph} 寬：下限＝最寬的分頁（四個字）＋兩個箭頭與間距＋撐開的空白的間距");
                 for (int selected = 0; selected < widths.Length; selected++)
@@ -7066,7 +7080,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Water && def.Key == "ShowNoFilter", "顯示「沒濾材」：開關、預設開、液體頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowWaterPurity.Index + 1, "排在顯示純度後面");
             Eq(SettingDefs.ShowMachineWater.Index, def.Index + 1, "排在顯示機器裡的液體前面");
-            Eq(all.Count, 71, "設定共 71 個");
+            Eq(all.Count, 79, "設定共 79 個");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只少資訊框的一行，快照存的機器狀態不用重算）");
             Check(new Display().NoFilter, "Display 的 NoFilter 預設開（更新後畫面不變）");
             Check(!Display.AllOff().NoFilter, "全關的 Display 也關「沒濾材」");
@@ -7377,7 +7391,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string tipsSrc = File.ReadAllText(Path.Combine(root, "mod", "src", "Tips.cs"));
             string stringsSrc = File.ReadAllText(Path.Combine(root, "mod", "src", "Strings.cs"));
             List<string> Keys(string src, string method) =>
-                Regex.Matches(src, "Loc\\." + method + "\\(\\s*\"([a-z_.]+)\"").Select(m => m.Groups[1].Value).Distinct().ToList();
+                Regex.Matches(src, "Loc\\." + method + "\\(\\s*\"([a-z0-9_.]+)\"").Select(m => m.Groups[1].Value).Distinct().ToList();
             // 1.4.0 起設定的名稱、說明、選項在 SettingsModel.cs（SettingDefs），店內設定視窗的字在 SettingsUI.cs
             var used = Keys(settings, "Get").Concat(Keys(modelSrc, "Get")).Concat(Keys(uiSrc, "Get")).Concat(Keys(tipsSrc, "Get")).Distinct().ToList();
             var infoKeys = Keys(stringsSrc, "Get");
@@ -7386,7 +7400,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!src.Contains("ModHelper.GetLocalized"), $"{file} 取字都經過 Loc（最長字串模式也涵蓋設定）");
             // 設定與遊戲選項那幾列的名稱都有說明（選項、分頁、視窗的字 opt_、ui_ 沒有）
             var labels = used.Where(k => (k.StartsWith("cfg_", StringComparison.Ordinal) || k.StartsWith("key_", StringComparison.Ordinal)) && !k.EndsWith("_tip")).ToList();
-            Eq(labels.Count, 74, "設定的名稱數（71 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
+            Eq(labels.Count, 82, "設定的名稱數（79 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
             foreach (var k in labels)
             {
                 Check(used.Contains(k + "_tip"), $"Settings 的 {k} 有說明");
@@ -9277,8 +9291,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(SettingDefs.IgnoreFridgesWithoutBattery.Key, "IgnoreFridgesWithoutBattery", "冰箱的 key 不變（玩家的值照讀）");
             Check(SettingValues.Parse(new Dictionary<string, string> { ["IgnoreFridgesWithoutBattery"] = "true" }, problems).On(SettingDefs.IgnoreFridgesWithoutBattery),
                 "1.7.0 存的冰箱 true 照讀（搬頁不影響）");
-            Eq(SettingDefs.PageCount, 10, "分頁 10 個（加掃描器）");
-            Check(SettingDefs.TryReadTab(9, out int tab9) && tab9 == (int)SettingPage.Scanners, "window.tab 9 是掃描器頁（不再導到機器頁）");
+            Eq(SettingDefs.PageCount, 11, "分頁 11 個（加掃描器，1.11.0 第二段加槍械）");
+            Check(SettingDefs.TryReadTab(9, true, out int tab9) && tab9 == (int)SettingPage.Scanners, "1.10.0 以前的 window.tab 9 是掃描器頁（不再導到機器頁；1.11.0 第二段起導到現在的掃描器頁 10）");
             // 說明：en、zh、zh-Hant 的定稿，9 種語言都有、沒有佔位符
             var finals = new (string lang, string label, string tip)[]
             {

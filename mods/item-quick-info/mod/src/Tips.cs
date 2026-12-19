@@ -10,6 +10,8 @@ namespace ProbablyStolenItemQuickInfo
     /// 1.8.0 第 ② 段加物品頁的熱量 Calories、卡帶的曲名 CassetteTracks、已有 CassetteHaveOne、心智重編程器 MindReprogrammer；決定 504 加飼料那行顯示 FeedLineShows；
     /// 決定 598 加魚的體重和肉量 FishWeightAndMeat、老鼠的體重 RatWeight，年齡 AnimalAge 只剩年齡；
     /// 決定 637 加掃描器頁的要求有水質掃描器 RequireAquaScan、要求有基因掃描器 RequireGeneScanner（39 條），決定 633 液量 WaterVolume 多一個空容器的例子；
+    /// 1.11.0 第二段加槍械頁的 7 條（晶片名稱 PrinterChipNames、「已有」PrinterChipHaveOne、彈藥 AmmoCodes、狀態 FirearmCondition、消音器 FirearmSuppressor、
+    /// 大小 FirearmSize、槍械模組的加減 GunModEffects；槍械數值的說明沒有例子，46 條）；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -399,6 +401,46 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static string ModuleProgrammer(Strings s) =>
             Loc.Get("cfg_module_programmer_tip", Rules.ChargeLine(s, Rules.ProgrammerChargeValue(false, ExampleProgrammerCharges)).Text);
+
+        // ── 1.11.0 第二段：槍械頁──
+
+        /// <summary>
+        /// 「顯示3D印表機晶片名稱」：{0}＝資訊框上紅點瞄準鏡晶片的字（Strings.Chips 裡 printer_chip_rds 那一個：紅點、RDS）。
+        /// </summary>
+        internal static string PrinterChipNames(Strings s) =>
+            Loc.Get("cfg_printer_chip_names_tip", FirearmRules.Table(s, FirearmRules.RdsChipId).Text);
+
+        /// <summary>「顯示3D印表機晶片的「已有」」：{0}＝資訊框上晶片的「已有」（Strings.ChipHaveOne；英文、中文和卡帶同一個字）。</summary>
+        internal static string PrinterChipHaveOne(Strings s) => Loc.Get("cfg_printer_chip_have_one_tip", s.ChipHaveOne);
+
+        /// <summary>
+        /// 「顯示彈藥的口徑與種類」：{0}＝「.22AP」、{1}＝「12G」（FirearmRules.AmmoCode，和資訊框同一個組法；8 種語言一樣）。
+        /// </summary>
+        internal static string AmmoCodes(Strings s) => Loc.Get("cfg_ammo_codes_tip",
+            FirearmRules.AmmoCode(FirearmRules.Caliber22, FirearmRules.ArmorPiercingAmmo), FirearmRules.AmmoCode(FirearmRules.Caliber12, FirearmRules.NormalAmmo));
+
+        /// <summary>「顯示槍械狀態」：{0}＝資訊框的「良好」（Strings.GunConditions，照抄遊戲的字）。</summary>
+        internal static string FirearmCondition(Strings s) => Loc.Get("cfg_firearm_condition_tip", s.GunConditions[FirearmRules.GoodCondition]);
+
+        /// <summary>「顯示槍械的消音器」：{0}＝資訊框的「簡易消音器」（Strings.MakeshiftSuppressor，照抄遊戲的物品名稱）。</summary>
+        internal static string FirearmSuppressor(Strings s) => Loc.Get("cfg_firearm_suppressor_tip", s.MakeshiftSuppressor);
+
+        /// <summary>「顯示槍械大小」：{0}＝資訊框那行「大小 14」（FirearmRules.SizeLine，和資訊框同一個組法）。</summary>
+        internal static string FirearmSize(Strings s) => Loc.Get("cfg_firearm_size_tip", FirearmRules.SizeLine(s, FirearmRules.ExampleSize).Text);
+
+        /// <summary>
+        /// 「顯示槍械模組的加減」：{0}＝變倍瞄準鏡加的那行（長前綴：「風格+精準+」「Style+Acc+」）、{1}＝減的那行（「工學-」「Ergo-」），
+        /// 和資訊框同一個組法（FirearmRules.ModLines）；項目之間的零寬空格（換行用的，Rules.ItemSeparator）拿掉，說明裡照字面一串。
+        /// </summary>
+        internal static string GunModEffects(Strings s)
+        {
+            var lines = FirearmRules.ModLines(s, FirearmRules.ExampleModPercent, FirearmRules.ExampleModFixed);
+            string plus = lines != null && lines.Count > 0 ? NoSeparator(lines[0].Text) : "";
+            string minus = lines != null && lines.Count > 1 ? NoSeparator(lines[1].Text) : "";
+            return Loc.Get("cfg_gun_mod_effects_tip", plus, minus);
+        }
+
+        static string NoSeparator(string text) => text.Replace(Rules.ItemSeparator.ToString(), "");
 
         /// <summary>
         /// 前綴設定：短、長各六個的對照（{0}～{5} 是短的，{6}～{11} 是長的），順序是剩幾天（3 天）、成品數、熱度、使用次數、耐久度、濾材。

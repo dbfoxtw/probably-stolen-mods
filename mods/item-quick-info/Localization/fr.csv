@@ -175,6 +175,23 @@ cfg_rat_gene_value,Valeur des gènes
 cfg_rat_gene_value_tip,"La valeur affichée pour chaque gène.\nMoyenne = le nombre de l'infobulle\nMeilleure = le meilleur des deux nombres du scanner génétique\nPire = le moins bon des deux nombres du scanner génétique"
 cfg_rat_genes_shown,Gènes à afficher
 cfg_rat_genes_shown_tip,"C = Taux de croissance, P = Petits par portée (estimation), I = Système immunitaire, S = Santé max, L = Longévité, A = Taux d'appétit, F = Fertilité. Si vous en choisissez beaucoup, ils ne tiendront pas tous sur les petits rats."
+# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-. Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
+cfg_printer_chip_names,Afficher le nom des puces 3D
+cfg_printer_chip_names_tip,"Affiche un nom court de ce qu'imprime une puce 3D, par exemple « {0} ». Une imprimante 3D affiche aussi la puce qu'elle contient."
+cfg_printer_chip_have_one,Afficher « Déjà » sur les puces 3D
+cfg_printer_chip_have_one_tip,Marque avec « {0} » une puce 3D qu'un client vend quand votre boutique a déjà la même puce.\nNe pas afficher = pas de marque\nPuces seules = seule une vraie puce compte\n+ Programmables = une recette enregistrée sur une puce 3D programmable compte aussi
+cfg_ammo_codes,Afficher le calibre et le type des munitions
+cfg_ammo_codes_tip,"Affiche le calibre et le type sur les munitions, les projectiles et les douilles, par exemple {0} ou {1}.\nAP = perforant, NL = non létal ou à létalité réduite, HE = explosif, AB = explosion aérienne, G = calibre (gauge)"
+cfg_firearm_stats,Afficher les statistiques des armes à feu
+cfg_firearm_stats_tip,"Affiche la puissance de feu, le style, la fiabilité, la stabilité du tir, l'ergonomie et la précision d'une arme à feu. En vert quand c'est plus que la valeur de base de l'arme, en orange quand c'est moins."
+cfg_firearm_condition,Afficher l'état des armes à feu
+cfg_firearm_condition_tip,"Affiche l'état d'une arme à feu, par exemple « {0} »."
+cfg_firearm_suppressor,Afficher le silencieux des armes à feu
+cfg_firearm_suppressor_tip,"Affiche le silencieux monté sur une arme à feu, par exemple « {0} »."
+cfg_firearm_size,Afficher la taille des armes à feu
+cfg_firearm_size_tip,"Affiche la taille d'une arme à feu, par exemple « {0} » : le nombre de cases qu'elle occupe, mods pour arme compris."
+cfg_gun_mod_effects,Afficher les effets des mods pour arme
+cfg_gun_mod_effects_tip,"Affiche les statistiques qu'un mod pour arme augmente et diminue, par exemple {0} en vert et {1} en orange. Les mots sont les préfixes des statistiques des armes."
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,AquaScan requis
 cfg_require_aquascan_tip,"Activé : les infos liées, comme la pureté des liquides et « {0} » sur les purificateurs d'eau, ne s'affichent que si vous possédez un AquaScan. Un spectromètre compte aussi."
@@ -261,6 +278,9 @@ opt_days,Jours
 opt_weight,Poids
 opt_meat,Chair
 opt_weight_and_meat,Les deux
+# Show "Have one" on 3D Printer Chips (new in 1.11.0): the Off choice reuses opt_dont_show.
+opt_chips_only,Puces seules
+opt_with_programmable,+ Programmables
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Infos rapides sur les objets : réglages
@@ -273,6 +293,7 @@ ui_tab_icons,Icônes d'état
 ui_tab_items,Objets
 ui_tab_animals,Animaux
 ui_tab_rats,Rats
+ui_tab_firearms,Armes à feu
 ui_tab_scanners,Scanners
 ui_reset,Réinitialiser l'onglet
 ui_reset_sure,Sûr ?
@@ -486,3 +507,68 @@ info_compactor_electronic,Électr.
 info_compactor_screws,Vis
 info_compactor_wire,Câble
 info_compactor_filament,Filament
+# 3D Printer Chips (new in 1.11.0): a short name of what each chip prints, drawn in light blue on the 1x1 chip (measured with the game's font at the default text size, about 5 Latin letters or 3 CJK characters fit;
+# every word on a chip must fit in one square, tools/chip_widths.py measures them; info_chip_have_one too). The two .22 Pistol chips share info_chip_pistol; the one that prints 2 adds a second line "×2". Ammo component chips show
+# info_chip_projectile with the ammo code below it (.22AP), info_chip_casing with the caliber below it (10mm), or info_chip_primer; codes and calibers are the same in every language.
+info_chip_pistol,Pistol.
+info_chip_makeshift_rds,VPRim
+info_chip_toy_laser,Point.
+info_chip_small_bottle,Flacon
+info_chip_springs,Ress.
+info_chip_beer_bottle,Bière
+info_chip_wine_bottle,Vin
+info_chip_rds,VPR
+info_chip_laser_sight,Laser
+info_chip_silencer,Silenc.
+info_chip_db_stock,Crosse
+info_chip_db_grip,Poign.
+info_chip_foregrip,Expr.
+info_chip_compact_scope,Lunet.
+info_chip_variable_scope,1-8x
+info_chip_reflex,VisRA
+info_chip_barrel,Canon
+info_chip_22_mag,.22Ch
+info_chip_22_mag_ext,.22Pr
+info_chip_22_mag_high,.22Gr
+info_chip_10_mag,10Ch
+info_chip_10_mag_ext,10Pr
+info_chip_10_mag_high,10Gr
+info_chip_nestfire,Nest
+info_chip_ironcraft,Iron10
+info_chip_stinger,Sting
+info_chip_decker,Decker
+info_chip_gun_part,Pièces
+info_chip_shotgun,Fusil
+info_chip_box_cutter,Cutter
+info_chip_kitchen_knife,Cuis.
+info_chip_hatchet,Hache
+info_chip_cleaver,Coup.
+info_chip_combat_knife,Comb.
+info_chip_machete,Mach.
+info_chip_projectile,Proj.
+info_chip_casing,Douille
+info_chip_primer,Amor.
+info_chip_have_one,Déjà
+# Firearm stats (new in 1.11.0), in the game's tooltip order: _short = one or two letters, _long = a short word (English Fire, Style, Rel, Recoil, Ergo, Acc):
+# a few letters of the game's mech_gun_* word, best containing the short one. Gun mod effects use them too (long "Style+Acc+", short "ST+AC+"). When Long doesn't fit, the info box uses short words. info_prefix_gun_size = the game's mech_gun_size ("Size 14"), used with both.
+# Conditions = the game's mech_condition_equip_*; suppressors = the game's item_silencer_name and item_silencer_makeshift_name.
+info_gun_stat_firepower_short,PF
+info_gun_stat_style_short,St
+info_gun_stat_reliability_short,Fi
+info_gun_stat_recoil_short,Sb
+info_gun_stat_ergonomics_short,Er
+info_gun_stat_accuracy_short,Pr
+info_gun_stat_firepower_long,Puiss.
+info_gun_stat_style_long,Style
+info_gun_stat_reliability_long,Fiab.
+info_gun_stat_recoil_long,Stab.
+info_gun_stat_ergonomics_long,Ergo
+info_gun_stat_accuracy_long,Préc.
+info_prefix_gun_size,Taille
+info_gun_condition_new,État neuf
+info_gun_condition_excellent,Excellent état
+info_gun_condition_good,Bon état
+info_gun_condition_fair,État acceptable
+info_gun_condition_poor,Mauvais état
+info_gun_suppressor,Silencieux
+info_gun_suppressor_makeshift,Silencieux improvisé

@@ -304,7 +304,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 string code = Code(File.ReadAllText(f));
                 string name = Path.GetFileName(f);
-                Check(!Regex.IsMatch(code, @"\bFindRecipe\b|\bRecyclerHelper\b|\bDirectoryMaster\b"), $"{name}：不叫 RecyclerHelper.FindRecipe、DirectoryMaster（會建物品）");
+                // DirectoryMaster 只准 FirearmReader.Temp 叫（1.11.0 第二段，晶片做的東西與彈頭的子彈，每個 identifier 查一次、快取；PartFirearms 另外核對）
+                int allowed = name == "FirearmReader.cs" ? 2 : 0;
+                Check(!Regex.IsMatch(code, @"\bFindRecipe\b|\bRecyclerHelper\b") && Regex.Matches(code, @"\bDirectoryMaster\b").Count == allowed,
+                    $"{name}：不叫 RecyclerHelper.FindRecipe、DirectoryMaster（會建物品；FirearmReader 的 Temp 例外）");
             }
             // 成品數：第二個輸出區合計
             string read = Body(rules, "internal static MachineInfo Read(GameItem m, ReadContext ctx)");
@@ -322,7 +325,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "InputsEmpty：回收機、拆解機看輸入格 2（料斗算有放）");
             // Module Programmer：ReadPower 在判紅之前把存滿的耗電算 0、不判紅
             string power = Body(rules, "static (int Max, long Income, int Use) ReadPower(");
-            Check(power.Contains("if (MachineLogic.IsModuleProgrammer(m.identifier)\n                && MachineLogic.ModuleProgrammerFull(ModuleProgrammerHelper.IsHypertech(m), ItemReader.TagInt(m, ModuleProgrammerHelper.CHARGE_INT)))\n            {\n                use = 0;\n                check = false;\n            }\n            var b = slot.childItem;"),
+            string mpBlock = "if (MachineLogic.IsModuleProgrammer(m.identifier)\n                && MachineLogic.ModuleProgrammerFull(ModuleProgrammerHelper.IsHypertech(m), ItemReader.TagInt(m, ModuleProgrammerHelper.CHARGE_INT)))\n            {\n                use = 0;\n                check = false;\n            }\n";
+            Check(power.Contains(mpBlock) && power.IndexOf(mpBlock, StringComparison.Ordinal) < power.IndexOf("var b = slot.childItem;", StringComparison.Ordinal),
                 "ReadPower：Module Programmer 存滿時 use 0、check false，在看電池槽之前（電池槽空的也不紅）");
         }
     }

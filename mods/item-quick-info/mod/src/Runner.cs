@@ -78,6 +78,8 @@ namespace ProbablyStolenItemQuickInfo
                 perf = Perf.On;
                 if (perf) tickStart = Perf.BeginTick();
                 ItemQuickInfoMod.EnsureDebugFlag();
+                // 出門選背包視窗關掉後（選項物品被遊戲銷毀）丟掉對應；沒有對應時只看一次 Count
+                BackpackChoices.Prune();
                 var prev = _state;
                 var state = Decide();
                 var tr = Rules.TransitionOf(prev, state);

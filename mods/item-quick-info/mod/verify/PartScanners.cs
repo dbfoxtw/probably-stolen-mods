@@ -279,13 +279,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// </summary>
         static void ScannerSettings()
         {
-            Eq((int)SettingPage.Scanners, 9, "掃描器頁是第 9 頁（從 0 數），排在老鼠頁後面");
-            Eq(SettingDefs.PageCount, 10, "10 個分頁");
+            Eq((int)SettingPage.Scanners, 10, "掃描器頁是第 10 頁（從 0 數；1.11.0 第二段起排在槍械頁後面）");
+            Eq(SettingDefs.PageCount, 11, "11 個分頁");
             var page = SettingDefs.All.Where(d => d.Page == SettingPage.Scanners).ToList();
             Eq(string.Join(",", page.Select(d => d.Key)), "RequireAquaScan,RequireChemScanner,RequireGeneScanner,RequirePlantAnalyser", "四格的順序與 key");
-            Eq(page[0].Index, SettingDefs.RatGenesShown.Index + 1, "接在老鼠頁最後一列後面");
+            Eq(page[0].Index, SettingDefs.ShowGunModEffects.Index + 1, "接在槍械頁最後一列後面（1.11.0 第二段）");
             Eq(page[3].Index, SettingDefs.All.Count - 1, "掃描器頁是最後一頁");
-            Eq(SettingDefs.All.Count, 71, "設定 71 個");
+            Eq(SettingDefs.All.Count, 79, "設定 79 個");
             var snapshot = new Dictionary<string, bool> { ["RequireAquaScan"] = true, ["RequireChemScanner"] = false, ["RequireGeneScanner"] = false, ["RequirePlantAnalyser"] = true };
             foreach (var d in page)
             {
@@ -648,12 +648,14 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "全店快照的 ReadContext（Scan = this）也給兩格");
             Eq(Regex.Matches(Code(runner) + Code(scan), @"new ReadContext").Count, 3, "建 ReadContext 的地方只有這三個");
             string scanners = Body(scan, "internal ScannerSet Scanners");
-            Check(scanners.Contains("if (_scanners.HasValue) return _scanners.Value;") && scanners.Contains("foreach (var item in _all)")
-                && scanners.Contains("var kind = ScannerRules.KindOf(item.identifier);")
-                && scanners.Contains("if (kind == ScannerSet.None || (found & kind) != 0 || item.IsTag(BehindLockTag) || !GeneralHelper.IsItemOwned(item)) continue;")
-                && scanners.Contains("if (found == ScannerSet.All) break;") && scanners.Contains("_scanners = found;"),
+            string addScanners = Body(scan, "static ScannerSet AddScanners(List<GameItem> items, ScannerSet found)");
+            Check(scanners.Contains("if (_scanners.HasValue) return _scanners.Value;") && scanners.Contains("var found = AddScanners(_all, ScannerSet.None);")
+                && scanners.Contains("if (found != ScannerSet.All) found = AddScanners(ParkedItems, found);") && addScanners.Contains("foreach (var item in items)")
+                && addScanners.Contains("var kind = ScannerRules.KindOf(item.identifier);")
+                && addScanners.Contains("if (kind == ScannerSet.None || (found & kind) != 0 || item.IsTag(BehindLockTag) || !GeneralHelper.IsItemOwned(item)) continue;")
+                && addScanners.Contains("if (found == ScannerSet.All) break;") && scanners.Contains("_scanners = found;"),
                 "StoreScan.Scanners：全店清單、先比 identifier、跳過鎖著的與不是自己的、四種都找到就停、存起來");
-            Check(scan.Contains("ScannerSet? _scanners;") && !scan.Contains("static ScannerSet"), "StoreScan：擁有的掃描器是這一份自己的（跟著快照丟）");
+            Check(scan.Contains("ScannerSet? _scanners;") && !Regex.IsMatch(scan, @"static ScannerSet\??\s+_scanners"), "StoreScan：擁有的掃描器是這一份自己的（跟著快照丟）");
             Check(scan.Contains("HackedKeycardHelper.UseOnLock") && !scan.Contains("打開鎖著的箱子要用掉鑰匙卡，也是物品進出"), "StoreScan 的註解：駭客空白門卡開鎖不是物品進出（審查 #2）");
             Check(settings.Contains("WaterVolume = (WaterVolumeMode)Get(SettingDefs.ShowWaterVolume),"), "ReadDisplay：液量照三選一讀");
             Check(settings.Contains("RequireChemScanner = On(SettingDefs.RequireChemScanner),") && settings.Contains("RequireGeneScanner = On(SettingDefs.RequireGeneScanner),"),

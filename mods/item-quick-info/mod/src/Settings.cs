@@ -112,6 +112,15 @@ namespace ProbablyStolenItemQuickInfo
             // 掃描器頁：只管資訊框的字的兩格；水質掃描器、植物分析儀那兩格另外給 ReadContext（RequireAquaScan、RequirePlantAnalyser）
             RequireChemScanner = On(SettingDefs.RequireChemScanner),
             RequireGeneScanner = On(SettingDefs.RequireGeneScanner),
+            // 槍械頁（1.11.0 第二段）：都只管資訊框的字
+            ChipNames = On(SettingDefs.ShowPrinterChipNames),
+            ChipHave = (ChipHaveMode)Get(SettingDefs.ShowPrinterChipHaveOne),
+            AmmoCodes = On(SettingDefs.ShowAmmoCodes),
+            GunStats = On(SettingDefs.ShowFirearmStats),
+            GunCondition = On(SettingDefs.ShowFirearmCondition),
+            GunSuppressor = On(SettingDefs.ShowFirearmSuppressor),
+            GunSize = On(SettingDefs.ShowFirearmSize),
+            GunModEffects = On(SettingDefs.ShowGunModEffects),
         };
 
         /// <summary>狀態圖示的設定：每輪重算時讀成一份（拖滑桿改的不透明度下一輪就套上）。</summary>
@@ -370,7 +379,7 @@ namespace ProbablyStolenItemQuickInfo
                     if (corner != null && !Corners.TryParse(corner, out _corner))
                         ItemQuickInfoMod.Log.Warning($"{KeyFile} 的 {CornerField}「{corner}」看不懂，設定鈕放預設的 {Corners.Default}");
                     _hintSeen = _json[HintField] is JValue hint && hint.Type == JTokenType.Boolean && (bool)hint;
-                    ReadWindow(_json[WindowField] as JObject);
+                    ReadWindow(_json[WindowField] as JObject, BeforeFirearms(_json[SettingsField] as JObject));
                 }
                 var saved = _json != null ? _json[SettingsField] as JObject : null;
                 if (SettingsFile.ShouldMigrate(_fileState, saved != null)) MigrateFromModConfig();
@@ -395,7 +404,13 @@ namespace ProbablyStolenItemQuickInfo
             return fallback;
         }
 
-        static void ReadWindow(JObject w)
+        /// <summary>
+        /// 設定檔是 1.10.0 以前寫的嗎（把槍械頁插在掃描器頁前面，window.tab 的 9 要導到掃描器頁，SettingDefs.TryReadTab）：
+        /// 存檔時每次都寫全部的設定（Save），1.11.0 起寫的 "settings" 一定有槍械頁的第一列 ShowPrinterChipNames。沒有 "settings" 的（只有按鍵的 1.0～1.3.0）也算舊的。
+        /// </summary>
+        static bool BeforeFirearms(JObject saved) => saved == null || saved[SettingDefs.ShowPrinterChipNames.Key] == null;
+
+        static void ReadWindow(JObject w, bool beforeFirearms)
         {
             if (w == null) return;
             try
@@ -413,8 +428,9 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 if (w[WindowTabField] is JValue tab && tab.Type == JTokenType.Integer)
                 {
-                    // 0～9 照讀（SettingDefs.TryReadTab；1.8.0～1.9.0 把舊的特殊頁 9 導到機器頁，9 是掃描器頁，照讀）
-                    if (SettingDefs.TryReadTab((int)tab, out int n)) _windowTab = n;
+                    // 0～10 照讀（SettingDefs.TryReadTab；1.8.0～1.9.0 把舊的特殊頁 9 導到機器頁，9 是掃描器頁；
+                    // 1.11.0 第二段起 9 是槍械頁、10 是掃描器頁，1.10.0 以前寫的設定檔的 9 導到掃描器頁）
+                    if (SettingDefs.TryReadTab((int)tab, beforeFirearms, out int n)) _windowTab = n;
                 }
             }
             catch (Exception e) { ItemQuickInfoMod.Log.Warning($"{KeyFile} 的 {WindowField} 讀不了（{e.Message}），設定視窗放中間、從第一頁開"); }

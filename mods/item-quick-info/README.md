@@ -1,6 +1,6 @@
 # Probably Stolen 物品速覽 mod（Item Quick Info）
 
-*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
+*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆、槍械數值、3D印表機晶片的名稱、彈藥的口徑，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
 
@@ -8,7 +8,7 @@
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)、[工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)的留言，或 Nexus 頁面的 Bugs 分頁）。
 
-> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, food calories, Music Cassette tracks, the parts left in Ruined Machines, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
+> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, food calories, Music Cassette tracks, the parts left in Ruined Machines, firearm stats, 3D Printer Chip names, ammo calibers, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
 
 ## 功能
 
@@ -16,7 +16,7 @@
   - 也可以在設定改成按一下顯示、再按一下消失（「按鍵方式」選「切換」）；讀檔、回主選單時自動關掉。
   - 打字中（遊戲或其他 mod 的輸入框）、正在設定按鍵時不會出現（設成一直顯示的名稱與狀態圖示照樣顯示）。
 - **狀態圖示**：機器的右上角畫一個小圖示。⚠ 是需要處理（例如缺電、產出滿了），Zz 是要補東西才會運作（例如缺料、沒容器），✓ 是有東西可以收。
-  - 一開始跟著資訊框一起出現，也可以改成一直顯示；可以挑要畫哪幾種、放右上角還是右下角。沒放任何東西的空機器一開始不畫 Zz。
+  - 一開始跟著資訊框一起出現，也可以改成一直顯示；可以挑要畫哪幾種、放右上角還是右下角。沒放任何東西的空機器一開始不畫 Zz（熔爐只放了助熔劑也算空的）。
   - 機器收在箱子裡（例如機器區）時，箱子上也畫裡面機器的圖示（設定「在箱子上顯示機器圖示」）。魚和老鼠的圖示見下面「魚和老鼠」。
   - 裝了濾材的水罐，濾材耐久用完時畫 ⚠。
   - 設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱（例如拿來當倉庫用的）不畫圖示、不寫原因。
@@ -38,6 +38,8 @@
   - 回收機、拆解機：輸入區沒有東西（拆解機是沒有自己的報廢機器）時寫「缺料」；回收機另外寫還要幾天回收完，例如 `剩3天`（壓塊照裡面的份數算）。
   - 彈藥復裝機：開不了新的一發時寫缺哪一樣（缺彈頭、缺火藥、缺彈殼、缺底火）；`彈藥2天` 是材料全部用完要幾晚，`清洗3天` 是舊彈殼全部洗完要幾晚。今晚有事做而電不夠時，最上面寫「缺電」。
   - 再包裝機：旁邊沒有碰到的自己的贓物時寫「沒有贓物」。
+  - 3D印表機：插著的晶片的短名（淡藍字），寫在原因下面、剩幾天上面，例如 `紅點`；可編程晶片寫選用中的配方。
+  - 放在隱蔽儲物格裡的充能器、能量陣列、電流轉換器、幻影投影機不算今晚會運作：不算充電、耗電，不寫電費與「缺電」。
 - **模組**：
   - 性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。
   - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成。
@@ -51,8 +53,13 @@
   - 螢光莓：品質（發酵指南裡的說法，例如「過熟」），也可以在設定改成對酒的加分 `+2`～`-1`。
   - 酒：釀好的寫預估價值，例如 `175₡`；發酵中的寫還要幾天。
   - 食物和飼料：熱量，例如 `1200kcal`（魚卵、魚苗不寫）。
-  - 音樂卡帶：曲名和狀態（完好、受損、損壞），曲名在最下面一行。客人擺在檯面上賣的卡帶，店裡（含卡帶播放器）已經有同一首時寫灰字「已有」；可以在設定改成要狀態一樣才算，或不顯示。
+  - 音樂卡帶：曲名和狀態（完好、受損、損壞），曲名在最下面一行。客人擺在檯面上賣的卡帶，店裡（含卡帶播放器、停放的隱蔽儲物格）已經有同一首時寫灰字「已有」；可以在設定改成要狀態一樣才算，或不顯示。
 - **報廢機器**：由上往下寫哪一處還沒打開（淡藍字「內部未開」「暗格未開」；整台沒打開過寫「未打開」）、鎖住暗格的刷卡器要哪張卡（淡藍字，例如「工程卡」）、還有幾個零件沒拆（例如 `零件 12`：已經打開的部分裡拆解機還會拿走的東西都算，一個物品算 1 個）。報廢機器上不畫狀態圖示，裡面的東西也不算進箱子的圖示。
+- **槍械與彈藥**（「槍械」分頁）：
+  - 槍械：狀態（全新、極佳、良好、一般、較差）、裝著的消音器（「消音器」或「簡易消音器」）、大小（例如 `大小 14`，裝上槍械模組後佔幾格），下面是火力、風格、可靠性、後坐力控制、人體工學、精準度，兩項一行、第二欄對齊（長前綴 `火力 風格 可靠 後坐 工學 精準`，短的 `火 風 靠 後 工 準`）；比槍原本的值高是綠字、低是橘字。客人拿來的槍、商人賣的槍也寫。
+  - 槍械模組：讓哪幾項變好（綠字一行）、變差（橘字一行），例如 `風格+精準+`、`工學-`；裝在槍上（打開槍的改裝視窗）時也寫。共用一張圖的特殊模組只寫加減。
+  - 3D印表機晶片：它印的東西的短名（淡藍字），例如 `紅點`、`.22槍`（一次印 2 把的下一行寫 `×2`）；彈藥零件的晶片寫兩行，例如 `彈頭`／`.22AP`。可編程晶片寫選用中的配方。客人擺在檯面上賣的晶片，店裡（含印表機裡、停放的隱蔽儲物格）已經有同一種時，在短名上面寫灰字「已有」；可以在設定改成只算實體的晶片（不算可編程晶片存著的配方），或不顯示。
+  - 彈藥：口徑與種類的代碼（淡藍字），例如 `.22AP`、`10NL`、`12G`、`25HE`（AP＝穿甲、NL＝非致命或低致命、HE＝高爆、AB＝空炸、G＝號）；彈頭寫它會做成的子彈的代碼，彈殼箱和用過的彈殼寫口徑，都在「剩餘 N」上面。
 - **魚和老鼠**：
   - 性別（藍色 ♂、粉色 ♀）、年齡；魚寫肉量（宰殺時拿到的肉的熱量，例如 `420kcal`；也可以在設定改成寫體重或都寫），老鼠寫體重；健康值低於 60% 時接著寫 HP（低於 25% 紅字）。
   - 那行上面寫最要緊的一個狀態，例如挨餓、水體有毒、過度擁擠 2；懷孕的老鼠接著寫進度，例如 `懷孕 2/3`。魚卵寫已受精或未受精，魚苗寫還要幾天長成幼魚。
@@ -66,6 +73,7 @@
   - 餵老鼠的分配器裡有鼠肉時，在飼料那行上面多寫一行橘字，例如 `鼠肉 1340`（朊病毒病的設定可以改成也畫 ⚠）。
   - 設定「飼料那行顯示」可以改成只寫熱量（`12000kcal`）或只寫天數（`飼料 15天`；沒有動物吃時不寫）。
 - **名稱**：你取過名稱的箱子、背包、機器和其他物品，用淺藍色顯示在物品上方置中，會讓開右上角的狀態圖示；按鍵顯示資訊時，也可以在設定改成放在資訊框的第一行。
+  - 出門時「選擇要攜帶的背包」的視窗裡，背包也畫你取的名稱。
   - 設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示，其他資訊照舊按鍵才顯示。料斗自動編的號碼（#1、#2…）照舊只在按鍵時顯示。只顯示名稱時的位置另外設定，可以放在物品上方置中、中間或左下角。
   - 「長文字換行」（一開始是開的）：比物品寬的名稱和資訊框裡的長行（例如DNA資料碟的特性、老鼠的基因）會換行，寬度不超過物品。
 - **字的大小與寫法**：文字大小、每行開頭用短的字（`成 7`）還是長的詞（`成品 7`）、資訊框的底有多不透明，都可以在設定改。一格寬的物品放不下時，那個資訊框自動改用短的字，還放不下就拆成兩行。
@@ -85,7 +93,7 @@
 
 按鍵是點一下那列、再按想用的鍵，按套用就生效；Esc 和其他列已經用掉的鍵，遊戲會擋下來。
 
-**設定視窗**有 10 個分頁，放不下時用 ◀ ▶ 換頁；設定多的分頁可以捲動。分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的（例如「狀態圖示」選「不顯示」時，其他圖示的設定）。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
+**設定視窗**有 11 個分頁，放不下時用 ◀ ▶ 換頁；設定多的分頁可以捲動。分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的（例如「狀態圖示」選「不顯示」時，其他圖示的設定）。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
 
 | 分頁 | 設定 |
 |---|---|
@@ -98,6 +106,7 @@
 | 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
 | 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡、顯示魚的體重和肉量（不顯示／體重／肉量／都寫）、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
 | 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
+| 槍械 | 顯示3D印表機晶片名稱、顯示3D印表機晶片的「已有」（不顯示／只算晶片／含可編程）、顯示彈藥的口徑與種類、顯示槍械數值、顯示槍械狀態、顯示槍械的消音器、顯示槍械大小、顯示槍械模組的加減 |
 | 掃描器 | 要求有水質掃描器、要求有成分光譜儀、要求有基因掃描器、要求有植物分析儀 |
 
 開關一開始只有「總是顯示名稱」「忽略沒裝電池的冰箱」「水分收集器裝滿才打勾」與「掃描器」頁的四個是關的，其他都是開的。
@@ -186,7 +195,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - You can also switch it to press once to show and again to hide (set Key mode to Toggle); it turns off when you load a save or go back to the main menu.
   - Info boxes don't appear while you're typing (in the game's or another mod's text box) or setting a key; names and status icons set to always show stay.
 - **Status icons**: a small icon at the top right of a machine. ⚠ means it needs fixing (e.g. No power, Output full), Zz means it needs something before it can run (e.g. No input, No container), ✓ means there's something to collect.
-  - They appear with the info boxes at first; you can make them always show, pick which ones to draw, and put them at the top right or bottom right. Empty machines (nothing put in) don't get Zz at first.
+  - They appear with the info boxes at first; you can make them always show, pick which ones to draw, and put them at the top right or bottom right. Empty machines (nothing put in; a Furnace holding only Flux Smelting Agents counts as empty) don't get Zz at first.
   - Machines stored in a container (e.g. a Machine Bay) show their icons on the container too (Show machine icons on containers). For fish and rats, see Fish and rats below.
   - A Water Pitcher with a filter gets ⚠ when the filter is used up.
   - With Ignore Fridges without a battery on, a Fridge with an empty battery slot (e.g. one kept as storage) gets no icon and no reason.
@@ -208,6 +217,8 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Recycler and Deconstructor: No input when the input is empty (for the Deconstructor, when there's no Ruined Machine of yours in it); the Recycler also shows the days until it has recycled everything, e.g. `3 days` (counting the units inside compacted materials).
   - Ammo Reloading Press: which part is missing when it can't start a new round (No projectile, No powder, No casing, No primer); `Ammo 2 days` is how many nights until its materials run out, `Cleaning 3 days` how many until all the used casings are cleaned. When it has work tonight but not enough power, No power goes at the top.
   - Repackager: No stolen items when no stolen item of yours touches it.
+  - 3D Printer: a short name of the chip inside it, in light blue, below the reason and above days left, e.g. `RDS`; a Programmable 3D Printer Chip shows its active recipe.
+  - Rechargers, PowerBlocs, Current Converters and Mirage Projectors inside a Hidden Stash don't count as running tonight: no charging, no power use, no cost and no No power.
 - **Modules**:
   - The highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row.
   - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus.
@@ -221,8 +232,13 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - BloomBerries: the quality (the words from the Fermenting Guide, e.g. Overripe), or the wine score from `+2` to `-1` in the settings.
   - Wine: the estimated value of finished wine, e.g. `175₡`, or the days left while it ferments.
   - Food and animal feed: calories, e.g. `1200kcal` (not on roe and fry).
-  - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted), with the track on the last line. Cassettes a customer is selling show a gray Have one when your store, Cassette Player included, already has the same track; in the settings you can make only the same condition count, or turn it off.
+  - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted), with the track on the last line. Cassettes a customer is selling show a gray Have one when your store, Cassette Player and parked Hidden Stash included, already has the same track; in the settings you can make only the same condition count, or turn it off.
 - **Ruined Machines**: from the top, which section is still sealed (in light blue: Internal sealed or Cache sealed; Unopened when it was never opened), which keycard opens a locked cache (in light blue, e.g. ENG Card), and how many parts are left (e.g. `Parts 12`: everything the Deconstructor would still take from the opened sections; each item counts as 1). Ruined Machines get no status icons, and what's inside them doesn't count toward a container's icons.
+- **Firearms and ammo** (Firearms tab):
+  - Firearms: condition (New, Excellent, Good, Fair, Poor), the suppressor fitted (Suppressor or Makeshift Suppressor), size (e.g. `Size 14`, the squares it takes up with its gun mods), then Firepower, Style, Reliability, Recoil Control, Ergonomics and Accuracy, two per line with the second column aligned (long prefixes `Fire Style Rel Recoil Ergo Acc`, short ones `FP ST RL RC ER AC`); green when above the firearm's base value, orange when below. Customers' and merchants' firearms show them too.
+  - Gun mods: the stats they raise (one green line) and lower (one orange line), e.g. `Style+Acc+` and `Ergo-`; also on a firearm's mod window. The special mods that share one picture show only the effects.
+  - 3D Printer Chips: a short name of what they print, in light blue, e.g. `RDS` or `Pistol` (`×2` below for the chip that prints two); ammo part chips show two lines, e.g. `Proj` / `.22AP`. A Programmable 3D Printer Chip shows its active recipe. Chips a customer is selling show a gray Have above the name when your store (3D Printers and your parked Hidden Stash included) already has the same chip; in the settings you can count only actual chips (not recipes saved on Programmable 3D Printer Chips), or turn it off.
+  - Ammo: a caliber and type code in light blue, e.g. `.22AP`, `10NL`, `12G` or `25HE` (AP = armor-piercing, NL = non-lethal or less-than-lethal, HE = high explosive, AB = airburst, G = gauge); projectiles show the code of the ammo they make, and casing boxes and used casings their caliber, above Uses N.
 - **Fish and rats**:
   - Sex (blue ♂, pink ♀) and age; fish show their meat (the calories of meat you get when you slaughter them, e.g. `420kcal`; the settings can show weight or both instead) and rats their weight; HP when it's below 60% (red below 25%).
   - Above that line, the most important status, e.g. Starving, Toxic Water, Overcrowding 2; pregnant rats also show how far along they are, e.g. `Pregnant 2/3`. Roe show Fertilized or Unfertilized, and fry show how many days until they grow into juveniles.
@@ -236,6 +252,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Dispensers that feed rats show an orange line above the feed line when they hold rat meat, e.g. `Rat meat 1340` (the Prion Disease setting can make it a ⚠ too).
   - With Feed line shows, the line can show only the calories (`12000kcal`) or only the days (`Feed 15d`; hidden when no animals eat from it).
 - **Names**: the names you gave containers, backpacks, machines and other items, in light blue, centered at the top of the item and moved aside for the status icon. While the key shows the info, you can put them on the first line of the info box instead in the settings.
+  - The Select a Backpack To Take window shows the names you gave your backpacks too.
   - Turn on Always show names to keep names on screen without the key; the other info still needs the key. Hopper numbers the game assigns (#1, #2…) still show only with the key. Where names go when only names are shown is a separate setting: the top, the middle or the bottom-left corner of the item.
   - Wrap long text (on at first): names and long lines in the info box (such as DNA Data Disk traits and rat genes) wider than the item wrap onto more lines, within the item's width.
 - **Text size and line prefixes**: change the text size, whether each line starts with a short word (`Out 7`) or a long one (`Output 7`), and how see-through the info boxes are, in the settings. When an info box doesn't fit an item one cell wide, it switches to the short words, and splits into two lines if it still doesn't fit.
@@ -247,7 +264,7 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 
 - **Open the settings**: in your shop, hold Tab and click the Item Quick Info button at the top right of the screen (a hint shows the first time you enter the shop), or bind a key to Open Item Quick Info settings and press it to open and close the window. Changes apply right away; no Apply button, no restart. The gear on the Mods screen of the main menu is gray (from 1.4.0 the settings aren't there).
 - **Keys and the button**: in the game's Options (open it from the main menu, or press Esc in your shop), the Item Quick Info section after Key Binds: Show item info (Tab by default), Open Item Quick Info settings (not bound at first), and Settings button (Top right, Top left, Bottom right, Bottom left or Hidden). Click a key row, press the key you want, and apply. The game won't let you pick Esc or a key another row already uses.
-- **The settings window** has 10 tabs; ◀ ▶ switch tabs when they don't all fit, and tabs with many settings scroll. The tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off). Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
+- **The settings window** has 11 tabs; ◀ ▶ switch tabs when they don't all fit, and tabs with many settings scroll. The tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off). Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
 
 | Tab | Settings |
 |---|---|
@@ -260,6 +277,7 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 | Items | Show stolen heat, Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
 | Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age, Show fish weight and meat (Off / Weight / Meat / Both), Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
 | Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
+| Firearms | Show 3D Printer Chip names, Show "Have" on 3D Printer Chips (Off / Chips only / + Programmable), Show ammo caliber and type, Show firearm stats, Show firearm condition, Show firearm suppressor, Show firearm size, Show gun mod effects |
 | Scanners | Require AquaScan, Require Composition Spectrometer, Require Gene Scanner, Require Plant Analyzer |
 
 Of the switches, only Always show names, Ignore Fridges without a battery and Moisture Farm check mark only when full and the four on the Scanners tab start off. The settings, keys and the button's position are kept in `ModData\dbfoxtw_item-quick-info\settings.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`). If you update from 1.3.0 or earlier, your old settings (`ModConfigs\dbfoxtw.item-quick-info.json`) are moved over the first time you start the game; the old file isn't read or written after that.

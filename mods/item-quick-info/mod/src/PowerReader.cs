@@ -18,14 +18,18 @@ namespace ProbablyStolenItemQuickInfo
     /// → 全部物品（FindAllItem）的 onCycleEndEarlySlotItemFunc → 付服務費、HandlePower（只更新 isPowerOn、黑暗面板）
     /// → 全部物品的 onCycleEndSlotItemFunc（機器在這裡 TryDrawCyclePower 用電）。所以 Early（機器用電前一定會充的）是 early 那一輪的來源：
     /// - 能量陣列 powerblock（FurnitureItemDirectory.CreatePowerBlock）：今晚有電（isPowerOn）時，相鄰的電池與相鄰機器電池槽裡的電池 +2，
-    ///   加倍（PowerDoubled：王爾德的升級，或 Rev15 起反應爐升級樹的 Industrial Power）時 +4。
+    ///   加倍（PowerDoubled：王爾德的升級，或 Rev15 起反應爐升級樹的 Industrial Power）時 +4。放在垃圾場藏匿處裡的不充。
     /// - 自製反應爐（ReactorHelper.ChargeAdjacent）：扣完今晚的衰減後完整度還 &gt; 25（ProvidesPower）時，相鄰的電池與機器 +GetChargePerNight。
     /// - 循環水養殖系統（MachineRAS 的 early 處理 → AquacultureHelper.GeneratePower）：魚的發電量合計 &gt; 0 時，自己電池槽的電池、
     ///   相鄰（不含自己）的電池與機器都加這麼多，不受停電影響、不看今晚有沒有電。
     /// - 會自己回電的電池 energy_credit_breeder（MiscItemDirectory.EnergyCreditBreeder 的 early 處理）：自己 +4，直接改電量，
     ///   不經過 ChargeBattery（停電、今晚有沒有電都不管）。
     /// 機器那一輪的來源（和機器用電誰先不一定，只算進 Total）：
-    /// - 充能器 recharger（MachineRecharger）：今晚有電時，放在裡面的電池 +3，加倍時 +6。
+    /// - 充能器 recharger（MachineRecharger）：今晚有電時，放在裡面的電池 +3，加倍時 +6。放在垃圾場藏匿處裡的不充。
+    /// 這兩種今晚不充，是因為遊戲的每晚處理自己先看 HiddenStashHelper.IsInStash（往上的父節點有 identifier 是 dumping_ground_stash 的）：
+    /// 遊戲每晚也跑停放的、自己的物品（PlayerStore.FindAllNightItems＝FindAllItem()＋GetParkedItems() 裡自己的），停放時 IsInStash 一樣是 true；
+    /// 只是停放的物品不在全店清單與畫面上，mod 不讀它們。IsInStash 往上走父節點、每一層都 new 清單，所以只在全店清單裡有藏匿處時
+    /// （stashInStore，StoreScan.StashInStore：人在垃圾場時擺在地上的、放在店裡任何一區的）才對能量陣列、充能器叫（先比 identifier），不對每個物品叫。
     /// 經過 PowerHelper.ChargeBattery 的（陣列、反應爐、循環水養殖、充能器）：拋棄式電池、電流轉換器、超科技電池不充；
     /// 停電事件（station-wide blackout，而且沒買電力劫持、也不是自製反應爐開局）時不充，循環水養殖系統例外（ignoreBlackout）。
     /// 來源本身要在 FindAllItem 裡（自己的、在店裡各區；遊戲只對這份清單跑每晚處理），被充的電池不用。
@@ -45,8 +49,9 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 全店今晚的充電表（電池 → 今晚會充多少）。all＝PlayerStore.FindAllItem()（自己的、在店裡各區）；不在店鋪畫面時傳空的。
+        /// stashInStore＝這份清單裡有沒有垃圾場藏匿處（StoreScan.StashInStore，第一次問才掃）：false 時能量陣列、充能器不叫 IsInStash。
         /// </summary>
-        internal static Dictionary<GameItem, TonightCharge> Build(List<GameItem> all)
+        internal static Dictionary<GameItem, TonightCharge> Build(List<GameItem> all, System.Func<bool> stashInStore)
         {
             var table = new Dictionary<GameItem, TonightCharge>();
             if (all.Count == 0) return table;
@@ -59,14 +64,15 @@ namespace ProbablyStolenItemQuickInfo
             {
                 if (it == null) continue;
                 // 每個來源各自接住：一個讀壞了（別的 mod 的物品、遊戲改了）其他照算，不要整張表沒了
-                try { AddSource(table, it, powerOn, blackout, Doubled); }
+                try { AddSource(table, it, powerOn, blackout, Doubled, stashInStore); }
                 catch (System.Exception e) { ItemQuickInfoMod.LogOnce($"算今晚的充電 {it.identifier}", e); }
             }
             return table;
         }
 
         /// <summary>一個物品是今晚的充電來源時，把它充的電記進表（不是來源就什麼都不做）。</summary>
-        static void AddSource(Dictionary<GameItem, TonightCharge> table, GameItem it, bool powerOn, bool blackout, System.Func<bool> doubled)
+        static void AddSource(Dictionary<GameItem, TonightCharge> table, GameItem it, bool powerOn, bool blackout, System.Func<bool> doubled,
+            System.Func<bool> stashInStore)
         {
             if (ReactorHelper.IsReactor(it))
             {
@@ -75,7 +81,10 @@ namespace ProbablyStolenItemQuickInfo
             }
             else if (it.IsID(PowerBlockId))
             {
-                if (powerOn) ChargeAdjacent(table, it, doubled() ? PowerBlockChargeUpgraded : PowerBlockCharge, early: true, blackout, includeSelf: true);
+                // 放在垃圾場藏匿處裡的不充（遊戲 FurnitureItemDirectory.CreatePowerBlock 的 early 處理先看 HiddenStashHelper.IsInStash）。
+                // 全店清單裡沒有藏匿處時不叫 IsInStash（StashInStore）
+                if (powerOn && !(stashInStore() && HiddenStashHelper.IsInStash(it)))
+                    ChargeAdjacent(table, it, doubled() ? PowerBlockChargeUpgraded : PowerBlockCharge, early: true, blackout, includeSelf: true);
             }
             else if (it.IsTag(MachineRAS.RAS_TAG))
             {
@@ -89,7 +98,9 @@ namespace ProbablyStolenItemQuickInfo
             }
             else if (it.IsID(RechargerId))
             {
-                if (powerOn && MachineHelper.GetBodyStorage(it, 0) is GameInventory inv)
+                // 放在垃圾場藏匿處裡的不充（遊戲 MachineRecharger 的每晚處理先看 HiddenStashHelper.IsInStash）。
+                // 全店清單裡沒有藏匿處時不叫 IsInStash（StashInStore）
+                if (powerOn && !(stashInStore() && HiddenStashHelper.IsInStash(it)) && MachineHelper.GetBodyStorage(it, 0) is GameInventory inv)
                     foreach (var b in inv.childItems)
                         if (b != null && b.IsTag(PowerSourceTag)) Charge(table, b, doubled() ? RechargerChargeUpgraded : RechargerCharge, early: false, blackout);
             }

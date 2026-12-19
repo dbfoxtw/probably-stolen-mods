@@ -403,7 +403,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", SettingDefs.All.Where(x => x.Page == SettingPage.Animals).Select(x => x.Key)),
                 "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
                 "動物頁 8 列（在最上面加在箱子上顯示動物圖示，在最後加飼料那行顯示，在年齡下面加魚的體重和肉量）");
-            Eq(SettingDefs.All.Count, 71, "設定共 71 個（1.8.0 加水分收集器裝滿才打勾，第 ② 段加物品頁四個，加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格）");
+            Eq(SettingDefs.All.Count, 79, "設定共 79 個（1.8.0 加水分收集器裝滿才打勾，第 ② 段加物品頁四個，加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列）");
             Check(SettingDefs.AffectsSnapshot(d), "會影響全店快照（循環水養殖系統的飼料 ⚠ 在快照裡）");
             Eq(d.ChoiceLabels.Length, 3, "三個選項都有字");
             foreach (var (lang, labels) in new[] { (Lang.En, "Off,Warning only,All"), (Lang.ZhHans, "不显示,只有警告,全部"), (Lang.ZhHant, "不顯示,只有警告,全部") })

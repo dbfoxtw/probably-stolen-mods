@@ -32,8 +32,13 @@ namespace ProbablyStolenItemQuickInfo
     /// （年齡體重白字＋HP 橘紅字「♀ 5天 350g HP 45%」）是 Male／Female 加上 RichText，種類與格式標籤各管各的。
     /// ModuleEffect＝模組的隨機效果一行（ModuleRules.EffectLine）：和 ModuleBonus 一樣讓資訊框擺到模組形狀選到的那一塊
     /// （LabelRenderer.HasModuleLine 兩種都認；沒有加成行、只有效果時也是），換行照 Line.Wraps。加在最後：排版快取的 Key 用的是列舉的數字。
+    /// Columns（1.11.0 第二段）＝兩欄的行（槍的六項：兩項一行）：Text、Short 是「第一欄 Rules.ColumnSeparator 第二欄」，有格式標籤（每一項各自的顏色）。
+    /// LabelRenderer 排之前量同一個框裡所有 Columns 行第一欄最寬的寬，把分隔換成 TextMeshPro 的 &lt;pos&gt;（Rules.AlignColumns），第二欄從同一個位置開始。
+    /// 沒有前綴（不拆兩行）、長短的字不同（長的放不下時整框換短）、不換行。
+    /// Items（1.11.0 第二段）＝一串項目的行（槍械模組的加減「風+準+」）：項目之間夾 Rules.ItemSeparator（零寬空格，畫出來看不到），
+    /// 比物品寬時照「長文字換行」只在項目之間斷（Rules.WrapItems；照名稱的規則會把「風」「+」或「ST+A」「C+」斷開）。加在最後：排版快取的 Key 用的是列舉的數字。
     /// </summary>
-    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect }
+    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect, Columns, Items }
 
     /// <summary>
     /// 標籤的一行。有前綴的行（成品數、熱度、使用次數、耐久度、濾材、反應爐的完好度；液量、純度、電那行沒有前綴）另外帶短的寫法與拆兩行用的前綴、數值：
@@ -137,6 +142,19 @@ namespace ProbablyStolenItemQuickInfo
         public static Line Wrapping(string text, LineColor color, LineKind kind = LineKind.Normal) => new Line(text, text, null, null, color, kind, true, false, false);
 
         /// <summary>
+        /// 兩欄的行（LineKind.Columns，槍的六項）：text 是長前綴的寫法、shortText 是短的，兩個都是「第一欄 Rules.ColumnSeparator 第二欄」、
+        /// 每一欄自己包 &lt;color&gt;（整行的顏色是白、打開格式標籤）。沒有前綴、不換行；LabelRenderer 排之前換成 &lt;pos&gt;（Rules.AlignColumns）。
+        /// </summary>
+        public static Line Columns(string text, string shortText) => new Line(text, shortText, null, null, LineColor.White, LineKind.Columns, false, true, false);
+
+        /// <summary>
+        /// 一串項目的行（LineKind.Items，槍械模組的加減）：項目之間夾 Rules.ItemSeparator，沒有前綴；text 是長前綴的寫法、shortText 是短的
+        /// （跟著「前綴長短」：長的放不下時整框換短，Rules.ChooseForm）；選好的那一份比物品寬時照「長文字換行」在項目之間換行
+        /// （Wraps；Rules.WithWrappedLines 認種類改用 WrapItems）。
+        /// </summary>
+        public static Line Items(string text, string shortText, LineColor color) => new Line(text, shortText, null, null, color, LineKind.Items, true, false, false);
+
+        /// <summary>
         /// 同一個顏色、同一種行，換成這個字（排好的一行：Rows、換行、兩顆一行用；沒有前綴）。換不換行（Wraps）也帶著：Rows 排好以後才換行。
         /// </summary>
         public Line WithText(string text) => new Line(text, text, null, null, Color, Kind, Wraps, RichText, IsReason);
@@ -173,6 +191,9 @@ namespace ProbablyStolenItemQuickInfo
     /// 和 TextSize 一樣存名稱、下拉選單直接顯示名稱，名稱不要改；宣告順序就是下拉選單的順序。
     /// </summary>
     enum IdleNamePosition { Top, Center, BottomLeft }
+
+    /// <summary>出門選背包的視窗的選項對回背包的結果（Rules.PairBackpackChoices）：配好了、數量對不上、有一對的圖不一樣。</summary>
+    enum ChoicePairing { Paired, CountMismatch, LookMismatch }
 
     /// <summary>
     /// 這一輪名稱實際畫在哪（LabelRenderer 用，不存進設定；Rules.NamePlaceOf 從兩個名稱位置設定與顯示狀態換過來）：
@@ -462,6 +483,12 @@ namespace ProbablyStolenItemQuickInfo
         /// 明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
         /// </summary>
         public string ProgrammerCharges = null;
+        /// <summary>
+        /// 3D 印表機插著的晶片的名稱（FirearmRules.MachineText 組好的一行：「紅點」「.22槍×2」「彈頭 .22AP」）：「顯示3D印表機晶片名稱」開著、
+        /// 是 3D 印表機（MachineKind.Printer）時 MachineRules 才填；沒插晶片、插著沒選配方的可編程晶片、認不得又拿不到產品名稱的是 null（不寫那行）。
+        /// 不看今晚會不會跑、是不是自己的（它身上存的事實）。明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
+        /// </summary>
+        public string ChipName = null;
     }
 
     /// <summary>有電池槽的渦輪增壓器：高級（turbo_booster_adv）、超科技（turbo_booster_hypertech）。一次性的不是機器，不在這裡。</summary>
@@ -645,6 +672,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 不用像心智重編程器那樣經 ReadContext（模組編程器的就緒只讀一個 tag，不必為了省遊戲的方法跳過不讀）。常駐那條路的全關的一份不組這行的字。
         /// </summary>
         public bool ModuleProgrammer = true;
+        /// <summary>
+        /// 槍械頁（1.11.0 第二段，全部預設開）：印表機晶片的短名（晶片本身與 3D 印表機上插著的，同一個開關）、
+        /// 晶片的「已有」（三選一，預設含可編程）、彈藥的口徑與種類（子彈與彈藥復裝機的彈頭）、槍的六項、狀態、消音器、大小（分三個）、槍械模組的加減。
+        /// 晶片的名稱與「已有」各自獨立（名稱關著、已有開著時只畫「已有」）。都只管資訊框的字，常駐那條路的全關的一份都關。
+        /// </summary>
+        public bool ChipNames = true, AmmoCodes = true, GunStats = true, GunCondition = true, GunSuppressor = true, GunSize = true, GunModEffects = true;
+        public ChipHaveMode ChipHave = ChipHaveMode.WithProgrammable;
 
         /// <summary>
         /// 每一行都關掉的一份：只讀狀態圖示的時候用（Always、沒按鍵）。MachineRules 看到這份只讀圖示要的事實（判斷原因的資料、
@@ -660,6 +694,7 @@ namespace ProbablyStolenItemQuickInfo
             AnimalSex = false, AnimalAge = false, AnimalStatus = false, AnimalHealth = false, RatWeight = false, FishWeight = FishWeightMode.Off,
             RatDisease = RatAlertMode.Off, RatPrion = RatAlertMode.Off, RatGenes = RatGenesMode.Off, RatGenesShown = 0, Feed = FeedMode.Off,
             Calories = false, CassetteTracks = false, CassetteHave = CassetteHaveMode.Off, ModuleProgrammer = false,
+            ChipNames = false, ChipHave = ChipHaveMode.Off, AmmoCodes = false, GunStats = false, GunCondition = false, GunSuppressor = false, GunSize = false, GunModEffects = false,
         };
     }
 
@@ -1349,7 +1384,9 @@ namespace ProbablyStolenItemQuickInfo
                 if (r.Wraps && !r.IsName)
                 {
                     bool rich = r.RichText;
-                    parts = rich ? WrapRich(r.Text, available, x => measure(x, true)) : WrapName(r.Text, available, x => measure(x, rich));
+                    // 一串項目的行（槍械模組的加減）只在項目之間斷（WrapItems）；其他照舊
+                    parts = r.Kind == LineKind.Items ? WrapItems(r.Text, available, x => measure(x, rich))
+                        : rich ? WrapRich(r.Text, available, x => measure(x, true)) : WrapName(r.Text, available, x => measure(x, rich));
                 }
                 if (parts == null || parts.Count <= 1)
                 {
@@ -1385,6 +1422,101 @@ namespace ProbablyStolenItemQuickInfo
                 if (piece.Length == 0) continue;
                 if (cur == null) { cur = piece; continue; }
                 string joined = cur + " " + piece;
+                if (Fits(measure(joined), available)) cur = joined;
+                else
+                {
+                    lines.Add(cur);
+                    cur = piece;
+                }
+            }
+            if (cur != null) lines.Add(cur);
+            if (lines.Count == 0) lines.Add(text);
+            return lines;
+        }
+
+        // ── 兩欄的行與一串項目的行（1.11.0 第二段）──
+
+        /// <summary>兩欄的行（LineKind.Columns）裡第一欄與第二欄的分隔（排之前 AlignColumns 換成 &lt;pos&gt;；沒換時畫出來是一個空白的寬）。</summary>
+        internal const char ColumnSeparator = '\t';
+
+        /// <summary>一串項目的行（LineKind.Items）裡項目之間的分隔：零寬空格（畫出來看不到；mod 的液量「250ml」也夾它，遊戲的字型畫得出來）。</summary>
+        internal const char ItemSeparator = '\u200B';
+
+        /// <summary>
+        /// 兩欄之間空多少：資訊框字級的幾倍（Claude 定的：半個字級，比一個半形空白寬一點，兩欄分得開、手槍 4 格寬的中字級長前綴放得下）。
+        /// </summary>
+        internal const float ColumnGapRatio = 0.5f;
+
+        /// <summary>有沒有還沒對齊的兩欄的行（LineKind.Columns、還有 ColumnSeparator）：LabelRenderer 只在有的時候才建量字的閉包。</summary>
+        internal static bool HasColumnsLine(IReadOnlyList<Line> lines)
+        {
+            foreach (var l in lines)
+                if (l.Kind == LineKind.Columns && l.Text != null && l.Text.IndexOf(ColumnSeparator) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 兩欄的行對齊：同一個框裡的 Columns 行，長前綴的寫法（Text）與短的（Short）各自量第一欄最寬的寬（measure 的第二個參數是「有格式標籤」，
+        /// 一律 true：每一欄自己包 &lt;color&gt;），加上 gap（ColumnGapRatio × 字級，呼叫端給）就是第二欄開始的位置，把分隔換成 TextMeshPro 的
+        /// 「&lt;pos=位置&gt;」（沒有單位＝和字級同一個座標，量字寬拿到的也是這個座標；數字不受語系影響、最多兩位小數）。
+        /// 長短各自對齊：前綴長短不同，第一欄的寬也不同。換好的行和原本的行一樣（種類、顏色、有格式標籤），只是沒有分隔了（不會再換一次）。
+        /// 之後 Rules.ChooseForm 照換好的寬判斷長的放不放得下（整框換短）、SetRows 照它定框寬。沒有要換的行時直接回 lines（不配置）。
+        /// </summary>
+        internal static List<Line> AlignColumns(List<Line> lines, float gap, Func<string, bool, float> measure)
+        {
+            if (!HasColumnsLine(lines)) return lines;
+            float longFirst = 0f, shortFirst = 0f;
+            foreach (var l in lines)
+            {
+                if (!IsUnaligned(l)) continue;
+                longFirst = Math.Max(longFirst, measure(FirstColumn(l.Text), true));
+                shortFirst = Math.Max(shortFirst, measure(FirstColumn(l.Short), true));
+            }
+            string longPos = PosTag(longFirst + gap), shortPos = PosTag(shortFirst + gap);
+            var result = new List<Line>(lines.Count);
+            foreach (var l in lines)
+                result.Add(IsUnaligned(l) ? Line.Columns(Joined(l.Text, longPos), Joined(l.Short, shortPos)) : l);
+            return result;
+        }
+
+        static bool IsUnaligned(Line l) => l.Kind == LineKind.Columns && l.Text != null && l.Text.IndexOf(ColumnSeparator) >= 0;
+
+        /// <summary>分隔前面那段（沒有分隔時整行）。</summary>
+        static string FirstColumn(string text)
+        {
+            int i = text?.IndexOf(ColumnSeparator) ?? -1;
+            return i < 0 ? text ?? "" : text.Substring(0, i);
+        }
+
+        /// <summary>分隔換成 pos 標籤（沒有分隔時照原字）。</summary>
+        static string Joined(string text, string pos)
+        {
+            int i = text?.IndexOf(ColumnSeparator) ?? -1;
+            return i < 0 ? text : text.Substring(0, i) + pos + text.Substring(i + 1);
+        }
+
+        /// <summary>TextMeshPro 的位置標籤「&lt;pos=12.34&gt;」：最多兩位小數、不受語系影響。</summary>
+        internal static string PosTag(float x) => "<pos=" + Math.Round(x, 2).ToString("0.##", CultureInfo.InvariantCulture) + ">";
+
+        /// <summary>
+        /// 一串項目的換行（LineKind.Items，槍械模組的加減比物品寬時照「長文字換行」）：只在 ItemSeparator 斷，一行放得下的項目盡量擺在同一行
+        /// （同一行的項目之間照舊夾分隔，看不到），斷開的地方把分隔拿掉。一項本身比一行寬時照樣自己一行、伸出去（不從中間斷：「風+」「ST+」拆開就看不懂）。
+        /// 整行放得下、空字串、available 是無限大時照舊一行。measure＝量一行字的寬。
+        /// </summary>
+        internal static List<string> WrapItems(string text, float available, Func<string, float> measure)
+        {
+            var lines = new List<string>();
+            if (string.IsNullOrEmpty(text) || float.IsInfinity(available) || Fits(measure(text), available))
+            {
+                lines.Add(text ?? "");
+                return lines;
+            }
+            string cur = null;
+            foreach (var piece in text.Split(ItemSeparator))
+            {
+                if (piece.Length == 0) continue;
+                if (cur == null) { cur = piece; continue; }
+                string joined = cur + ItemSeparator + piece;
                 if (Fits(measure(joined), available)) cur = joined;
                 else
                 {
@@ -1840,6 +1972,34 @@ namespace ProbablyStolenItemQuickInfo
             machine ? NameKind.Machine : hasOwnWindow ? NameKind.Container : NameKind.Item;
 
         /// <summary>
+        /// 出門選背包的視窗：選項物品對回真正的背包。遊戲 ResponseList.CreateAfterhoursResponse 先放「不帶背包出門」（假的塑膠袋），
+        /// 再照 GetAllOwnedItemsByTag("BACKPACK_TAG") 的順序每個背包一個選項，所以 choiceItems[i + 1] 是 backpacks[i]。
+        /// into 先清空；數量對得上（choiceItems 比 backpacks 多一個）、每一對的圖也一樣（sameLook：遊戲照背包抄 spriteAtlasPath、spritePath，
+        /// BackpackChoices 比這兩個）才配，回 Paired（沒有背包時只有塑膠袋，配 0 個、照樣是 Paired）。
+        /// 數量對不上（遊戲改了排法、別的 mod 加了選項）回 CountMismatch，有一對的圖不一樣（順序變了）回 LookMismatch：都一個都不配。
+        /// 任一邊是 null 的那一對跳過（不比圖、不配）。sameLook 是 null 時不比圖。
+        /// </summary>
+        internal static ChoicePairing PairBackpackChoices<T>(IList<T> choiceItems, IList<T> backpacks, Func<T, T, bool> sameLook, Dictionary<T, T> into)
+            where T : class
+        {
+            into.Clear();
+            if (choiceItems == null || backpacks == null || choiceItems.Count != backpacks.Count + 1) return ChoicePairing.CountMismatch;
+            for (int i = 0; i < backpacks.Count; i++)
+            {
+                var choice = choiceItems[i + 1];
+                var backpack = backpacks[i];
+                if (choice == null || backpack == null) continue;
+                if (sameLook != null && !sameLook(choice, backpack))
+                {
+                    into.Clear();
+                    return ChoicePairing.LookMismatch;
+                }
+                into[choice] = backpack;
+            }
+            return ChoicePairing.Paired;
+        }
+
+        /// <summary>
         /// 那種物品的名稱要不要顯示：機器照「顯示機器名稱」，有自己視窗的照「顯示箱子名稱」，其他物品照「顯示其他物品名稱」。
         /// </summary>
         internal static bool ShowsName(NameKind kind, Display d) => kind switch
@@ -2074,6 +2234,9 @@ namespace ProbablyStolenItemQuickInfo
             // 飼料那行：比例、液量後面，剩幾天、電前面。混養缸兩行：肉在前、飼料在後
             if (m.FeedLine.HasValue) lines.Add(m.FeedLine.Value);
             if (m.FeedLine2.HasValue) lines.Add(m.FeedLine2.Value);
+            // 3D 印表機插著的晶片：原因下面、剩幾天上面（印表機沒有水、飼料，前面幾種行不會有）。跟「顯示3D印表機晶片名稱」，
+            // 不看「顯示原因」「顯示進度」；沒插晶片、沒選配方的可編程晶片 MachineRules 不填（原因那行已經寫了）
+            if (d.ChipNames && !string.IsNullOrEmpty(m.ChipName)) lines.Add(FirearmRules.MachineLine(m.ChipName));
             if (d.MachineProgress && m.HasProgress && !StopsTonight(m))
             {
                 var days = DaysLeft(m.ProgressCurrent, m.ProgressTarget, m.ProgressSpeed);

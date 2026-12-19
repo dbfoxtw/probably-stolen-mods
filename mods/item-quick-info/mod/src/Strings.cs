@@ -163,6 +163,40 @@ namespace ProbablyStolenItemQuickInfo
         /// 西文只寫等級（High，不寫 High Purity）：框畫在金屬錠上，整句會伸出物品欄邊框。中文、日文照遊戲的字。
         /// </summary>
         public string[] IngotPurities;
+        /// <summary>
+        /// 印表機晶片的短名（1.11.0 第二段），順序照 FirearmRules.ChipIds（36 種；.22 手槍兩種晶片都是 info_chip_pistol）：
+        /// 英、簡中、繁中是決定 645 的表，其他語言從英文短名縮、照各語言遊戲的用詞。淡藍、沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] Chips;
+        /// <summary>
+        /// 彈藥零件的晶片的字：彈頭（下一行接子彈代碼）、彈殼（下一行接口徑）、底火。英文 Proj／Case／Primer。淡藍、沒有前綴、長短一樣。
+        /// </summary>
+        public string ChipProjectile, ChipCasing, ChipPrimer;
+        /// <summary>
+        /// 晶片的「已有」（審查後另開的 key info_chip_have_one）：簡中、繁中和卡帶的 HaveOne 同一個字（已有）；英文與其他語言用一格放得下、
+        /// 意思是「已經有了」的短字（英文 Have（卡帶照舊 Have one）、日文「同種有」（卡帶的「同曲あり」是同一首曲子）、法文「Déjà」……；
+        /// 照遊戲字型量放得進一格，tools/chip_widths.py）。
+        /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string ChipHaveOne;
+        /// <summary>
+        /// 槍的六項的前綴，順序照 GunStat：短的一份是一個字（火 風 靠 後 工 準；英文 FP ST RL RC ER AC），長的一份是兩個字的短詞
+        /// （取代遊戲全名：繁中 火力 風格 可靠 後坐 工學 精準、英文 Fire Style Rel Recoil Ergo Acc；遊戲 mech_gun_* 的詞裡取幾個字，
+        /// 最好含短前綴那個字；csv 的 info_gun_stat_*_long）。跟著「前綴長短」換（WithLongPrefixes）；槍械模組的加減決定 685 起也跟著（長的「風格+精準+」）。
+        /// </summary>
+        public string[] GunStats;
+        /// <summary>槍的大小那行的前綴（遊戲的 mech_gun_size「大小」「Size」）。長短一樣（Claude 定的：遊戲沒有短的，WithLongPrefixes 不換）。</summary>
+        public string GunSize;
+        /// <summary>
+        /// 槍的狀態，順序照 FirearmRules.ConditionIds（全新、極佳、良好、一般、較差）：照抄遊戲的 mech_condition_equip_*（繁中是繁中 mod 的譯文）。
+        /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] GunConditions;
+        /// <summary>
+        /// 消音那行：正式的「消音器」、簡易的「簡易消音器」（照抄遊戲的 item_silencer_name、item_silencer_makeshift_name，和槍匠訂單條件的字一樣）。
+        /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string Suppressor, MakeshiftSuppressor;
 
         /// <summary>
         /// 進度那行：剩幾天。沒有另外的前綴，前綴的長短直接換這組字：短的不分單複數（英文 3d、中文 3天，_daysShort 是格式，{0}＝天數），
@@ -360,6 +394,70 @@ namespace ProbablyStolenItemQuickInfo
                     Loc.Get("info_ingot_low"),
                     Loc.Get("info_ingot_very_low"),
                 },
+                // 印表機晶片的短名：順序照 FirearmRules.ChipIds，.22 手槍一次 1 把與 2 把共用 info_chip_pistol（2 把的另外接「×2」）
+                Chips = new[]
+                {
+                    Loc.Get("info_chip_pistol"),
+                    Loc.Get("info_chip_pistol"),
+                    Loc.Get("info_chip_makeshift_rds"),
+                    Loc.Get("info_chip_toy_laser"),
+                    Loc.Get("info_chip_small_bottle"),
+                    Loc.Get("info_chip_springs"),
+                    Loc.Get("info_chip_beer_bottle"),
+                    Loc.Get("info_chip_wine_bottle"),
+                    Loc.Get("info_chip_rds"),
+                    Loc.Get("info_chip_laser_sight"),
+                    Loc.Get("info_chip_silencer"),
+                    Loc.Get("info_chip_db_stock"),
+                    Loc.Get("info_chip_db_grip"),
+                    Loc.Get("info_chip_foregrip"),
+                    Loc.Get("info_chip_compact_scope"),
+                    Loc.Get("info_chip_variable_scope"),
+                    Loc.Get("info_chip_reflex"),
+                    Loc.Get("info_chip_barrel"),
+                    Loc.Get("info_chip_22_mag"),
+                    Loc.Get("info_chip_22_mag_ext"),
+                    Loc.Get("info_chip_22_mag_high"),
+                    Loc.Get("info_chip_10_mag"),
+                    Loc.Get("info_chip_10_mag_ext"),
+                    Loc.Get("info_chip_10_mag_high"),
+                    Loc.Get("info_chip_nestfire"),
+                    Loc.Get("info_chip_ironcraft"),
+                    Loc.Get("info_chip_stinger"),
+                    Loc.Get("info_chip_decker"),
+                    Loc.Get("info_chip_gun_part"),
+                    Loc.Get("info_chip_shotgun"),
+                    Loc.Get("info_chip_box_cutter"),
+                    Loc.Get("info_chip_kitchen_knife"),
+                    Loc.Get("info_chip_hatchet"),
+                    Loc.Get("info_chip_cleaver"),
+                    Loc.Get("info_chip_combat_knife"),
+                    Loc.Get("info_chip_machete"),
+                },
+                ChipProjectile = Loc.Get("info_chip_projectile"),
+                ChipCasing = Loc.Get("info_chip_casing"),
+                ChipPrimer = Loc.Get("info_chip_primer"),
+                ChipHaveOne = Loc.Get("info_chip_have_one"),
+                GunStats = new[]
+                {
+                    Loc.Get("info_gun_stat_firepower_short"),
+                    Loc.Get("info_gun_stat_style_short"),
+                    Loc.Get("info_gun_stat_reliability_short"),
+                    Loc.Get("info_gun_stat_recoil_short"),
+                    Loc.Get("info_gun_stat_ergonomics_short"),
+                    Loc.Get("info_gun_stat_accuracy_short"),
+                },
+                GunSize = Loc.Get("info_prefix_gun_size"),
+                GunConditions = new[]
+                {
+                    Loc.Get("info_gun_condition_new"),
+                    Loc.Get("info_gun_condition_excellent"),
+                    Loc.Get("info_gun_condition_good"),
+                    Loc.Get("info_gun_condition_fair"),
+                    Loc.Get("info_gun_condition_poor"),
+                },
+                Suppressor = Loc.Get("info_gun_suppressor"),
+                MakeshiftSuppressor = Loc.Get("info_gun_suppressor_makeshift"),
                 _daysShort = Loc.Get("info_days_short"),
             };
             s._days = DayWords.Short(s._daysShort);
@@ -369,7 +467,8 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 複製一份、換掉八個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度、報廢機器的零件、充能；電的前綴拿掉）與「N天」的三組寫法
+        /// 複製一份、換掉八個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度、報廢機器的零件、充能；電的前綴拿掉）、
+        /// 槍的六項的前綴（GunStats，1.11.0 第二段）與「N天」的三組寫法
         /// （剩幾天、彈藥復裝機的彈藥與清洗；其他字串、陣列共用：都不會被改）；複製出來的記住短的那份（Short）。
         /// 「N天」的表要另外建：複製來的還是短的那幾張。
         /// </summary>
@@ -385,6 +484,16 @@ namespace ProbablyStolenItemQuickInfo
             s.Integrity = Loc.Get("info_prefix_integrity_long");
             s.Parts = Loc.Get("info_prefix_parts_long");
             s.Charge = Loc.Get("info_prefix_charge_long");
+            // 槍的六項：長的是兩個字的短詞。陣列另外建一份（短的那份的陣列不能改）
+            s.GunStats = new[]
+            {
+                Loc.Get("info_gun_stat_firepower_long"),
+                Loc.Get("info_gun_stat_style_long"),
+                Loc.Get("info_gun_stat_reliability_long"),
+                Loc.Get("info_gun_stat_recoil_long"),
+                Loc.Get("info_gun_stat_ergonomics_long"),
+                Loc.Get("info_gun_stat_accuracy_long"),
+            };
             // 量字的 lambda 只在建的時候（換語言）配置；key 寫字面字串（tools/locale_check.py 靠它比對 csv）
             s._days = DayWords.Long(n => Loc.Plural("info_days_long", n));
             s._ammoDays = DayWords.Long(n => Loc.Plural("info_ammo_days_long", n));

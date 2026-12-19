@@ -827,7 +827,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", SettingDefs.RatGenesShown.Choices), "Growth,Litter,Immunity,MaxHealth,Longevity,Hunger,Fertility", "勾選列每一項存的名稱");
             Eq(defs[0].Index, SettingDefs.ShowRatWeight.Index + 1, "老鼠頁接在動物頁（1.8.0 起最後是飼料那行顯示）後面；決定 592 起第一列是老鼠的體重");
             Eq(SettingDefs.ShowRatWeight.Index, SettingDefs.FeedLineShows.Index + 1, "老鼠的體重是老鼠頁第一列（位置是 Claude 定的）");
-            Eq(defs[4].Index, SettingDefs.RequireAquaScan.Index - 1, "老鼠頁後面是掃描器頁（1.8.0 拿掉特殊頁，加掃描器頁）");
+            Eq(defs[4].Index, SettingDefs.ShowPrinterChipNames.Index - 1, "老鼠頁後面是槍械頁（1.8.0 拿掉特殊頁，加掃描器頁；1.11.0 第二段在掃描器頁前面加槍械頁）");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Rats), 6, "老鼠頁 6 個（加老鼠的體重）");
             Check(SettingDefs.AffectsSnapshot(SettingDefs.ShowRatDisease) && SettingDefs.AffectsSnapshot(SettingDefs.ShowRatPrion)
                 && !SettingDefs.AffectsSnapshot(SettingDefs.ShowRatGenes) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGeneValue) && !SettingDefs.AffectsSnapshot(SettingDefs.RatGenesShown),
@@ -886,8 +886,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Eq(SettingDefs.PageLabel(SettingPage.Rats), tab, $"{lang} 老鼠頁的名稱");
             }
             Loc.Use(Lang.En);
-            Eq(((int)SettingPage.Animals, (int)SettingPage.Rats, (int)SettingPage.Scanners, SettingDefs.PageCount), (7, 8, 9, 10), "動物 7、老鼠 8、掃描器 9、共 10 頁（1.8.0 拿掉特殊頁，加掃描器）");
-            Check(Enumerable.Range(0, 10).All(SettingDefs.IsValidTab) && !SettingDefs.IsValidTab(10), "window.tab 0～9 收（9 是掃描器頁）、10 不收");
+            Eq(((int)SettingPage.Animals, (int)SettingPage.Rats, (int)SettingPage.Firearms, (int)SettingPage.Scanners, SettingDefs.PageCount), (7, 8, 9, 10, 11),
+                "動物 7、老鼠 8、槍械 9、掃描器 10、共 11 頁（1.8.0 拿掉特殊頁，加掃描器；1.11.0 第二段加槍械）");
+            Check(Enumerable.Range(0, 11).All(SettingDefs.IsValidTab) && !SettingDefs.IsValidTab(11), "window.tab 0～10 收（1.11.0 第二段起 9 是槍械頁、10 是掃描器頁）、11 不收");
         }
 
         /// <summary>勾選列（SettingKind.Flags）的存法：None、大小寫、空白、認不得的名稱。</summary>

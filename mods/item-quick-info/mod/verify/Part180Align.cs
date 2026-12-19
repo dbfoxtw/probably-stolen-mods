@@ -381,8 +381,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）；顯示報廢機器狀態在還剩幾個下面");
             Eq(Page(SettingPage.Animals), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
                 "動物頁：「飼料那行顯示」在「顯示飼料」下面、魚的體重和肉量在年齡下面");
-            Eq(all.Count, 71, "設定共 71 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格）");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 71, "key 不重複");
+            Eq(all.Count, 79, "設定共 79 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列）");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 79, "key 不重複");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的位置");
             Check(SettingDefs.ShowTurboReadyIcon.Key == "ShowTurboReadyIcon" && SettingDefs.ShowMindReprogrammer.Key == "ShowMindReprogrammer"
                 && SettingDefs.ShowTurboReadyIcon.NameOf(SettingDefs.ShowTurboReadyIcon.Default) == "All" && SettingDefs.ShowMindReprogrammer.Default == 1,

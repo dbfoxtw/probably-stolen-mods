@@ -1012,6 +1012,12 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>Deal Maker、高級渦輪增壓器的 identifier（NightlyPowerUse 另外處理的兩台）。</summary>
         internal const string DealMakerId = "deal_maker", TurboBoosterAdvId = "turbo_booster_adv";
 
+        /// <summary>
+        /// 幻影投影機的 identifier（FurnitureItemDirectory 登記的）：放在垃圾場藏匿處裡時遊戲不啟用、不用電（MachineProjector 的每晚處理先看
+        /// HiddenStashHelper.IsInStash），MachineRules.ReadPower 對它另外看。
+        /// </summary>
+        internal const string MirageProjectorId = "mirage_projector";
+
         /// <summary>一次性、超科技渦輪增壓器的 identifier（ToolDirectory）。</summary>
         internal const string TurboBoosterId = "turbo_booster", TurboBoosterHypertechId = "turbo_booster_hypertech";
 
@@ -1437,6 +1443,22 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static bool HasFurnaceCharge(int oreCount, bool blastModule, bool junkModule, int junkCount) =>
             oreCount >= (blastModule ? FurnaceOreBlast : FurnaceOre) || junkModule && junkCount >= FurnaceJunk;
+
+        /// <summary>熔爐材料格也收的兩種助熔劑（遊戲 MachineFurnace 的 mayInventoryAddItemFunc 與每晚處理找的 identifier）。</summary>
+        internal const string FluxAgentId = "flux_agent", AdvancedFluxAgentId = "advanced_flux_agent";
+
+        /// <summary>
+        /// 熔爐的材料格算不算空機器：除了兩種助熔劑沒有別的東西時算空（一直放著助熔劑是常態，只放了它不算「玩家擺了料」）。
+        /// 料斗照決定 183 算有放（料斗不算助熔劑）。items＝材料格裡每個東西的 identifier 與是不是料斗；空的也算空。
+        /// 助熔劑不會被壓成壓塊（遊戲 MaterialCompactorHelper 只有廢金屬、垃圾那幾種），所以只比 identifier。
+        /// 資訊框的原因照舊是缺料（FurnaceReason 本來就只數廢金屬、礦、垃圾）。
+        /// </summary>
+        internal static bool FurnaceLoadEmpty(IEnumerable<(string Id, bool Hopper)> items)
+        {
+            foreach (var (id, hopper) in items)
+                if (hopper || (id != FluxAgentId && id != AdvancedFluxAgentId)) return false;
+            return true;
+        }
 
         /// <summary>
         /// 印表機（MachinePrinter.Printer 的每晚處理）：運作中就繼續（顯示進度）；就緒時依序要晶片、晶片有 PROGRESS_ITEM_TAG

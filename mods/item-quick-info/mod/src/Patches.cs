@@ -13,11 +13,17 @@ namespace ProbablyStolenItemQuickInfo
     // 攔截裡的例外都在 SettingsUI 的方法裡接住，不丟回遊戲。設定視窗、設定鈕、提示都沒開的時候，每個攔截只多一兩個判斷。
     // 全店快照另外攔物品進出儲存區的 8 個方法，決定 410 再加擁有權、反應爐升級樹選節點、反應爐升級 3 個，決定 414 加魚死亡 1 個
     // （檔案最後面），只把計數加 1；這 12 個找不到目標時略過、不讓 mod 啟用失敗。
+    // 決定 678 加出門選背包的視窗 1 個（AfterhoursResponsePatch，接在設定視窗的 6 個後面）：照上面那 12 個的寫法，找不到目標時略過。
 
     static class Patches
     {
-        /// <summary>預期掛上的方法數：下面每個類別一個方法（設定視窗 6 個＋物品進出 8 個＋全店快照的其他變化 4 個）。</summary>
-        internal const int Expected = 18;
+        /// <summary>預期掛上的方法數：下面每個類別一個方法（設定視窗 6 個＋出門選背包的視窗 1 個＋物品進出 8 個＋全店快照的其他變化 4 個）。</summary>
+        internal const int Expected = 19;
+        /// <summary>
+        /// 其中出門選背包的視窗（ResponseList.CreateAfterhoursResponse）有幾個：找不到目標的略過，少了的話那個視窗裡的背包照遊戲不畫名稱
+        /// （LogPatches 寫明）。
+        /// </summary>
+        internal const int ExpectedBackpack = 1;
         /// <summary>其中物品進出（UncheckedAccept、Expel）的有幾個：找不到目標的略過，少了的話快照的物品變動只能等超過上限才更新（ItemQuickInfoMod.LogPatches 寫明）。</summary>
         internal const int ExpectedMoves = 8;
         /// <summary>
@@ -106,6 +112,42 @@ namespace ProbablyStolenItemQuickInfo
         static void Postfix()
         {
             if (ItemQuickInfoMod.Ready) SettingsUI.AfterFrameworkEscape();
+        }
+    }
+
+    /// <summary>
+    /// 出門選背包的視窗的攔截目標：預期攔的 1 個（類別.方法），LogPatches 和實際掛上的比、寫出沒掛上的。
+    /// 和下面 AfterhoursResponsePatch 一致（離線測試核對）。
+    /// </summary>
+    static class BackpackTarget
+    {
+        internal static string[] Names() => new[] { "ResponseList.CreateAfterhoursResponse" };
+
+        /// <summary>找到的方法能不能攔：不是 null、是 static、回傳 StoreResponse（遊戲改了回傳型別就當作找不到）；不能就回 null（Prepare 略過）。</summary>
+        internal static MethodBase Usable(MethodInfo m) => m != null && m.IsStatic && m.ReturnType == typeof(StoreResponse) ? m : null;
+    }
+
+    /// <summary>
+    /// 出門選背包的視窗：遊戲 ResponseList.CreateAfterhoursResponse（public static、沒有參數、回 StoreResponse；101-Rev5、Rev6 整檔一樣）
+    /// 建好選項之後，記下「選項物品 → 真正的背包」（BackpackChoices.Record），選項上畫背包取的名稱。
+    /// 照物品進出那幾個的寫法（Prepare＋TargetMethod、型別在 Find 裡直接寫 typeof）：遊戲改了這個方法時找不到就略過、不讓 mod 啟用失敗
+    /// （那個視窗照遊戲不畫背包的名稱，LogPatches 寫明）。回傳值用 object 接（__result 照名字綁回傳值，型別不同也綁得上），在 try 裡才轉型。
+    /// 不能讓遊戲建視窗失敗：Record 自己接住例外，這裡再包一層。
+    /// </summary>
+    [HarmonyPatch]
+    static class AfterhoursResponsePatch
+    {
+        static MethodBase Find() => BackpackTarget.Usable(AccessTools.DeclaredMethod(typeof(ResponseList), "CreateAfterhoursResponse", new Type[0]));
+        static bool Prepare() { try { return Find() != null; } catch (Exception) { return false; } }
+        static MethodBase TargetMethod() => Find();
+
+        static void Postfix(object __result)
+        {
+            try
+            {
+                if (ItemQuickInfoMod.Ready) BackpackChoices.Record(__result as StoreResponse);
+            }
+            catch (Exception) { /* 不能讓遊戲出門的視窗出錯：對應不到就不畫名稱 */ }
         }
     }
 

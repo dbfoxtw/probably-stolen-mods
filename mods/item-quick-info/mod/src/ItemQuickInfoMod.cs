@@ -10,7 +10,8 @@ namespace ProbablyStolenItemQuickInfo
     /// 物品速覽（Item Quick Info）：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示水量、水質、電量、機器今晚會不會動，放開就消失（設定可以改成 Toggle：按一下開、再按一下關）。
     /// 官方格式的 mod（manifest.xml 與 IMod，骨架照一鍵關窗）：每幀讀鍵、顯示中讀物品的 tag 畫自己的標籤。
     /// 1.4.0 起設定在店內設定視窗改（SettingsUI），設定與按鍵都存 ModData（透過 ModHelper，不宣告任何權限）；
-    /// 攔截（Patches.cs）只為了讓點設定視窗不點到後面的物品、Esc 照遊戲的順序，和數物品進出儲存區（全店快照）。遊戲存檔完全不碰。
+    /// 攔截（Patches.cs）只為了讓點設定視窗不點到後面的物品、Esc 照遊戲的順序，數物品進出儲存區（全店快照），
+    /// 和認出出門選背包視窗的選項是哪個背包。遊戲存檔完全不碰。
     /// </summary>
     public sealed class ItemQuickInfoMod : IMod
     {
@@ -149,11 +150,12 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// PatchAll 是遊戲做的，這裡只把結果寫進 log（照視窗群組）：預期 Patches.Expected 個方法（InputActionHandler.UpdatePress、UpdateMouseScroll、
-        /// StoreUIManager.TryTrashHoveredItem、ResolveEscape、CloseTopmostEscapeTarget、CustomUIManager.HandleEscape，和四個儲存區類別的
-        /// UncheckedAccept、Expel，和 GeneralHelper.SetItemOwned、ReactorUpgradeGraph.Spend、ReactorHelper.Upgrade）。
+        /// StoreUIManager.TryTrashHoveredItem、ResolveEscape、CloseTopmostEscapeTarget、CustomUIManager.HandleEscape，
+        /// 和四個儲存區類別的 UncheckedAccept、Expel，和 GeneralHelper.SetItemOwned、ReactorUpgradeGraph.Spend、ReactorHelper.Upgrade）。
         /// 設定視窗的 6 個寫在屬性上，目標不見了 PatchAll 會丟例外、整個 mod 不能啟用，所以那 6 個數到的不同只會是遊戲改了
-        /// Harmony 的行為，寫警告。物品進出的 8 個、全店快照的其他變化 4 個找不到目標時略過（Patches.cs 的 MoveTarget、SnapshotTarget），
-        /// 沒掛上的各自另外寫一行、列出是哪幾個：全店快照照樣能用，只是那些變化之後要等超過上限才更新。
+        /// Harmony 的行為，寫警告。物品進出的 8 個、全店快照的其他變化 4 個、出門選背包的視窗 1 個找不到目標時略過（Patches.cs 的 MoveTarget、
+        /// SnapshotTarget、BackpackTarget），沒掛上的各自另外寫一行、列出是哪幾個：全店快照照樣能用，只是那些變化之後要等超過上限才更新
+        /// ；出門選背包的視窗沒掛上時那個視窗裡的背包照遊戲不畫名稱。
         /// Rev13 沒有反應爐升級樹（ReactorUpgradeGraph），那一個一定沒掛上：照樣寫，那一行看得出是預期中的。
         /// </summary>
         static void LogPatches()
@@ -163,8 +165,10 @@ namespace ProbablyStolenItemQuickInfo
                 var names = new List<string>();
                 var moveTargets = new HashSet<string>(MoveTarget.Names());
                 var snapTargets = new HashSet<string>(SnapshotTarget.Names());
+                var backpackTargets = new HashSet<string>(BackpackTarget.Names());
                 var movesPatched = new HashSet<string>();
                 var snapPatched = new HashSet<string>();
+                var backpackPatched = new HashSet<string>();
                 foreach (var m in new Harmony(HarmonyId).GetPatchedMethods())
                 {
                     var ps = m.GetParameters();
@@ -172,11 +176,12 @@ namespace ProbablyStolenItemQuickInfo
                     string target = $"{m.DeclaringType.Name}.{m.Name}";
                     if (moveTargets.Contains(target)) movesPatched.Add(target);
                     if (snapTargets.Contains(target)) snapPatched.Add(target);
+                    if (backpackTargets.Contains(target)) backpackPatched.Add(target);
                 }
                 names.Sort(StringComparer.Ordinal);
-                // 設定視窗的 6 個照舊和預期比；物品進出、全店快照的其他變化少了另外寫（略過是預期中的退路，不算「和預期的不同」）
-                int others = names.Count - movesPatched.Count - snapPatched.Count;
-                if (others != Patches.Expected - Patches.ExpectedMoves - Patches.ExpectedSnapshot)
+                // 設定視窗的 6 個（寫在屬性上）照舊和預期比；物品進出、全店快照的其他變化、出門選背包的視窗少了另外寫（略過是預期中的退路，不算「和預期的不同」）
+                int others = names.Count - movesPatched.Count - snapPatched.Count - backpackPatched.Count;
+                if (others != Patches.Expected - Patches.ExpectedMoves - Patches.ExpectedSnapshot - Patches.ExpectedBackpack)
                     Log.Warning($"攔截的方法和預期的不同（預期 {Patches.Expected} 個）：{string.Join("、", names)}");
                 else Log.Msg($"已攔截 {names.Count} 個方法：{string.Join("、", names)}");
                 if (movesPatched.Count != Patches.ExpectedMoves)
@@ -185,6 +190,9 @@ namespace ProbablyStolenItemQuickInfo
                 if (snapPatched.Count != Patches.ExpectedSnapshot)
                     Log.Msg($"全店快照的其他變化（擁有權、反應爐升級、魚死亡）的攔截有 {Missing(SnapshotTarget.Names(), snapPatched)}。" +
                         $"全店快照照樣能用，只是這些變化之後最多晚 {SnapshotRule.MaxAge:0} 秒才更新（Rev13 沒有反應爐升級樹，ReactorUpgradeGraph.Spend 沒掛上是預期中的）");
+                if (backpackPatched.Count != Patches.ExpectedBackpack)
+                    Log.Warning($"出門選背包視窗的攔截有 {Missing(BackpackTarget.Names(), backpackPatched)}。" +
+                        "其他照樣能用，只是那個視窗裡的背包照遊戲不畫名稱");
             }
             catch (Exception e) { Log.Warning($"列出攔截的方法失敗：{e.Message}"); }
         }

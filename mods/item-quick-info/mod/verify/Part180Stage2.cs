@@ -557,11 +557,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && reader.Contains("Snapshot().HasCassette(track, condition, mode);"), "ReadContext.HaveCassette 從這一輪的快照拿");
             string scan = Code(Src("StoreScan.cs"));
             string has = Body(scan, "internal bool HasCassette(int track, CassetteCondition condition, CassetteHaveMode mode)");
-            Check(has.Contains("if (_cassettes == null)") && has.Contains("_cassettes = CassetteReader.Collect(_all);") && has.Contains("_cassettes = new CassetteCollection();"),
+            Check(has.Contains("if (_cassettes == null)") && has.Contains("_cassettes = CassetteReader.Collect(_all, ParkedItems);") && has.Contains("_cassettes = new CassetteCollection();"),
                 "StoreScan：全店的卡帶第一次問到才數、跟著這一份（出錯當作沒有）");
             Check(!Body(scan, "void BuildBoxParts(bool perf, long t, ref long statusTicks, ref long boxTicks)").Contains("_cassettes"), "箱子每 2 秒的更新不丟卡帶");
             string cr = Code(Src("CassetteReader.cs"));
-            string collect = Body(cr, "internal static CassetteCollection Collect(List<GameItem> store)");
+            string collect = Body(cr, "internal static CassetteCollection Collect(List<GameItem> store, List<GameItem> parked)");
             Check(collect.Contains("var entry = EmporiumEntry.Instance;") && collect.Contains("if (entry != null)") && collect.Contains("foreach (var item in player.FindAllChildItems()) c.TryAdd(item);"),
                 "Collect：全店清單＋卡帶播放器的兩格（EmporiumEntry 用 != null 判斷）");
             Check(collect.Contains("var trashed = entry != null ? TrashedItems(entry) : null;")

@@ -4,18 +4,20 @@ using System.Collections.Generic;
 namespace ProbablyStolenItemQuickInfo
 {
     /// <summary>
-    /// 店內設定視窗的 10 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
+    /// 店內設定視窗的 11 個分頁：1.3.0 以前 ModConfig 的段落，順序照舊（General、Names、Water containers、Batteries、
     /// Machines、Status icons、Items），1.6.0 在 Items 後面加 Animals（動物）、Rats（老鼠，第 ③ 段），
-    /// 決定 635 在最後加 Scanners（掃描器）。
+    /// 決定 635 在最後加 Scanners（掃描器）；1.11.0 第二段在 Scanners 前面加 Firearms（槍械，排在掃描器前面）。
     /// 分頁名稱的字在 csv（ui_tab_*）。Water 這頁決定 179 改名「液體」（Liquids），enum 名稱與 key 照舊。
     /// 1.5.0～1.7.0 最後還有一頁 Special（特殊），裡面只有「忽略沒裝電池的冰箱」；1.8.0 搬到機器頁、拿掉這頁，
     /// 拿掉的是最後一頁，前面的號碼不變。
     /// 數字存進 settings.json 的 window.tab：1.6.0 插了 Animals、Rats，1.5.0 存的 7（特殊）讀進來會打開動物頁（主線定的 7：接受、不另外搬）；
     /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來打開老鼠頁（主線定的：1.6.0 還沒發布，接受、不搬）；1.6.0～1.7.0 存的 9（特殊）1.8.0～1.9.0 讀進來打開機器頁
     /// （冰箱的設定搬去的那頁），決定 635 起 9 是掃描器頁，照樣打開掃描器頁（SettingDefs.TryReadTab）。
+    /// 1.11.0 第二段把槍械頁插在掃描器前面：槍械是 9、掃描器變 10。1.10.0 以前存的 9（掃描器）讀進來照舊打開掃描器頁：
+    /// 設定檔裡沒有槍械頁的 key 就是 1.10.0 以前寫的（每次存檔都寫全部的設定），SettingDefs.TryReadTab 把它的 9 導到 10（Claude 定的）。
     /// 之後別再插在中間，往後加。
     /// </summary>
-    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Animals, Rats, Scanners }
+    enum SettingPage { General, Names, Water, Batteries, Machines, Icons, Items, Animals, Rats, Firearms, Scanners }
 
     /// <summary>
     /// 設定鈕放在畫面的哪個角（遊戲「選項 → 按鍵綁定」的下拉）：Hidden＝不顯示。存名稱，不要改；
@@ -192,11 +194,11 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 71 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 79 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
     /// 動物頁的飼料那行顯示，物品頁的顯示報廢機器狀態，機器頁的顯示模組編程器，
-    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格）與分頁的字。
+    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -505,6 +507,29 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("info_gene_growth"), () => Loc.Get("info_gene_litter"), () => Loc.Get("info_gene_immunity"), () => Loc.Get("info_gene_max_health"),
             () => Loc.Get("info_gene_longevity"), () => Loc.Get("info_gene_hunger"), () => Loc.Get("info_gene_fertility"));
 
+        // 槍械（1.11.0 第二段）：掃描器頁前面的一頁，8 列照決定 669 的順序（印表機晶片名稱、晶片的「已有」、彈藥的口徑與種類、
+        // 槍械數值、狀態、消音器、大小、槍械模組的加減），全部預設開（「已有」預設含可編程）。都只管資訊框的字（全店快照存的是原始的晶片清單，
+        // 三選一在畫的時候才套），不在 AffectsSnapshot、不變灰（名稱與「已有」各自獨立）。key 是 Claude 照現有 key 的命名風格定的。
+        // 舊的 settings.json 沒有這 8 個 key，用預設、不記 log。說明的例子由 Tips 填；槍械數值的說明沒有佔位符
+        internal static readonly SettingDef ShowPrinterChipNames = Toggle("ShowPrinterChipNames", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_printer_chip_names"), Tips.PrinterChipNames);
+        // 「不顯示」用 opt_dont_show（和其他下拉一樣）
+        internal static readonly SettingDef ShowPrinterChipHaveOne = Choice("ShowPrinterChipHaveOne", SettingPage.Firearms, ChipHaveMode.WithProgrammable,
+            () => Loc.Get("cfg_printer_chip_have_one"), Tips.PrinterChipHaveOne,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_chips_only"), () => Loc.Get("opt_with_programmable"));
+        internal static readonly SettingDef ShowAmmoCodes = Toggle("ShowAmmoCodes", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_ammo_codes"), Tips.AmmoCodes);
+        internal static readonly SettingDef ShowFirearmStats = Toggle("ShowFirearmStats", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_firearm_stats"), _ => Loc.Get("cfg_firearm_stats_tip"));
+        internal static readonly SettingDef ShowFirearmCondition = Toggle("ShowFirearmCondition", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_firearm_condition"), Tips.FirearmCondition);
+        internal static readonly SettingDef ShowFirearmSuppressor = Toggle("ShowFirearmSuppressor", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_firearm_suppressor"), Tips.FirearmSuppressor);
+        internal static readonly SettingDef ShowFirearmSize = Toggle("ShowFirearmSize", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_firearm_size"), Tips.FirearmSize);
+        internal static readonly SettingDef ShowGunModEffects = Toggle("ShowGunModEffects", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_gun_mod_effects"), Tips.GunModEffects);
+
         // 掃描器：一格一台工具「要求有＜工具＞」，開關、預設關（勾＝多一個條件，沒勾＝和以前一樣，更新後畫面不變）。
         // 不跟其他頁的設定連動、不變灰（SettingDeps 沒有規則）。每格管哪些資訊（一樣資訊只歸一格管）：
         // - 要求有水質掃描器：液體的純度（單獨的容器、機器裡的液體）、淨水器的「已淨化完」、淨水器與蒸發器容器不空時的「缺水」、礦物質警告的水那一半；
@@ -523,14 +548,14 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_require_plant_analyser"), _ => Loc.Get("cfg_require_plant_analyser_tip"));
 
         /// <summary>
-        /// 全部 71 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 79 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
         /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
         /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
         /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重；
-        /// 在最後加掃描器頁的四格，變 71 個），
+        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
@@ -545,6 +570,7 @@ namespace ProbablyStolenItemQuickInfo
             ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
             AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowFishWeightAndMeat, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
             ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
+            ShowPrinterChipNames, ShowPrinterChipHaveOne, ShowAmmoCodes, ShowFirearmStats, ShowFirearmCondition, ShowFirearmSuppressor, ShowFirearmSize, ShowGunModEffects,
             RequireAquaScan, RequireChemScanner, RequireGeneScanner, RequirePlantAnalyser);
 
         static IReadOnlyList<SettingDef> Build(params SettingDef[] defs)
@@ -555,12 +581,12 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 分頁的數量（SettingPage 的個數；1.5.0 加 Special 變 8，1.6.0 加 Animals 變 9，第 ③ 段加 Rats 變 10，
-        /// 1.8.0 拿掉 Special 變 9，加 Scanners 變 10）。
+        /// 1.8.0 拿掉 Special 變 9，加 Scanners 變 10；1.11.0 第二段在 Scanners 前面加 Firearms 變 11）。
         /// </summary>
-        internal const int PageCount = 10;
+        internal const int PageCount = 11;
 
         /// <summary>
-        /// settings.json 的 window.tab 直接讀得回來的分頁（0～PageCount-1，0～9；Settings 讀檔時經過 TryReadTab，不收的從第一頁開）。
+        /// settings.json 的 window.tab 直接讀得回來的分頁（0～PageCount-1，0～9，1.11.0 第二段起 0～10；Settings 讀檔時經過 TryReadTab，不收的從第一頁開）。
         /// 1.4.0 存的 0～6 照讀；1.5.0 存的 7（特殊）讀進來是動物頁（Animals 插在 Special 前面，主線定的：接受、不另外搬）；
         /// 1.6.0 開發中存的 8（第 ② 段的特殊）讀進來是老鼠頁（主線定的：還沒發布，接受、不搬）。
         /// 之後減少分頁時，超出的舊值也照這裡不收。
@@ -572,10 +598,22 @@ namespace ProbablyStolenItemQuickInfo
         /// 1.8.0～1.9.0 把 1.6.0～1.7.0 存的 9（特殊頁）導到機器頁；決定 635 加的掃描器頁正好是第 9 頁，
         /// 再導過去的話停在掃描器頁的玩家每次都會回到機器頁，所以拿掉（Claude 定的：只有停在特殊頁之後、1.8.0 起設定檔一次都沒寫過的人
         /// 會打開掃描器頁，無害；打開視窗不存分頁，換了分頁、改了設定或拖了視窗才寫新的號碼）。
+        /// 這一個是 1.11.0 起寫的設定檔（有槍械頁）的讀法：號碼照讀。1.10.0 以前寫的看下一個多載。
         /// </summary>
         internal static bool TryReadTab(int saved, out int tab)
         {
             tab = saved;
+            return IsValidTab(tab);
+        }
+
+        /// <summary>
+        /// 同上，beforeFirearms＝設定檔是 1.10.0 以前寫的（"settings" 裡沒有槍械頁的 key：每次存檔都寫全部的設定，1.11.0 起一定有；Settings.ReadWindow 判斷）。
+        /// 那時 9 是掃描器頁，1.11.0 第二段把槍械頁插在它前面，所以舊的 9 導到現在的掃描器頁（10），停在掃描器頁的玩家更新後照樣打開掃描器頁
+        /// （Claude 定的）。0～8 不變；1.10.0 以前不會存 10 以上，照 IsValidTab 不收。1.11.0 起寫的設定檔照讀。
+        /// </summary>
+        internal static bool TryReadTab(int saved, bool beforeFirearms, out int tab)
+        {
+            tab = beforeFirearms && saved == (int)SettingPage.Firearms ? (int)SettingPage.Scanners : saved;
             return IsValidTab(tab);
         }
 
@@ -605,6 +643,7 @@ namespace ProbablyStolenItemQuickInfo
                 case SettingPage.Icons: return Loc.Get("ui_tab_icons");
                 case SettingPage.Animals: return Loc.Get("ui_tab_animals");
                 case SettingPage.Rats: return Loc.Get("ui_tab_rats");
+                case SettingPage.Firearms: return Loc.Get("ui_tab_firearms");
                 case SettingPage.Scanners: return Loc.Get("ui_tab_scanners");
                 default: return Loc.Get("ui_tab_items");
             }
@@ -634,7 +673,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 71 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 79 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues

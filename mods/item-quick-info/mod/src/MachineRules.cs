@@ -78,6 +78,9 @@ namespace ProbablyStolenItemQuickInfo
                 bool hypertech = ModuleProgrammerHelper.IsHypertech(m);
                 info.ProgrammerCharges = Rules.ProgrammerChargeValue(hypertech, MachineLogic.ModuleProgrammerCharges(hypertech, programmerCharge));
             }
+            // 3D 印表機插著的晶片（1.11.0 第二段）：跟「顯示3D印表機晶片名稱」（只畫圖示的那一輪是全關的一份，不讀），不看今晚會不會跑、
+            // 是不是自己的（它身上存的事實），所以放在下面幾個提早回去的前面。晶片格是 3 號（下面 Fill 的 Printer 那段）；瓶子印表機沒有晶片，不是 MachineKind.Printer
+            if (kind == MachineKind.Printer && ctx.D.ChipNames) info.ChipName = FirearmReader.PrinterChipText(SlotItem(m, 3), ctx.S);
             // 今晚的電力收支：電池槽裡是有容量的電池才有，要知道今晚會不會跑、有沒有原因（會不會扣電）
             bool net = ctx.D.MachineTonightNet && info.Power == PowerKind.Battery;
             // 缺電：原因那行開著、電那行紅字時，要知道今晚會不會跑才知道寫不寫
@@ -244,6 +247,15 @@ namespace ProbablyStolenItemQuickInfo
                 use = 0;
                 check = false;
             }
+            // 垃圾場藏匿處裡的幻影投影機：遊戲 MachineProjector 的每晚處理先看 HiddenStashHelper.IsInStash，
+            // 在藏匿處裡就不啟用、不用電，所以今晚會扣的電是 0：收支不算、不判缺電、不畫 ⚠（同上面存滿的 Module Programmer）。不另外寫原因（很少遇到）。
+            // 遊戲每晚也跑停放的、自己的物品（FindAllNightItems），停放時 IsInStash 一樣是 true；只是停放的不在全店清單與畫面上，mod 不讀。
+            // IsInStash 往上走父節點、每一層都 new 清單：先比 identifier，再看全店清單裡有沒有藏匿處（ctx.StashInStore），都成立才叫
+            if (m.identifier == MachineLogic.MirageProjectorId && ctx.StashInStore && HiddenStashHelper.IsInStash(m))
+            {
+                use = 0;
+                check = false;
+            }
             var b = slot.childItem;
             if (b == null)
             {
@@ -347,10 +359,15 @@ namespace ProbablyStolenItemQuickInfo
         ///   不紅（和這類機器電池槽空著一樣，今晚沒有東西會因為沒電而停）。白天的也不扣反應爐的存電（和每晚的同一個原則）。
         /// 其他沒有每晚耗電、也不是上面三台的（別的 mod 的機器）沒有能寫的價錢，不寫電那行。
         /// 每晚耗電的機器今晚沒電時也不寫（PowerCost 是 null），紅字的條件照舊成立（缺電、⚠）。
+        /// 放在垃圾場藏匿處裡的轉換器（機器整台放在藏匿處裡）當作沒電：遊戲 CurrentConverterHelper.CanSupply 在藏匿處裡回 false
+        /// （白天、晚上都是），所以每晚耗電的機器照上面的沒電處理，白天按次用電的照「關著或停電」不寫電那行。不另外寫原因。
+        /// 停放的藏匿處裡的轉換器 IsInStash 一樣是 true（遊戲每晚也跑停放的、自己的物品），只是停放的物品不在全店清單與畫面上，mod 不讀它們。
+        /// HiddenStashHelper.IsInStash 往上走父節點、每一層都 new 清單，所以只在全店清單裡有藏匿處時（ctx.StashInStore）才叫；平常一律當作不在藏匿處。
         /// </summary>
         static bool ReadConverter(GameItem m, GameItem converter, int draw, MachineInfo info, ReadContext ctx)
         {
-            bool powered = CurrentConverterHelper.IsOn(converter) && !CurrentConverterHelper.IsBlackedOut();
+            bool powered = CurrentConverterHelper.IsOn(converter) && !CurrentConverterHelper.IsBlackedOut()
+                && !(ctx.StashInStore && HiddenStashHelper.IsInStash(converter));
             // 錢只給電那行用（「顯示機器電量」）：只畫圖示的那一輪（Display 全關）、全店快照重建時不組字串；今晚有沒有電（紅字、缺電、⚠）照舊判斷
             bool text = ctx.D.MachinePower;
             if (draw > 0)
@@ -827,7 +844,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 輸入區沒放東西（空機器）：要放材料、容器、種子、魚的格子全空。電池槽（0）、模組（1）、輸出區、說明不算；
         /// 每台是哪幾格照遊戲的機器視窗（MachineHelper.GetBodyStorage 的編號，和 Fill 讀的格子一樣）：
-        /// 淨水器、水分收集器、蒸餾器＝容器格 2；熔爐＝材料格 2；印表機＝材料 2、晶片 3；解序器＝晶片 2、輸入 3（鑰匙卡）；
+        /// 淨水器、水分收集器、蒸餾器＝容器格 2；熔爐＝材料格 2（只放了助熔劑也算空，MachineLogic.FurnaceLoadEmpty）；印表機＝材料 2、晶片 3；解序器＝晶片 2、輸入 3（鑰匙卡）；
         /// 水耕機＝水 2、種子 3；DNA 編輯器＝輸入資料碟 2、種子 3、空白資料碟 4；冰箱＝冷藏 1、冷凍 2；販賣機＝庫存（GetVendingInventory）；
         /// 飲水機＝三種水 1～3（放了空瓶也算有放）；酒架＝酒格 2（放了不能熟成的酒也算有放）；回收機、拆解機＝輸入格 2（只放料斗算有放）；
         /// 循環水養殖系統＝水箱格 1、飼料分配器（MachineRAS.GetDispenserSlot，儲存區 3 是包著它的格子）、魚缸 4（GetTankGrid）；
@@ -843,11 +860,12 @@ namespace ProbablyStolenItemQuickInfo
                 case MachineKind.Purifier:
                 case MachineKind.MoistureFarm:
                 case MachineKind.Evaporator:
-                case MachineKind.Furnace:
                 case MachineKind.WineRack:
                 case MachineKind.Recycler:
                 case MachineKind.Deconstructor:
                     return Empty(Body(m, 2));
+                case MachineKind.Furnace:
+                    return FurnaceEmpty(Body(m, 2));
                 case MachineKind.Printer:
                 case MachineKind.Desequencer:
                 case MachineKind.Hydroponic:
@@ -878,6 +896,20 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (storage is GameSlotInventory slot) return slot.childItem == null;
             return !(storage is GameInventory inv) || inv.childItems.Count == 0;
+        }
+
+        /// <summary>
+        /// 熔爐的材料格：除了兩種助熔劑沒有別的東西才算空（MachineLogic.FurnaceLoadEmpty；料斗算有放）。
+        /// 沒有這一格、不是放物品的儲存區也算空（同 Empty）。childItems 每次新建清單，和 Empty 一樣只有判出 💤 才讀到這裡。
+        /// </summary>
+        static bool FurnaceEmpty(GraphNodeStorage storage) =>
+            !(storage is GameInventory inv) || MachineLogic.FurnaceLoadEmpty(Load(inv.childItems));
+
+        /// <summary>格子裡每個東西的 identifier 與是不是料斗（HopperHelper.IsHopper），給 MachineLogic.FurnaceLoadEmpty 用。</summary>
+        static IEnumerable<(string Id, bool Hopper)> Load(List<GameItem> items)
+        {
+            foreach (var it in items)
+                if (it != null) yield return (it.identifier, HopperHelper.IsHopper(it));
         }
 
         /// <summary>

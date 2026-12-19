@@ -172,6 +172,23 @@ cfg_rat_gene_value,Значение генов
 cfg_rat_gene_value_tip,"Какое значение показывать для каждого гена.\nСреднее = число из всплывающей подсказки\nЛучшее = лучшее из двух чисел генетического сканера\nХудшее = худшее из двух чисел генетического сканера"
 cfg_rat_genes_shown,Какие гены показывать
 cfg_rat_genes_shown_tip,"Р = скорость роста, Д = ожидаемое количество детёнышей, И = иммунитет, Зд = максимальное здоровье, Ж = продолжительность жизни, Г = скорость наступления голода, Ф = фертильность. Если выбрать много, на маленьких крысах всё не поместится."
+# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-. Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
+cfg_printer_chip_names,Показывать названия чипов для 3D-принтера
+cfg_printer_chip_names_tip,"Показывать краткое название того, что печатает чип для 3D-принтера, например «{0}». На 3D-принтере также показывается чип внутри него."
+cfg_printer_chip_have_one,Показывать «Есть» на чипах для 3D-принтера
+cfg_printer_chip_have_one_tip,"Отмечать чип для 3D-принтера, который продаёт клиент, надписью «{0}», если в вашем магазине уже есть такой же чип.\nНе показывать = без отметки\nТолько чипы = считается только настоящий чип\n+ Программируемые = рецепт, сохранённый на программируемом чипе для 3D-принтера, тоже считается"
+cfg_ammo_codes,Показывать калибр и тип боеприпасов
+cfg_ammo_codes_tip,"Показывать калибр и тип на боеприпасах, пулях и гильзах, например {0} или {1}.\nAP = бронебойные, NL = нелетальные или пониженной летальности, HE = повышенной мощности, AB = воздушного подрыва, G = калибр (gauge)"
+cfg_firearm_stats,Показывать характеристики оружия
+cfg_firearm_stats_tip,"Показывать огневую мощь, стиль, надёжность, контроль отдачи, эргономику и точность огнестрельного оружия. Зелёным — выше базового значения оружия, оранжевым — ниже."
+cfg_firearm_condition,Показывать состояние оружия
+cfg_firearm_condition_tip,"Показывать состояние огнестрельного оружия, например «{0}»."
+cfg_firearm_suppressor,Показывать глушитель оружия
+cfg_firearm_suppressor_tip,"Показывать глушитель на огнестрельном оружии, например «{0}»."
+cfg_firearm_size,Показывать размер оружия
+cfg_firearm_size_tip,"Показывать размер огнестрельного оружия, например «{0}»: сколько клеток оно занимает вместе с модификациями для оружия."
+cfg_gun_mod_effects,Показывать эффекты модификаций для оружия
+cfg_gun_mod_effects_tip,"Показывать, какие характеристики модификация для оружия повышает и понижает, например {0} зелёным и {1} оранжевым. Слова — подписи характеристик оружия."
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,Требовать аквасканер
 cfg_require_aquascan_tip,"Если включено, связанные сведения, например чистота жидкостей и «{0}» на очистителях воды, показываются, только если у вас есть аквасканер. Спектрометр тоже подходит."
@@ -258,6 +275,9 @@ opt_days,Дни
 opt_weight,Вес
 opt_meat,Мясо
 opt_weight_and_meat,Оба
+# Show "Have one" on 3D Printer Chips (new in 1.11.0): the Off choice reuses opt_dont_show.
+opt_chips_only,Только чипы
+opt_with_programmable,+ Программируемые
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Быстрые сведения о предметах: настройки
@@ -270,6 +290,7 @@ ui_tab_icons,Значки состояния
 ui_tab_items,Предметы
 ui_tab_animals,Животные
 ui_tab_rats,Крысы
+ui_tab_firearms,Оружие
 ui_tab_scanners,Сканеры
 ui_reset,Сбросить вкладку
 ui_reset_sure,Точно?
@@ -498,3 +519,68 @@ info_compactor_electronic,Электр.
 info_compactor_screws,Винты
 info_compactor_wire,Провода
 info_compactor_filament,Нить
+# 3D Printer Chips (new in 1.11.0): a short name of what each chip prints, drawn in light blue on the 1x1 chip (measured with the game's font at the default text size, about 5 Latin letters or 3 CJK characters fit;
+# every word on a chip must fit in one square, tools/chip_widths.py measures them; info_chip_have_one too). The two .22 Pistol chips share info_chip_pistol; the one that prints 2 adds a second line "×2". Ammo component chips show
+# info_chip_projectile with the ammo code below it (.22AP), info_chip_casing with the caliber below it (10mm), or info_chip_primer; codes and calibers are the same in every language.
+info_chip_pistol,Пист.
+info_chip_makeshift_rds,С.колл
+info_chip_toy_laser,Указка
+info_chip_small_bottle,Бутыл.
+info_chip_springs,Пруж.
+info_chip_beer_bottle,Пиво
+info_chip_wine_bottle,Вино
+info_chip_rds,Колл.
+info_chip_laser_sight,Лазер
+info_chip_silencer,Глуш.
+info_chip_db_stock,Ложа
+info_chip_db_grip,Рукоят
+info_chip_foregrip,Expr.
+info_chip_compact_scope,Комп.
+info_chip_variable_scope,1-8x
+info_chip_reflex,Зерк.
+info_chip_barrel,Ствол
+info_chip_22_mag,.22Маг
+info_chip_22_mag_ext,.22Ув.
+info_chip_22_mag_high,.22БЁ
+info_chip_10_mag,10Маг
+info_chip_10_mag_ext,10Ув.
+info_chip_10_mag_high,10БЁ
+info_chip_nestfire,Nest
+info_chip_ironcraft,Айрон
+info_chip_stinger,Sting
+info_chip_decker,Decker
+info_chip_gun_part,Детал.
+info_chip_shotgun,Дроб.
+info_chip_box_cutter,Канц.
+info_chip_kitchen_knife,Кухон.
+info_chip_hatchet,Топор
+info_chip_cleaver,Т.мяса
+info_chip_combat_knife,Б.нож
+info_chip_machete,Мачет
+info_chip_projectile,Пули
+info_chip_casing,Гильз.
+info_chip_primer,Капс.
+info_chip_have_one,Есть
+# Firearm stats (new in 1.11.0), in the game's tooltip order: _short = one or two letters, _long = a short word (English Fire, Style, Rel, Recoil, Ergo, Acc):
+# a few letters of the game's mech_gun_* word, best containing the short one. Gun mod effects use them too (long "Style+Acc+", short "ST+AC+"). When Long doesn't fit, the info box uses short words. info_prefix_gun_size = the game's mech_gun_size ("Size 14"), used with both.
+# Conditions = the game's mech_condition_equip_*; suppressors = the game's item_silencer_name and item_silencer_makeshift_name.
+info_gun_stat_firepower_short,ОМ
+info_gun_stat_style_short,Ст
+info_gun_stat_reliability_short,Нд
+info_gun_stat_recoil_short,КО
+info_gun_stat_ergonomics_short,Эр
+info_gun_stat_accuracy_short,Тч
+info_gun_stat_firepower_long,Огн.
+info_gun_stat_style_long,Стиль
+info_gun_stat_reliability_long,Надёж.
+info_gun_stat_recoil_long,Отдач.
+info_gun_stat_ergonomics_long,Эрг.
+info_gun_stat_accuracy_long,Точн.
+info_prefix_gun_size,Размер
+info_gun_condition_new,Новое
+info_gun_condition_excellent,Отличное состояние
+info_gun_condition_good,Хорошее состояние
+info_gun_condition_fair,Сносное состояние
+info_gun_condition_poor,Плохое состояние
+info_gun_suppressor,Глушитель
+info_gun_suppressor_makeshift,Самодельный глушитель

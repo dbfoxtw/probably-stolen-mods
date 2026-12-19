@@ -1239,6 +1239,13 @@ namespace ProbablyStolenItemQuickInfo
             }
             // 排版成功才記下內容；中途出錯時清掉，下一輪重排（第一版先記下，出錯後一直跳過、標籤壞著，審查發現）
             box.Key = null;
+            // 兩欄的行（槍的六項）：先量三行第一欄最寬的寬、把分隔換成 <pos>，下面的長短判斷（ChooseForm）與框寬才照對齊後的寬算。
+            // 只有真的有這種行才叫（建量字的閉包）；換好的行沒有分隔，Key 照舊用換之前的內容比
+            if (Rules.HasColumnsLine(lines))
+            {
+                lines = AlignColumnsFor(layer, lines, style);
+                if (layer.Measure != null) layer.Measure.text = ""; // 量完清掉，不畫出東西
+            }
             float pad = Rules.Padding(lines, style.InfoSize, style.NameSize);
             var form = LabelForm.Normal;
             List<string> nameLines = null;
@@ -1288,6 +1295,13 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         static List<Line> WrapInfoLines(Layer layer, List<Line> rows, float available, TMP_FontAsset font, float size) =>
             Rules.WithWrappedLines(rows, available, (s, rich) => MeasureWidth(layer, s, font, size, rich));
+
+        /// <summary>
+        /// 兩欄的行對齊（Rules.AlignColumns）的量法：用資訊框的字級、打開格式標籤量第一欄，兩欄之間空 Rules.ColumnGapRatio 個字級。
+        /// 不寫在呼叫端本體的原因見 ChooseFormFor。
+        /// </summary>
+        static List<Line> AlignColumnsFor(Layer layer, List<Line> lines, LabelStyle style) =>
+            Rules.AlignColumns(lines, style.InfoSize * Rules.ColumnGapRatio, (s, rich) => MeasureWidth(layer, s, style.Font, style.InfoSize, rich));
 
         /// <summary>充能器的電池兩顆一行的量法：用資訊框的字級量兩顆一行的寬。不寫在呼叫端本體的原因見 ChooseFormFor。</summary>
         static List<Line> PairRechargerFor(Layer layer, List<Line> rows, LabelStyle style, float pad, float nameHeight, float itemWidth, float itemHeight) =>
