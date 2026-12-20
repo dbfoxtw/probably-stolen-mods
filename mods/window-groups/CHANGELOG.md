@@ -1,5 +1,17 @@
 # 版本紀錄（Changelog）
 
+## v2.7.1（2026-12-20）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 遊戲主選單的模組畫面選到這個 mod 時，顯示預覽圖（包裡多了 `preview.png`）。以前沒有圖：從 Workshop 訂閱的，遊戲解不開 Workshop 上會動的預覽圖（GIF）；手動安裝的，遊戲只讀包裡的圖。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- The Mods screen on the main menu now shows a preview image when you select this mod (the package now includes `preview.png`). Before, it showed none: the game can't read the animated Workshop preview (a GIF), and for manual installs it only uses an image inside the mod folder.
+
 ## v2.7.0（2026-12-13）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）
