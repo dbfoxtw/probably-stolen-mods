@@ -1,0 +1,42 @@
+# Translated from en.csv (key,value). Placeholders as in en.csv.
+product,Produkt: {0}
+product_count,Produkt: {0} x{1}
+product_count_boxes,Produkt: {0} x{1} (Schachteln: {2})
+range,{0}–{1}
+price_batch,{0} (Charge x{1}: {2})
+frame_quality,Druckqualität: {0}
+condition,Zustand: {0}
+note_base,Grundwerte; in einem 3D-Drucker richten sie sich nach dessen Modulen.
+search_hint,Namen suchen…
+sort_label,Sortieren:
+sort_name,Name
+sort_work,Arbeit
+sort_desc,Absteigend
+sort_asc,Aufsteigend
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0} ({1})
+cat_all,Alle
+cat_gun,Waffen
+cat_frame_part,Waffengehäuse & Waffenteile
+cat_mod_all,Waffenmods: Alle
+cat_mod,Waffenmods: {0}
+cat_slot_special,Spezial
+cat_melee,Nahkampf
+cat_ammo,Munition
+cat_bottle,Flaschen
+cat_other,Sonstiges
+cfg_tooltip,Produktinfo in Chip-Tooltips
+cfg_tooltip_tip,Tooltips von 3D-Druckerchips zeigen zusätzlich, was der Chip druckt, mit den unten eingeschalteten Abschnitten.
+cfg_printer,Produktinfo in 3D-Drucker-Tooltips
+cfg_printer_tip,Tooltips von 3D-Druckern zeigen zusätzlich, was der eingesetzte Chip druckt, so wie dieser Drucker es herstellt.
+cfg_menu,Neues Rezeptmenü
+cfg_menu_tip,Der programmierbare 3D-Druckerchip öffnet ein Menü mit Symbolen, Kategorien und Suche. Ausschalten, um das Fenster des Spiels zu nutzen, z. B. zusammen mit einer anderen Mod, die dieses Fenster ersetzt.
+cfg_type,Gegenstandstyp
+cfg_type_tip,Zeigt die Typen des Produkts, z. B. [Waffenmod], in Tooltips von Chips und 3D-Druckern und im Rezeptmenü.
+cfg_price,Preis
+cfg_price_tip,Zeigt Geschätzter Wert und Basiswert des Produkts, bei mehreren pro Druck auch die Summe der Charge, in Tooltips von Chips und 3D-Druckern und im Rezeptmenü.
+cfg_desc,Beschreibung
+cfg_desc_tip,Zeigt die Kurzbeschreibung des Produkts in Tooltips von Chips und 3D-Druckern und im Rezeptmenü.
+cfg_stats,Waffenwerte
+cfg_stats_tip,Zeigt Boni von Waffenmods und Waffenwerte wie im eigenen Tooltip des Gegenstands, die Druckqualität von Waffengehäusen und den Zustand von Nahkampfwaffen, in Tooltips von Chips und 3D-Druckern und im Rezeptmenü.

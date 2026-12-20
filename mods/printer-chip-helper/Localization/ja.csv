@@ -1,0 +1,42 @@
+# Translated from en.csv (key,value). Placeholders as in en.csv.
+product,生産物：{0}
+product_count,生産物：{0} x{1}
+product_count_boxes,生産物：{0} x{1}（{2}箱）
+range,{0}～{1}
+price_batch,{0}（まとめて x{1}：{2}）
+frame_quality,プリント品質：{0}
+condition,状態：{0}
+note_base,基本値です。3Dプリンターに挿すと、そのプリンターのモジュールで計算します。
+search_hint,名前で検索…
+sort_label,並べ替え：
+sort_name,名前
+sort_work,作業量
+sort_desc,高い順
+sort_asc,低い順
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0}（{1}）
+cat_all,すべて
+cat_gun,銃
+cat_frame_part,銃の骨格と部品
+cat_mod_all,改造パーツ：すべて
+cat_mod,改造パーツ：{0}
+cat_slot_special,特殊
+cat_melee,近接武器
+cat_ammo,弾薬
+cat_bottle,ボトル
+cat_other,その他
+cfg_tooltip,チップのツールチップに生産物
+cfg_tooltip_tip,3Dプリンターチップのツールチップに、プリントされるものを下でオンにした項目とともに表示します。
+cfg_printer,3Dプリンターのツールチップに生産物
+cfg_printer_tip,3Dプリンターのツールチップに、挿してあるチップでプリントされるものを、そのプリンターで作った場合の値で表示します。
+cfg_menu,新しいレシピメニュー
+cfg_menu_tip,3Dプリンターチップ（プログラミング可能）でアイコン・分類・検索つきのメニューを開きます。オフにするとゲーム本来のウィンドウを使います（このウィンドウを置き換える別のModと併用するときなど）。
+cfg_type,アイテムの種類
+cfg_type_tip,生産物の種類（例：[改造パーツ]）をチップと3Dプリンターのツールチップ、レシピメニューに表示します。
+cfg_price,価格
+cfg_price_tip,生産物の推定価格と基本価格を、一度に複数プリントするときはまとめての合計も、チップと3Dプリンターのツールチップ、レシピメニューに表示します。
+cfg_desc,説明
+cfg_desc_tip,生産物の短い説明をチップと3Dプリンターのツールチップ、レシピメニューに表示します。
+cfg_stats,ガンスミス性能
+cfg_stats_tip,改造パーツのボーナスと銃の性能（アイテム自身のツールチップと同じ）、銃の骨格のプリント品質、近接武器の状態をチップと3Dプリンターのツールチップ、レシピメニューに表示します。

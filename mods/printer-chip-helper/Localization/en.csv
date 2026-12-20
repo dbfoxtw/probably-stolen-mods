@@ -1,0 +1,52 @@
+# Text of this mod (ModHelper.GetLocalized). Format: key,value
+# product, product_count: first line added to a 3D Printer Chip tooltip ({0} product name, {1} how many one print makes, may be a range).
+# product_count_boxes: the same line for ammo reloading chips ({1} how many pieces, {2} how many boxes they are packed into; both may be ranges).
+# range: a range of values ({0} lowest, {1} highest). price_batch: {0} is the game's price line, {1} the count, {2} the batch total.
+# cat_*: categories of the Programmable 3D Printer Chip menu; cat_mod {0} is the game's slot name; cat_count {0} category, {1} recipes in it.
+# sort_label, sort_name, sort_work: the sort menu of the Programmable 3D Printer Chip menu (sort_label is the label before it;
+#   sort_name sorts by name, sort_work by the chip's Required Work; price and the six gun stats use cfg_price and the game's names).
+# sort_desc, sort_asc: the button next to the sort menu, showing the current direction for prices, work and gun stats
+#   (high to low, low to high); sort_az, sort_za: the same button when sorting by name.
+# cfg_printer, cfg_printer_tip: the switch for the product info in 3D Printer tooltips (the chip inserted in that printer).
+# cfg_*: settings (the gear on the main menu's Mods screen). Keep the placeholders.
+product,Product: {0}
+product_count,Product: {0} x{1}
+product_count_boxes,Product: {0} x{1} (boxes: {2})
+range,{0}–{1}
+price_batch,{0} (batch x{1}: {2})
+frame_quality,Print quality: {0}
+condition,Condition: {0}
+note_base,Base values; in a 3D Printer, they follow that printer's modules.
+search_hint,Search names…
+sort_label,Sort:
+sort_name,Name
+sort_work,Work
+sort_desc,High to low
+sort_asc,Low to high
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0} ({1})
+cat_all,All
+cat_gun,Guns
+cat_frame_part,Gun Frames & Parts
+cat_mod_all,Gun Mods: All
+cat_mod,Gun Mods: {0}
+cat_slot_special,Special
+cat_melee,Melee
+cat_ammo,Ammo
+cat_bottle,Bottles
+cat_other,Other
+cfg_tooltip,Product info in chip tooltips
+cfg_tooltip_tip,3D Printer Chip tooltips also show what the chip prints, with the sections turned on below.
+cfg_printer,Product info in 3D printer tooltips
+cfg_printer_tip,3D Printer tooltips also show what the inserted chip prints, as that printer makes it.
+cfg_menu,New recipe menu
+cfg_menu_tip,The Programmable 3D Printer Chip opens a menu with item icons, categories and search. Turn it off to use the game's own window, for example with another mod that replaces that window.
+cfg_type,Item type
+cfg_type_tip,Show the product's item types, such as [Gun Mod], in chip and 3D printer tooltips and the recipe menu.
+cfg_price,Price
+cfg_price_tip,Show the product's Est. Value and Base Value, plus the batch total when a chip prints more than one, in chip and 3D printer tooltips and the recipe menu.
+cfg_desc,Description
+cfg_desc_tip,Show the product's short description in chip and 3D printer tooltips and the recipe menu.
+cfg_stats,Gunsmith stats
+cfg_stats_tip,Show gun mod bonuses and gun stats as in the item's own tooltip, a gun frame's print quality and a melee weapon's condition, in chip and 3D printer tooltips and the recipe menu.

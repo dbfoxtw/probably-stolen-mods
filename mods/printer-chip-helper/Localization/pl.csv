@@ -1,0 +1,42 @@
+# Translated from en.csv (key,value). Placeholders as in en.csv.
+product,Produkt: {0}
+product_count,Produkt: {0} x{1}
+product_count_boxes,Produkt: {0} x{1} (pudełka: {2})
+range,{0}–{1}
+price_batch,{0} (partia x{1}: {2})
+frame_quality,Jakość druku: {0}
+condition,Stan: {0}
+note_base,Wartości podstawowe; w drukarce 3D zależą od jej modułów.
+search_hint,Szukaj nazwy…
+sort_label,Sortuj:
+sort_name,Nazwa
+sort_work,Praca
+sort_desc,Malejąco
+sort_asc,Rosnąco
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0} ({1})
+cat_all,Wszystko
+cat_gun,Broń palna
+cat_frame_part,Szkielety i elementy broni
+cat_mod_all,Modyfikacje broni: wszystkie
+cat_mod,Modyfikacje broni: {0}
+cat_slot_special,Specjalne
+cat_melee,Broń ręczna
+cat_ammo,Amunicja
+cat_bottle,Butelki
+cat_other,Inne
+cfg_tooltip,Produkt w podpowiedziach czipów
+cfg_tooltip_tip,Podpowiedzi czipów do drukarki 3D pokazują też, co czip drukuje, z sekcjami włączonymi poniżej.
+cfg_printer,Produkt w podpowiedziach drukarek 3D
+cfg_printer_tip,Podpowiedzi drukarek 3D pokazują też, co drukuje włożony czip, tak jak wykona to ta drukarka.
+cfg_menu,Nowe menu przepisów
+cfg_menu_tip,Programowalny czip do drukarki 3D otwiera menu z ikonami, kategoriami i wyszukiwaniem. Wyłącz, aby używać okna z gry, np. razem z innym modem, który je zastępuje.
+cfg_type,Typ przedmiotu
+cfg_type_tip,Pokazuje typy produktu, np. [Modyfikacje broni], w podpowiedziach czipów i drukarek 3D oraz w menu przepisów.
+cfg_price,Cena
+cfg_price_tip,Pokazuje wartość szac. i wartość podst. produktu oraz sumę partii, gdy czip drukuje kilka sztuk, w podpowiedziach czipów i drukarek 3D oraz w menu przepisów.
+cfg_desc,Opis
+cfg_desc_tip,Pokazuje krótki opis produktu w podpowiedziach czipów i drukarek 3D oraz w menu przepisów.
+cfg_stats,Parametry rusznikarskie
+cfg_stats_tip,Pokazuje bonusy modyfikacji broni i parametry broni jak w podpowiedzi przedmiotu, jakość druku szkieletów i stan broni ręcznej, w podpowiedziach czipów i drukarek 3D oraz w menu przepisów.

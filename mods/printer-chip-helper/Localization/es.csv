@@ -1,0 +1,42 @@
+# Translated from en.csv (key,value). Placeholders as in en.csv.
+product,Producto: {0}
+product_count,Producto: {0} x{1}
+product_count_boxes,Producto: {0} x{1} (cajas: {2})
+range,{0}–{1}
+price_batch,{0} (lote x{1}: {2})
+frame_quality,Calidad de impresión: {0}
+condition,Estado: {0}
+note_base,Valores base; en una impresora 3D, siguen sus módulos.
+search_hint,Buscar nombre…
+sort_label,Ordenar:
+sort_name,Nombre
+sort_work,Progreso
+sort_desc,Mayor a menor
+sort_asc,Menor a mayor
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0} ({1})
+cat_all,Todo
+cat_gun,Armas de fuego
+cat_frame_part,Armazones y componentes
+cat_mod_all,Accesorios: todos
+cat_mod,Accesorios: {0}
+cat_slot_special,Especial
+cat_melee,Cuerpo a cuerpo
+cat_ammo,Munición
+cat_bottle,Botellas
+cat_other,Otros
+cfg_tooltip,Info del producto en los microchips
+cfg_tooltip_tip,Las descripciones de los microchips de impresión 3D muestran también lo que imprimen, con las secciones activadas abajo.
+cfg_printer,Info del producto en las impresoras 3D
+cfg_printer_tip,Las descripciones de las impresoras 3D muestran también lo que imprime el microchip insertado, tal como lo fabrica esa impresora.
+cfg_menu,Nuevo menú de recetas
+cfg_menu_tip,El microchip de impresión 3D grabable abre un menú con iconos, categorías y búsqueda. Desactívalo para usar la ventana del juego, por ejemplo con otro mod que la reemplace.
+cfg_type,Tipo de objeto
+cfg_type_tip,Muestra los tipos del producto, por ejemplo [Accesorio para armas], en los microchips, las impresoras 3D y el menú de recetas.
+cfg_price,Precio
+cfg_price_tip,Muestra el precio estimado y el precio base del producto, y el total del lote cuando un microchip imprime varios, en los microchips, las impresoras 3D y el menú de recetas.
+cfg_desc,Descripción
+cfg_desc_tip,Muestra la descripción breve del producto en los microchips, las impresoras 3D y el menú de recetas.
+cfg_stats,Estadísticas de armero
+cfg_stats_tip,Muestra las bonificaciones de los accesorios y las estadísticas de las armas como en la descripción del objeto, la calidad de impresión de los armazones y el estado de las armas cuerpo a cuerpo, en los microchips, las impresoras 3D y el menú de recetas.

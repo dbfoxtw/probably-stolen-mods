@@ -1,0 +1,42 @@
+# Translated from en.csv (key,value). Placeholders as in en.csv.
+product,产物：{0}
+product_count,产物：{0} x{1}
+product_count_boxes,产物：{0} x{1}（{2} 盒）
+range,{0}～{1}
+price_batch,{0}（整批 x{1}：{2}）
+frame_quality,打印质量：{0}
+condition,状态：{0}
+note_base,基础数值；插在3D打印机里时按那台的模组计算。
+search_hint,搜索名称…
+sort_label,排序：
+sort_name,名称
+sort_work,工作量
+sort_desc,高到低
+sort_asc,低到高
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0}（{1}）
+cat_all,全部
+cat_gun,枪
+cat_frame_part,枪框与枪零件
+cat_mod_all,配件：全部
+cat_mod,配件：{0}
+cat_slot_special,特殊槽位
+cat_melee,近战
+cat_ammo,弹药
+cat_bottle,瓶子
+cat_other,其他
+cfg_tooltip,芯片提示框显示产物信息
+cfg_tooltip_tip,3D打印机芯片的提示框加上打印出来的产物，显示下面开启的段落。
+cfg_printer,3D打印机提示框显示产物信息
+cfg_printer_tip,3D打印机的提示框加上插着的芯片打印出来的产物，照那台打印机计算。
+cfg_menu,新的配方菜单
+cfg_menu_tip,可编程3D打印机芯片打开带产物图标、分类与搜索的菜单。关掉就用游戏原本的窗口，例如和其他替换这个窗口的 mod 一起用时。
+cfg_type,类型
+cfg_type_tip,在芯片与3D打印机的提示框、配方菜单显示产物的类型，例如 [枪械模组]。
+cfg_price,价格
+cfg_price_tip,在芯片与3D打印机的提示框、配方菜单显示产物的预估价值、基础价值；一次打印多个时加上整批合计。
+cfg_desc,说明
+cfg_desc_tip,在芯片与3D打印机的提示框、配方菜单显示产物的简短说明。
+cfg_stats,枪匠参数
+cfg_stats_tip,在芯片与3D打印机的提示框、配方菜单显示配件的加成、枪的数值（和物品自己的提示框一样）、枪框的打印质量、近战武器的状态。

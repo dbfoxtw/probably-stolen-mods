@@ -1,0 +1,43 @@
+# 手寫的繁中（台灣用語）：遊戲是中文、繁中 mod（dbfoxtw.zh-hant）有在跑時，mod 的 Loc 用這份。格式：key,值
+# key 和 en.csv、zh.csv 一樣（tools/locale_check.py 要求）。佔位符的意思見 en.csv 開頭。
+product,產物：{0}
+product_count,產物：{0} x{1}
+product_count_boxes,產物：{0} x{1}（{2} 盒）
+range,{0}～{1}
+price_batch,{0}（整批 x{1}：{2}）
+frame_quality,列印品質：{0}
+condition,狀態：{0}
+note_base,基本值；插在3D印表機裡時照那台的模組計算。
+search_hint,搜尋名稱…
+sort_label,排列：
+sort_name,名稱
+sort_work,工作量
+sort_desc,高到低
+sort_asc,低到高
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0}（{1}）
+cat_all,全部
+cat_gun,槍
+cat_frame_part,槍框與槍零件
+cat_mod_all,配件：全部
+cat_mod,配件：{0}
+cat_slot_special,特殊插槽
+cat_melee,近戰
+cat_ammo,彈藥
+cat_bottle,瓶子
+cat_other,其他
+cfg_tooltip,晶片提示框顯示產物資訊
+cfg_tooltip_tip,3D印表機晶片的提示框加上印出來的產物，顯示下面開著的段落。
+cfg_printer,3D印表機提示框顯示產物資訊
+cfg_printer_tip,3D印表機的提示框加上插著的晶片印出來的產物，照那台印表機計算。
+cfg_menu,新的配方選單
+cfg_menu_tip,可編程3D印表機晶片打開有產物圖示、分類與搜尋的選單。關掉就用遊戲原本的視窗，例如和其他換掉這個視窗的 mod 一起用時。
+cfg_type,類型
+cfg_type_tip,在晶片與3D印表機的提示框、配方選單顯示產物的類型，例如 [槍械模組]。
+cfg_price,價格
+cfg_price_tip,在晶片與3D印表機的提示框、配方選單顯示產物的預估價值、基礎價值；一次印好幾個時加上整批合計。
+cfg_desc,說明
+cfg_desc_tip,在晶片與3D印表機的提示框、配方選單顯示產物的簡短說明。
+cfg_stats,槍匠參數
+cfg_stats_tip,在晶片與3D印表機的提示框、配方選單顯示配件的加成、槍的數值（和物品自己的提示框一樣）、槍框的列印品質、近戰武器的狀態。

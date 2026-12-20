@@ -1,0 +1,42 @@
+# Translated from en.csv (key,value). Placeholders as in en.csv.
+product,Produit : {0}
+product_count,Produit : {0} x{1}
+product_count_boxes,Produit : {0} x{1} (boîtes : {2})
+range,{0}–{1}
+price_batch,{0} (lot x{1} : {2})
+frame_quality,Qualité d'impression : {0}
+condition,État : {0}
+note_base,Valeurs de base ; dans une imprimante 3D, elles suivent ses modules.
+search_hint,Rechercher un nom…
+sort_label,Trier :
+sort_name,Nom
+sort_work,Progression
+sort_desc,Décroissant
+sort_asc,Croissant
+sort_az,A–Z
+sort_za,Z–A
+cat_count,{0} ({1})
+cat_all,Tout
+cat_gun,Armes à feu
+cat_frame_part,Carcasses et pièces d'arme
+cat_mod_all,Mods pour arme : tous
+cat_mod,Mods pour arme : {0}
+cat_slot_special,Option
+cat_melee,Corps à corps
+cat_ammo,Munitions
+cat_bottle,Bouteilles
+cat_other,Autres
+cfg_tooltip,Infos produit dans les infobulles de puce
+cfg_tooltip_tip,Les infobulles des puces 3D montrent aussi ce que la puce imprime, avec les sections activées ci-dessous.
+cfg_printer,Infos produit dans les infobulles d'imprimante 3D
+cfg_printer_tip,Les infobulles des imprimantes 3D montrent aussi ce que la puce insérée imprime, tel que cette imprimante le fabrique.
+cfg_menu,Nouveau menu de recettes
+cfg_menu_tip,La puce 3D programmable ouvre un menu avec icônes, catégories et recherche. Désactivez-le pour utiliser la fenêtre du jeu, par exemple avec un autre mod qui remplace cette fenêtre.
+cfg_type,Type d'objet
+cfg_type_tip,Affiche les types du produit, par exemple [Mod pour arme], dans les infobulles de puce et d'imprimante 3D et le menu de recettes.
+cfg_price,Prix
+cfg_price_tip,Affiche la valeur estimée et la valeur de base du produit, et le total du lot quand une puce en imprime plusieurs, dans les infobulles de puce et d'imprimante 3D et le menu de recettes.
+cfg_desc,Description
+cfg_desc_tip,Affiche la description courte du produit dans les infobulles de puce et d'imprimante 3D et le menu de recettes.
+cfg_stats,Stats d'armurier
+cfg_stats_tip,Affiche les bonus des mods pour arme et les stats des armes comme dans l'infobulle de l'objet, la qualité d'impression des carcasses et l'état des armes de corps à corps, dans les infobulles de puce et d'imprimante 3D et le menu de recettes.

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 離線測試：產物分類、下拉選單的分類與數量、清單排序與搜尋、隨印表機變的數值的換算（ChipRules）、介面字串挑語言（LocPick）、語系檔的 key 與佔位符
+       （不用開遊戲、不需要遊戲的組件）。
+       執行方式見 Program.cs 開頭 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\src\ChipRules.cs" Link="ChipRules.cs" />
+    <Compile Include="..\src\LocPick.cs" Link="LocPick.cs" />
+  </ItemGroup>
+
+</Project>
