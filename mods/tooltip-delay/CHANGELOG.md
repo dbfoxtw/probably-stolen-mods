@@ -1,5 +1,17 @@
 # 版本紀錄（Changelog）
 
+## v1.0.3（2026-12-20）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 主選單的模組畫面選到這個 mod 時，會顯示它的預覽圖（之前沒有圖）。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- The Mods screen of the main menu now shows a preview image when this mod is selected (it used to show none).
+
 ## v1.0.2（2026-12-13）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）
