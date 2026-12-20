@@ -1,5 +1,17 @@
 # 版本紀錄（Changelog）
 
+## v2.3.2（2026-12-20）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+
+- 包裡多了一張預覽圖（`preview.png`）：在主選單的模組畫面選到這個 mod 時會顯示。以前那裡沒有圖：從 Nexus、GitHub 下載的包裡沒有這張；從 Steam 工作坊訂閱的，工作坊的預覽圖是動圖，遊戲顯示不出來。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5)
+
+- The mod now includes a preview image (`preview.png`), shown on the main menu's Mods screen when you select this mod. Before, there was no image there: the downloads from Nexus and GitHub didn't include one, and the Steam Workshop preview is an animated GIF, which the game can't show.
+
 ## v2.3.1（2026-12-13）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）
