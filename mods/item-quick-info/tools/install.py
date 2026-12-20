@@ -18,6 +18,7 @@ Probably Stolen_Data\Managed（只讀）。
   python tools/install.py package      編譯後打包給玩家的 zip（build\ProbablyStolen-ItemQuickInfo-<版本>.zip，最上層是
                                        dbfoxtw.item-quick-info\，不動遊戲；--out 改輸出資料夾）
 都可加 --game "遊戲資料夾"（也可設環境變數 PS_GAME_DIR）。
+安裝、打包都會把 mod 根目錄的 preview.png（主選單的模組畫面顯示的圖）放進 mod 資料夾最上層；沒有這張圖時只印提醒、照樣繼續。
 第一次安裝後，要在遊戲的 mod 管理畫面啟用這個 mod，再重開遊戲。
 找遊戲資料夾、編譯、產生 manifest.xml、安裝、打包的做法在共用的 modkit.py（Probably Stolen 的 mod 都用同一份），
 這裡只寫這個 mod 的設定。
@@ -25,6 +26,7 @@ Probably Stolen_Data\Managed（只讀）。
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
@@ -33,7 +35,33 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(next((d for d in (HERE, *(p / "tools" for p in HERE.parents)) if (d / "modkit.py").is_file()), HERE)))
 import modkit  # noqa: E402
 
-MOD = modkit.OfficialMod(
+# 主選單的模組畫面選到這個 mod 時顯示的圖。遊戲讀 mod 資料夾最上層的 preview.png：不是從 Workshop 裝的
+# （Nexus、手動解壓、install）只讀這張；從 Workshop 裝的先抓 Workshop 的預覽圖，那張是 GIF，遊戲解不開，也退回讀這張。
+# 公開 repo 沒有這張圖（圖裡有遊戲的截圖），從原始碼建置照樣能裝、能打包，只是模組畫面沒有圖。
+PREVIEW = HERE.parent / "preview.png"
+
+
+def add_preview(dest: Path) -> None:
+    """把 preview.png 放進 mod 資料夾最上層；沒有就印提醒、照樣繼續。"""
+    if PREVIEW.is_file():
+        shutil.copy2(PREVIEW, dest / PREVIEW.name)
+    else:
+        print("提醒：沒有 preview.png（主選單的模組畫面選到這個 mod 時顯示的圖），模組畫面不會顯示預覽圖。")
+
+
+class ItemQuickInfoMod(modkit.OfficialMod):
+    """OfficialMod 加上 preview.png：安裝、打包、check 的官方掃描都經過 fill，三邊放進去的檔一樣。
+    不改共用的 modkit.py：它是每個 mod 共用的打包程式，改了每個 mod 傳上去的內容都要重新確認。"""
+
+    def fill(self, dest: Path, version: str, extra=None) -> None:
+        def add(d: Path) -> None:
+            add_preview(d)
+            if extra:
+                extra(d)
+        super().fill(dest, version, add)
+
+
+MOD = ItemQuickInfoMod(
     root=HERE.parent,
     mod_id="dbfoxtw.item-quick-info",  # 和 mod/src/ItemQuickInfoMod.cs 的 ModId 一致
     name="Item Quick Info",

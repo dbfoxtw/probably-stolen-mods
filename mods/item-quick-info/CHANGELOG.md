@@ -1,5 +1,19 @@
 # 版本紀錄（Changelog）
 
+## v1.11.1（2026-12-20）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+
+- 主選單的「模組」畫面選到物品速覽時，會顯示預覽圖：mod 資料夾裡多了一張靜態的 `preview.png`。從 Nexus 或 GitHub 手動安裝的以前一直沒有圖；從 Workshop 訂閱的，Workshop 的預覽圖換成會動的 GIF 以後，遊戲顯示不出來，也沒有圖。
+- 程式沒有改。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta)
+
+- The Mods screen of the main menu now shows a preview image for Item Quick Info: the mod folder now includes a still `preview.png`. Manual installs from Nexus or GitHub never had one, and Workshop installs lost theirs when the Workshop preview became an animated GIF, which the game can't show.
+- No code changes.
+
 ## v1.11.0（2026-12-19）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）

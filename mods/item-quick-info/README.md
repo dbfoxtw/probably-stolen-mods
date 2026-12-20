@@ -174,7 +174,7 @@
 1. 關閉遊戲，執行 `install.bat`：建置後安裝到遊戲的 `Mods\dbfoxtw.item-quick-info\`（整個資料夾清空重放；第一次要在模組畫面啟用、重開遊戲）。移除用 `uninstall.bat`（設定與按鍵保留）。
    - 遊戲不在 Steam 預設位置時，加上 `--game "遊戲資料夾"`。
    - 除錯模式：加上 `--debug`，每次開始顯示時，存檔資料夾的 `Player.log` 會記畫了幾個資訊框、前 20 個物品的內容。
-2. 只建置、不安裝：`python tools/install.py build`；打包玩家用的壓縮檔：`python tools/install.py package`（壓縮檔最上層是 `dbfoxtw.item-quick-info` 資料夾，和 Steam 工作坊的內容一樣）。
+2. 只建置、不安裝：`python tools/install.py build`；打包玩家用的壓縮檔：`python tools/install.py package`（壓縮檔最上層是 `dbfoxtw.item-quick-info` 資料夾，和 Steam 工作坊的內容一樣，只少了模組畫面的預覽圖 `preview.png`：這張圖不在公開的 repo 裡）。
 3. 離線測試（資訊框的排版、每台機器的判斷、充電的計算、設定的讀寫，不需要遊戲）：`dotnet run --project mod\verify`。
 
 ## 授權
@@ -326,6 +326,6 @@ If the mod is both in your `Mods` folder and subscribed on the Workshop, the gam
 - "Container & Tab Switch" on the Steam Workshop also uses Tab: if you use both, change one of them to another key.
 - Other mods that also draw markers on items (e.g. ones that always show water levels or battery charge) may put theirs on the same item as this mod's.
 
-**Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\item-quick-info` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the game on VERSION 101-REV5 or later, whose `Probably Stolen_Data\Managed` is referenced at build time). It installs into `Mods\dbfoxtw.item-quick-info\`; activate it on the Mods screen and restart the first time. Add `--game "game folder"` if the game is not in a default Steam library, and `--debug` to log, in `Player.log` in the save folder, how many info boxes were drawn and what the first 20 items show each time the info boxes appear. `uninstall.bat` removes it (settings and keys are kept). `python tools/install.py package` builds the player zip (its top level is the `dbfoxtw.item-quick-info` folder, the same content as on the Steam Workshop); `dotnet run --project mod\verify` runs the offline tests.
+**Build from source** (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\item-quick-info` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the game on VERSION 101-REV5 or later, whose `Probably Stolen_Data\Managed` is referenced at build time). It installs into `Mods\dbfoxtw.item-quick-info\`; activate it on the Mods screen and restart the first time. Add `--game "game folder"` if the game is not in a default Steam library, and `--debug` to log, in `Player.log` in the save folder, how many info boxes were drawn and what the first 20 items show each time the info boxes appear. `uninstall.bat` removes it (settings and keys are kept). `python tools/install.py package` builds the player zip (its top level is the `dbfoxtw.item-quick-info` folder, the same content as on the Steam Workshop except the Mods screen preview image `preview.png`, which isn't in this repository); `dotnet run --project mod\verify` runs the offline tests.
 
 **License:** MIT for the code in this folder (`mods/item-quick-info`). The game's text, names, and assets belong to Questing Goose Studio.
