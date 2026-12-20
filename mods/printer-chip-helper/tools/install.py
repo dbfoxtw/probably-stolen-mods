@@ -52,10 +52,11 @@ MOD = PrinterChipHelperMod(
     root=ROOT,
     mod_id="dbfoxtw.printer-chip-helper",  # 和 mod/src/PrinterChipHelperMod.cs 的 ModId 一致
     name="Printer Chip Helper",
-    # 模組畫面的介紹（1.0.0 定稿）
+    # 模組畫面的介紹（1.0.0 定稿，1.1.0 最後加客人賣的晶片那句）
     description=("3D Printer Chip tooltips also show what the chip prints: item type, price, gunsmith stats and description; "
                  "3D Printer tooltips show the same for the inserted chip. The Programmable 3D Printer Chip gets a new recipe "
-                 "menu with item icons, categories, sorting and search."),
+                 "menu with item icons, categories, sorting and search. A chip a customer is selling also shows whether you "
+                 "already have its recipe."),
     assembly="ProbablyStolenPrinterChipHelper",
     zip_name="ProbablyStolen-PrinterChipHelper",
     debug_note=("這個檔存在時，mod 會把提示框組了哪個產物（數量、價格、印表機品質）、新選單開了幾列、快取建了哪些項目寫進 Player.log"

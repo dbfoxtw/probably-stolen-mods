@@ -7,6 +7,8 @@ price_batch,{0} (Charge x{1}: {2})
 frame_quality,Druckqualität: {0}
 condition,Zustand: {0}
 note_base,Grundwerte; in einem 3D-Drucker richten sie sich nach dessen Modulen.
+have_yes,Rezept schon vorhanden
+have_no,Rezept noch nicht vorhanden
 search_hint,Namen suchen…
 sort_label,Sortieren:
 sort_name,Name
@@ -32,6 +34,8 @@ cfg_printer,Produktinfo in 3D-Drucker-Tooltips
 cfg_printer_tip,Tooltips von 3D-Druckern zeigen zusätzlich, was der eingesetzte Chip druckt, so wie dieser Drucker es herstellt.
 cfg_menu,Neues Rezeptmenü
 cfg_menu_tip,Der programmierbare 3D-Druckerchip öffnet ein Menü mit Symbolen, Kategorien und Suche. Ausschalten, um das Fenster des Spiels zu nutzen, z. B. zusammen mit einer anderen Mod, die dieses Fenster ersetzt.
+cfg_have,Rezeptprüfung in Chip-Tooltips
+cfg_have_tip,Ein 3D-Druckerchip, den ein Kunde verkauft, zeigt, ob dein Laden sein Rezept schon hat.\nOff = nicht anzeigen\nChips only = nur ein echter Chip zählt\n+ Programmable = ein auf einem programmierbaren 3D-Druckerchip gespeichertes Rezept zählt auch
 cfg_type,Gegenstandstyp
 cfg_type_tip,Zeigt die Typen des Produkts, z. B. [Waffenmod], in Tooltips von Chips und 3D-Druckern und im Rezeptmenü.
 cfg_price,Preis

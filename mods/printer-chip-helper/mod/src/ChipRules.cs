@@ -155,9 +155,58 @@ namespace ProbablyStolenPrinterChipHelper
     }
 
     /// <summary>
+    /// 「已有這個配方」算不算可編程晶片記住的配方（設定 RecipeCheck 的三選一；ChipRules.ParseRecipeMode 從設定的字轉過來）：
+    /// Off 不寫；ChipsOnly 只看店裡的實體晶片；WithProgrammable 實體或自己的可編程晶片記住的配方。
+    /// </summary>
+    enum RecipeMode
+    {
+        Off,
+        ChipsOnly,
+        WithProgrammable,
+    }
+
+    /// <summary>
+    /// 店裡自己的晶片（全店清單＋垃圾場藏匿處停放的，自己的、不在垃圾桶今晚會清掉的、不在鎖著的箱子裡；RecipeCheck.Collect 收）：
+    /// 實體晶片的 identifier，與自己的可編程晶片記住的配方（記憶裡的晶片 identifier＋選用中的那個）。三選一在 Has 才套，換設定不用重收。
+    /// 不碰 Unity：哪些物品、是不是自己的在 RecipeCheck，離線測試直接 Add（照物品速覽的同一套算法）。
+    /// </summary>
+    sealed class RecipeSet
+    {
+        readonly HashSet<string> _chips = new HashSet<string>(StringComparer.Ordinal);
+        readonly HashSet<string> _remembered = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// 加一片自己的晶片：identifier 算「實體」（可編程晶片本身也收，但它被賣時不問，ChipRules.AsksRecipe）；可編程晶片另外把記憶
+        /// （memory：遊戲 PROGRAMMABLE_CHIP_MEMORY_STRING，分號隔開）與選用中的配方（active：PROGRAMMABLE_CHIP_ACTIVE_STRING）算進「記住的配方」
+        /// （選用中的照理在記憶裡，兩個都收以防萬一）。identifier 是空的不收。
+        /// </summary>
+        internal void Add(string identifier, bool programmable, string memory = null, string active = null)
+        {
+            if (!string.IsNullOrEmpty(identifier)) _chips.Add(identifier);
+            if (!programmable) return;
+            foreach (var id in ChipRules.ParseMemory(memory)) _remembered.Add(id);
+            if (!string.IsNullOrEmpty(active)) _remembered.Add(active);
+        }
+
+        /// <summary>
+        /// 店裡有沒有同一種（同一種＝晶片的 identifier 一樣）：Off 一律 false；ChipsOnly 只看實體；WithProgrammable 實體或記住的配方。
+        /// </summary>
+        internal bool Has(string identifier, RecipeMode mode)
+        {
+            if (mode == RecipeMode.Off || string.IsNullOrEmpty(identifier)) return false;
+            if (_chips.Contains(identifier)) return true;
+            return mode == RecipeMode.WithProgrammable && _remembered.Contains(identifier);
+        }
+
+        /// <summary>實體幾種、記住的配方幾種（除錯 log 用）。</summary>
+        internal int ChipKinds => _chips.Count;
+        internal int RememberedKinds => _remembered.Count;
+    }
+
+    /// <summary>
     /// 不碰 Unity 與遊戲型別的規則，mod/verify 離線測：
     /// 產物分類、下拉選單只列有的分類與數量、清單每列的名稱、排序（名稱與八種數值，正反兩個方向）與搜尋、方向按鈕的字、數值欄的字、
-    /// 下拉選單展開的清單要加寬多少、隨印表機變的數值的換算。
+    /// 下拉選單展開的清單要加寬多少、隨印表機變的數值的換算、「已有這個配方」的設定與要不要問、可編程晶片的記憶、垃圾桶今晚會清掉的。
     /// tag 名稱是遊戲的識別字串（不是給玩家看的文字），照遊戲的常數寫在這裡，離線測試才不需要遊戲的組件。
     /// </summary>
     static class ChipRules
@@ -698,6 +747,75 @@ namespace ProbablyStolenPrinterChipHelper
         {
             into.Clear();
             if (now != null) into.AddRange(now);
+        }
+
+        // ── 已有這個配方（1.1.0）──
+
+        /// <summary>設定「晶片提示框顯示是否已有配方」的 ModConfig key（存進設定檔，不要改）。</summary>
+        internal const string RecipeCheckEntryName = "RecipeCheck";
+
+        // 三選一的選項。遊戲的設定視窗照字面顯示下拉選項、選到的字原樣存進設定檔，所以只能是固定的英文，
+        // 各語言的意思寫在說明欄（cfg_have_tip）。這三個字存進設定檔，不要改
+        internal const string RecipeCheckOff = "Off";
+        internal const string RecipeCheckChipsOnly = "Chips only";
+        internal const string RecipeCheckWithProgrammable = "+ Programmable";
+        /// <summary>下拉選單的選項（設定視窗照這個順序列）。</summary>
+        internal static readonly string[] RecipeCheckChoices = { RecipeCheckOff, RecipeCheckChipsOnly, RecipeCheckWithProgrammable };
+        /// <summary>預設「含可編程」（和物品速覽一樣）。</summary>
+        internal const string RecipeCheckDefault = RecipeCheckWithProgrammable;
+
+        /// <summary>
+        /// 設定的字 → 三選一。比對分大小寫（遊戲存的就是選項的原字）；不認得的值（手改設定檔、空字串、null）當成預設的含可編程
+        /// （遊戲讀設定檔時本來就會換回預設，這裡再保險一次）。
+        /// </summary>
+        internal static RecipeMode ParseRecipeMode(string value)
+        {
+            if (value == RecipeCheckOff) return RecipeMode.Off;
+            if (value == RecipeCheckChipsOnly) return RecipeMode.ChipsOnly;
+            return RecipeMode.WithProgrammable;
+        }
+
+        /// <summary>
+        /// 要不要在這片晶片的提示框寫「已有／還沒有這個配方」：只問不是自己的晶片（客人擺在桌上賣的、訂單的獎勵），自己的一律不寫；
+        /// 可編程晶片本身被賣時不寫（它本來就預期要好幾片，照物品速覽）；三選一是 Off 時不寫、也不收集店裡的晶片。
+        /// </summary>
+        internal static bool AsksRecipe(bool owned, bool programmable, RecipeMode mode) => !owned && !programmable && mode != RecipeMode.Off;
+
+        /// <summary>
+        /// 可編程晶片的記憶（遊戲 PROGRAMMABLE_CHIP_MEMORY_STRING：晶片的 identifier 用分號隔開）拆成一個一個；空的段跳過（遊戲也是只留長度大於 0 的）。
+        /// null、空字串回空的。一秒最多收集一次（RecipeCheck），配置不要緊。
+        /// </summary>
+        internal static List<string> ParseMemory(string memory)
+        {
+            var ids = new List<string>();
+            if (string.IsNullOrEmpty(memory)) return ids;
+            foreach (var id in memory.Split(';'))
+                if (id.Length > 0) ids.Add(id);
+            return ids;
+        }
+
+        /// <summary>
+        /// 垃圾桶裡今晚會被清掉、算「店裡有」時不算的物品（照物品速覽）：遊戲每晚的 PlayerStore.ClearTrash 把垃圾桶（EmporiumEntry.trashcan）底下
+        /// 全部的物品銷毀，只留夾層（smuggler_bay_mod，IsKeptInTrash）本身與它底下的東西（危險廢棄物也留，但它不是晶片，這裡不用跟）。
+        /// 不扣的話，自己唯一的那片丟進垃圾桶、當天客人賣同一種時寫「已有」，玩家沒買，晚上垃圾桶清掉就沒有了。
+        /// underTrash＝垃圾桶底下全部的物品（遊戲 ClearTrash 用的同一個 GraphUtils.FindAllChildrenType）、isKept＝是不是夾層、childrenOf＝夾層底下全部的物品。
+        /// 沒有要清掉的回 null。T 是遊戲的物品，這裡不碰（離線測試給假的）。
+        /// </summary>
+        internal static HashSet<T> Trashed<T>(List<T> underTrash, Func<T, bool> isKept, Func<T, List<T>> childrenOf) where T : class
+        {
+            if (underTrash == null || underTrash.Count == 0) return null;
+            var trashed = new HashSet<T>();
+            foreach (var x in underTrash)
+                if (x != null) trashed.Add(x);
+            foreach (var x in underTrash)
+            {
+                if (x == null || !isKept(x)) continue;
+                trashed.Remove(x);
+                var kept = childrenOf(x);
+                if (kept != null)
+                    foreach (var k in kept) if (k != null) trashed.Remove(k);
+            }
+            return trashed.Count == 0 ? null : trashed;
         }
     }
 }

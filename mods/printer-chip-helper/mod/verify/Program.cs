@@ -11,7 +11,8 @@ namespace ProbablyStolenPrinterChipHelper.Verify
     /// 離線測試（不用開遊戲）：產物分類（原版每一種產物至少一個例子，加上 mod 晶片的退路）、下拉選單只列有的分類＋數量、
     /// 清單排序與搜尋（原字與畫面上顯示的字都比）、每列的名稱「產物名稱 x數量」、排列（名稱、價格、工作量、六項槍匠參數，正反兩個方向）、
     /// 方向按鈕的字、數值欄的字、下拉展開的清單要加寬多少、
-    /// 隨印表機變的數值的換算、彈藥的個數／盒數與價格、許可證變了沒（ChipRules）、
+    /// 隨印表機變的數值的換算、彈藥的個數／盒數與價格、許可證變了沒、「已有這個配方」的設定、要不要問、記憶與垃圾桶（ChipRules、RecipeSet）、
+    /// 設定的順序（讀 Settings.cs 的原始碼）、已有這個配方的防呆（讀 RecipeCheck.cs、PrinterChipHelperMod.cs 的原始碼）、
     /// 介面字串挑語言（LocPick）、9 個語系檔的 key 與佔位符一致（tools/locale_check.py 在根目錄的 check 也會查，這裡先擋）。
     /// 測試資料的名稱都是虛構的（Widget、Gadget…），這個資料夾會同步到公開 repo，不放遊戲的原文。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify -c Release
@@ -44,6 +45,9 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             PrinterMathTest();
             AmmoTest();
             PermitsTest();
+            RecipeTest();
+            SettingsOrderTest();
+            RecipeSourceTest();
             LocPickTest();
             CsvTest();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
@@ -709,6 +713,204 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             Eq(seen.Count, 0, "許可證：沒有存檔時記成空的");
         }
 
+        /// <summary>
+        /// 已有這個配方（1.1.0）：設定的字轉三選一（不認得的當預設）、要不要問（自己的、可編程晶片本身、Off 都不問）、
+        /// 可編程晶片的記憶拆開、實體與記住的配方在兩種模式下的結果、垃圾桶今晚會清掉的（夾層本身與它底下的不算）。
+        /// </summary>
+        static void RecipeTest()
+        {
+            // 設定的字（存進設定檔，不能改）與預設
+            Eq(ChipRules.RecipeCheckEntryName, "RecipeCheck", "設定的 key");
+            Eq(string.Join("|", ChipRules.RecipeCheckChoices), "Off|Chips only|+ Programmable", "三選一的選項（固定英文、這個順序）");
+            Eq(ChipRules.RecipeCheckDefault, "+ Programmable", "預設是含可編程");
+            Eq(ChipRules.ParseRecipeMode("Off"), RecipeMode.Off, "Off");
+            Eq(ChipRules.ParseRecipeMode("Chips only"), RecipeMode.ChipsOnly, "Chips only");
+            Eq(ChipRules.ParseRecipeMode("+ Programmable"), RecipeMode.WithProgrammable, "+ Programmable");
+            Eq(ChipRules.ParseRecipeMode("chips only"), RecipeMode.WithProgrammable, "大小寫不同：不認得，當預設");
+            Eq(ChipRules.ParseRecipeMode("Sometimes"), RecipeMode.WithProgrammable, "不認得的值：當預設");
+            Eq(ChipRules.ParseRecipeMode(""), RecipeMode.WithProgrammable, "空字串：當預設");
+            Eq(ChipRules.ParseRecipeMode(null), RecipeMode.WithProgrammable, "null：當預設");
+            Eq(ChipRules.ParseRecipeMode(ChipRules.RecipeCheckDefault), RecipeMode.WithProgrammable, "預設的字轉得回含可編程");
+
+            // 要不要問：只有不是自己的、不是可編程晶片本身、不是 Off
+            Check(ChipRules.AsksRecipe(false, false, RecipeMode.WithProgrammable), "客人的晶片、含可編程：問");
+            Check(ChipRules.AsksRecipe(false, false, RecipeMode.ChipsOnly), "客人的晶片、只算晶片：問");
+            Check(!ChipRules.AsksRecipe(false, false, RecipeMode.Off), "Off：不問");
+            Check(!ChipRules.AsksRecipe(true, false, RecipeMode.WithProgrammable), "自己的晶片：不問");
+            Check(!ChipRules.AsksRecipe(false, true, RecipeMode.WithProgrammable), "可編程晶片本身被賣：不問");
+            Check(!ChipRules.AsksRecipe(true, true, RecipeMode.ChipsOnly), "自己的可編程晶片：不問");
+
+            // 記憶字串
+            Eq(ChipRules.ParseMemory(null).Count, 0, "記憶 null：空的");
+            Eq(ChipRules.ParseMemory("").Count, 0, "記憶空字串：空的");
+            Eq(string.Join("|", ChipRules.ParseMemory("chip_widget;chip_gadget")), "chip_widget|chip_gadget", "記憶：分號隔開");
+            Eq(string.Join("|", ChipRules.ParseMemory(";chip_widget;;chip_gadget;")), "chip_widget|chip_gadget", "記憶：前後分號與空段跳過");
+            Eq(ChipRules.ParseMemory(";;;").Count, 0, "記憶：只有分號時是空的");
+
+            // 實體與記住的配方
+            var set = new RecipeSet();
+            set.Add("chip_widget", false);
+            set.Add("chip_widget", false);
+            set.Add("programmable_chip", true, "chip_gadget;;chip_gizmo;", "chip_doohickey");
+            set.Add("", false);
+            set.Add(null, true, null, null);
+            Eq(set.ChipKinds, 2, "實體：同一種只算一次、空的 identifier 不收（晶片與可編程晶片本身）");
+            Eq(set.RememberedKinds, 3, "記住的配方：記憶兩個＋選用中的一個");
+            Check(set.Has("chip_widget", RecipeMode.ChipsOnly) && set.Has("chip_widget", RecipeMode.WithProgrammable), "實體晶片：兩種模式都有");
+            Check(!set.Has("chip_gadget", RecipeMode.ChipsOnly), "只記在可編程晶片裡、只算晶片：沒有");
+            Check(set.Has("chip_gadget", RecipeMode.WithProgrammable) && set.Has("chip_gizmo", RecipeMode.WithProgrammable), "記憶裡的配方、含可編程：有");
+            Check(set.Has("chip_doohickey", RecipeMode.WithProgrammable) && !set.Has("chip_doohickey", RecipeMode.ChipsOnly), "選用中的配方：含可編程才有");
+            Check(!set.Has("chip_whatsit", RecipeMode.WithProgrammable) && !set.Has("chip_whatsit", RecipeMode.ChipsOnly), "店裡沒有的：兩種模式都沒有");
+            Check(!set.Has("chip_widget", RecipeMode.Off), "Off：一律沒有");
+            Check(!set.Has(null, RecipeMode.WithProgrammable) && !set.Has("", RecipeMode.WithProgrammable), "空的 identifier：沒有");
+            var plain = new RecipeSet();
+            plain.Add("chip_widget", false, "chip_gadget", "chip_gizmo");
+            Check(!plain.Has("chip_gadget", RecipeMode.WithProgrammable) && plain.RememberedKinds == 0, "不是可編程晶片：記憶與選用中的不收");
+
+            // 垃圾桶今晚會清掉的：夾層本身與它底下的不算，其他算
+            var junk = new Node("junk");
+            var bay = new Node("bay");
+            var inBay = new Node("in_bay");
+            var deepInBay = new Node("deep_in_bay");
+            var box = new Node("box");
+            var inBox = new Node("in_box");
+            bay.Children.Add(inBay);
+            bay.Children.Add(deepInBay);
+            box.Children.Add(inBox);
+            var underTrash = new List<Node> { junk, bay, inBay, deepInBay, box, inBox, null };
+            var trashed = ChipRules.Trashed(underTrash, x => x.Id == "bay", x => x.Children);
+            Check(trashed != null && trashed.Count == 3 && trashed.Contains(junk) && trashed.Contains(box) && trashed.Contains(inBox),
+                "垃圾桶：一般的物品、箱子與箱子裡的會清掉");
+            Check(trashed != null && !trashed.Contains(bay) && !trashed.Contains(inBay) && !trashed.Contains(deepInBay), "垃圾桶：夾層本身與它底下的不清");
+            Check(ChipRules.Trashed(new List<Node> { bay, inBay, deepInBay }, x => x.Id == "bay", x => x.Children) == null, "垃圾桶：只有夾層與它底下的時沒有要清的（null）");
+            Check(ChipRules.Trashed(new List<Node>(), x => x.Id == "bay", x => x.Children) == null, "垃圾桶：空的時是 null");
+            Check(ChipRules.Trashed<Node>(null, x => x.Id == "bay", x => x.Children) == null, "垃圾桶：null 時是 null");
+            Check(ChipRules.Trashed(new List<Node> { bay, junk }, x => x.Id == "bay", x => null).Count == 1, "垃圾桶：夾層底下拿到 null 不出錯");
+        }
+
+        /// <summary>垃圾桶測試用的假物品（遊戲的 GameItem 離線測試碰不到）。</summary>
+        sealed class Node
+        {
+            internal readonly string Id;
+            internal readonly List<Node> Children = new List<Node>();
+            internal Node(string id) => Id = id;
+        }
+
+        /// <summary>
+        /// 設定的順序（讀原始碼查：Settings 碰遊戲的 ModConfig，編不進離線測試；照視窗分頁的寫法）：設定視窗照 Define 的順序排，
+        /// 「已有這個配方」排第 4 項（NewMenu 後面、ShowType 前面），用字串型的 Define、選項與預設是 ChipRules 的常數，標籤與說明用 cfg_have、cfg_have_tip。
+        /// 比對前先拿掉整行的註解，註解掉的程式不算。
+        /// </summary>
+        static void SettingsOrderTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src/Settings.cs");
+            if (root == null) return;
+            var src = string.Join("\n", File.ReadAllText(Path.Combine(root, "mod", "src", "Settings.cs")).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            int init = src.IndexOf("internal static void Init()", StringComparison.Ordinal);
+            Check(init >= 0, "Settings 有 Init");
+            if (init < 0) return;
+            int menu = src.IndexOf("cfg.Define(\"NewMenu\",", init, StringComparison.Ordinal);
+            int recipe = src.IndexOf("cfg.Define(ChipRules.RecipeCheckEntryName, ChipRules.RecipeCheckDefault,", init, StringComparison.Ordinal);
+            int type = src.IndexOf("cfg.Define(\"ShowType\",", init, StringComparison.Ordinal);
+            int tooltip = src.IndexOf("cfg.Define(\"ShowTooltip\",", init, StringComparison.Ordinal);
+            int printer = src.IndexOf("cfg.Define(\"PrinterTooltip\",", init, StringComparison.Ordinal);
+            Check(tooltip >= 0 && printer > tooltip && menu > printer && recipe > menu && type > recipe,
+                "Settings.Init：已有這個配方排在第 4 項（NewMenu 後面、ShowType 前面）");
+            int end = type > recipe ? type : src.Length;
+            var line = recipe >= 0 ? src.Substring(recipe, end - recipe) : "";
+            Check(line.Contains("Loc.Get(\"cfg_have\")") && line.Contains("ChipRules.RecipeCheckChoices") && line.Contains("Loc.Get(\"cfg_have_tip\")"),
+                "Settings.Init：已有這個配方用 cfg_have、三選一的選項、cfg_have_tip");
+            Check(!line.Contains("requiresRestart"), "Settings.Init：已有這個配方不標 requiresRestart，按套用就生效");
+        }
+
+        /// <summary>
+        /// 已有這個配方的防呆（讀原始碼查：RecipeCheck 與 PrinterChipHelperMod 碰遊戲型別，編不進離線測試）：
+        /// 第一段（事件處理函式本身）不引用 GeneralHelper（JIT 失敗丟在遊戲的 SafeInvoke、接不到），自己的物品直接看 IS_OWNED_TAG；
+        /// Append 只用 AddLine、不先 NextLine（價值 0 時會多空一行）；垃圾桶只有清潔服務啟用中（IsActive）才扣；
+        /// OnEnable／OnDisable 本身不直接碰 ModHook，訂／退訂各放一個 NoInlining 的小方法、try 著叫（事件不見時整個 mod 不會被卸掉）；
+        /// 除錯 log 記清潔服務的狀態與扣掉幾個，狀態變了也記。比對前先拿掉整行的註解。
+        /// </summary>
+        static void RecipeSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾（已有這個配方的原始碼檢查）");
+            if (root == null) return;
+            var recipe = ReadCode(Path.Combine(root, "mod", "src", "RecipeCheck.cs"));
+            var mod = ReadCode(Path.Combine(root, "mod", "src", "PrinterChipHelperMod.cs"));
+
+            Check(recipe.Contains("const string OwnedTag = \"IS_OWNED_TAG\";"), "RecipeCheck：自己的物品看 IS_OWNED_TAG（常數 OwnedTag）");
+            Check(!recipe.Contains("GeneralHelper."), "RecipeCheck：不引用 GeneralHelper（第一段與 Add 都直接看 tag）");
+            var first = MethodBody(recipe, "internal static void OnCreateTooltipEarly(");
+            Check(first != null && !first.Contains("GeneralHelper.") && first.Contains("item.IsTag(OwnedTag)"),
+                "RecipeCheck 第一段：自己的物品用 item.IsTag(OwnedTag)，沒有 GeneralHelper.");
+            var add = MethodBody(recipe, "static void Add(RecipeSet set, GameItem item)");
+            Check(add != null && add.Contains("item.IsTag(OwnedTag)"), "RecipeCheck.Add：自己的物品用 item.IsTag(OwnedTag)");
+            var append = MethodBody(recipe, "static void Append(");
+            Check(append != null && !append.Contains("NextLine(") && append.Contains("builder.AddLine("),
+                "RecipeCheck.Append：只用 AddLine，不先 NextLine");
+            // 還沒有＝亮綠 #8FD16A（色票沒有，數值轉成 ColorPalette）、已有＝色票的 Gray
+            Check(recipe.Contains("const RenderHandler.ColorPalette MissingColor = (RenderHandler.ColorPalette)0x8FD16A;"),
+                "RecipeCheck：MissingColor 是 #8FD16A");
+            Check(append != null && append.Contains("have ? RenderHandler.ColorPalette.Gray : MissingColor") && !append.Contains("EGreen"),
+                "RecipeCheck.Append：已有用 Gray、還沒有用 MissingColor（不再用 EGreen）");
+            var trashed = MethodBody(recipe, "static HashSet<GameItem> TrashedItems(");
+            int janitor = trashed == null ? -1 : trashed.IndexOf("StoreService.GetJanitorialService()", StringComparison.Ordinal);
+            int active = trashed == null ? -1 : trashed.IndexOf(".IsActive()", StringComparison.Ordinal);
+            int can = trashed == null ? -1 : trashed.IndexOf("entry.trashcan", StringComparison.Ordinal);
+            Check(janitor >= 0 && active > janitor && can > active, "RecipeCheck.TrashedItems：先看清潔服務啟用中（IsActive）才找垃圾桶");
+            var current = MethodBody(recipe, "static RecipeSet Current()");
+            Check(current != null && current.Contains("janitor != _loggedJanitor") && current.Contains("JanitorText(janitor)") && current.Contains("扣掉 {skipped} 個物品"),
+                "RecipeCheck 除錯 log：記清潔服務的狀態與扣掉幾個，狀態變了也記");
+
+            var onEnable = MethodBody(mod, "public void OnEnable()");
+            Check(onEnable != null && !onEnable.Contains("ModHook.") && onEnable.Contains("HookEarly();") && onEnable.Contains("HookLate();")
+                && onEnable.Contains("try") && onEnable.Contains("RecipeCheck.Disabled = true;") && onEnable.Contains("TooltipBasicPatch.Target == null"),
+                "OnEnable：不直接碰 ModHook，try 著叫 HookEarly／HookLate，Early 訂不上時關掉已有這個配方，退路照舊看 GetTooltipBasic");
+            int early = onEnable == null ? -1 : onEnable.IndexOf("HookEarly();", StringComparison.Ordinal);
+            int earlyFlag = onEnable == null ? -1 : onEnable.IndexOf("_earlyHooked = true;", StringComparison.Ordinal);
+            int late = onEnable == null ? -1 : onEnable.IndexOf("HookLate();", StringComparison.Ordinal);
+            int lateFlag = onEnable == null ? -1 : onEnable.IndexOf("_hooked = true;", StringComparison.Ordinal);
+            Check(early >= 0 && earlyFlag > early && late >= 0 && lateFlag > late, "OnEnable：旗標在訂上之後才設");
+            var onDisable = MethodBody(mod, "public void OnDisable()");
+            Check(onDisable != null && !onDisable.Contains("ModHook.") && onDisable.Contains("UnhookEarly();") && onDisable.Contains("UnhookLate();")
+                && onDisable.Contains("try"), "OnDisable：不直接碰 ModHook，try 著叫 UnhookEarly／UnhookLate");
+            foreach (var name in new[] { "HookEarly", "UnhookEarly", "HookLate", "UnhookLate" })
+                Check(Regex.IsMatch(mod, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static void " + name + @"\(\)"),
+                    $"{name}：標 NoInlining");
+        }
+
+        /// <summary>讀原始碼，拿掉整行的註解（註解掉的程式不算）。</summary>
+        static string ReadCode(string path) =>
+            string.Join("\n", File.ReadAllText(path).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+
+        /// <summary>方法的本體：從簽名往後第一個「{」到對應的「}」（數大括號；字串裡的大括號在這兩個檔都成對）。找不到時回 null。</summary>
+        static string MethodBody(string src, string signature)
+        {
+            int at = src.IndexOf(signature, StringComparison.Ordinal);
+            if (at < 0) return null;
+            int open = src.IndexOf('{', at);
+            if (open < 0) return null;
+            int depth = 0;
+            for (int i = open; i < src.Length; i++)
+            {
+                if (src[i] == '{') depth++;
+                else if (src[i] == '}' && --depth == 0) return src.Substring(open, i - open + 1);
+            }
+            return null;
+        }
+
+        /// <summary>mod 的根目錄（有 mod/src/Settings.cs 的那層）：從 verify 的輸出資料夾與目前資料夾往上找（私人 repo 與公開 repo 都是這個結構）。</summary>
+        static string FindModRoot()
+        {
+            foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+                for (var d = new DirectoryInfo(start); d != null; d = d.Parent)
+                    if (File.Exists(Path.Combine(d.FullName, "mod", "src", "Settings.cs"))) return d.FullName;
+            return null;
+        }
+
         /// <summary>Loc 的挑法（LocPick，照壓塊提示的測試）：最寬的西文、中文三個條件都成立才用 zh-Hant、Format 照遊戲。</summary>
         static void LocPickTest()
         {
@@ -747,11 +949,27 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                 tables[lang] = ReadCsv(path);
             }
             if (!tables.TryGetValue("en", out var en)) return;
-            Eq(en.Count, 41, "en.csv 有 41 個 key");
+            Eq(en.Count, 45, "en.csv 有 45 個 key");
             // 這兩批新加的 key每個語言都要有
             foreach (var kv in tables)
                 foreach (var k in new[] { "sort_label", "sort_name", "sort_work", "cfg_printer", "cfg_printer_tip", "sort_desc", "sort_asc", "sort_az", "sort_za" })
                     Check(kv.Value.ContainsKey(k), $"{kv.Key}.csv 有 {k}");
+            // 1.1.0「已有這個配方」的 4 個 key每個語言都要有；說明欄的三個選項在每個語言都照英文原樣寫（遊戲照字面顯示、存進設定檔），
+            // 一個選項一行：字面的 \n 有 3 個（遊戲 ModLoader.ParseCsvValue 換成換行；這裡的 ReadCsv 不換）
+            foreach (var kv in tables)
+            {
+                foreach (var k in new[] { "have_yes", "have_no", "cfg_have", "cfg_have_tip" })
+                    Check(kv.Value.ContainsKey(k), $"{kv.Key}.csv 有 {k}");
+                if (!kv.Value.TryGetValue("cfg_have_tip", out var tip)) continue;
+                var parts = tip.Split(new[] { "\\n" }, StringSplitOptions.None);
+                Check(parts.Length == 4, $"{kv.Key}.csv 的 cfg_have_tip 有 3 個 \\n（說明＋三個選項各一行）");
+                if (parts.Length == 4)
+                {
+                    Check(parts[1].StartsWith("Off", StringComparison.Ordinal), $"{kv.Key}.csv 的 cfg_have_tip 第 2 行是 Off");
+                    Check(parts[2].StartsWith("Chips only", StringComparison.Ordinal), $"{kv.Key}.csv 的 cfg_have_tip 第 3 行是 Chips only");
+                    Check(parts[3].StartsWith("+ Programmable", StringComparison.Ordinal), $"{kv.Key}.csv 的 cfg_have_tip 第 4 行是 + Programmable");
+                }
+            }
             // 方向按鈕的 A–Z、Z–A 用短橫線（U+2013，西文與日文字型都有；不用箭頭：西文字型沒有）；俄文是西里爾字母的 А–Я
             foreach (var kv in tables)
                 if (kv.Value.TryGetValue("sort_az", out var az) && kv.Value.TryGetValue("sort_za", out var za))
@@ -795,6 +1013,11 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             Eq(en["cfg_printer"], "Product info in 3D printer tooltips", "英文的印表機開關");
             Eq(en["cfg_printer_tip"], "3D Printer tooltips also show what the inserted chip prints, as that printer makes it.", "英文的印表機開關說明");
             Eq(en["cfg_type_tip"], "Show the product's item types, such as [Gun Mod], in chip and 3D printer tooltips and the recipe menu.", "英文的類型開關說明（加上印表機）");
+            // 已有這個配方（1.1.0）
+            Eq((en["have_yes"], en["have_no"]), ("Already have this recipe", "Don't have this recipe yet"), "英文的已有／還沒有");
+            Eq(en["cfg_have"], "Recipe check in chip tooltips", "英文的已有這個配方設定");
+            Eq(en["cfg_have_tip"], "A 3D Printer Chip a customer is selling shows whether your store already has its recipe.\\nOff = don't show\\nChips only = only an actual chip counts\\n+ Programmable = a recipe saved on a Programmable 3D Printer Chip also counts",
+                "英文的已有這個配方設定說明");
             foreach (var k in new[] { "cfg_type_tip", "cfg_price_tip", "cfg_desc_tip", "cfg_stats_tip" })
                 Check(en[k].Contains("in chip and 3D printer tooltips and the recipe menu"), $"英文的 {k} 加上印表機的提示框");
             if (tables.TryGetValue("zh", out var zh))
@@ -806,6 +1029,10 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                 Eq(zh["cfg_printer"], "3D打印机提示框显示产物信息", "簡中的印表機開關");
                 Eq(zh["cfg_printer_tip"], "3D打印机的提示框加上插着的芯片打印出来的产物，照那台打印机计算。", "簡中的印表機開關說明");
                 Eq(zh["cfg_type_tip"], "在芯片与3D打印机的提示框、配方菜单显示产物的类型，例如 [枪械模组]。", "簡中的類型開關說明（加上印表機）");
+                Eq((zh["have_yes"], zh["have_no"]), ("已有这个配方", "还没有这个配方"), "簡中的已有／還沒有");
+                Eq(zh["cfg_have"], "芯片提示框显示是否已有配方", "簡中的已有這個配方設定");
+                Eq(zh["cfg_have_tip"], "客人卖的3D打印机芯片显示店里是否已有这个配方。\\nOff＝不显示\\nChips only＝只算芯片：店里要有那枚芯片\\n+ Programmable＝含可编程：可编程3D打印机芯片存着的配方也算",
+                    "簡中的已有這個配方設定說明");
                 foreach (var k in new[] { "cfg_type_tip", "cfg_price_tip", "cfg_desc_tip", "cfg_stats_tip" })
                     Check(zh[k].StartsWith("在芯片与3D打印机的提示框、配方菜单", StringComparison.Ordinal), $"簡中的 {k} 加上印表機的提示框");
                 Eq(LocPick.Format(zh["product_count_boxes"], new object[] { "Widget", "15", "1" }), "产物：Widget x15（1 盒）", "簡中的彈藥產物行");
@@ -820,6 +1047,10 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                 Eq(zt["cfg_printer"], "3D印表機提示框顯示產物資訊", "繁中的印表機開關");
                 Eq(zt["cfg_printer_tip"], "3D印表機的提示框加上插著的晶片印出來的產物，照那台印表機計算。", "繁中的印表機開關說明");
                 Eq(zt["cfg_type_tip"], "在晶片與3D印表機的提示框、配方選單顯示產物的類型，例如 [槍械模組]。", "繁中的類型開關說明");
+                Eq((zt["have_yes"], zt["have_no"]), ("已有這個配方", "還沒有這個配方"), "繁中的已有／還沒有");
+                Eq(zt["cfg_have"], "晶片提示框顯示是否已有配方", "繁中的已有這個配方設定");
+                Eq(zt["cfg_have_tip"], "客人賣的3D印表機晶片顯示店裡是否已有這個配方。\\nOff＝不顯示\\nChips only＝只算晶片：店裡要有那片晶片\\n+ Programmable＝含可編程：可編程3D印表機晶片存著的配方也算",
+                    "繁中的已有這個配方設定說明");
                 foreach (var k in new[] { "cfg_type_tip", "cfg_price_tip", "cfg_desc_tip", "cfg_stats_tip" })
                     Check(zt[k].StartsWith("在晶片與3D印表機的提示框、配方選單", StringComparison.Ordinal), $"繁中的 {k} 加上印表機的提示框");
                 Eq(LocPick.Format(zt["product_count_boxes"], new object[] { "Widget", "80", "4" }), "產物：Widget x80（4 盒）", "繁中的彈藥產物行");

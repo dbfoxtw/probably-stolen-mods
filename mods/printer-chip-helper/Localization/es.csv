@@ -7,6 +7,8 @@ price_batch,{0} (lote x{1}: {2})
 frame_quality,Calidad de impresión: {0}
 condition,Estado: {0}
 note_base,Valores base; en una impresora 3D, siguen sus módulos.
+have_yes,Ya tienes esta receta
+have_no,Aún no tienes esta receta
 search_hint,Buscar nombre…
 sort_label,Ordenar:
 sort_name,Nombre
@@ -32,6 +34,8 @@ cfg_printer,Info del producto en las impresoras 3D
 cfg_printer_tip,Las descripciones de las impresoras 3D muestran también lo que imprime el microchip insertado, tal como lo fabrica esa impresora.
 cfg_menu,Nuevo menú de recetas
 cfg_menu_tip,El microchip de impresión 3D grabable abre un menú con iconos, categorías y búsqueda. Desactívalo para usar la ventana del juego, por ejemplo con otro mod que la reemplace.
+cfg_have,Comprobar receta en los microchips
+cfg_have_tip,Un microchip de impresión 3D que vende un cliente muestra si tu tienda ya tiene su receta.\nOff = no mostrar\nChips only = solo cuenta un microchip de verdad\n+ Programmable = también cuenta una receta guardada en un microchip de impresión 3D grabable
 cfg_type,Tipo de objeto
 cfg_type_tip,Muestra los tipos del producto, por ejemplo [Accesorio para armas], en los microchips, las impresoras 3D y el menú de recetas.
 cfg_price,Precio

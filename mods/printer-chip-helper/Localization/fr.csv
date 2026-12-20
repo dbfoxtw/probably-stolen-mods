@@ -7,6 +7,8 @@ price_batch,{0} (lot x{1} : {2})
 frame_quality,Qualité d'impression : {0}
 condition,État : {0}
 note_base,Valeurs de base ; dans une imprimante 3D, elles suivent ses modules.
+have_yes,Vous avez déjà cette recette
+have_no,Vous n'avez pas encore cette recette
 search_hint,Rechercher un nom…
 sort_label,Trier :
 sort_name,Nom
@@ -32,6 +34,8 @@ cfg_printer,Infos produit dans les infobulles d'imprimante 3D
 cfg_printer_tip,Les infobulles des imprimantes 3D montrent aussi ce que la puce insérée imprime, tel que cette imprimante le fabrique.
 cfg_menu,Nouveau menu de recettes
 cfg_menu_tip,La puce 3D programmable ouvre un menu avec icônes, catégories et recherche. Désactivez-le pour utiliser la fenêtre du jeu, par exemple avec un autre mod qui remplace cette fenêtre.
+cfg_have,Vérification de recette dans les infobulles de puce
+cfg_have_tip,Une puce 3D qu'un client vend indique si votre boutique a déjà sa recette.\nOff = ne pas afficher\nChips only = seule une vraie puce compte\n+ Programmable = une recette enregistrée sur une puce 3D programmable compte aussi
 cfg_type,Type d'objet
 cfg_type_tip,Affiche les types du produit, par exemple [Mod pour arme], dans les infobulles de puce et d'imprimante 3D et le menu de recettes.
 cfg_price,Prix

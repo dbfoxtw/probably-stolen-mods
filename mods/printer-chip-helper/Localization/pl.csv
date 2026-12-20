@@ -7,6 +7,8 @@ price_batch,{0} (partia x{1}: {2})
 frame_quality,Jakość druku: {0}
 condition,Stan: {0}
 note_base,Wartości podstawowe; w drukarce 3D zależą od jej modułów.
+have_yes,Masz już ten przepis
+have_no,Nie masz jeszcze tego przepisu
 search_hint,Szukaj nazwy…
 sort_label,Sortuj:
 sort_name,Nazwa
@@ -32,6 +34,8 @@ cfg_printer,Produkt w podpowiedziach drukarek 3D
 cfg_printer_tip,Podpowiedzi drukarek 3D pokazują też, co drukuje włożony czip, tak jak wykona to ta drukarka.
 cfg_menu,Nowe menu przepisów
 cfg_menu_tip,Programowalny czip do drukarki 3D otwiera menu z ikonami, kategoriami i wyszukiwaniem. Wyłącz, aby używać okna z gry, np. razem z innym modem, który je zastępuje.
+cfg_have,Sprawdzanie przepisu w podpowiedziach czipów
+cfg_have_tip,Czip do drukarki 3D sprzedawany przez klienta pokazuje, czy twój sklep ma już jego przepis.\nOff = nie pokazuj\nChips only = liczy się tylko prawdziwy czip\n+ Programmable = liczy się też przepis zapisany na programowalnym czipie do drukarki 3D
 cfg_type,Typ przedmiotu
 cfg_type_tip,Pokazuje typy produktu, np. [Modyfikacje broni], w podpowiedziach czipów i drukarek 3D oraz w menu przepisów.
 cfg_price,Cena

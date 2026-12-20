@@ -1,5 +1,19 @@
 # 版本紀錄（Changelog）
 
+## v1.1.0（2026-12-21）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+
+- 客人賣的晶片寫出店裡是否已有這個配方：不是自己的3D印表機晶片（例如客人擺在檯面上賣的），提示框在預估價值那行下面寫灰字「已有這個配方」或綠字「還沒有這個配方」。店裡（含3D印表機裡、停放的隱蔽儲物格）有同一種晶片就算已有；自己的晶片、可編程3D印表機晶片本身不寫。
+- 新設定「晶片提示框顯示是否已有配方」（排在「新的配方選單」後面）：Off（不顯示）、Chips only（只算晶片）、+ Programmable（含可編程：可編程3D印表機晶片存著的配方也算，預設）。和「晶片提示框顯示產物資訊」各自獨立。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; the 101-REV6 beta branch is also supported)
+
+- Chips a customer is selling show whether you already have the recipe: on a 3D Printer Chip that isn't yours (such as one a customer is selling), the tooltip adds a gray "Already have this recipe" or a green "Don't have this recipe yet" below Est. Value. You already have it when your store (3D Printers and your parked Hidden Stash included) has the same chip; your own chips and Programmable 3D Printer Chips themselves get no line.
+- New setting Recipe check in chip tooltips (after New recipe menu): Off, Chips only, or + Programmable (a recipe saved on a Programmable 3D Printer Chip also counts; the default). It works on its own, separate from Product info in chip tooltips.
+
 ## v1.0.0（2026-12-20）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）

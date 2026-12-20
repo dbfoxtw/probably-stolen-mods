@@ -23,6 +23,8 @@
 
 **3D印表機的提示框**：插著晶片時，最後也加上同一段產物，照那台印表機算。沒插晶片、可編程晶片沒選配方時不加。
 
+**客人賣的晶片：是否已有配方**：不是自己的3D印表機晶片（例如客人擺在檯面上賣的），提示框在預估價值那行下面寫灰字「已有這個配方」或綠字「還沒有這個配方」。店裡（含3D印表機裡、停放的隱蔽儲物格）有同一種晶片就算已有，可編程3D印表機晶片存著的配方也算。自己的晶片、可編程3D印表機晶片本身不寫。
+
 **可編程3D印表機晶片的配方選單**（在晶片上按右鍵選「啟用」打開）：
 
 - 每列寫產物的圖示、名稱與數量，最上面寫目前的配方。
@@ -34,10 +36,11 @@
 
 ## 設定
 
-主選單「模組」畫面裡這個 mod 的設定（齒輪），按套用就生效，不用重開遊戲。全部預設開：
+主選單「模組」畫面裡這個 mod 的設定（齒輪），按套用就生效，不用重開遊戲。開關全部預設開：
 
 - **晶片提示框顯示產物資訊**、**3D印表機提示框顯示產物資訊**：兩種提示框各自的開關。
 - **新的配方選單**：關掉就用遊戲原本的視窗，例如和其他換掉這個視窗的 mod 一起用時。
+- **晶片提示框顯示是否已有配方**：Off（不顯示）、Chips only（只算晶片：店裡要有那片晶片）、+ Programmable（含可編程：可編程3D印表機晶片存著的配方也算，預設）。遊戲的設定視窗只顯示英文選項，說明欄有各語言的對照。
 - **類型**、**價格**、**說明**、**槍匠參數**：產物那段要寫哪幾項，兩種提示框和選單的滑鼠提示共用。
 
 ## 語言
@@ -118,6 +121,8 @@ Numbers that depend on the printer follow that printer when the chip is in a 3D 
 
 **3D Printer tooltips**: with a chip inserted, the same product section is added at the end, worked out for that printer. Nothing is added when no chip is inserted or a Programmable 3D Printer Chip has no active recipe.
 
+**Recipe check on chips a customer is selling**: on a 3D Printer Chip that isn't yours (such as one a customer is selling), the tooltip adds a line below Est. Value: a gray "Already have this recipe" or a green "Don't have this recipe yet". You already have it when your store (3D Printers and your parked Hidden Stash included) has the same chip, or a Programmable 3D Printer Chip has that recipe saved. Your own chips and Programmable 3D Printer Chips themselves get no line.
+
 **Recipe menu of the Programmable 3D Printer Chip** (right-click the chip and choose Activate):
 
 - Each row shows the product's icon, name and count; the current recipe is at the top.
@@ -129,10 +134,11 @@ Numbers that depend on the printer follow that printer when the chip is in a 3D 
 
 ### Settings
 
-This mod's settings (gear button) on the Mods screen of the main menu; changes apply when you press Apply, no restart needed. All on by default:
+This mod's settings (gear button) on the Mods screen of the main menu; changes apply when you press Apply, no restart needed. The switches are all on by default:
 
 - **Product info in chip tooltips**, **Product info in 3D printer tooltips**: one switch for each kind of tooltip.
 - **New recipe menu**: turn it off to use the game's own window, for example with another mod that replaces that window.
+- **Recipe check in chip tooltips**: Off, Chips only (only an actual chip counts) or + Programmable (a recipe saved on a Programmable 3D Printer Chip also counts; the default).
 - **Item type**, **Price**, **Description**, **Gunsmith stats**: which parts the product section shows, shared by both tooltips and the menu's hover tooltip.
 
 ### Language

@@ -8,6 +8,8 @@ price_batch,{0}（整批 x{1}：{2}）
 frame_quality,列印品質：{0}
 condition,狀態：{0}
 note_base,基本值；插在3D印表機裡時照那台的模組計算。
+have_yes,已有這個配方
+have_no,還沒有這個配方
 search_hint,搜尋名稱…
 sort_label,排列：
 sort_name,名稱
@@ -33,6 +35,8 @@ cfg_printer,3D印表機提示框顯示產物資訊
 cfg_printer_tip,3D印表機的提示框加上插著的晶片印出來的產物，照那台印表機計算。
 cfg_menu,新的配方選單
 cfg_menu_tip,可編程3D印表機晶片打開有產物圖示、分類與搜尋的選單。關掉就用遊戲原本的視窗，例如和其他換掉這個視窗的 mod 一起用時。
+cfg_have,晶片提示框顯示是否已有配方
+cfg_have_tip,客人賣的3D印表機晶片顯示店裡是否已有這個配方。\nOff＝不顯示\nChips only＝只算晶片：店裡要有那片晶片\n+ Programmable＝含可編程：可編程3D印表機晶片存著的配方也算
 cfg_type,類型
 cfg_type_tip,在晶片與3D印表機的提示框、配方選單顯示產物的類型，例如 [槍械模組]。
 cfg_price,價格

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -9,7 +10,8 @@ namespace ProbablyStolenPrinterChipHelper
     /// <summary>
     /// 晶片助手：3D 印表機晶片與 3D 印表機的提示框加上產物的資訊（ChipTooltip.cs，Postfix GameItemElement.GetTooltipBasic 接在提示框最後；
     /// 找不到時退回官方事件 ModHook.OnCreateTooltipLate）；可編程3D印表機晶片換成新的編程選單（ChipMenu.cs，Harmony 屬性 patch
-    /// ProgrammableChipHelper 私有的 OpenWindow）；在新選單的搜尋框打字時擋掉空白鍵與 Esc（SearchKeys.cs）。
+    /// ProgrammableChipHelper 私有的 OpenWindow）；在新選單的搜尋框打字時擋掉空白鍵與 Esc（SearchKeys.cs）；
+    /// 1.1.0 起客人賣的 3D 印表機晶片在售價下面寫「已有／還沒有這個配方」（RecipeCheck.cs，官方事件 ModHook.OnCreateTooltipEarly）。
     /// 官方格式的 mod（manifest.xml 與 IMod，骨架照壓塊提示）：遊戲的 mod 載入器先用自己的 Harmony PatchAll，
     /// 再呼叫 Init、OnEnable；結束遊戲、信任清單封鎖或總開關暫停時呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
     /// 設定透過 ModConfig，不寫任何檔、不宣告任何權限；mod 自己不碰存檔（新選單的啟用、刪除、掃描呼叫遊戲自己的方法，和原版一樣改晶片）。
@@ -23,7 +25,7 @@ namespace ProbablyStolenPrinterChipHelper
         /// <summary>
         /// 預期掛上的方法數（LogPatches 比對）：GameItemElement.GetTooltipBasic()、ProgrammableChipHelper.OpenWindow(GameItem, bool)、
         /// KeyBindHelper.GetKeyDown(string)、KeyBindHelper.GetBackDown()、StoreUIManager.IsTextFieldFocused()、StoreUIManager.ResolveEscape()。
-        /// 都用 Prepare＋TargetMethod 找，找不到的略過（CheckTargets 記警告），這裡扣掉。
+        /// 都用 Prepare＋TargetMethod 找，找不到的略過（CheckTargets 記警告），這裡扣掉。「已有這個配方」（1.1.0）用官方事件，不算在這裡。
         /// </summary>
         const int ExpectedPatches = 6;
 
@@ -36,7 +38,10 @@ namespace ProbablyStolenPrinterChipHelper
         /// <summary>除錯標記讀過了沒（Init 時讀不到 mod 資料夾，見 EnsureDebugFlag）。</summary>
         static bool _debugChecked;
         static readonly HashSet<string> _errorsLogged = new HashSet<string>();
+        /// <summary>退路的官方事件 OnCreateTooltipLate 訂了沒（GetTooltipBasic 找不到時才訂）。</summary>
         static bool _hooked;
+        /// <summary>「已有這個配方」的官方事件 OnCreateTooltipEarly 訂了沒（一律訂，只訂一次）。</summary>
+        static bool _earlyHooked;
 
         public void Init(ModManifest manifest)
         {
@@ -55,15 +60,54 @@ namespace ProbablyStolenPrinterChipHelper
         }
 
         /// <summary>
-        /// 退路：GetTooltipBasic 的 Postfix 目標找不到（遊戲改了這個私有方法）時才訂官方事件 OnCreateTooltipLate（產物那段加在晶片說明前面）。
-        /// 找得到時不訂：兩條路同時只能有一條在加，不然會加兩次。放 OnEnable：遊戲在 Init 成功後才呼叫，事件只訂一次（_hooked）。
+        /// 兩件事各自判斷（放 OnEnable：遊戲在 Init 成功後才呼叫；各自只訂一次）：
+        /// 1. 「已有這個配方」（1.1.0）：一律訂官方事件 OnCreateTooltipEarly（遊戲在價格那幾行之後觸發，這行要在售價下面；_earlyHooked）。
+        /// 2. 退路：GetTooltipBasic 的 Postfix 目標找不到（遊戲改了這個私有方法）時才訂官方事件 OnCreateTooltipLate（產物那段加在晶片說明前面）。
+        ///    找得到時不訂：兩條路同時只能有一條在加，不然會加兩次（_hooked）。
+        /// 訂事件各放一個 NoInlining 的小方法、這裡 try/catch 叫：遊戲將來拿掉某個事件時，JIT 失敗只發生在那個小方法、這裡接得到；
+        /// 寫在 OnEnable 本身的話，OnEnable 整個 JIT 失敗、例外丟給遊戲的 ModLoader，整個 mod 會被卸掉（產物資訊、新選單也沒了）。
+        /// 旗標只在真的訂上時才設。Early 訂不上時「已有這個配方」關掉（RecipeCheck.Disabled），其他照常。
         /// </summary>
         public void OnEnable()
         {
-            if (_hooked || TooltipBasicPatch.Target != null) return;
-            ModHook.OnCreateTooltipLate += ChipTooltip.OnCreateTooltipLate;
-            _hooked = true;
+            if (!_earlyHooked)
+            {
+                try
+                {
+                    HookEarly();
+                    _earlyHooked = true;
+                }
+                catch (Exception e)
+                {
+                    RecipeCheck.Disabled = true;
+                    Log.Warning($"訂不上官方事件 OnCreateTooltipEarly（遊戲可能改了，{e.GetType().Name}：{e.Message}），客人的晶片提示框不寫「已有這個配方」；產物資訊與新選單照常");
+                }
+            }
+            if (!_hooked && TooltipBasicPatch.Target == null)
+            {
+                try
+                {
+                    HookLate();
+                    _hooked = true;
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"訂不上官方事件 OnCreateTooltipLate（遊戲可能改了，{e.GetType().Name}：{e.Message}），GetTooltipBasic 也找不到，提示框不加產物資訊；新選單照常");
+                }
+            }
         }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void HookEarly() => ModHook.OnCreateTooltipEarly += RecipeCheck.OnCreateTooltipEarly;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void UnhookEarly() => ModHook.OnCreateTooltipEarly -= RecipeCheck.OnCreateTooltipEarly;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void HookLate() => ModHook.OnCreateTooltipLate += ChipTooltip.OnCreateTooltipLate;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void UnhookLate() => ModHook.OnCreateTooltipLate -= ChipTooltip.OnCreateTooltipLate;
 
         /// <summary>
         /// 遊戲結束時（ModLoader.OnApplicationQuit）呼叫；遊戲執行中也會：官方的信任清單封鎖這個 mod、或開發者的總開關暫停全部 mod 時，
@@ -73,10 +117,18 @@ namespace ProbablyStolenPrinterChipHelper
         {
             Ready = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            // 退訂也各自 try（同 OnEnable），失敗只記警告、不丟出去。退訂失敗只會是事件不見了（JIT 失敗），那時下次 OnEnable 也訂不上，旗標照樣清掉
             if (_hooked)
             {
-                ModHook.OnCreateTooltipLate -= ChipTooltip.OnCreateTooltipLate;
+                try { UnhookLate(); }
+                catch (Exception e) { Log.Warning($"退訂官方事件 OnCreateTooltipLate 失敗：{e.Message}"); }
                 _hooked = false;
+            }
+            if (_earlyHooked)
+            {
+                try { UnhookEarly(); }
+                catch (Exception e) { Log.Warning($"退訂官方事件 OnCreateTooltipEarly 失敗：{e.Message}"); }
+                _earlyHooked = false;
             }
         }
 
@@ -156,7 +208,7 @@ namespace ProbablyStolenPrinterChipHelper
             _debugChecked = true;
             try { Debug = ModHelper.ModFileExists(ModId, "debug"); }
             catch (Exception e) { Log.Warning($"讀取除錯標記失敗：{e.Message}"); }
-            if (Debug) Log.Msg("除錯模式：提示框組了哪個產物、新選單開了幾列、快取建了哪些項目、搜尋框打字時 Esc 從哪條路收到與擋了幾次寫進 log");
+            if (Debug) Log.Msg("除錯模式：提示框組了哪個產物、新選單開了幾列、快取建了哪些項目、搜尋框打字時 Esc 從哪條路收到與擋了幾次、「已有這個配方」收集到店裡幾種晶片寫進 log");
         }
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)

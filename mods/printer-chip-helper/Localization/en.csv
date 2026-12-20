@@ -8,6 +8,9 @@
 # sort_desc, sort_asc: the button next to the sort menu, showing the current direction for prices, work and gun stats
 #   (high to low, low to high); sort_az, sort_za: the same button when sorting by name.
 # cfg_printer, cfg_printer_tip: the switch for the product info in 3D Printer tooltips (the chip inserted in that printer).
+# have_yes, have_no: a line added below the price lines of a 3D Printer Chip a customer is selling (whether your store already has that recipe).
+# cfg_have, cfg_have_tip: the setting for it. Its choices Off, Chips only and + Programmable stay in English in every language
+#   (the game shows and saves them as they are), so cfg_have_tip explains each one on its own line; \n is a line break.
 # cfg_*: settings (the gear on the main menu's Mods screen). Keep the placeholders.
 product,Product: {0}
 product_count,Product: {0} x{1}
@@ -17,6 +20,8 @@ price_batch,{0} (batch x{1}: {2})
 frame_quality,Print quality: {0}
 condition,Condition: {0}
 note_base,Base values; in a 3D Printer, they follow that printer's modules.
+have_yes,Already have this recipe
+have_no,Don't have this recipe yet
 search_hint,Search names…
 sort_label,Sort:
 sort_name,Name
@@ -42,6 +47,8 @@ cfg_printer,Product info in 3D printer tooltips
 cfg_printer_tip,3D Printer tooltips also show what the inserted chip prints, as that printer makes it.
 cfg_menu,New recipe menu
 cfg_menu_tip,The Programmable 3D Printer Chip opens a menu with item icons, categories and search. Turn it off to use the game's own window, for example with another mod that replaces that window.
+cfg_have,Recipe check in chip tooltips
+cfg_have_tip,A 3D Printer Chip a customer is selling shows whether your store already has its recipe.\nOff = don't show\nChips only = only an actual chip counts\n+ Programmable = a recipe saved on a Programmable 3D Printer Chip also counts
 cfg_type,Item type
 cfg_type_tip,Show the product's item types, such as [Gun Mod], in chip and 3D printer tooltips and the recipe menu.
 cfg_price,Price
