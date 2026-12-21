@@ -146,6 +146,14 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
+        /// 今晚垃圾桶會不會被清（1.12.0，TODO「已有」沒看清潔服務的 bug；照晶片助手 1.1.0）：遊戲夜裡只從 PlayerStore.HandleJanitorial 清垃圾桶，
+        /// 清潔服務沒解鎖時直接回去、沒勾時只加髒亂度，兩個都成立（StoreService.IsActive）才 ClearTrash。janitorActive＝清潔服務的 IsActive；
+        /// null＝讀不到（找不到清潔服務、遊戲拿掉了用到的成員）。只有 true 才扣垃圾桶裡的，其他一律不扣（Claude 定的：讀不到時照晶片助手，
+        /// 玩家看得到垃圾桶裡有什麼，少扣比扣錯讓人以為沒有、買到重複的好）。
+        /// </summary>
+        internal static bool ClearsTrashTonight(bool? janitorActive) => janitorActive == true;
+
+        /// <summary>
         /// 垃圾桶裡今晚會被清掉、數卡帶時不算的物品（2026-12-06 審查後加；CassetteReader.Collect 用）：遊戲每晚的 PlayerStore.ClearTrash
         /// 把垃圾桶（EmporiumEntry.trashcan）底下全部的物品銷毀，只留夾層（smuggler_bay_mod，IsKeptInTrash）本身與裡面的東西。
         /// 101-Rev4 起（Rev3 沒查過）駭客空白門卡與裝著它的容器也留（PlayerStore.IsNeverCleared），但容器裡的其他東西照樣一件一件清掉；

@@ -98,18 +98,22 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Check(SettingDeps.IsEnabled(Def(k), v.Get), $"總是顯示名稱{(on ? "開" : "關")}：{k} 照樣能用");
             }
 
-            // 液體頁：液量關、而且純度不顯示時才灰；「沒濾材」不受影響。決定 633 起液量是三選一，不是「不顯示」就算開
+            // 液體頁：液量關、而且純度不顯示時才灰；「沒濾材」不受影響。決定 633 起液量是三選一，不是「不顯示」就算開。
+            // 1.12.0：機器裡的液體也跟著顯示液體名稱，三個都不顯示才灰
             foreach (var vol in new[] { 0, 1, 2 })
                 foreach (PurityFormat purity in Enum.GetValues(typeof(PurityFormat)))
-                {
-                    v = new SettingValues();
-                    v.Set(SettingDefs.ShowWaterVolume, vol);
-                    v.Set(SettingDefs.ShowWaterPurity, (int)purity);
-                    bool expected = !(vol == 0 && purity == PurityFormat.Off);
-                    Eq(SettingDeps.IsEnabled(SettingDefs.ShowMachineWater, v.Get), expected, $"液體量 {vol}、純度 {purity}：顯示機器裡的液體 {(expected ? "能用" : "變灰")}");
-                    Check(SettingDeps.IsEnabled(SettingDefs.ShowNoFilter, v.Get) && SettingDeps.IsEnabled(SettingDefs.ShowWaterVolume, v.Get) && SettingDeps.IsEnabled(SettingDefs.ShowWaterPurity, v.Get),
-                        $"液體量 {vol}、純度 {purity}：沒濾材、液體量、純度照樣能用");
-                }
+                    foreach (LiquidNameMode name in Enum.GetValues(typeof(LiquidNameMode)))
+                    {
+                        v = new SettingValues();
+                        v.Set(SettingDefs.ShowWaterVolume, vol);
+                        v.Set(SettingDefs.ShowWaterPurity, (int)purity);
+                        v.Set(SettingDefs.ShowLiquidName, (int)name);
+                        bool expected = !(vol == 0 && purity == PurityFormat.Off && name == LiquidNameMode.Off);
+                        Eq(SettingDeps.IsEnabled(SettingDefs.ShowMachineWater, v.Get), expected, $"液體量 {vol}、純度 {purity}、名稱 {name}：顯示機器裡的液體 {(expected ? "能用" : "變灰")}");
+                        Check(SettingDeps.IsEnabled(SettingDefs.ShowNoFilter, v.Get) && SettingDeps.IsEnabled(SettingDefs.ShowWaterVolume, v.Get) && SettingDeps.IsEnabled(SettingDefs.ShowWaterPurity, v.Get)
+                            && SettingDeps.IsEnabled(SettingDefs.ShowLiquidName, v.Get),
+                            $"液體量 {vol}、純度 {purity}、名稱 {name}：沒濾材、液體量、純度、液體名稱照樣能用");
+                    }
 
             // 動物頁的飼料那行顯示（1.8.0）：「顯示飼料」是「全部」才能用；值保留不改
             foreach (FeedMode feed in Enum.GetValues(typeof(FeedMode)))
@@ -130,6 +134,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             v.Set(SettingDefs.AlwaysShowNames, 0);
             v.Set(SettingDefs.ShowWaterVolume, 0);
             v.Set(SettingDefs.ShowWaterPurity, (int)PurityFormat.Off);
+            v.Set(SettingDefs.ShowLiquidName, (int)LiquidNameMode.Off);
             v.Set(SettingDefs.ShowFeed, (int)FeedMode.WarningOnly);
             // 掃描器頁的四格不變灰：管的設定都關了也一樣
             v.Set(SettingDefs.ShowDrugPurity, 0);

@@ -11,7 +11,8 @@ namespace ProbablyStolenItemQuickInfo
     /// 決定 598 加魚的體重和肉量 FishWeightAndMeat、老鼠的體重 RatWeight，年齡 AnimalAge 只剩年齡；
     /// 決定 637 加掃描器頁的要求有水質掃描器 RequireAquaScan、要求有基因掃描器 RequireGeneScanner（39 條），決定 633 液量 WaterVolume 多一個空容器的例子；
     /// 1.11.0 第二段加槍械頁的 7 條（晶片名稱 PrinterChipNames、「已有」PrinterChipHaveOne、彈藥 AmmoCodes、狀態 FirearmCondition、消音器 FirearmSuppressor、
-    /// 大小 FirearmSize、槍械模組的加減 GunModEffects；槍械數值的說明沒有例子，46 條）；
+    /// 大小 FirearmSize、槍械模組的加減 GunModEffects；槍械數值的說明沒有例子，46 條）；1.12.0 加液體頁的液體名稱 LiquidName（47 條，例子跟著目前的「顯示純度」位數）、
+    /// 第二段加物品頁的違禁品等級 ContrabandLevel、密碼解序器晶片種類 DesequencerChipType（49 條）；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -25,9 +26,9 @@ namespace ProbablyStolenItemQuickInfo
         /// 純度的三種位數 98%、98.5%、98.52%（同一瓶 9852 照三種寫）。
         /// </summary>
         static readonly string Volume = Rules.VolumeText(250000, 250000),
-            PurityWhole = Rules.PurityText(9852, PurityFormat.Whole),
-            PurityOne = Rules.PurityText(9852, PurityFormat.OneDecimal),
-            PurityTwo = Rules.PurityText(9852, PurityFormat.TwoDecimals);
+            PurityWhole = Rules.PurityText(ExamplePurity, PurityFormat.Whole),
+            PurityOne = Rules.PurityText(ExamplePurity, PurityFormat.OneDecimal),
+            PurityTwo = Rules.PurityText(ExamplePurity, PurityFormat.TwoDecimals);
         /// <summary>
         /// 「顯示電量」的三個例子：電池 41kJ、每晚耗電的機器今晚的電費 -6₡（耗電 4kJ × 遊戲沒升級的費率 1.5，
         /// CurrentConverterHelper.DEFAULT_RATE）、白天按次用電的瓶子印表機三種都解鎖時用一次的價錢 -6/8/14₡（4、5、9 kJ 照同一個費率、
@@ -78,6 +79,29 @@ namespace ProbablyStolenItemQuickInfo
         internal static string WaterPurity(Strings s) => Loc.Get("cfg_water_purity_tip", PurityWhole, PurityOne, PurityTwo);
 
         /// <summary>
+        /// 目前的「顯示純度」（1.12.0，液體名稱的說明的例子跟著它的位數）：ItemQuickInfoMod.Init 把讀設定的方法交給這裡（Tips 不碰 Settings，
+        /// 和 TraitExample 一樣），離線測試給假的。沒給時當作小數一位（預設）。
+        /// </summary>
+        internal static Func<PurityFormat> PurityNow;
+
+        /// <summary>
+        /// 顯示液體名稱：{0}、{1} 是純度前、純度後時資訊框那行實際畫的字（同一瓶 98.52% 的水：「水 98.5%」「98.5% 水」），
+        /// 和資訊框同一個組法（Rules.LiquidLine）；純度的位數照目前的「顯示純度」，選「不顯示」時照小數一位寫（主線定的：例子要看得出名稱在純度的哪一邊）。
+        /// 水的名稱是目前語言的短名（Strings.Liquids 的第一個）。
+        /// </summary>
+        internal static string LiquidName(Strings s)
+        {
+            var format = PurityNow != null ? PurityNow() : PurityFormat.OneDecimal;
+            if (format == PurityFormat.Off) format = PurityFormat.OneDecimal;
+            string purity = Rules.PurityText(ExamplePurity, format), water = s.LiquidName(Rules.LiquidIds[0], null);
+            return Loc.Get("cfg_liquid_name_tip",
+                Rules.LiquidLine(water, purity, LiquidNameMode.BeforePurity).Value.Text, Rules.LiquidLine(water, purity, LiquidNameMode.AfterPurity).Value.Text);
+        }
+
+        /// <summary>純度的例子（同一瓶 9852 照三種位數寫；液體名稱的例子也用它）。</summary>
+        const int ExamplePurity = 9852;
+
+        /// <summary>
         /// 顯示電量：{0}＝電池那行（41kJ）、{1}＝接電流轉換器、每晚耗電的機器（-6₡）、{2}＝白天按次用電的機器（-6/8/14₡）。
         /// 電那行沒有前綴，長短一樣（第⑧段以前是 {0}＝短前綴「電 87kJ」、{1}＝長前綴「電力 87kJ」）。
         /// 錢的例子含信用點圖示的 sprite 標籤：說明放進 TMPIconHover.CustomLinks、由遊戲的提示框（TooltipManager.content）顯示，
@@ -95,6 +119,21 @@ namespace ProbablyStolenItemQuickInfo
 
         internal static string StolenHeat(Strings s) =>
             Loc.Get("cfg_stolen_heat_tip", Ex(s.Short.Heat, HeatValue), Ex(s.Heat, HeatValue));
+
+        /// <summary>違禁品等級的例子：高（Rules.ContrabandLevelIds 的第 3 個）。</summary>
+        const int ExampleContraband = 3;
+
+        /// <summary>
+        /// 「顯示違禁品等級」（1.12.0）：{0}、{1} 是短、長前綴時資訊框那行實際畫的字（「C High」「Contra High」、「禁 高」「違禁 高」），
+        /// 和資訊框同一個組法（Rules.ContrabandLine：短前綴的那份 s.Short 組出來就是短的）。
+        /// </summary>
+        internal static string ContrabandLevel(Strings s) => Loc.Get("cfg_contraband_level_tip",
+            Rules.ContrabandLine(s.Short, ExampleContraband)?.Text ?? "", Rules.ContrabandLine(s, ExampleContraband)?.Text ?? "");
+
+        /// <summary>
+        /// 「顯示密碼解序器晶片種類」（1.12.0）：{0} 是資訊框上指揮晶片那行的字（Strings.CryptoChips 的第一個：Cmd、指挥、指揮；ModuleRules.CryptoChipText）。
+        /// </summary>
+        internal static string DesequencerChipType(Strings s) => Loc.Get("cfg_desequencer_chip_type_tip", ModuleRules.CryptoChipText(s, 0) ?? "");
 
         internal static string UseCount(Strings s) =>
             Loc.Get("cfg_use_count_tip", Ex(s.Short.Uses, UsesLeft), Ex(s.Uses, UsesLeft));

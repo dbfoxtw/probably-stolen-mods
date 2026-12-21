@@ -9,7 +9,8 @@ namespace ProbablyStolenItemQuickInfo
     /// 橘色是今晚不會動的原因、耐久度剩 1/4 以下、機器今晚的電力收支是負的；箱子與機器的自訂名稱淡藍色；
     /// 電池今晚會充多少電、機器今晚的電力收支是正的綠色。一行一種顏色。
     /// GameGreen、GameRed（1.6.0）＝遊戲提示框的 LightGreen (122,157,74)、LightRed (192,125,125)（RenderHandler.ColorPalette）：
-    /// DNA 資料碟的特性照遊戲提示框的兩色（負面紅、其他綠），不是 mod 自己的警告色；老鼠的基因也用這兩色。
+    /// DNA 資料碟的特性照遊戲提示框的兩色（負面紅、其他綠），不是 mod 自己的警告色；老鼠的基因也用這兩色；
+    /// 違禁品那行（1.12.0）是遊戲提示框的淺紅 GameRed。
     /// Grey（1.6.0 第 ③ 段）＝約 (150,150,150)：絕育的老鼠取代基因那行的「絕育」，最不搶眼、和其他字色都不撞。
     /// NameBlue＝和 Name 同一個淡藍 (140,230,240)，但不是名稱行（Line.IsName 只看 Name）：特殊模組的遊戲名稱寫在資訊框裡、
     /// 用資訊框內容的字級、照 Line.Wraps 換行，不像名稱行另外放名稱框、跟「名稱文字大小」。
@@ -37,8 +38,12 @@ namespace ProbablyStolenItemQuickInfo
     /// 沒有前綴（不拆兩行）、長短的字不同（長的放不下時整框換短）、不換行。
     /// Items（1.11.0 第二段）＝一串項目的行（槍械模組的加減「風+準+」）：項目之間夾 Rules.ItemSeparator（零寬空格，畫出來看不到），
     /// 比物品寬時照「長文字換行」只在項目之間斷（Rules.WrapItems；照名稱的規則會把「風」「+」或「ST+A」「C+」斷開）。加在最後：排版快取的 Key 用的是列舉的數字。
+    /// LiquidNameBefore、LiquidNameAfter（1.12.0）＝液體名稱和純度寫在同一行（Line.LiquidPair）：Before 是「水 98.5%」、After 是「98.5% 水」。
+    /// 比物品寬時（不看「長文字換行」）拆成兩行（Rules.SplitLiquidNames），名稱那段再照「長文字換行」換行（認不得的液體寫遊戲的全名，
+    /// 這行本身不標 Wraps，拆了才換）。
+    /// 沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（同一框的熱度、濾材這些有前綴的行不會被牽連）。加在最後：排版快取的 Key 用的是列舉的數字。
     /// </summary>
-    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect, Columns, Items }
+    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect, Columns, Items, LiquidNameBefore, LiquidNameAfter }
 
     /// <summary>
     /// 標籤的一行。有前綴的行（成品數、熱度、使用次數、耐久度、濾材、反應爐的完好度；液量、純度、電那行沒有前綴）另外帶短的寫法與拆兩行用的前綴、數值：
@@ -121,6 +126,12 @@ namespace ProbablyStolenItemQuickInfo
             new Line($"{prefix} {value}", $"{shortPrefix} {value}", shortPrefix, value, color, kind, false, false, false);
 
         /// <summary>
+        /// 和 Prefixed 同一種行，整行的字先組好（text＝「前綴 數值」、shortText＝「短前綴 數值」）：違禁品那行（Rules.ContrabandLine）用 Strings 換語言時組好的字，不每次插值。
+        /// </summary>
+        public static Line PrefixedText(string text, string shortText, string shortPrefix, string value, LineColor color) =>
+            new Line(text, shortText, shortPrefix, value, color, LineKind.Normal, false, false, false);
+
+        /// <summary>
         /// 有前綴、數值又分兩段的行（熱度接綠字那行）：「前綴 head tail」，數值是「head tail」（Prefixed 同一種寫法）；tail 有格式標籤，
         /// 這行一律 Rich。拆兩行以後數值還放不下時，Rules.Rows 把數值再拆成 head、tail 兩行（ValueHead、ValueTail）。
         /// </summary>
@@ -153,6 +164,25 @@ namespace ProbablyStolenItemQuickInfo
         /// （Wraps；Rules.WithWrappedLines 認種類改用 WrapItems）。
         /// </summary>
         public static Line Items(string text, string shortText, LineColor color) => new Line(text, shortText, null, null, color, LineKind.Items, true, false, false);
+
+        /// <summary>
+        /// 液體名稱和純度同一行（Rules.LiquidLine 組）：nameFirst＝「顯示液體名稱」選純度前（「水 98.5%」，LiquidNameBefore），
+        /// 不然是純度後（「98.5% 水」，LiquidNameAfter），中間一個半形空白。ValueHead、ValueTail 借來放拆兩行時由上往下的兩段（不是熱度那種數值的兩段：
+        /// 這行沒有前綴，ChooseForm、Rows 的拆兩行只看 Prefix 不是 null 的行，碰不到這兩個欄位）：純度前是名稱在上、純度在下，純度後反過來。
+        /// Wraps＝false（1.12.0 第一段審查後改）：這行本身不換行（放得下就整行，放不下一定先拆兩行，Rules.SplitLiquidNames）；拆出來的名稱那段是 Line.Wrapping，
+        /// 才照「長文字換行」換。第一段標成 true 只為了讓排版知道可能要換行，副作用是長文字換行開著時沒拆的那行在 WithWrappedLines 又被多量一次；
+        /// 改成 LabelRenderer.FillInfo 看 SplitLiquidNames 有沒有真的拆（回傳的不是原本的清單），拆了才叫換行。白字。
+        /// </summary>
+        public static Line LiquidPair(string name, string purity, bool nameFirst)
+        {
+            string upper = nameFirst ? name : purity, lower = nameFirst ? purity : name;
+            string text = upper + " " + lower; // 長短一樣：同一個字串（每 0.25 秒每個容器組一次，不組兩份）
+            return new Line(text, text, null, null, LineColor.White, nameFirst ? LineKind.LiquidNameBefore : LineKind.LiquidNameAfter,
+                false, false, false, upper, lower);
+        }
+
+        /// <summary>液體名稱和純度同一行的那種行（LiquidPair）。</summary>
+        public bool IsLiquidPair => Kind == LineKind.LiquidNameBefore || Kind == LineKind.LiquidNameAfter;
 
         /// <summary>
         /// 同一個顏色、同一種行，換成這個字（排好的一行：Rows、換行、兩顆一行用；沒有前綴）。換不換行（Wraps）也帶著：Rows 排好以後才換行。
@@ -283,26 +313,44 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 掃描器頁「要求有水質掃描器」勾著又沒有水質掃描器或成分光譜儀：不寫純度那行（不寫「?」），液量那行照舊。
         /// ItemReader.HidePurity 照 ReadContext 填（純度那行本來就要寫的時候才去問全店）；離線測試直接設。
+        /// 1.12.0 起液體名稱也看它（成分看不到時名稱也不寫）。
         /// </summary>
         public bool PurityHidden;
+        /// <summary>
+        /// 主成分（純度算的那一種，MainLiquidPick.MainIndex）是哪種液體（1.12.0）：遊戲的 Liquid.identifier（SetIdentifier 的值，例如 water、microbe）
+        /// 與遊戲的名稱 Liquid.displayName（遊戲啟動時取一次，換語言後停在舊語言；認不得的液體才用）。都是遊戲那份字串本身，不另外配置。
+        /// 容器是空的時候是 null。
+        /// </summary>
+        public string MainId, MainName;
     }
 
     /// <summary>
     /// 一個容器裡量最多的那種液體佔多少（ItemReader.ReadWater 照遊戲的液體清單 Liquid.Liquids 一種一種 Add，離線測試直接餵）：
-    /// 一邊加總量（和遊戲 WaterHelper.GetTotalVolume 同一個加法），一邊記最多的那一種的量。決定 178 起不寫是哪種液體，所以兩種平手時
-    /// 取哪一種都一樣（比例只看量），水也和其他液體一樣比。預設值是什麼都還沒加。
+    /// 一邊加總量（和遊戲 WaterHelper.GetTotalVolume 同一個加法），一邊記最多的那一種的量與它是第幾個加的（MainIndex）。
+    /// 平手時先加的贏（嚴格大於才換）：照遊戲的清單加，就是清單前面的贏，水在第一個，所以和水一樣多算水（決定 152、172 的平手規則；
+    /// 1.12.0 起要寫是哪種液體，平手取哪一種又有差了）。預設值是什麼都還沒加。
     /// </summary>
     struct MainLiquidPick
     {
         /// <summary>全部液體加起來（µl）、最多的那一種的量（µl）。</summary>
         public int Total, Main;
+        /// <summary>最多的那一種是第幾個加的（從 0 起；Main 是 0 時沒有意義）、已經加了幾種。</summary>
+        public int MainIndex, Count;
 
         /// <summary>加一種液體的量（µl）。</summary>
         public void Add(int part)
         {
             Total += part;
-            if (part > Main) Main = part;
+            if (part > Main)
+            {
+                Main = part;
+                MainIndex = Count;
+            }
+            Count++;
         }
+
+        /// <summary>有主成分嗎（至少一種液體的量大於 0）。</summary>
+        public bool HasMain => Main > 0;
 
         /// <summary>
         /// 主成分佔總量的萬分比：主成分 × 10000 ÷ 總量，無條件捨去，用 long 算（µl 乘 10000 會超過 int）。和遊戲 GetWaterPurity 同一個算法，
@@ -489,6 +537,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 不看今晚會不會跑、是不是自己的（它身上存的事實）。明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
         /// </summary>
         public string ChipName = null;
+        /// <summary>
+        /// 密碼解序器那行（1.12.0，ModuleRules.CryptoChipText 的字「指揮」「Cmd」）：解序中是會寫哪種門卡（機器自己記的那份），
+        /// 沒在解序時是晶片格裡的晶片。「顯示密碼解序器晶片種類」開著、是解序器（MachineKind.Desequencer）時 MachineRules 才填；
+        /// 沒在解序、晶片格沒有晶片時，或認不得的晶片、門卡（別的 mod 的）是 null（不寫那行）。解序中拿走晶片時照樣寫機器記的門卡。
+        /// 不看今晚會不會跑、是不是自己的（它身上存的事實）。明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
+        /// </summary>
+        public string DesequencerChip = null;
     }
 
     /// <summary>有電池槽的渦輪增壓器：高級（turbo_booster_adv）、超科技（turbo_booster_hypertech）。一次性的不是機器，不在這裡。</summary>
@@ -531,6 +586,12 @@ namespace ProbablyStolenItemQuickInfo
     enum BerryQualityMode { Off, Quality, WineScore }
 
     /// <summary>
+    /// 「顯示違禁品等級」（1.12.0）：Off＝不顯示；All（預設）＝四級都寫；MidAndUp＝不寫低級；HighAndUp＝只寫高級與極高（遊戲的高危級）。
+    /// 存名稱，不要改；宣告順序就是下拉選單的順序。判斷在 Rules.ContrabandShown。
+    /// </summary>
+    enum ContrabandMode { Off, All, MidAndUp, HighAndUp }
+
+    /// <summary>
     /// 任何物品都可能有的資訊（ItemReader.ReadExtras 從遊戲的 tag 讀，這裡排成字）。
     /// 機器、箱子、水容器、電池也照樣有，接在它們本來的行後面。
     /// </summary>
@@ -544,6 +605,11 @@ namespace ProbablyStolenItemQuickInfo
         /// 全店快照算好的表查來的（StoreScan.HeatDropOf）。0＝沒有今晚會運作的再包裝機貼著，熱度那行照舊只寫熱度。
         /// </summary>
         public int HeatDrop;
+        /// <summary>
+        /// 違禁品的等級（1.12.0）：1 低、2 中、3 高、4 極高（Rules.ContrabandLevelOf，遊戲 CONTRABAND_LEVEL 的字串），0＝不寫
+        /// （不是違禁品、等級認不得或 NONE、「顯示違禁品等級」照設定不寫這一級；ItemReader.ReadExtras 照 Rules.ContrabandShown 判斷好才填）。
+        /// </summary>
+        public int Contraband;
         /// <summary>有使用次數的物品（USE_COUNT_ITEM_TAG）：剩幾次。上限不顯示，紅字只看剩 0，所以不讀上限。</summary>
         public bool HasUses;
         public int UsesLeft;
@@ -562,6 +628,23 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public bool HasDrugPurity;
         public double DrugPurity;
+
+        /// <summary>
+        /// 全部欄位回到初始值（ItemReader.ReadExtras 重用同一份，第二段審查後改：違禁品、贓物很多，每 0.25 秒每件 new 一份不值得）。
+        /// 加欄位時這裡要跟著加（離線測試用反射查每個欄位都會被清掉）。
+        /// </summary>
+        internal void Reset()
+        {
+            Stolen = false;
+            Heat = HeatDrop = Contraband = 0;
+            HasUses = false;
+            UsesLeft = 0;
+            HasDurability = false;
+            Durability = DurabilityMax = 0;
+            IngotPurity = null;
+            HasDrugPurity = false;
+            DrugPurity = 0;
+        }
     }
 
     /// <summary>
@@ -590,6 +673,8 @@ namespace ProbablyStolenItemQuickInfo
         public WaterVolumeMode WaterVolume = WaterVolumeMode.Always;
         /// <summary>純度那行寫到小數第幾位（Off＝不寫，第⑧段以前是開關）。</summary>
         public PurityFormat WaterPurity = PurityFormat.OneDecimal;
+        /// <summary>液體名稱寫在純度前、純度後或不寫（1.12.0，純度關著時名稱單獨一行）。</summary>
+        public LiquidNameMode LiquidName = LiquidNameMode.BeforePurity;
         /// <summary>單獨的電池的電量、今晚會充多少（兩個各自獨立）。</summary>
         public bool BatteryCharge = true, BatteryTonightCharge = true;
         /// <summary>機器的電量、今晚的電力收支（取代以前的機器今晚會充多少）、原因、進度、輸出區的成品數、機器裡的水。</summary>
@@ -599,6 +684,12 @@ namespace ProbablyStolenItemQuickInfo
         /// 水罐這類液體容器只管裝了濾材時的「濾材 400」，循環水養殖系統裝了、沒裝都管（1.5.0 起）。
         /// </summary>
         public bool StolenHeat = true, UseCount = true, Durability = true, IngotPurity = true, DrugPurity = true;
+        /// <summary>「顯示違禁品等級」（1.12.0）：四選一，只在按住鍵的完整資訊畫，常駐那條路的全關的一份是 Off。</summary>
+        public ContrabandMode Contraband = ContrabandMode.All;
+        /// <summary>
+        /// 「顯示密碼解序器晶片種類」（1.12.0）：晶片上那一行與解序器資訊框裡裝了哪種的那一行，兩處一起跟著它。
+        /// </summary>
+        public bool DesequencerChipType = true;
         /// <summary>
         /// 掃描器頁的「要求有成分光譜儀」「要求有基因掃描器」（預設關）：只管資訊框的字（藥品純度那行、基因那行用哪個值），
         /// 有沒有那台工具由 ReadContext 問全店（勾著、真的遇到要判斷的東西時才問）。只畫圖示的那一輪（全關的一份）用不到。
@@ -687,9 +778,10 @@ namespace ProbablyStolenItemQuickInfo
         internal static Display AllOff() => new Display
         {
             ContainerName = false, MachineName = false, ItemName = false, WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off,
-            BatteryCharge = false, BatteryTonightCharge = false,
+            LiquidName = LiquidNameMode.Off, BatteryCharge = false, BatteryTonightCharge = false,
             MachinePower = false, MachineTonightNet = false, MachineReason = false, MachineProgress = false, MachineOutput = false, MachineWater = false,
             StolenHeat = false, UseCount = false, Durability = false, IngotPurity = false, DrugPurity = false, ModuleBonus = ModuleBonusMode.Off, SpecialModuleNames = false,
+            Contraband = ContrabandMode.Off, DesequencerChipType = false,
             NoFilter = false, ItemsLeft = false, RuinedStatus = false, DnaTrait = false, WineValue = false, BerryQuality = BerryQualityMode.Off,
             AnimalSex = false, AnimalAge = false, AnimalStatus = false, AnimalHealth = false, RatWeight = false, FishWeight = FishWeightMode.Off,
             RatDisease = RatAlertMode.Off, RatPrion = RatAlertMode.Off, RatGenes = RatGenesMode.Off, RatGenesShown = 0, Feed = FeedMode.Off,
@@ -748,6 +840,12 @@ namespace ProbablyStolenItemQuickInfo
     /// 存名稱，不要改；宣告順序就是下拉選單的順序。
     /// </summary>
     enum PurityFormat { Off, Whole, OneDecimal, TwoDecimals }
+
+    /// <summary>
+    /// 液體名稱寫在哪（1.12.0，設定 ShowLiquidName）：Off＝不寫；BeforePurity（預設）＝純度前「水 98.5%」；AfterPurity＝純度後「98.5% 水」。
+    /// 純度關著時名稱單獨一行，前後沒有差別。存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum LiquidNameMode { Off, BeforePurity, AfterPurity }
 
     /// <summary>
     /// 液量那行（設定 ShowWaterVolume；1.9.0 以前是開關）：Off＝不寫；ExceptEmpty＝空的容器不寫（每種液體都是 0、總量 0 µl，
@@ -2111,19 +2209,111 @@ namespace ProbablyStolenItemQuickInfo
         /// 比例、液量兩行（單獨的容器和機器裡的液體共用；設定「顯示純度」「顯示液體量」）：由上往下，比例（量最多的那種液體佔總量的比例，
         /// 預設「70.0%」，位數照「顯示純度」，「100%」；PurityText）在上、液量（「250ml」，數字和 ml 中間夾零寬空格，VolumeText，
         /// 沒有刻度時是估計的字）在下（取代「第一行液量、第二行比例」：資訊框從左下角往上長，空瓶只有液量，並排時液量才在同一個高度）。
-        /// 不寫是哪種液體，水也一樣。
-        /// 兩行都沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（對液體兩行不再作用）。空的容器不寫比例。
+        /// 1.12.0：比例那行寫出主成分是哪種液體（水也寫），照「顯示液體名稱」寫在純度前或後（LiquidLine）；純度關著時名稱單獨一行。
+        /// 比物品寬時名稱與純度拆兩行（LabelRenderer 排的時候，SplitLiquidNames），所以一格寬的瓶子是名稱、純度、液量三行。
+        /// 兩行都沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（對液體兩行不再作用）。空的容器不寫比例，也不寫名稱。
         /// 1.4.0 第⑥段以前水寫「水量 4000ml」「水質 98.52%」、主成分不是水時寫液體名稱，決定 178 改成這樣。
-        /// 決定 636、630：掃描器頁「要求有水質掃描器」勾著又沒有掃描器（w.PurityHidden）時不寫比例，液量照舊。
+        /// 決定 636、630：掃描器頁「要求有水質掃描器」勾著又沒有掃描器（w.PurityHidden）時不寫比例，液量照舊；名稱也不寫。
         /// 決定 633：液量照三選一（WritesVolume），選「空容器除外」時空的容器不寫液量那行。
         /// </summary>
         static void AddWater(List<Line> lines, Strings s, WaterInfo w, Display d)
         {
             if (w == null) return;
-            if (d.WaterPurity != PurityFormat.Off && w.VolumeUl > 0 && !w.PurityHidden) lines.Add(new Line(PurityText(w.Purity, d.WaterPurity)));
+            // 1.12.0：純度那行寫出主成分是哪種液體（名稱在前或在後，純度關著時名稱單獨一行）；條件和純度一樣：空的容器、成分看不到時都不寫
+            if (w.VolumeUl > 0 && !w.PurityHidden)
+            {
+                string purity = PurityText(w.Purity, d.WaterPurity);
+                string name = d.LiquidName != LiquidNameMode.Off ? s.LiquidName(w.MainId, w.MainName) : null;
+                var line = LiquidLine(name, purity, d.LiquidName);
+                if (line.HasValue) lines.Add(line.Value);
+            }
             if (WritesVolume(d.WaterVolume, w.VolumeUl))
                 lines.Add(new Line(w.ExactVolume ? VolumeText(w.VolumeUl, w.CapacityUl) : s.Estimates[EstimateIndex(w.VolumeUl, w.CapacityUl)]));
         }
+
+        /// <summary>
+        /// 純度那行：name＝液體名稱（「顯示液體名稱」不顯示、或認不得又沒有遊戲名稱時是 null），purity＝純度的字（「顯示純度」不顯示時是 null）。
+        /// - 兩個都有：同一行（Line.LiquidPair），純度前「水 98.5%」、純度後「98.5% 水」；比物品寬時排的時候拆兩行（SplitLiquidNames）。
+        /// - 只有純度：照 1.11.1 以前一樣，沒有前綴的一行「98.5%」。
+        /// - 只有名稱（純度關著）：名稱單獨一行，比物品寬時照「長文字換行」換行（認不得的液體寫遊戲的全名）。
+        /// - 都沒有：沒有這行（回 null）。設定的說明（Tips.LiquidName）用同一個組法，說明的例子和資訊框畫的字一樣。
+        /// </summary>
+        internal static Line? LiquidLine(string name, string purity, LiquidNameMode mode)
+        {
+            bool hasName = mode != LiquidNameMode.Off && !string.IsNullOrEmpty(name);
+            if (purity == null) return hasName ? Line.Wrapping(name, LineColor.White) : (Line?)null;
+            if (!hasName) return new Line(purity);
+            return Line.LiquidPair(name, purity, mode == LiquidNameMode.BeforePurity);
+        }
+
+        /// <summary>有沒有液體名稱和純度同一行的行（Line.IsLiquidPair）：LabelRenderer 只在有的時候才建量字的閉包、叫 SplitLiquidNames。</summary>
+        internal static bool HasLiquidPair(IReadOnlyList<Line> lines)
+        {
+            foreach (var l in lines)
+                if (l.IsLiquidPair && l.ValueTail != null) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 液體名稱和純度同一行放不下時拆兩行：那行（加左右內距）比物品寬（available＝物品寬 − 左右內距）時換成兩行，
+        /// 由上往下照 Line.LiquidPair 記的兩段（純度前：名稱、純度；純度後：純度、名稱），放在原本那行的位置；其他行不動。
+        /// 只看這一行自己放不放得下，不經過 ChooseForm：決定 48 的拆兩行是整個框一起換短、有前綴的行全部拆開，
+        /// 用它的話一格寬的瓶子上贓物的熱度、兩格寬機器上的成品數也會被連帶拆開。不看「長文字換行」（同一行放不下才獨立一行）。
+        /// 拆出來的名稱那段照「長文字換行」換行（Line.Wrapping：認不得的液體寫遊戲的全名），純度那段不換（「70.00%」從中間斷開就看不懂了）。
+        /// 一格寬的瓶子（小瓶 1x2）中字級時名稱、純度一定拆成兩行（加上液量是三行）：一格寬可用 14.65，「水 98.5%」就放不下。
+        /// measure＝量一行字的寬（資訊框的字級，第二個參數是「這行有格式標籤」，這種行一律沒有）。剛好等寬算放得下。沒有要拆的行時直接回 lines（不配置）：
+        /// 呼叫端（LabelRenderer.FillInfo）用「回傳的是不是同一個清單」判斷拆了沒，拆了才讓拆出來的名稱那段跟著「長文字換行」（LiquidPair 本身不標 Wraps）。
+        /// </summary>
+        internal static List<Line> SplitLiquidNames(List<Line> lines, float available, Func<string, bool, float> measure)
+        {
+            List<Line> result = null;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var l = lines[i];
+                bool split = l.IsLiquidPair && l.ValueTail != null && !float.IsInfinity(available) && !Fits(measure(l.Text, false), available);
+                if (!split)
+                {
+                    result?.Add(l);
+                    continue;
+                }
+                if (result == null)
+                {
+                    result = new List<Line>(lines.Count + 1);
+                    for (int j = 0; j < i; j++) result.Add(lines[j]);
+                }
+                bool nameFirst = l.Kind == LineKind.LiquidNameBefore;
+                result.Add(nameFirst ? Line.Wrapping(l.ValueHead, l.Color) : new Line(l.ValueHead, l.Color));
+                result.Add(nameFirst ? new Line(l.ValueTail, l.Color) : Line.Wrapping(l.ValueTail, l.Color));
+            }
+            return result ?? lines;
+        }
+
+        /// <summary>
+        /// 遊戲的 41 種液體的識別值（Liquid.SetIdentifier 的值，101-Rev5 反編譯 Liquid.cs，順序照 Liquid.Liquids）：短名表（Strings.Liquids，csv 的 info_liquid_&lt;識別值&gt;）
+        /// 的順序。7 種和遊戲的字串 key 不同（microbe→liquid_microbes、fat→liquid_fat_oil…），mod 的 csv 一律照識別值取 key。
+        /// 遊戲以後加的、別的 mod 加的液體不在表裡，寫遊戲的名稱。
+        /// </summary>
+        internal static readonly string[] LiquidIds =
+        {
+            "water", "heavy_metal", "organic_waste", "microplastic", "microbe", "chemical_contaminant", "physical_contaminant", "mineral",
+            "dream_cap_mush", "dream_cap_extract", "plant_matter", "alcohol", "caffeine", "protein", "fat", "starch", "sugar", "coffee_mush",
+            "contraceptive", "zyanide", "nightmare_extract", "nightmare_cap_mush", "chlorine", "synaprest", "fanta", "methylol", "reducing_agent",
+            "acid", "base", "stabilizing_agent", "debris", "lipobond_agent", "livestock_steroid", "livestock_immunity", "wine_extract", "nomore",
+            "char", "saltpeter", "catalytic_culture", "sulfur", "black_powder",
+        };
+
+        /// <summary>識別值 → 在 LiquidIds 的位置（建一次；查的時候不配置）。</summary>
+        static readonly Dictionary<string, int> LiquidIndexes = BuildLiquidIndexes();
+
+        static Dictionary<string, int> BuildLiquidIndexes()
+        {
+            var d = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < LiquidIds.Length; i++) d[LiquidIds[i]] = i;
+            return d;
+        }
+
+        /// <summary>識別值在短名表的位置；認不得的（別的 mod 的液體、遊戲以後加的）、null 回 −1。大小寫照遊戲，不轉。</summary>
+        internal static int LiquidIndex(string id) => id != null && LiquidIndexes.TryGetValue(id, out int i) ? i : -1;
 
         /// <summary>
         /// 液量那行寫不寫：不顯示不寫；一直顯示一律寫（空的寫 0ml）；空容器除外只在容器不是空的時候寫。
@@ -2189,7 +2379,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 機器的行，行序：名稱、原因、（水耕機的礦物質）、
         /// （循環水養殖系統的飼料的原因）、（⚠ 的濾材）、（熱度：WithExtras 插在這些原因行下面）、濾材、比例、液量、（循環水養殖系統的飼料那行）、
-        /// 剩幾天、（彈藥復裝機的彈藥天數、清洗天數）、成品、（模組編程器的「充能 3/6」）、今晚的電力收支、電（AddPower；沒有電源時沒有這行）。
+        /// 剩幾天、（彈藥復裝機的彈藥天數、清洗天數）、（密碼解序器裝的晶片種類）、成品、（模組編程器的「充能 3/6」）、今晚的電力收支、電（AddPower；沒有電源時沒有這行）。
         /// 彈藥復裝機今晚只有清洗要做、電又不夠時原因寫兩行：「缺電」在上、裝填缺哪一樣（m.SecondReason）在下，都是原因行（熱度插在它們下面）。
         /// 1.8.0 起：收支在電上面（取代〔電, 收支〕：電在最下面，並排的機器電那行才對齊）；機器裡的液體是比例在上、液量在下（同 AddWater），
         /// 不是 ⚠ 的濾材放在比例上面（和水罐同一個順序）。原因、礦物質、飼料的原因、⚠ 的濾材都標成原因（Line.IsReason）。
@@ -2252,6 +2442,10 @@ namespace ProbablyStolenItemQuickInfo
             }
             // 渦輪增壓器的還要幾晚、存了幾次：放在剩幾天的位置，跟著「顯示進度」
             if (d.MachineProgress && m.Turbo != null) AddTurbo(lines, s, m);
+            // 密碼解序器那行（解序中是會寫哪種門卡，沒在解序時是裝的晶片）：進度下面、收支上面（…原因／進度／指揮／收支／電），白字；跟「顯示密碼解序器晶片種類」，
+            // 不看「顯示進度」「顯示原因」。成品數（輸出格的門卡）也在進度與收支之間，晶片種類緊接進度、排在成品上面（Claude 定的）。
+            // 沒在解序、晶片格沒有晶片時，或認不得的晶片、門卡，MachineRules 不填（不寫）
+            if (d.DesequencerChipType && !string.IsNullOrEmpty(m.DesequencerChip)) lines.Add(new Line(m.DesequencerChip));
             if (d.MachineOutput && m.OutputCount > 0)
                 lines.Add(Line.Prefixed(s.Output, s.Short.Output, m.OutputCount.ToString(CultureInfo.InvariantCulture)));
             // 收支在電上面：電那行貼底，並排的機器、增壓器電那行對齊（收支有條件才出現）
@@ -2627,9 +2821,11 @@ namespace ProbablyStolenItemQuickInfo
         internal static int IngotPurityIndex(string constant) => constant == null ? -1 : Array.IndexOf(IngotPurityConstants, constant);
 
         /// <summary>
-        /// 任何物品都有可能的行，行序：熱度、耐久度、金屬錠純度、藥品純度、使用次數。
-        /// 熱度排第一（取代「熱度永遠是最後一行」）：WithExtras 把它移到資訊框最上面（名稱與原因行下面），其他照舊接在本來的行後面。
-        /// - 熱度 `熱度 45%`：一律紅字（照遊戲提示框的 LightRed）；貼著今晚會運作的再包裝機時後面接綠字 `-16`（HeatLine）。
+        /// 任何物品都有可能的行，行序：熱度、違禁品、耐久度、金屬錠純度、藥品純度、使用次數。
+        /// 熱度排第一（取代「熱度永遠是最後一行」）：WithExtras 把它移到資訊框最上面（名稱與原因行下面），違禁品接在熱度下面
+        /// （1.12.0，原因行 → 熱度 → 違禁品 → 其他），其他照舊接在本來的行後面。
+        /// - 熱度 `熱度 45%`：一律紅字（mod 的紅 (255,110,100)）；貼著今晚會運作的再包裝機時後面接綠字 `-16`（HeatLine）。
+        /// - 違禁品 `違禁 高`（ContrabandLine）：遊戲提示框的淺紅、四級一樣。
         /// - 耐久度 `耐久 320`：只寫剩多少，剩 1/4 以下（值 × 4 ≤ 上限）橘字；上限 0 以下不顯示。
         /// - 金屬錠純度：遊戲的等級名稱（`高純度`；西文只寫等級 `High`），不加前綴、白字；認不得的常數不顯示。
         /// - 藥品純度 `88%`：整數、無條件捨去（DrugPurityText），不加前綴、白字、不照等級上色。
@@ -2640,7 +2836,25 @@ namespace ProbablyStolenItemQuickInfo
         {
             var lines = new List<Line>();
             if (x == null) return lines;
-            if (HasHeat(x, d)) lines.Add(HeatLine(s, x.Heat, x.HeatDrop));
+            AddTopExtras(lines, lines.Count, s, x, d);
+            AddRestExtras(lines, s, x, d);
+            return lines;
+        }
+
+        /// <summary>
+        /// ExtraLines 放在上面的那幾行（熱度、違禁品，照這個順序）插到 lines 的 at；回傳插了幾行。WithExtras 直接插進本來的行（不另外建 ExtraLines 的清單）。
+        /// </summary>
+        static int AddTopExtras(List<Line> lines, int at, Strings s, ItemExtras x, Display d)
+        {
+            int n = 0;
+            if (HasHeat(x, d)) lines.Insert(at + n++, HeatLine(s, x.Heat, x.HeatDrop));
+            if (HasContraband(x, d)) lines.Insert(at + n++, ContrabandLine(s, x.Contraband).Value);
+            return n;
+        }
+
+        /// <summary>ExtraLines 接在最後的那幾行（耐久度、金屬錠純度、藥品純度、使用次數）加到 lines 的最後。</summary>
+        static void AddRestExtras(List<Line> lines, Strings s, ItemExtras x, Display d)
+        {
             if (d.Durability && x.HasDurability && x.DurabilityMax > 0)
             {
                 bool low = (long)x.Durability * 4 <= x.DurabilityMax;
@@ -2652,7 +2866,6 @@ namespace ProbablyStolenItemQuickInfo
             var drug = d.DrugPurity && x.HasDrugPurity ? DrugPurityText(x.DrugPurity) : null;
             if (drug != null) lines.Add(new Line(drug));
             if (d.UseCount && x.HasUses) lines.Add(UsesLine(s, x.UsesLeft));
-            return lines;
         }
 
         /// <summary>
@@ -2681,6 +2894,54 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>這個物品要寫熱度嗎（開關「顯示贓物熱度」、有 STOLEN_TAG）：ExtraLines 的第一行就是它。</summary>
         static bool HasHeat(ItemExtras x, Display d) => d.StolenHeat && x.Stolen;
 
+        /// <summary>這個物品要寫違禁品那行嗎：等級照「顯示違禁品等級」寫得出來（ContrabandShown）。有的話它是 ExtraLines 熱度後面那一行。</summary>
+        static bool HasContraband(ItemExtras x, Display d) => ContrabandShown(x.Contraband, d.Contraband);
+
+        /// <summary>
+        /// 遊戲的違禁品等級（ContrabandHelper 的 CONTRABAND_LEVEL_LOW／_MID／_HIGH／_CRITICAL；存在物品的字串 tag CONTRABAND_LEVEL），
+        /// 第 i 個是等級 i + 1，順序就是 Strings.ContrabandLevels 的順序。CONTRABAND_LEVEL_NONE（許可證拿掉違禁品狀態時遊戲寫的）不在裡面。
+        /// </summary>
+        internal static readonly string[] ContrabandLevelIds =
+        {
+            "CONTRABAND_LEVEL_LOW", "CONTRABAND_LEVEL_MID", "CONTRABAND_LEVEL_HIGH", "CONTRABAND_LEVEL_CRITICAL",
+        };
+
+        /// <summary>
+        /// CONTRABAND_LEVEL 的字串 → 等級 1～4；NONE、空的、認不得的（別的 mod、遊戲以後加的）回 0（不寫）。比對分大小寫
+        /// （遊戲提示框 CreateContrabandItemTooltip 用 Equals 比，也分）。不配置。
+        /// </summary>
+        internal static int ContrabandLevelOf(string level) => level == null ? 0 : Array.IndexOf(ContrabandLevelIds, level) + 1;
+
+        /// <summary>
+        /// 「顯示違禁品等級」照設定寫不寫這一級：Off 都不寫；All 四級都寫；MidAndUp 不寫低（1）；HighAndUp 只寫高（3）與極高（4）。
+        /// level 不是 1～4 時不寫。
+        /// </summary>
+        internal static bool ContrabandShown(int level, ContrabandMode mode)
+        {
+            if (level < 1 || level > ContrabandLevelIds.Length) return false;
+            return mode switch
+            {
+                ContrabandMode.All => true,
+                ContrabandMode.MidAndUp => level >= 2,
+                ContrabandMode.HighAndUp => level >= 3,
+                _ => false,
+            };
+        }
+
+        /// <summary>
+        /// 違禁品那行：「前綴 等級」（和 Line.Prefixed 同一種行：前綴跟著「每行開頭的字」，長「違禁 高」「Contra High」、短「禁 高」「C High」；
+        /// 一格寬放不下時換短、拆成「前綴」「等級」兩行，和熱度一樣）。遊戲提示框的淺紅（LineColor.GameRed (192,125,125)＝
+        /// RenderHandler.ColorPalette.LightRed，四級一樣）。level 不是 1～4 回 null。設定的說明（Tips.ContrabandLevel）用同一個組法。
+        /// 整行的字（四級 × 長短）是 Strings 換語言時組好的（Strings.ContrabandText），這裡只拿現成的字建 Line，不組字串
+        /// （第二段審查後改：違禁品很多，每 0.25 秒每件都插值兩個字串不值得）。
+        /// </summary>
+        internal static Line? ContrabandLine(Strings s, int level)
+        {
+            if (level < 1 || level > s.ContrabandLevels.Length) return null;
+            var sh = s.Short;
+            return Line.PrefixedText(s.ContrabandText(level), sh.ContrabandText(level), sh.Contraband, s.ContrabandLevels[level - 1], LineColor.GameRed);
+        }
+
         /// <summary>
         /// 熱度插在哪一行前面：開頭連著的名稱行（名稱位置是「資訊框」時名稱照舊是第一行）與原因行（Line.IsReason：機器的原因、
         /// 礦物質、飼料吃不到、循環水養殖系統 ⚠ 的濾材、動物籠的耐久低、反應爐的今晚爆炸）之後。沒有這些時是 0（資訊框最上面）。
@@ -2694,22 +2955,22 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 本來的行（名稱、機器／水容器／電池的行；null＝不是那幾種物品）接上 ExtraLines：熱度插在名稱與原因行下面（HeatIndex，
-        /// 熱度每晚降、到 0 才拿掉，放最上面時並排的同一種物品用來認的那行才對齊；客人賣的隨機模組都是贓物），其他接在最後。
+        /// 熱度每晚降、到 0 才拿掉，放最上面時並排的同一種物品用來認的那行才對齊；客人賣的隨機模組都是贓物），違禁品緊接在熱度下面
+        /// （1.12.0，沒有熱度時就在熱度的位置），其他接在最後。
         /// 兩邊都沒有時照樣回 body（null 或空的清單，Runner 都不畫）。
         /// </summary>
         internal static List<Line> WithExtras(List<Line> body, Strings s, ItemExtras x, Display d)
         {
             if (x == null) return body; // 大部分的物品：不另外配置清單（每 0.25 秒對畫面上每個物品叫一次）
-            var extra = ExtraLines(s, x, d);
-            if (extra.Count == 0) return body;
-            if (body == null) return extra;
-            int from = 0;
-            if (HasHeat(x, d))
+            if (body == null)
             {
-                body.Insert(HeatIndex(body), extra[0]);
-                from = 1;
+                // 沒有本來的行（只有熱度、違禁品這些）：這份清單就是資訊框的行，一定要配置（和以前只有熱度的物品一樣）；一行都沒有時照舊回 body（null）
+                var extra = ExtraLines(s, x, d);
+                return extra.Count == 0 ? body : extra;
             }
-            for (int i = from; i < extra.Count; i++) body.Add(extra[i]);
+            // 有本來的行：直接插進去（第二段審查後改：不另外建 ExtraLines 的清單）。放在上面的幾行（熱度、違禁品）插到名稱與原因行下面，其他接在最後
+            if (HasHeat(x, d) || HasContraband(x, d)) AddTopExtras(body, HeatIndex(body), s, x, d);
+            AddRestExtras(body, s, x, d);
             return body;
         }
     }

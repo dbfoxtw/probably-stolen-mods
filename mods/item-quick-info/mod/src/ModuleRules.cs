@@ -15,6 +15,38 @@ namespace ProbablyStolenItemQuickInfo
     enum ModuleBonusMode { Off, Values, ValuesAndEffects }
 
     /// <summary>
+    /// 自學習演算法的模組會長的那幾項與上限（1.12.0，ModuleRules.Growth 從 LEARNING_ALGO_MAX_*_INT 換過來）：
+    /// 上限 &gt; 0 的那項是會長的，就算目前值是 0 也是 PickBonus 的候選（寫「性能 +0%」）。不是自學習、或那一項不會長時是 0（default＝都不長）。
+    /// 會長兩項是原版就做得出來的：模組編程器能把自學習寫到優化模組（8/25/−16）上，性能、效率上限是 16、50（更正「只會長一項」）。
+    /// 兩項目前值一樣時取上限大的那項（PickBonus），那行才不會在長的途中整行換一項。
+    /// </summary>
+    readonly struct ModuleGrowth
+    {
+        public readonly int Performance, Efficiency, Quality;
+
+        public ModuleGrowth(int performance, int efficiency, int quality)
+        {
+            Performance = Math.Max(0, performance);
+            Efficiency = Math.Max(0, efficiency);
+            Quality = Math.Max(0, quality);
+        }
+
+        /// <summary>都不長（不是自學習）。</summary>
+        public static ModuleGrowth None => default;
+
+        /// <summary>那一項的上限；不會長的是 0。</summary>
+        public int Max(ModuleStat s) => s switch
+        {
+            ModuleStat.Efficiency => Efficiency,
+            ModuleStat.Quality => Quality,
+            _ => Performance,
+        };
+
+        /// <summary>有沒有會長的項。</summary>
+        public bool Any => Performance > 0 || Efficiency > 0 || Quality > 0;
+    }
+
+    /// <summary>
     /// 模組形狀裡選到的那一塊（橫向連續最長的一排，同樣長時往上下延伸最高的那塊，再一樣選最下面的）：
     /// 格子是物品的全域格子（轉過、翻過以後，和畫面上看到的一樣），X 往右、Y 往下（第 0 列是最上面，和遊戲 GridShape 的 y 一樣）。
     /// X0～X1、Y0～Y1 都含兩端；GridWidth、GridHeight 是選的時候整個物品的格數（globalWidth、globalHeight），換座標時用它算一格多寬。
@@ -46,6 +78,7 @@ namespace ProbablyStolenItemQuickInfo
     /// 哪些模組要畫（identifier 的白名單）、三項裡取哪一項、那一行的字與顏色、形狀裡選哪一塊、那一塊換成圖層座標。
     /// 模組的隨機效果：認得的效果、顏色、那一行。
     /// 特殊模組（機器專用模組）的名稱：哪些算特殊模組、短名、名稱那一行。
+    /// 1.12.0：自學習演算法的模組寫會長的那項 +0（Growth、PickBonus 的 growth）；密碼解序器晶片是哪一種（CryptoChip*）。
     /// 從遊戲讀 tag 與形狀的那一半在 ItemReader.ReadBody 與 LabelRenderer（UpdateBlock）。
     /// </summary>
     static class ModuleRules
@@ -74,23 +107,31 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 三項裡要寫哪一項：讀的是目前值（TEMP_PERCENTAGE_*_INT，和遊戲提示框的主數字一樣）。
         /// 是 0 的那項不算；其他照正負號取最大的（超頻 36/−44/0 → 性能 +36；損壞 −8/−5/0 → 效率 −5）；平手照性能→效率→品質的順序取前面的。
-        /// 三項都是 0 回 false（不畫這行）。
+        /// 自學習演算法的模組（1.12.0）：growth 裡會長的項就算是 0 也是候選，所以還沒長出數值的寫「性能 +0%」，
+        /// 而且 0 比負的大：超頻 0/−44/0 寫性能 +0%（不會在運作一次以後從效率跳到性能）。長出數值以後照原本的規則（取最大的）。
+        /// 目前值一樣大時先比上限：上限大的贏（不會長的上限算 0），上限也一樣才照性能→效率→品質。優化模組（上限 16、50）
+        /// 0/0、5/5、16/16 都寫效率，效率每晚和性能一起 +1、性能長到 16 停了效率還在長，那行一直是效率；相鄰效果改了目前值時照舊取最大的。
+        /// 三項都不算（都是 0、也沒有會長的）回 false（不畫這行）。
         /// </summary>
-        internal static bool PickBonus(int performance, int efficiency, int quality, out ModuleStat stat, out int value)
+        internal static bool PickBonus(int performance, int efficiency, int quality, out ModuleStat stat, out int value, ModuleGrowth growth = default)
         {
             stat = ModuleStat.Performance;
             value = 0;
             bool found = false;
-            Consider(ModuleStat.Performance, performance, ref found, ref stat, ref value);
-            Consider(ModuleStat.Efficiency, efficiency, ref found, ref stat, ref value);
-            Consider(ModuleStat.Quality, quality, ref found, ref stat, ref value);
+            Consider(ModuleStat.Performance, performance, growth, ref found, ref stat, ref value);
+            Consider(ModuleStat.Efficiency, efficiency, growth, ref found, ref stat, ref value);
+            Consider(ModuleStat.Quality, quality, growth, ref found, ref stat, ref value);
             return found;
         }
 
-        /// <summary>照順序看一項：不是 0、而且比目前選的大（嚴格大於，平手留著前面的）才換。</summary>
-        static void Consider(ModuleStat s, int v, ref bool found, ref ModuleStat stat, ref int value)
+        /// <summary>
+        /// 照順序看一項：不是 0（或是會長的那項）、而且比目前選的大才換；一樣大時上限比目前選的大才換，上限也一樣留著前面的。
+        /// </summary>
+        static void Consider(ModuleStat s, int v, ModuleGrowth growth, ref bool found, ref ModuleStat stat, ref int value)
         {
-            if (v == 0 || found && v <= value) return;
+            int max = growth.Max(s);
+            if (v == 0 && max <= 0) return;
+            if (found && (v < value || v == value && max <= growth.Max(stat))) return;
             found = true;
             stat = s;
             value = v;
@@ -98,10 +139,30 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 數值的字：帶正負號的百分比「+16%」「-5%」。正數加 +（和遊戲提示框一樣），負號照 mod 其他負數用 ASCII 的「-」
-        /// （電力收支的 -8kJ、錢的 -6₡）；0 不會傳進來（PickBonus 不算 0），照寫「0%」。不受語系影響。
+        /// （電力收支的 -8kJ、錢的 -6₡）；0 只有自學習演算法還沒長出數值時會傳進來，寫「+0%」（0 也加 +）。不受語系影響。
         /// </summary>
         internal static string BonusText(int value) =>
-            (value > 0 ? "+" : value < 0 ? "-" : "") + Math.Abs((long)value).ToString(CultureInfo.InvariantCulture) + "%";
+            (value >= 0 ? "+" : "-") + Math.Abs((long)value).ToString(CultureInfo.InvariantCulture) + "%";
+
+        /// <summary>自學習演算法（ModuleEffectHelper.MODULE_EFFECT_LEARNING_ALGORITHM）在 EffectIds 裡的位置。</summary>
+        internal const int LearningIndex = 7;
+
+        /// <summary>
+        /// 自學習演算法的模組會長哪幾項：兩個效果的 id 有一個是自學習演算法（effect1、effect2；沒有是 null 或空字串），
+        /// 才看三項的上限（遊戲 ModuleEffectHelper.InitLearningAlgo 把正的基礎值歸 0、上限 LEARNING_ALGO_MAX_*_INT 記成原本的 2 倍）：上限 &gt; 0 的就是會長的，
+        /// 上限也記著（兩項一樣大時比它）。
+        /// 兩個訊號一起看（Claude 定的）：效果 id 說「是不是自學習」，上限說「長哪一項」。只看上限的話，別的 mod 用遊戲的 RemoveEffectFromModule
+        /// 拿掉自學習時上限的 tag 不會清（那個方法只清效果的 tag、叫 onRemoveAction，自學習沒有 onRemoveAction），會一直寫 +0；遊戲自己（模組編程器改寫）走
+        /// UndoEffect → UndoLearningAlgo，上限停用、設回 0，兩種看法一樣。只看效果 id 又不知道是哪一項。不是自學習回 None。
+        /// </summary>
+        internal static ModuleGrowth Growth(string effect1, string effect2, int maxPerformance, int maxEfficiency, int maxQuality)
+        {
+            if (!IsLearning(effect1) && !IsLearning(effect2)) return ModuleGrowth.None;
+            return new ModuleGrowth(maxPerformance, maxEfficiency, maxQuality);
+        }
+
+        /// <summary>這個效果 id 是自學習演算法嗎（比對分大小寫，同 EffectIds）。null、空字串不是。</summary>
+        internal static bool IsLearning(string effectId) => string.Equals(effectId, EffectIds[LearningIndex], StringComparison.Ordinal);
 
         /// <summary>那一項的前綴（固定一份，不跟「前綴長短」換；英文 Perf／Eff／Qual，中文性能／效率／品質）。</summary>
         internal static string Prefix(Strings s, ModuleStat stat) => stat switch
@@ -114,11 +175,11 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 模組那一行：「前綴 數值」（Line.Prefixed，長短兩份都是同一個前綴：ChooseForm 不會換短，那一塊放不下時第 2 步
         /// 拆成「前綴」「數值」兩行）。正數白、負數橘。種類是 LineKind.ModuleBonus：LabelRenderer 看到它就把資訊框擺到形狀選到的那一塊。
-        /// 三項都是 0 回 null（不是要畫的那一行）。
+        /// 三項都是 0 回 null（不是要畫的那一行）；自學習演算法還沒長出數值時寫會長的那項「性能 +0%」（growth，0 是白字）。
         /// </summary>
-        internal static Line? BonusLine(Strings s, int performance, int efficiency, int quality)
+        internal static Line? BonusLine(Strings s, int performance, int efficiency, int quality, ModuleGrowth growth = default)
         {
-            if (!PickBonus(performance, efficiency, quality, out var stat, out int value)) return null;
+            if (!PickBonus(performance, efficiency, quality, out var stat, out int value, growth)) return null;
             string prefix = Prefix(s, stat);
             return Line.Prefixed(prefix, prefix, BonusText(value), value < 0 ? LineColor.Orange : LineColor.White, LineKind.ModuleBonus);
         }
@@ -128,14 +189,17 @@ namespace ProbablyStolenItemQuickInfo
         /// 是「數值＋效果」時加成上面再接效果（effect1、effect2，ItemReader 讀好、EffectLine 排好的；沒有效果是 null），
         /// 行序是效果 1、效果 2、加成（加成那行一直貼著那一塊的底邊，並排的模組數字在同一個高度，效果往上疊）。
         /// 「數值」時就算傳了效果也不寫。一行都沒有回 null（和其他種類一樣，名稱與任何物品都有的行另外接）。
-        /// 只有效果、沒有加成行（自學習演算法的模組一開始三項都是 0，不畫加成）時照樣回效果：效果的行種類是 LineKind.ModuleEffect，
-        /// 資訊框一樣擺在決定 203 的那一塊。
+        /// 只有效果、沒有加成行時照樣回效果：效果的行種類是 LineKind.ModuleEffect，資訊框一樣擺在決定 203 的那一塊。
+        /// 自學習演算法的模組（1.12.0）：growth＝會長的那幾項（Growth；ItemReader 不管選「數值」或「數值＋效果」都讀），
+        /// 還沒長出數值時加成那行寫「性能 +0%」（1.11.x 以前三項都是 0、不畫，只剩效果名稱「自學習」），選「數值」時也畫，
+        /// 「數值＋效果」時照現在的行序排在效果名稱下面。
         /// </summary>
-        internal static List<Line> Lines(Strings s, Display d, int performance, int efficiency, int quality, Line? effect1 = null, Line? effect2 = null)
+        internal static List<Line> Lines(Strings s, Display d, int performance, int efficiency, int quality, Line? effect1 = null, Line? effect2 = null,
+            ModuleGrowth growth = default)
         {
             if (d.ModuleBonus == ModuleBonusMode.Off) return null;
             bool effects = d.ModuleBonus == ModuleBonusMode.ValuesAndEffects;
-            var bonus = BonusLine(s, performance, efficiency, quality);
+            var bonus = BonusLine(s, performance, efficiency, quality, growth);
             int n = (bonus.HasValue ? 1 : 0) + (effects && effect1.HasValue ? 1 : 0) + (effects && effect2.HasValue ? 1 : 0);
             if (n == 0) return null;
             var lines = new List<Line>(n);
@@ -286,6 +350,62 @@ namespace ProbablyStolenItemQuickInfo
         {
             var name = Rules.CleanName(gameName);
             return name == null ? (Line?)null : Line.Wrapping(name, LineColor.NameBlue);
+        }
+
+        // ── 密碼解序器晶片是哪一種（1.12.0）──
+
+        /// <summary>
+        /// 遊戲的六種密碼解序器晶片（ModuleDirectory 的 CrypoModuleCmd…Ser，101-Rev5 345～445 行；寫哪種門卡記在 DESEQUENCER_TARGET_ID_TAG）：
+        /// 指揮、治安、醫療、工程、補給、服務。順序就是 Strings.CryptoChips 的順序（csv 的 info_crypto_chip_*）。
+        /// 照 identifier 認（Claude 定的）：DESEQUENCER_TARGET_ID_TAG 遊戲也寫在解序器本身上（開始解序時把晶片的門卡記到機器上，
+        /// MachineDesequencer 115 行），不是晶片才有；決定 728 也定了認不得的 identifier（別的 mod 加的晶片）不畫。比對分大小寫（遊戲的 IsID 也是）。
+        /// </summary>
+        internal static readonly string[] CryptoChipIds =
+        {
+            "crypto_module_cmd", "crypto_module_sec", "crypto_module_med", "crypto_module_eng", "crypto_module_sup", "crypto_module_ser",
+        };
+
+        /// <summary>這個 identifier 在 CryptoChipIds 裡的位置；認不得的、null 是 -1。不配置記憶體。</summary>
+        internal static int CryptoChipIndex(string identifier) => identifier == null ? -1 : Array.IndexOf(CryptoChipIds, identifier);
+
+        /// <summary>
+        /// 六種晶片寫的門卡（晶片的 DESEQUENCER_TARGET_ID_TAG，ModuleDirectory 371～456 行），順序和 CryptoChipIds 一樣。解序中的解序器讀的是機器自己記的這一份
+        /// （DesequencerChipIndex），照這張表對回六種的字。比對分大小寫。
+        /// </summary>
+        internal static readonly string[] CryptoKeycardIds =
+        {
+            "cmd_keycard", "sec_keycard", "med_keycard", "eng_keycard", "sup_keycard", "ser_keycard",
+        };
+
+        /// <summary>這張門卡的 identifier 在 CryptoKeycardIds 裡的位置；認不得的（別的 mod 的門卡）、null、空字串是 -1。不配置記憶體。</summary>
+        internal static int CryptoKeycardIndex(string keycardId) => keycardId == null ? -1 : Array.IndexOf(CryptoKeycardIds, keycardId);
+
+        /// <summary>解序器正在解序（機器的 DESEQUENCER_STATE_TAG 是 STATE_DESEQUENCING，MachineLogic.StateDesequencing）。</summary>
+        internal static bool IsDesequencing(string state) => string.Equals(state, MachineLogic.StateDesequencing, StringComparison.Ordinal);
+
+        /// <summary>
+        /// 解序器的資訊框寫哪一種（取代「裝了哪種晶片」）：解序中寫「會寫哪種門卡」，讀機器自己記的那份 machineTarget
+        /// （遊戲開始解序時把晶片的門卡記到解序器的 DESEQUENCER_TARGET_ID_TAG，MachineDesequencer 115～119 行，做完時照它寫；晶片格沒有鎖，
+        /// 解序中可以換掉或拿走晶片，看晶片格會寫錯）；沒在解序時照晶片格裡的晶片（chipIndex：CryptoChipIds 的位置，沒裝或認不得是 -1）。
+        /// 回 CryptoChipIds／CryptoKeycardIds 的位置（兩張表順序一樣），不寫是 -1。呼叫端在解序中不用讀晶片格（chipIndex 給 -1 就好）。
+        /// </summary>
+        internal static int DesequencerChipIndex(string state, string machineTarget, int chipIndex) =>
+            IsDesequencing(state) ? CryptoKeycardIndex(machineTarget) : chipIndex;
+
+        /// <summary>
+        /// 晶片是哪一種的字：遊戲名稱括號裡的部門名（指揮、治安…；英文縮成三個字母 Cmd、Sec…），Strings 存好的字、不配置。
+        /// 認不得的位置回 null（不寫）。晶片上（ItemReader.ReadBody）與解序器的資訊框（MachineRules → MachineInfo.DesequencerChip）共用。
+        /// </summary>
+        internal static string CryptoChipText(Strings s, int index) => index >= 0 && index < s.CryptoChips.Length ? s.CryptoChips[index] : null;
+
+        /// <summary>
+        /// 晶片上那一行：白字、沒有前綴、長短一樣（不觸發 ChooseForm 的換短、拆兩行）、不換行（字都在一格寬裡，tools/chip_widths.py）。
+        /// 晶片本身是違禁品，違禁品那行由 Rules.WithExtras 插在它上面（每次都有、用來認的那行貼最下面）。認不得回 null。
+        /// </summary>
+        internal static Line? CryptoChipLine(Strings s, int index)
+        {
+            string text = CryptoChipText(s, index);
+            return text == null ? (Line?)null : new Line(text);
         }
 
         // ── 形狀裡選哪一塊──

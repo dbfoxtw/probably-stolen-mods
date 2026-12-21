@@ -82,21 +82,21 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 Reason = Reason.NoSeed, Mineral = new MineralCheck(true, false, 10, 50, 200, MineralLevel.Low), Water = Water(250000, 7000), Power = PowerKind.Battery, Energy = 20,
             };
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(HantL, mineral, All), HantL, Heat(10), All)), "缺種子 / 礦物質太少 / 熱度 10% / 70.0% / 250ml / 20kJ",
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(HantL, mineral, NoLiquidName), HantL, Heat(10), NoLiquidName)), "缺種子 / 礦物質太少 / 熱度 10% / 70.0% / 250ml / 20kJ",
                 "水耕機：原因、礦物質（算原因行，Claude 定的）、熱度、比例、液量、電");
             var ras = new MachineInfo { Filters = new FilterInfo(), Water = Water(4000000, 9500), Power = PowerKind.Battery, Energy = 50, FeedReason = FeedRules.ReasonLine(HantL, FeedReason.NoFeed) };
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(HantL, ras, All), HantL, Heat(10), All)), "缺飼料 / 沒濾材 / 熱度 10% / 95.0% / 4000ml / 50kJ",
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(HantL, ras, NoLiquidName), HantL, Heat(10), NoLiquidName)), "缺飼料 / 沒濾材 / 熱度 10% / 95.0% / 4000ml / 50kJ",
                 "循環水養殖系統：飼料的原因、濾材 ⚠（沒濾材）都是原因行，熱度在它們下面");
             // 水罐 ⚠ 的濾材也是原因行：偷來的水罐由上往下是沒濾材、熱度、比例、液量；不是 ⚠ 的濾材照舊在熱度下面
-            var jugNone = Rules.WaterLines(HantL, Water(4000000, 9500), All, new FilterInfo());
+            var jugNone = Rules.WaterLines(HantL, Water(4000000, 9500), NoLiquidName, new FilterInfo());
             Eq(Join(Rules.WithExtras(jugNone, HantL, Heat(10), All)), "沒濾材 / 熱度 10% / 95.0% / 4000ml", "水罐沒濾材（⚠）：原因行，熱度在它下面");
             var used = new FilterInfo();
             used.Add(0, 320);
-            Eq(Join(Rules.WithExtras(Rules.WaterLines(HantL, Water(4000000, 9500), All, used), HantL, Heat(10), All)), "濾材 0 / 熱度 10% / 95.0% / 4000ml",
+            Eq(Join(Rules.WithExtras(Rules.WaterLines(HantL, Water(4000000, 9500), NoLiquidName, used), HantL, Heat(10), NoLiquidName)), "濾材 0 / 熱度 10% / 95.0% / 4000ml",
                 "水罐濾材 0（⚠）：原因行，熱度在它下面");
             var ok = new FilterInfo();
             ok.Add(300, 320);
-            Eq(Join(Rules.WithExtras(Rules.WaterLines(HantL, Water(4000000, 9500), All, ok), HantL, Heat(10), All)), "熱度 10% / 濾材 300 / 95.0% / 4000ml",
+            Eq(Join(Rules.WithExtras(Rules.WaterLines(HantL, Water(4000000, 9500), NoLiquidName, ok), HantL, Heat(10), NoLiquidName)), "熱度 10% / 濾材 300 / 95.0% / 4000ml",
                 "水罐濾材夠（不是 ⚠）：不是原因行，熱度在最上面");
             // 反應爐的今晚爆炸像機器的原因：熱度接在它下面
             var reactor = Rules.ReactorLines(HantL, new ReactorInfo { Explodes = true, Integrity = 20, MaxIntegrity = 100, Energy = 10, MaxEnergy = 250 });
@@ -145,7 +145,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var run = RunningMachine();
             run.TonightNet = 5;
             run.OutputCount = 2;
-            Eq(Join(Rules.MachineLines(EnL, run, All)), "99.0% / 4000ml / 3 days / Output 2 / +5kJ / 87kJ", "機器的完整行序：比例、液量、剩幾天、成品、收支、電");
+            Eq(Join(Rules.MachineLines(EnL, run, NoLiquidName)), "99.0% / 4000ml / 3 days / Output 2 / +5kJ / 87kJ", "機器的完整行序：比例、液量、剩幾天、成品、收支、電");
             var conv = Converter("6");
             Eq(Join(Rules.MachineLines(EnL, conv, All)), "-6" + C, "用電流轉換器的機器只有電費一行（不受影響）");
             // 高級、超科技渦輪增壓器
@@ -161,45 +161,45 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void AlignLiquids()
         {
             var w = Water(250000, 7000);
-            Eq(Join(Rules.WaterLines(HantL, w, All)), "70.0% / 250ml", "液體容器：比例在液量上面");
-            Eq(Join(Rules.WaterLines(HantL, Water(0, 0), All)), "0ml", "空的：只有液量");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = WaterVolumeMode.Off })), "70.0%", "液量關：只有比例");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterPurity = PurityFormat.Off })), "250ml", "比例關：只有液量");
+            Eq(Join(Rules.WaterLines(HantL, w, NoLiquidName)), "70.0% / 250ml", "液體容器：比例在液量上面");
+            Eq(Join(Rules.WaterLines(HantL, Water(0, 0), NoLiquidName)), "0ml", "空的：只有液量");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = WaterVolumeMode.Off, LiquidName = LiquidNameMode.Off })), "70.0%", "液量關：只有比例");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "250ml", "比例關：只有液量");
             var one = new FilterInfo();
             one.Add(320, 400);
-            Eq(Colored(Rules.WaterLines(HantL, w, All, one)), "濾材 320 / 70.0% / 250ml", "水罐：濾材、比例、液量");
-            Eq(Colored(Rules.WaterLines(HantL, Water(0, 0), All, new FilterInfo())), "沒濾材（Orange） / 0ml", "空的水罐沒裝濾材：沒濾材、液量");
-            Eq(Colored(Rules.WaterLines(HantL, w, new Display { NoFilter = false }, new FilterInfo())), "70.0% / 250ml", "「顯示「沒濾材」」關：沒有那行");
+            Eq(Colored(Rules.WaterLines(HantL, w, NoLiquidName, one)), "濾材 320 / 70.0% / 250ml", "水罐：濾材、比例、液量");
+            Eq(Colored(Rules.WaterLines(HantL, Water(0, 0), NoLiquidName, new FilterInfo())), "沒濾材（Orange） / 0ml", "空的水罐沒裝濾材：沒濾材、液量");
+            Eq(Colored(Rules.WaterLines(HantL, w, new Display { NoFilter = false, LiquidName = LiquidNameMode.Off }, new FilterInfo())), "70.0% / 250ml", "「顯示「沒濾材」」關：沒有那行");
             // 別的 mod 帶濾材槽的容器一樣
             var two = new FilterInfo();
             two.Add(100, 400);
             two.Add(300, 400);
-            Eq(Colored(Rules.WaterLines(EnL, w, All, two)), "Filter 400 / 70.0% / 250ml", "濾材加總的容器：同一個順序");
+            Eq(Colored(Rules.WaterLines(EnL, w, NoLiquidName, two)), "Filter 400 / 70.0% / 250ml", "濾材加總的容器：同一個順序");
             // 機器裡的液體
             var purifier = new MachineInfo { Water = w, Power = PowerKind.Battery, Energy = 20 };
-            Eq(Join(Rules.MachineLines(HantL, purifier, All)), "70.0% / 250ml / 20kJ", "機器裡的液體：比例、液量");
-            Eq(Join(Rules.MachineLines(HantL, purifier, new Display { MachineWater = false })), "20kJ", "「顯示機器裡的液體」關：沒有那兩行");
+            Eq(Join(Rules.MachineLines(HantL, purifier, NoLiquidName)), "70.0% / 250ml / 20kJ", "機器裡的液體：比例、液量");
+            Eq(Join(Rules.MachineLines(HantL, purifier, new Display { MachineWater = false, LiquidName = LiquidNameMode.Off })), "20kJ", "「顯示機器裡的液體」關：沒有那兩行");
             // 循環水養殖系統：濾材（不是 ⚠）、比例、液量、飼料、收支、電
             var ras = new MachineInfo
             {
                 Filters = one, Water = Water(4000000, 9500), Power = PowerKind.Battery, Energy = 50, TonightNet = 2,
                 FeedLine = AmountAll(HantL, "kcal", 12000, new FeedOutcome { HasEaters = true, Nights = 15 }),
             };
-            Eq(Join(Rules.MachineLines(HantL, ras, All)), "濾材 320 / 95.0% / 4000ml / 12000kcal (15天) / +2kJ / 50kJ", "循環水養殖系統：濾材在比例上面");
+            Eq(Join(Rules.MachineLines(HantL, ras, NoLiquidName)), "濾材 320 / 95.0% / 4000ml / 12000kcal (15天) / +2kJ / 50kJ", "循環水養殖系統：濾材在比例上面");
             ras.Water = null;
-            Eq(Join(Rules.MachineLines(HantL, ras, All)), "濾材 320 / 12000kcal (15天) / +2kJ / 50kJ", "缸裡沒有水：濾材照樣在原處");
+            Eq(Join(Rules.MachineLines(HantL, ras, NoLiquidName)), "濾材 320 / 12000kcal (15天) / +2kJ / 50kJ", "缸裡沒有水：濾材照樣在原處");
             // 濾材用完是 ⚠：照決定 147 在最上面當原因
             var used = new FilterInfo();
             used.Add(0, 400);
             var warn = new MachineInfo { Filters = used, Water = Water(4000000, 9500), Power = PowerKind.Battery, Energy = 50 };
-            var lines = Rules.MachineLines(HantL, warn, All);
+            var lines = Rules.MachineLines(HantL, warn, NoLiquidName);
             Eq(Colored(lines), "濾材 0（Red） / 95.0% / 4000ml / 50kJ", "濾材用完（⚠）：在最上面");
             Check(lines[0].IsReason && !lines[1].IsReason, "⚠ 的濾材是原因行（熱度接在它下面）");
             // 缸用不到濾材：不是 ⚠，照舊在比例上面、白字
             var notNeeded = new FilterInfo { NotNeeded = true };
             notNeeded.Add(0, 400);
             warn.Filters = notNeeded;
-            Eq(Colored(Rules.MachineLines(HantL, warn, All)), "濾材 0 / 95.0% / 4000ml / 50kJ", "只養不怕髒水的魚：濾材照舊在比例上面、白字");
+            Eq(Colored(Rules.MachineLines(HantL, warn, NoLiquidName)), "濾材 0 / 95.0% / 4000ml / 50kJ", "只養不怕髒水的魚：濾材照舊在比例上面、白字");
         }
 
         /// <summary>魚：狀態在第一行上面；老鼠：〔狀態＋懷孕, 第一行, 基因或絕育〕。</summary>
@@ -376,13 +376,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 + "ShowTurboReadyIcon,ShowModuleProgrammer,ShowMindReprogrammer,MineralWarning,IgnoreFridgesWithoutBattery,MoistureFarmFullOnly",
                 "機器頁：箱子圖示、共用的、反應爐、渦輪增壓器就緒圖示、顯示模組編程器、心智重編程器、只管某一種機器的三列");
             Eq(Page(SettingPage.Items),
-                "ShowStolenHeat,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
+                "ShowStolenHeat,ShowContrabandLevel,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDesequencerChipType,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
                 + "ShowCalories,ShowCassetteTracks,ShowCassetteHaveOne",
-                "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）；顯示報廢機器狀態在還剩幾個下面");
+                "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）；顯示報廢機器狀態在還剩幾個下面；違禁品等級在熱度下面、密碼解序器晶片種類在特殊模組名稱下面");
             Eq(Page(SettingPage.Animals), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
                 "動物頁：「飼料那行顯示」在「顯示飼料」下面、魚的體重和肉量在年齡下面");
-            Eq(all.Count, 79, "設定共 79 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列）");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 79, "key 不重複");
+            Eq(all.Count, 82, "設定共 82 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類）");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 82, "key 不重複");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的位置");
             Check(SettingDefs.ShowTurboReadyIcon.Key == "ShowTurboReadyIcon" && SettingDefs.ShowMindReprogrammer.Key == "ShowMindReprogrammer"
                 && SettingDefs.ShowTurboReadyIcon.NameOf(SettingDefs.ShowTurboReadyIcon.Default) == "All" && SettingDefs.ShowMindReprogrammer.Default == 1,

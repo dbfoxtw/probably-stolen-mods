@@ -32,11 +32,14 @@ cfg_water_volume_tip,容器に入っている液体の量を表示する（例�
 cfg_water_purity,純度を表示
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
 cfg_water_purity_tip,液体のうち主成分がどれだけを占めるかを表示する。水の場合は水の純度。空の容器には表示しない。\n表示しない＝純度を表示しない\n整数＝{0}（純水を見分けられない）\n小数点以下1桁＝{1}\n小数点以下2桁＝{2}
+cfg_liquid_name,液体の名前を表示
+# Show liquid name (new in 1.12.0, below Show purity): {0}, {1} = the purity line as drawn on the info box with the name before and after the purity ("Water 98.5%", "98.5% Water"; the decimals follow Show purity); the choices are opt_dont_show, opt_before_purity, opt_after_purity
+cfg_liquid_name_tip,主成分がどの液体かを表示する。長い名前は略す。空の容器には表示しない。\n表示しない＝液体の名前を表示しない\n純度の前＝{0}\n純度の後＝{1}
 cfg_no_filter,液体容器の「ろ過器なし」を表示
 # {0} = the info box's no-filter line (info_reason_no_filter)
 cfg_no_filter_tip,ろ過器を入れられる液体容器（ピッチャーなど）にろ過器がないとき「{0}」と表示する。循環式養殖システムは含まない。
 cfg_machine_water,機械の中の液体を表示
-cfg_machine_water_tip,機械の中にある液体を表示する。この2行は「液体の量を表示」「純度を表示」の設定にも従う。
+cfg_machine_water_tip,機械の中にある液体を表示する。これらの行は「液体の量を表示」「純度を表示」「液体の名前を表示」の設定にも従う。
 cfg_battery_charge,バッテリー残量を表示
 cfg_battery_charge_tip,バッテリーに残っているエネルギーを表示する（例：8kJ）。リチャージャーでは、中にある各バッテリーのエネルギーも表示する。
 cfg_battery_tonight_charge,今夜の充電量を表示
@@ -88,6 +91,9 @@ cfg_container_icons_tip,"容器（例：機械ケース、カバン）の中の�
 cfg_stolen_heat,盗品のヒート値を表示
 # {0} = the heat line with the short prefix ("熱 45%"), {1} = with the long prefix ("ヒート 45%")
 cfg_stolen_heat_tip,盗品のヒート値を赤色で表示する。今夜動くリパッケージャーに接しているときは、今夜下がる量を後ろに緑色で表示する。\n短い：{0}\n長い：{1}
+# Show contraband level (new in 1.12.0, below Show stolen heat): {0} = the contraband line with the short prefix ("C High"), {1} = with the long prefix ("Contra High"); the choices are opt_dont_show, opt_all, opt_mid_and_up, opt_high_and_up, and the option lines in the tooltip should start with those words.
+cfg_contraband_level,禁制品の等級を表示
+cfg_contraband_level_tip,禁制品の等級を表示する。\n表示しない＝等級を表示しない\nすべて＝4つの等級すべて\n中級以上＝低級を表示しない\n上級以上＝上級と最上級だけ\n短い：{0}\n長い：{1}
 cfg_use_count,残り使用回数を表示
 # {0} = the uses line with the short prefix ("残 3"), {1} = with the long prefix ("残り 3")
 cfg_use_count_tip,アイテムの残り使用回数を表示する。使い切ると赤色になる。\n短い：{0}\n長い：{1}
@@ -111,6 +117,9 @@ cfg_module_bonus_tip,モジュールの性能・効率・品質のうち、い�
 # Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
 cfg_special_module_names,特殊なモジュールの名前を表示
 cfg_special_module_names_tip,特定の機械専用のモジュールの名前を表示する（例：DNAマニピュレーターのモジュール）。
+# Show Desequencer chip type (new in 1.12.0, right below Show special module names): {0} = the Command chip's word below (info_crypto_chip_cmd).
+cfg_desequencer_chip_type,暗号デシーケンサーチップの種類を表示
+cfg_desequencer_chip_type_tip,暗号デシーケンサーチップがどの種類かを表示する（例：「{0}」）。チップにも、それを入れた暗号デシーケンサーにも表示する。デシーケンス中の暗号デシーケンサーには、作っている最中のカードキーの種類を表示する。
 # DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
 cfg_dna_trait,DNAデータディスクの特性を表示
 cfg_dna_trait_tip,"DNAデータディスクの特性を表示する（例：「{0}」）。"
@@ -193,7 +202,7 @@ cfg_gun_mod_effects,改造パーツの増減を表示
 cfg_gun_mod_effects_tip,改造パーツがどの数値を上げ、どの数値を下げるかを表示する（例：緑色の{0}、オレンジ色の{1}）。文字は銃器の数値の行頭の言葉。
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,アクアスキャンを必須にする
-cfg_require_aquascan_tip,オンにすると、液体の純度や浄水器の「{0}」などの関連情報は、アクアスキャンを持っているときだけ表示する。組成スペクトロメーターでもよい。
+cfg_require_aquascan_tip,オンにすると、液体の純度や名前、浄水器の「{0}」などの関連情報は、アクアスキャンを持っているときだけ表示する。組成スペクトロメーターでもよい。
 cfg_require_chem_scanner,組成スペクトロメーターを必須にする
 cfg_require_chem_scanner_tip,オンにすると、薬品の純度などの関連情報は、組成スペクトロメーターを持っているときだけ表示する。
 cfg_require_gene_scanner,遺伝子スキャナーを必須にする
@@ -249,6 +258,9 @@ opt_dont_show,表示しない
 opt_whole_number,整数
 opt_one_decimal,小数点以下1桁
 opt_two_decimals,小数点以下2桁
+# Show liquid name (new in 1.12.0): the Off choice reuses opt_dont_show.
+opt_before_purity,純度の前
+opt_after_purity,純度の後
 # Show liquid volume (a dropdown after 1.9.0): the Off choice reuses opt_dont_show; these two are new (not opt_except_empty, which is about machines, nor opt_icons_always, which is about icons).
 opt_except_empty_containers,空の容器以外
 opt_always_show,常に表示
@@ -280,6 +292,9 @@ opt_weight_and_meat,両方
 # Show "Have one" on 3D Printer Chips (new in 1.11.0): the Off choice reuses opt_dont_show.
 opt_chips_only,チップのみ
 opt_with_programmable,+ レシピ
+# Show contraband level (new in 1.12.0): the first two choices reuse opt_dont_show and opt_all. Use the game's level words (mech_contraband_mid, mech_contraband_high).
+opt_mid_and_up,中級以上
+opt_high_and_up,上級以上
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,アイテム早見の設定
@@ -337,6 +352,14 @@ info_prefix_parts_long,部品
 # Charge (the game's tooltip word): Module Programmer "チャージ 3/6" (Hypertech "チャージ 8"), Mind Reprogrammer "チャージ 3", Hypertech Turbo Booster with 2 or more stored boosts "チャージ 2". The word is followed by a space and the number. Short is a short abbreviation.
 info_prefix_charge_short,充
 info_prefix_charge_long,チャージ
+# Contraband (new in 1.12.0): the line right under the heat on contraband ("Contra High"), in the game tooltip's light red. _short = 1 or 2 letters (Japanese and Chinese: one character; not the same as the heat prefix), _long = a short abbreviation of the game's word for contraband (type_contraband), followed by a space and the level.
+# The four levels are one short word each from the game's mech_contraband_low ... _critical. When a one-cell item can't fit "prefix level", the line is split in two, so the prefixes and each level must fit one cell on their own (16 minus the padding on both sides = 14.65, measured with the game's font by tools/chip_widths.py).
+info_contraband_short,禁
+info_contraband_long,禁制
+info_contraband_low,低
+info_contraband_mid,中
+info_contraband_high,上
+info_contraband_critical,最上
 # Module bonus (new in 1.5.0): the highest of a module's three bonuses ("性能 +16%", the game's mech_module_stat_*).
 # One fixed word each, used with both short and long prefixes: 3 to 5 letters (Japanese and Chinese: one or two characters).
 info_prefix_performance,性能
@@ -374,6 +397,14 @@ info_special_module_transmitter,送信
 info_special_module_blast,送風
 info_special_module_junk,ガラクタ
 info_special_module_chem,化学
+# Cryptographic Desequencer Chips (new in 1.12.0): which type a chip is, drawn on the chip and on the Desequencer it's in. The word in brackets in the game's item_crypto_module_*_name; when it doesn't fit one cell
+# (15.425 like the 3D Printer Chips, measured with the game's font by tools/chip_widths.py), an abbreviation with a period. English uses three letters.
+info_crypto_chip_cmd,司令
+info_crypto_chip_sec,警察
+info_crypto_chip_med,医療
+info_crypto_chip_eng,エンジ
+info_crypto_chip_sup,供給
+info_crypto_chip_ser,管理
 # Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
 info_prefix_hp,HP
 # Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.
@@ -575,3 +606,47 @@ info_gun_condition_fair,普通
 info_gun_condition_poor,不良
 info_gun_suppressor,サプレッサー
 info_gun_suppressor_makeshift,即席のサプレッサー
+# Liquid names (new in 1.12.0): the main component's short name, written before or after the purity on liquid containers and machines ("Water 98.5%").
+# Keys are info_liquid_<the game's liquid identifier>. Each one must fit in one square at the default text size (16 minus padding = 14.65, measured with
+# the game's font by tools/chip_widths.py): use the game's name (Mechanic liquid_*) when it fits, otherwise a keyword or an abbreviation with a period (Alc.).
+info_liquid_water,水
+info_liquid_heavy_metal,重金属
+info_liquid_organic_waste,有機廃
+info_liquid_microplastic,プラ
+info_liquid_microbe,微生物
+info_liquid_chemical_contaminant,化学汚
+info_liquid_physical_contaminant,物理汚
+info_liquid_mineral,鉱物
+info_liquid_dream_cap_mush,ドリ潰
+info_liquid_dream_cap_extract,ドリ液
+info_liquid_plant_matter,植物質
+info_liquid_alcohol,アルコ
+info_liquid_caffeine,カフェ
+info_liquid_protein,蛋白質
+info_liquid_fat,油脂
+info_liquid_starch,でん粉
+info_liquid_sugar,砂糖
+info_liquid_coffee_mush,珈琲豆
+info_liquid_contraceptive,避妊
+info_liquid_zyanide,ジアン
+info_liquid_nightmare_extract,メア液
+info_liquid_nightmare_cap_mush,メア潰
+info_liquid_chlorine,塩素
+info_liquid_synaprest,Synap.
+info_liquid_fanta,ファン
+info_liquid_methylol,N-メチ
+info_liquid_reducing_agent,還元剤
+info_liquid_acid,酸
+info_liquid_base,塩基
+info_liquid_stabilizing_agent,安定剤
+info_liquid_debris,残渣
+info_liquid_lipobond_agent,リポ剤
+info_liquid_livestock_steroid,ステロ
+info_liquid_livestock_immunity,免疫
+info_liquid_wine_extract,ワイン
+info_liquid_nomore,Nomo.
+info_liquid_char,木炭
+info_liquid_saltpeter,硝石
+info_liquid_catalytic_culture,触媒菌
+info_liquid_sulfur,硫黄
+info_liquid_black_powder,火薬

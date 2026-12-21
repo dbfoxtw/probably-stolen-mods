@@ -30,11 +30,14 @@ cfg_water_volume_tip,"Pokazuje, ile cieczy jest w pojemniku, np. {0}.\nNie pokaz
 cfg_water_purity,Pokazuj czystość
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
 cfg_water_purity_tip,"Pokazuje, jaką część cieczy stanowi jej główny składnik. W przypadku wody to czystość wody. Nie dotyczy pustych pojemników.\nNie pokazuj = bez linii czystości\nLiczba całkowita = {0} (nie odróżnisz czystej wody)\n1 miejsce dziesiętne = {1}\n2 miejsca dziesiętne = {2}"
+cfg_liquid_name,Pokazuj nazwę cieczy
+# Show liquid name (new in 1.12.0, below Show purity): {0}, {1} = the purity line as drawn on the info box with the name before and after the purity ("Water 98.5%", "98.5% Water"; the decimals follow Show purity); the choices are opt_dont_show, opt_before_purity, opt_after_purity
+cfg_liquid_name_tip,"Pokazuje, która ciecz jest głównym składnikiem. Długie nazwy są skracane. Nie dotyczy pustych pojemników.\nNie pokazuj = bez nazwy cieczy\nPrzed czystością = {0}\nPo czystości = {1}"
 cfg_no_filter,Pokazuj „Brak filtra” na pojemnikach na płyn
 # {0} = the info box's no-filter line (info_reason_no_filter)
 cfg_no_filter_tip,"Pojemniki na płyn, które mogą mieć filtr (np. dzbanek do wody), pokazują „{0}”, gdy go nie mają. Nie dotyczy recyrkulacyjnego systemu akwakultury."
 cfg_machine_water,Pokazuj ciecz w maszynach
-cfg_machine_water_tip,Pokazuje ciecz w maszynie. Oba wiersze zależą też od ustawień „Pokazuj objętość cieczy” i „Pokazuj czystość”.
+cfg_machine_water_tip,"Pokazuje ciecz w maszynie. Jej wiersze zależą też od ustawień „Pokazuj objętość cieczy”, „Pokazuj czystość” i „Pokazuj nazwę cieczy”."
 cfg_battery_charge,Pokazuj naładowanie baterii
 cfg_battery_charge_tip,"Pokazuje, ile energii zostało w baterii, np. 8kJ. Ładowarka pokazuje też naładowanie każdej baterii w środku."
 cfg_battery_tonight_charge,Pokazuj ładowanie tej nocy
@@ -86,6 +89,9 @@ cfg_container_icons_tip,"Pokazuje ikony stanu na pojemniku (np. składziku maszy
 cfg_stolen_heat,Pokazuj poziom uwagi
 # {0} = the heat line with the short prefix ("K 45%"), {1} = with the long prefix ("Uwaga 45%"). The game calls stolen heat "Uwaga" (mech_stolen_tooltip).
 cfg_stolen_heat_tip,"Pokazuje na czerwono poziom uwagi kradzionego przedmiotu. Gdy styka się z pakowarką, która zadziała dziś w nocy, pokazuje dalej na zielono, o ile spadnie dziś w nocy.\nKrótkie: {0}\nDługie: {1}"
+# Show contraband level (new in 1.12.0, below Show stolen heat): {0} = the contraband line with the short prefix ("C High"), {1} = with the long prefix ("Contra High"); the choices are opt_dont_show, opt_all, opt_mid_and_up, opt_high_and_up, and the option lines in the tooltip should start with those words.
+cfg_contraband_level,Pokazuj poziom kontrabandy
+cfg_contraband_level_tip,"Pokazuje, jak poważna jest kontrabanda.\nNie pokazuj = bez poziomu\nWszystkie = wszystkie cztery poziomy\nŚredni i wyżej = bez niskiego\nWysoki i wyżej = tylko wysoki i krytyczny\nKrótkie: {0}\nDługie: {1}"
 cfg_use_count,Pokazuj pozostałe użycia
 # {0} = the uses line with the short prefix ("U 3"), {1} = with the long prefix ("Użycia 3")
 cfg_use_count_tip,"Pokazuje, ile razy można jeszcze użyć przedmiotu. Na czerwono, gdy użycia się skończą.\nKrótkie: {0}\nDługie: {1}"
@@ -109,6 +115,9 @@ cfg_module_bonus_tip,"Pokazuje najwyższą premię modułu spośród działania,
 # Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
 cfg_special_module_names,Pokazuj nazwy specjalnych modułów
 cfg_special_module_names_tip,"Pokazuje nazwy modułów przeznaczonych do jednego rodzaju maszyn, np. modułów manipulatora DNA."
+# Show Desequencer chip type (new in 1.12.0, right below Show special module names): {0} = the Command chip's word below (info_crypto_chip_cmd).
+cfg_desequencer_chip_type,Pokazuj rodzaj czipa desekwencera
+cfg_desequencer_chip_type_tip,"Pokazuje, jakiego rodzaju jest czip desekwencera kryptograficznego, np. „{0}”, na samym czipie i na desekwencerze kryptograficznym, w którym jest. W trakcie desekwencji desekwencer pokazuje, jaką kartę właśnie tworzy."
 # DNA Data Disk traits (new in 1.6.0). {0} = one trait name from the game in the current language (Hardy)
 cfg_dna_trait,Pokazuj cechy dysków danych DNA
 cfg_dna_trait_tip,"Pokazuje cechę zapisaną na dysku danych DNA, np. „{0}”."
@@ -191,7 +200,7 @@ cfg_gun_mod_effects,Pokazuj efekty modyfikacji broni
 cfg_gun_mod_effects_tip,"Pokazuje, które statystyki modyfikacja broni podnosi, a które obniża, np. {0} na zielono i {1} na pomarańczowo. Słowa to etykiety statystyk broni."
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,Wymagaj AquaScana
-cfg_require_aquascan_tip,"Po włączeniu powiązane informacje, np. czystość cieczy i „{0}” na uzdatniaczach wody, są pokazywane tylko, gdy masz AquaScan. Spektrometr składu też się liczy."
+cfg_require_aquascan_tip,"Po włączeniu powiązane informacje, np. czystość i nazwa cieczy oraz „{0}” na uzdatniaczach wody, są pokazywane tylko, gdy masz AquaScan. Spektrometr składu też się liczy."
 cfg_require_chem_scanner,Wymagaj spektrometru składu
 cfg_require_chem_scanner_tip,"Po włączeniu powiązane informacje, np. czystość leków, są pokazywane tylko, gdy masz spektrometr składu."
 cfg_require_gene_scanner,Wymagaj skanera genów
@@ -247,6 +256,9 @@ opt_dont_show,Nie pokazuj
 opt_whole_number,Liczba całkowita
 opt_one_decimal,1 miejsce dziesiętne
 opt_two_decimals,2 miejsca dziesiętne
+# Show liquid name (new in 1.12.0): the Off choice reuses opt_dont_show.
+opt_before_purity,Przed czystością
+opt_after_purity,Po czystości
 # Show liquid volume (a dropdown after 1.9.0): the Off choice reuses opt_dont_show; these two are new (not opt_except_empty, which is about machines, nor opt_icons_always, which is about icons).
 opt_except_empty_containers,Oprócz pustych
 opt_always_show,Zawsze
@@ -278,6 +290,9 @@ opt_weight_and_meat,Oba
 # Show "Have one" on 3D Printer Chips (new in 1.11.0): the Off choice reuses opt_dont_show.
 opt_chips_only,Tylko czipy
 opt_with_programmable,+ Programowalne
+# Show contraband level (new in 1.12.0): the first two choices reuse opt_dont_show and opt_all. Use the game's level words (mech_contraband_mid, mech_contraband_high).
+opt_mid_and_up,Średni i wyżej
+opt_high_and_up,Wysoki i wyżej
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Szybki podgląd przedmiotów: ustawienia
@@ -332,6 +347,14 @@ info_prefix_parts_long,Części
 # Charge (the game's tooltip word): Module Programmer "Ładunek 3/6" (Hypertech "Ładunek 8"), Mind Reprogrammer "Ładunek 3", Hypertech Turbo Booster with 2 or more stored boosts "Ładunek 2". The word is followed by a space and the number. Short is a short abbreviation.
 info_prefix_charge_short,Ład.
 info_prefix_charge_long,Ładunek
+# Contraband (new in 1.12.0): the line right under the heat on contraband ("Contra High"), in the game tooltip's light red. _short = 1 or 2 letters (Japanese and Chinese: one character; not the same as the heat prefix), _long = a short abbreviation of the game's word for contraband (type_contraband), followed by a space and the level.
+# The four levels are one short word each from the game's mech_contraband_low ... _critical. When a one-cell item can't fit "prefix level", the line is split in two, so the prefixes and each level must fit one cell on their own (16 minus the padding on both sides = 14.65, measured with the game's font by tools/chip_widths.py).
+info_contraband_short,Kn
+info_contraband_long,Kontr.
+info_contraband_low,Niski
+info_contraband_mid,Śred.
+info_contraband_high,Wys.
+info_contraband_critical,Kryt.
 # Module bonus (new in 1.5.0): the highest of a module's three bonuses ("Dział. +16%", the game's mech_module_stat_*).
 # One fixed word each, used with both short and long prefixes: 3 to 5 letters (Japanese and Chinese: one or two characters).
 info_prefix_performance,Dział.
@@ -369,6 +392,14 @@ info_special_module_transmitter,Transmisja
 info_special_module_blast,Szybowy
 info_special_module_junk,Szrot
 info_special_module_chem,Chemia
+# Cryptographic Desequencer Chips (new in 1.12.0): which type a chip is, drawn on the chip and on the Desequencer it's in. The word in brackets in the game's item_crypto_module_*_name; when it doesn't fit one cell
+# (15.425 like the 3D Printer Chips, measured with the game's font by tools/chip_widths.py), an abbreviation with a period. English uses three letters.
+info_crypto_chip_cmd,Dow.
+info_crypto_chip_sec,Ochr.
+info_crypto_chip_med,Med.
+info_crypto_chip_eng,Inż.
+info_crypto_chip_sup,Zasoby
+info_crypto_chip_ser,Serw.
 # Animal HP (new in 1.6.0): the prefix of a fish's or rat's health when it's below 60% ("HP 45%"). One fixed word, used with both short and long prefixes; keep it to 2 or 3 letters.
 info_prefix_hp,HP
 # Rat meat (new in 1.6.0): the prefix of the rat meat in a Livestock Feed Dispenser ("Rat meat 1340"). One fixed word, used with both short and long prefixes.
@@ -569,3 +600,47 @@ info_gun_condition_fair,W porządku
 info_gun_condition_poor,Słabe
 info_gun_suppressor,Tłumik dźwięku
 info_gun_suppressor_makeshift,Prowizoryczny tłumik dźwięku
+# Liquid names (new in 1.12.0): the main component's short name, written before or after the purity on liquid containers and machines ("Water 98.5%").
+# Keys are info_liquid_<the game's liquid identifier>. Each one must fit in one square at the default text size (16 minus padding = 14.65, measured with
+# the game's font by tools/chip_widths.py): use the game's name (Mechanic liquid_*) when it fits, otherwise a keyword or an abbreviation with a period (Alc.).
+info_liquid_water,Woda
+info_liquid_heavy_metal,Metal
+info_liquid_organic_waste,Odpad
+info_liquid_microplastic,Plastik
+info_liquid_microbe,Mikr.
+info_liquid_chemical_contaminant,Chem.
+info_liquid_physical_contaminant,Fiz.
+info_liquid_mineral,Miner.
+info_liquid_dream_cap_mush,Sn.P.
+info_liquid_dream_cap_extract,Sn.E.
+info_liquid_plant_matter,Rośl.
+info_liquid_alcohol,Alk.
+info_liquid_caffeine,Kofein
+info_liquid_protein,Białko
+info_liquid_fat,Tłusz.
+info_liquid_starch,Skrob.
+info_liquid_sugar,Cukier
+info_liquid_coffee_mush,Kawa
+info_liquid_contraceptive,Horm.
+info_liquid_zyanide,Zyjan.
+info_liquid_nightmare_extract,Ksz.E.
+info_liquid_nightmare_cap_mush,Ksz.P.
+info_liquid_chlorine,Chlor
+info_liquid_synaprest,Synap.
+info_liquid_fanta,Fenta
+info_liquid_methylol,N-Met.
+info_liquid_reducing_agent,Reduk
+info_liquid_acid,Kwas
+info_liquid_base,Zas.
+info_liquid_stabilizing_agent,Stabil.
+info_liquid_debris,Osad
+info_liquid_lipobond_agent,Lipid.
+info_liquid_livestock_steroid,Stero.
+info_liquid_livestock_immunity,Odpor
+info_liquid_wine_extract,E.wina
+info_liquid_nomore,Nomo.
+info_liquid_char,Węgiel
+info_liquid_saltpeter,Salet.
+info_liquid_catalytic_culture,Katal.
+info_liquid_sulfur,Siarka
+info_liquid_black_powder,Proch

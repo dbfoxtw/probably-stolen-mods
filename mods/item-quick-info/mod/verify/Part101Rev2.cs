@@ -187,9 +187,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             }
             finally { System.Globalization.CultureInfo.CurrentCulture = prev; }
             var s = LangStrings.For("en");
-            var lines = Rules.WaterLines(s, new WaterInfo { VolumeUl = 100, CapacityUl = 100, ExactVolume = true, Purity = 10000 }, new Display());
+            var lines = Rules.WaterLines(s, new WaterInfo { VolumeUl = 100, CapacityUl = 100, ExactVolume = true, Purity = 10000 }, new Display { LiquidName = LiquidNameMode.Off });
             Check(lines.Any(l => l.Text == "0.10" + Rules.Zwsp + "ml"), "資訊框：滿的精密滴管寫 0.10ml");
-            lines = Rules.WaterLines(s, new WaterInfo { VolumeUl = 0, CapacityUl = 50, ExactVolume = true }, new Display());
+            lines = Rules.WaterLines(s, new WaterInfo { VolumeUl = 0, CapacityUl = 50, ExactVolume = true }, new Display { LiquidName = LiquidNameMode.Off });
             Check(lines.Any(l => l.Text == "0.00" + Rules.Zwsp + "ml"), "資訊框：空的 50 µL 滴管寫 0.00ml");
         }
 

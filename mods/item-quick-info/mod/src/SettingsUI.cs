@@ -732,7 +732,9 @@ namespace ProbablyStolenItemQuickInfo
             string tip = TipOf(d, words);
             if (string.IsNullOrEmpty(tip)) return;
             string id = InfoLinkPrefix + d.Key;
-            TMPIconHover.CustomLinks[id] = () => tip;
+            // 例子跟著別的設定的（液體名稱跟著顯示純度的位數，SettingDefs.TipReadsSettings）指到 ⓘ 時才組：遊戲只在滑鼠進到連結時叫一次（TMPIconHover.EnterLink）
+            if (SettingDefs.TipReadsSettings(d)) TMPIconHover.CustomLinks[id] = () => TipOf(d, words);
+            else TMPIconHover.CustomLinks[id] = () => tip;
             label.text.text = label.text.text + " <link=\"" + id + "\">" + InfoSprite + "</link>";
             label.text.raycastTarget = true;
             if (label.text.GetComponent<TMPIconHover>() == null) label.text.gameObject.AddComponent<TMPIconHover>();

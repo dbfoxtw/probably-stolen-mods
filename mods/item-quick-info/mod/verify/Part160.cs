@@ -497,7 +497,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(SettingDefs.ShowDurability.Index, left.Index + 2, "再後面是耐久度");
             var dna = SettingDefs.ShowDnaTrait;
             Check(dna.IsToggle && dna.Default == 1 && dna.Page == SettingPage.Items && dna.Key == "ShowDnaTrait", "DNA 資料碟的特性：開關、預設開、物品頁");
-            Eq(dna.Index, SettingDefs.ShowSpecialModuleNames.Index + 1, "排在特殊模組名稱後面（之前是模組加成）");
+            Eq(dna.Index, SettingDefs.ShowSpecialModuleNames.Index + 2, "排在特殊模組名稱後面（之前是模組加成；1.12.0 第二段起中間隔著顯示密碼解序器晶片種類）");
             var berry = SettingDefs.ShowBerryQuality;
             Check(berry.IsChoice && berry.Page == SettingPage.Items && berry.Key == "ShowBerryQuality" && berry.NameOf(berry.Default) == "Quality", "螢光莓的品質：三選一、預設品質、物品頁");
             Eq(berry.Index, dna.Index + 1, "排在 DNA 資料碟後面");
@@ -505,7 +505,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(wine.IsToggle && wine.Default == 1 && wine.Page == SettingPage.Items && wine.Key == "ShowWineValue", "酒的價值：開關、預設開、物品頁");
             Eq(wine.Index, berry.Index + 1, "排在螢光莓後面（物品頁最後）");
             Eq(SettingDefs.All.Last(d => d.Page == SettingPage.Items).Key, "ShowCassetteHaveOne", "物品頁最後是顯示音樂卡帶的「已有」（把心智重編程器搬到機器頁；1.6.0 時是酒的價值）");
-            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 15, "物品頁 15 個（加特殊模組名稱，1.8.0 第 ② 段加三個，加顯示報廢機器狀態；頁區固定 7 列高、超過的捲動）");
+            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 17, "物品頁 17 個（加特殊模組名稱，1.8.0 第 ② 段加三個，加顯示報廢機器狀態，1.12.0 第二段加兩個；頁區固定 7 列高、超過的捲動）");
             // 分頁數與 window.tab：第 ② 段加動物頁變 9 頁、0～8（Part160Fish 的 AnimalSettings 測）
             var news = new[] { turbo, left, dna, berry, wine };
             foreach (var d in news) Check(!SettingDefs.AffectsSnapshot(d), $"{d.Key} 不影響全店快照（箱子表存原始台數，畫的時候才換算）");
@@ -709,7 +709,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(reader.Contains("var trait = PlantTraitRegistry.Get(TagString(item, DnaTraitTag));") && reader.Contains("const string DnaDiskTag = \"DNA_DISK_TAG\", DnaTraitTag = \"DNA_DISK_TRAIT_STRING\", DnaUsesTag = \"DNA_DISK_USES_INT\";")
                 && reader.Contains("int uses = item.IsTag(DnaUsesTag) ? System.Math.Max(1, TagInt(item, DnaUsesTag)) : 1;"), "DNA 資料碟：特性 id 用 TagString、次數照遊戲的規則用 TagInt");
             Check(!Regex.IsMatch(readerCode, @"\bGetDisk(Uses|Rank|Trait)\b"), "DNA 資料碟：不叫遊戲會配置的 GetDiskUses／GetDiskRank／GetDiskTrait");
-            Eq(Regex.Matches(readerCode, @"\.displayName\b").Count, 2, "displayName 只在兩處讀：特性名稱在 TraitName 的快取裡，認不得的模組效果在 GameEffectName");
+            Eq(Regex.Matches(readerCode, @"\.displayName\b").Count, 3, "displayName 只在三處讀：特性名稱在 TraitName 的快取裡，認不得的模組效果在 GameEffectName，液體的主成分在 ReadWater（1.12.0，只存遊戲那份字串，認不得的液體才用）");
+            Check(readerCode.Contains("MainName = main != null ? main.displayName : null,"), "液體的 displayName 只在 ReadWater 存遊戲那份字串");
             Check(Regex.Matches(readerCode, @"\bname = trait\.displayName;").Count == 1 && Regex.Matches(readerCode, @"\be\.displayName\b").Count == 1,
                 "特性的 displayName 只在 TraitName 讀（另一處是模組效果的 e.displayName）");
             Check(reader.Contains("if (!string.Equals(code, _traitNamesCode, System.StringComparison.Ordinal))") && reader.Contains("_traitNames.Clear();"), "特性名稱照語言快取（換語言整份清掉）");

@@ -1211,7 +1211,9 @@ namespace ProbablyStolenItemQuickInfo
         /// 再排字。內距照名稱以外的行的字級算（只有名稱時照名稱的）。
         /// 排好的行再做一件只有充能器才有的事（用排好的行判斷）：整個資訊框加上上緣名稱框的高（nameHeight，Put 先排好名稱框；不在 Top 或
         /// 沒有名稱框是 0）比充能器高時改成兩顆一行（Rules.PairRechargerRows）。itemHeight＝物品外框的高（ItemSize）。
-        /// 1.4.0 第⑥段的主成分那行換行決定 178 拿掉了（液體不再寫名稱）。
+        /// 1.4.0 第⑥段的主成分那行換行決定 178 拿掉了；1.12.0 液體名稱寫回來：名稱和純度同一行（Line.LiquidPair）放不下時
+        /// 選完排法以後拆成兩行（Rules.SplitLiquidNames，只看那一行），真的拆了才讓拆出來的名稱那段跟著「長文字換行」（Line.Wraps，下面的 WrapInfoLines；
+        /// 同一行的那種本身不標 Wraps，第一段審查後改的）。
         /// 有格式標籤的行（Line.RichText：電那行的錢「-6₡」，動物好幾種顏色的行）量字寬時打開格式標籤
         /// （ChooseFormFor；魚苗的天數接 HP 時長短不同、會在那裡量），畫的時候也只有那幾行打開（SetRows，框寬照打開的狀態量）。
         /// </summary>
@@ -1254,6 +1256,16 @@ namespace ProbablyStolenItemQuickInfo
             {
                 float available = itemWidth - 2f * pad;
                 form = ChooseFormFor(layer, lines, available, style.Font, style.InfoSize);
+                // 液體名稱和純度同一行放不下時拆兩行：只看那一行自己，不經過 ChooseForm（不牽連同一框有前綴的行）、不看「長文字換行」。
+                // 只有真的有這種行才叫（建量字的閉包）
+                if (Rules.HasLiquidPair(lines))
+                {
+                    var split = SplitLiquidFor(layer, lines, available, style);
+                    // 真的拆了（回傳新的清單）：拆出來的名稱那段（Line.Wrapping）跟著「長文字換行」，下面才叫 WrapInfoLines。
+                    // 液體那行本身不標 Wraps（沒拆時整行放得下，不用再量一次）；拆不拆只看那一行、物品寬與字級，這些都在 Key 裡，快取照舊對
+                    if (!ReferenceEquals(split, lines)) wraps = true;
+                    lines = split;
+                }
                 // 長名稱換行：名稱行（只有第一行會是）用名稱的字級量；ChooseForm 照舊不把名稱算進判斷
                 if (style.WrapNames)
                     foreach (var l in lines)
@@ -1302,6 +1314,12 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         static List<Line> AlignColumnsFor(Layer layer, List<Line> lines, LabelStyle style) =>
             Rules.AlignColumns(lines, style.InfoSize * Rules.ColumnGapRatio, (s, rich) => MeasureWidth(layer, s, style.Font, style.InfoSize, rich));
+
+        /// <summary>
+        /// 液體名稱和純度同一行放不下時拆兩行（Rules.SplitLiquidNames）的量法：用資訊框的字級量。不寫在呼叫端本體的原因見 ChooseFormFor。
+        /// </summary>
+        static List<Line> SplitLiquidFor(Layer layer, List<Line> lines, float available, LabelStyle style) =>
+            Rules.SplitLiquidNames(lines, available, (s, rich) => MeasureWidth(layer, s, style.Font, style.InfoSize, rich));
 
         /// <summary>充能器的電池兩顆一行的量法：用資訊框的字級量兩顆一行的寬。不寫在呼叫端本體的原因見 ChooseFormFor。</summary>
         static List<Line> PairRechargerFor(Layer layer, List<Line> rows, LabelStyle style, float pad, float nameHeight, float itemWidth, float itemHeight) =>

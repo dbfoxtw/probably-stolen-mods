@@ -31,11 +31,14 @@ cfg_water_volume_tip,顯示容器裡裝了多少液體，例如{0}。\n不顯示
 cfg_water_purity,顯示純度
 # {0}、{1}、{2}＝整數、小數一位、小數兩位時資訊框上純度那行實際畫的字（98%、98.5%、98.52%：主要成分佔了多少）；選項的字是 opt_dont_show、opt_whole_number、opt_one_decimal、opt_two_decimals
 cfg_water_purity_tip,顯示主要成分佔了多少；裝水時就是水質。空的容器不顯示。\n不顯示＝不顯示純度\n整數＝{0}（分不出純水）\n小數一位＝{1}\n小數兩位＝{2}
+cfg_liquid_name,顯示液體名稱
+# 顯示液體名稱（1.12.0 新增，「顯示純度」下面）：{0}、{1}＝名稱在純度前、純度後時資訊框上那行實際畫的字（水 98.5%、98.5% 水；小數位數跟著「顯示純度」）；選項是 opt_dont_show、opt_before_purity、opt_after_purity
+cfg_liquid_name_tip,顯示主要成分是哪種液體。名稱太長時用簡稱。空的容器不顯示。\n不顯示＝不顯示液體名稱\n純度前＝{0}\n純度後＝{1}
 cfg_no_filter,顯示液體容器的「沒濾材」
 # {0}＝資訊框的「沒濾材」（info_reason_no_filter）
 cfg_no_filter_tip,裝得了濾材的液體容器（例如水罐）沒裝濾材時，顯示「{0}」。不含循環水養殖系統。
 cfg_machine_water,顯示機器裡的液體
-cfg_machine_water_tip,顯示機器裡面的液體。這兩行另外按「顯示液體量」「顯示純度」兩個設定顯示。
+cfg_machine_water_tip,顯示機器裡面的液體。這幾行另外按「顯示液體量」「顯示純度」「顯示液體名稱」三個設定顯示。
 cfg_battery_charge,顯示電池電量
 cfg_battery_charge_tip,顯示電池剩下的能量，例如 8kJ。充能器上也顯示裡面每顆電池的電量。
 cfg_battery_tonight_charge,顯示今晚會充多少電
@@ -87,6 +90,9 @@ cfg_container_icons_tip,箱子（例如機器區、背包）裡的機器有狀�
 cfg_stolen_heat,顯示贓物熱度
 # {0}＝短前綴的熱度那行（熱 45%），{1}＝長前綴的（熱度 45%）
 cfg_stolen_heat_tip,用紅色顯示贓物的熱度；貼著今晚會運作的再包裝機時，後面用綠色寫今晚會被降多少。\n短：{0}\n長：{1}
+# 顯示違禁品等級（1.12.0 新增，「顯示贓物熱度」下面）：{0}、{1}＝短、長前綴時資訊框那行實際畫的字（禁 高、違禁 高）；選項是 opt_dont_show、opt_all、opt_mid_and_up、opt_high_and_up，說明裡每個選項那行的開頭要和選項的字一樣。
+cfg_contraband_level,顯示違禁品等級
+cfg_contraband_level_tip,顯示違禁品的等級。\n不顯示＝不顯示違禁品等級\n全部＝四個等級都顯示\n中級以上＝不顯示低級\n高級以上＝只顯示高級和高危級\n短：{0}\n長：{1}
 cfg_use_count,顯示使用次數
 # {0}＝短前綴的使用次數那行（剩 3），{1}＝長前綴的（剩餘 3）
 cfg_use_count_tip,顯示還能用幾次。用完時變紅。\n短：{0}\n長：{1}
@@ -110,6 +116,9 @@ cfg_module_bonus_tip,顯示模組在性能、效率、品質三項裡最高的�
 # 特殊模組名稱（沒有佔位符）：在機器專用模組上寫短名（下面的 info_special_module_*）
 cfg_special_module_names,顯示特殊模組名稱
 cfg_special_module_names_tip,顯示機器專用模組的名稱（例如DNA編輯器的模組）。
+# 顯示密碼解序器晶片種類（1.12.0 新增，「顯示特殊模組名稱」正下面）：{0}＝下面指揮晶片的字（info_crypto_chip_cmd）。
+cfg_desequencer_chip_type,顯示密碼解序器晶片種類
+cfg_desequencer_chip_type_tip,顯示密碼解序器晶片是哪一種，例如{0}；晶片上和裝著它的密碼解序器上都會寫。正在解序時，密碼解序器上寫的是正在做哪一種鑰匙卡。
 # DNA資料碟的特性（1.6.0 加）。{0}＝遊戲裡目前語言的一個特性名稱（生命力頑強）
 cfg_dna_trait,顯示DNA資料碟的特性
 cfg_dna_trait_tip,顯示DNA資料碟上的特性，例如{0}。
@@ -188,7 +197,7 @@ cfg_gun_mod_effects,顯示槍械模組的加減
 cfg_gun_mod_effects_tip,顯示槍械模組讓哪幾項數值變好、變差，例如綠字{0}、橘字{1}。字是槍械數值的前綴。
 # 掃描器頁（新的，最後一頁）：一格一台工具「要求有＜工具＞」。cfg_require_aquascan_tip 的 {0}＝下面的淨水器原因 info_reason_max_purity；cfg_require_gene_scanner_tip 的 {0}、{1}、{2}＝選項 opt_best、opt_worst、opt_average；cfg_require_plant_analyser_tip 裡引用第一格的名稱（cfg_require_aquascan），兩邊要一樣
 cfg_require_aquascan,要求有水質掃描器
-cfg_require_aquascan_tip,勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度、淨水器的「{0}」等等。有成分光譜儀也算。
+cfg_require_aquascan_tip,勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度與名稱、淨水器的「{0}」等等。有成分光譜儀也算。
 cfg_require_chem_scanner,要求有成分光譜儀
 cfg_require_chem_scanner_tip,勾選時，要擁有成分光譜儀才顯示相關資訊，例如藥品純度。
 cfg_require_gene_scanner,要求有基因掃描器
@@ -243,6 +252,9 @@ opt_dont_show,不顯示
 opt_whole_number,整數
 opt_one_decimal,小數一位
 opt_two_decimals,小數兩位
+# 顯示液體名稱（1.12.0 新增）：「不顯示」沿用 opt_dont_show。
+opt_before_purity,純度前
+opt_after_purity,純度後
 # 顯示液體量（1.9.0 以後改成下拉）：不顯示用 opt_dont_show；這兩個是新的（不借 opt_except_empty「空機器除外」、opt_icons_always）
 opt_except_empty_containers,空容器除外
 opt_always_show,一直顯示
@@ -274,6 +286,9 @@ opt_weight_and_meat,都寫
 # 顯示3D印表機晶片的「已有」（1.11.0 新增）：「不顯示」沿用 opt_dont_show。
 opt_chips_only,只算晶片
 opt_with_programmable,含可編程
+# 顯示違禁品等級（1.12.0 新增）：前兩個選項沿用 opt_dont_show、opt_all。等級照遊戲的 mech_contraband_*（繁中 mod 的用詞）。
+opt_mid_and_up,中級以上
+opt_high_and_up,高級以上
 
 # ---- 店裡的設定視窗（1.4.0 加的）。ui_hint 的 {0}＝「顯示物品資訊」現在的鍵（遊戲的鍵名），{1}＝設定鈕在哪個角（ui_hint_top_right 這些） ----
 ui_title,物品速覽設定
@@ -329,6 +344,14 @@ info_prefix_parts_long,零件
 # 「充能」前綴：模組編程器「充能 3/6」（超科技版「充能 8」）、心智重編儀「充能 3」、超科技渦輪增壓器存 2 次以上「充能 2」（遊戲物品說明的用詞）。後面空一格接數字。短的一個字。
 info_prefix_charge_short,充
 info_prefix_charge_long,充能
+# 違禁品（1.12.0 新增）：違禁品那行（排在熱度下面，遊戲提示框的淺紅）。前綴短的一個字（不和熱度的前綴一樣）、長的照遊戲的「違禁品」取兩個字，後面空一格接等級。
+# 四個等級各一個字（遊戲 mech_contraband_* 的低、中、高、高危，高危寫「極」）。一格放不下「前綴 等級」時拆成兩行，所以前綴與每個等級都要各自放得進一格（14.65，tools/chip_widths.py 照遊戲字型量）。
+info_contraband_short,禁
+info_contraband_long,違禁
+info_contraband_low,低
+info_contraband_mid,中
+info_contraband_high,高
+info_contraband_critical,極
 # 模組三項加成裡最高的那項（1.5.0 加；性能 +16%，遊戲的 mech_module_stat_*）。固定一個詞，長短前綴都用它。
 info_prefix_performance,性能
 info_prefix_efficiency,效率
@@ -365,6 +388,13 @@ info_special_module_transmitter,傳輸
 info_special_module_blast,高爐
 info_special_module_junk,垃圾
 info_special_module_chem,化學
+# 密碼解序器晶片（1.12.0 新增）：晶片是哪一種，寫在晶片上和裝著它的密碼解序器上。遊戲名稱「密碼解序器晶片（指揮）」括號裡的詞（上限照 3D 印表機晶片 15.425，tools/chip_widths.py）。
+info_crypto_chip_cmd,指揮
+info_crypto_chip_sec,治安
+info_crypto_chip_med,醫療
+info_crypto_chip_eng,工程
+info_crypto_chip_sup,補給
+info_crypto_chip_ser,服務
 # 動物的健康值（1.6.0 加）：魚和老鼠的健康值低於 60% 時那行的前綴（HP 45%）。固定一個詞，長短前綴都用它；兩三個字母就好。
 info_prefix_hp,HP
 # 鼠肉（1.6.0 新增）：牲畜飼料分配器裡的鼠肉那段的前綴（鼠肉 1340）。固定一份，不跟「前綴長短」換。
@@ -548,3 +578,46 @@ info_gun_condition_fair,一般
 info_gun_condition_poor,較差
 info_gun_suppressor,消音器
 info_gun_suppressor_makeshift,簡易消音器
+# 液體名稱（1.12.0 新增）：主要成分的簡稱，寫在液體容器和機器裡的液體的純度前面或後面（水 98.5%）。key 是 info_liquid_<遊戲的液體識別值>。
+# 每個都要放得進一格（中字級 16 − 左右內距 = 14.65，tools/chip_widths.py 照遊戲字型量）：放得下照遊戲的名稱（繁中 mod 的 liquid_*），放不下取關鍵詞。
+info_liquid_water,水
+info_liquid_heavy_metal,重金屬
+info_liquid_organic_waste,有機廢
+info_liquid_microplastic,微塑膠
+info_liquid_microbe,微生物
+info_liquid_chemical_contaminant,化學汙
+info_liquid_physical_contaminant,物理汙
+info_liquid_mineral,礦物質
+info_liquid_dream_cap_mush,夢帽糊
+info_liquid_dream_cap_extract,夢帽萃
+info_liquid_plant_matter,植物質
+info_liquid_alcohol,酒精
+info_liquid_caffeine,咖啡因
+info_liquid_protein,蛋白質
+info_liquid_fat,油脂
+info_liquid_starch,澱粉
+info_liquid_sugar,糖
+info_liquid_coffee_mush,咖啡糊
+info_liquid_contraceptive,避孕素
+info_liquid_zyanide,山奈德
+info_liquid_nightmare_extract,夢魘萃
+info_liquid_nightmare_cap_mush,夢魘糊
+info_liquid_chlorine,氯
+info_liquid_synaprest,賽納普
+info_liquid_fanta,芬太
+info_liquid_methylol,羥甲鹼
+info_liquid_reducing_agent,還原劑
+info_liquid_acid,酸
+info_liquid_base,鹼
+info_liquid_stabilizing_agent,穩定劑
+info_liquid_debris,碎屑
+info_liquid_lipobond_agent,脂合劑
+info_liquid_livestock_steroid,類固醇
+info_liquid_livestock_immunity,免疫
+info_liquid_wine_extract,果釀萃
+info_liquid_nomore,奧克莫
+info_liquid_char,木炭
+info_liquid_saltpeter,硝石
+info_liquid_catalytic_culture,催化菌
+info_liquid_sulfur,硫磺
+info_liquid_black_powder,火藥

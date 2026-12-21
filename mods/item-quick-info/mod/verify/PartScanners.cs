@@ -127,19 +127,19 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     w.PurityHidden = hidden;
                     string want = fmt == PurityFormat.Off || hidden ? "250ml"
                         : fmt == PurityFormat.Whole ? "70% / 250ml" : fmt == PurityFormat.OneDecimal ? "70.0% / 250ml" : "70.00% / 250ml";
-                    Eq(Join(Rules.WaterLines(EnL, w, new Display { WaterPurity = fmt })), want, $"液體容器：藏純度 {hidden}、{fmt}");
+                    Eq(Join(Rules.WaterLines(EnL, w, new Display { WaterPurity = fmt, LiquidName = LiquidNameMode.Off })), want, $"液體容器：藏純度 {hidden}、{fmt}");
                     var m = new MachineInfo { Water = w, Power = PowerKind.Battery, Energy = 50 };
-                    Eq(Join(Rules.MachineLines(EnL, m, new Display { WaterPurity = fmt })), want + " / 50kJ", $"機器裡的液體：藏純度 {hidden}、{fmt}");
+                    Eq(Join(Rules.MachineLines(EnL, m, new Display { WaterPurity = fmt, LiquidName = LiquidNameMode.Off })), want + " / 50kJ", $"機器裡的液體：藏純度 {hidden}、{fmt}");
                 }
             var h = Water(250000, 7000, cap: 250000);
             h.PurityHidden = true;
-            Check(!Join(Rules.WaterLines(EnL, h, new Display())).Contains('?'), "不寫 ?（1.3.0 的「質 ?」不用）");
-            Eq(Join(Rules.WaterLines(EnL, h, new Display { WaterVolume = WaterVolumeMode.Off })), "", "沒有掃描器、液量也不顯示：沒有液體那兩行");
+            Check(!Join(Rules.WaterLines(EnL, h, new Display { LiquidName = LiquidNameMode.Off })).Contains('?'), "不寫 ?（1.3.0 的「質 ?」不用）");
+            Eq(Join(Rules.WaterLines(EnL, h, new Display { WaterVolume = WaterVolumeMode.Off, LiquidName = LiquidNameMode.Off })), "", "沒有掃描器、液量也不顯示：沒有液體那兩行");
             var hiddenEmpty = Water(0, 0, cap: 250000);
             hiddenEmpty.PurityHidden = true;
-            Eq(Join(Rules.WaterLines(EnL, hiddenEmpty, new Display())), "0ml", "空的照舊只寫液量");
+            Eq(Join(Rules.WaterLines(EnL, hiddenEmpty, new Display { LiquidName = LiquidNameMode.Off })), "0ml", "空的照舊只寫液量");
             Check(!new WaterInfo().PurityHidden, "WaterInfo 預設不藏（沒勾的玩家照舊）");
-            Eq(Join(Rules.WaterLines(HantL, h, new Display(), new FilterInfo())), "沒濾材 / 250ml", "水罐沒裝濾材：濾材那行照舊，純度不寫");
+            Eq(Join(Rules.WaterLines(HantL, h, new Display { LiquidName = LiquidNameMode.Off }, new FilterInfo())), "沒濾材 / 250ml", "水罐沒裝濾材：濾材那行照舊，純度不寫");
         }
 
         /// <summary>藥品純度：判斷在 ItemReader.ReadExtras（ScannerRules.DrugPurityShown 不成立時不填 HasDrugPurity），Rules.ExtraLines 照舊。</summary>
@@ -285,7 +285,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", page.Select(d => d.Key)), "RequireAquaScan,RequireChemScanner,RequireGeneScanner,RequirePlantAnalyser", "四格的順序與 key");
             Eq(page[0].Index, SettingDefs.ShowGunModEffects.Index + 1, "接在槍械頁最後一列後面（1.11.0 第二段）");
             Eq(page[3].Index, SettingDefs.All.Count - 1, "掃描器頁是最後一頁");
-            Eq(SettingDefs.All.Count, 79, "設定 79 個");
+            Eq(SettingDefs.All.Count, 82, "設定 82 個（1.12.0 加顯示液體名稱，第二段加顯示違禁品等級、顯示密碼解序器晶片種類）");
             var snapshot = new Dictionary<string, bool> { ["RequireAquaScan"] = true, ["RequireChemScanner"] = false, ["RequireGeneScanner"] = false, ["RequirePlantAnalyser"] = true };
             foreach (var d in page)
             {
@@ -351,7 +351,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var v = new SettingValues();
                 v.Set(SettingDefs.ShowWaterVolume, (int)vol);
                 v.Set(SettingDefs.ShowWaterPurity, (int)PurityFormat.Off);
-                Eq(SettingDeps.IsEnabled(SettingDefs.ShowMachineWater, v.Get), vol != WaterVolumeMode.Off, $"液量＝{vol}、純度不顯示：顯示機器裡的液體{(vol != WaterVolumeMode.Off ? "能用" : "變灰")}");
+                v.Set(SettingDefs.ShowLiquidName, (int)LiquidNameMode.Off); // 1.12.0：液體名稱也不顯示時才看液量
+                Eq(SettingDeps.IsEnabled(SettingDefs.ShowMachineWater, v.Get), vol != WaterVolumeMode.Off, $"液量＝{vol}、純度與液體名稱不顯示：顯示機器裡的液體{(vol != WaterVolumeMode.Off ? "能用" : "變灰")}");
             }
             Eq((int)WaterVolumeMode.Off, 0, "WaterVolumeMode.Off 是 0");
         }
@@ -410,7 +411,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             })
                 Eq(Rules.WritesVolume(mode, ul), want, $"WritesVolume({mode}, {ul} µl)");
             string Lines(WaterInfo w, WaterVolumeMode mode, PurityFormat fmt = PurityFormat.OneDecimal) =>
-                Join(Rules.WaterLines(EnL, w, new Display { WaterVolume = mode, WaterPurity = fmt }));
+                Join(Rules.WaterLines(EnL, w, new Display { WaterVolume = mode, WaterPurity = fmt, LiquidName = LiquidNameMode.Off }));
             var empty = Water(0, 0, cap: 250000);
             var tiny = Water(1, 10000, cap: 250000);
             var normal = Water(250000, 7000, cap: 250000);
@@ -433,13 +434,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Lines(Water(0, 0, cap: 100), WaterVolumeMode.ExceptEmpty), "", "滴管空的、空容器除外：不寫");
             Eq(Lines(Water(4, 10000, cap: 100), WaterVolumeMode.ExceptEmpty), "100% / 0.00ml", "滴管 4 µl、空容器除外：照寫 0.00ml");
             // 水罐：濾材那行照舊（空瓶的名稱也關時沒有資訊框，水罐照樣有濾材那行）
-            Eq(Join(Rules.WaterLines(HantL, empty, new Display { WaterVolume = WaterVolumeMode.ExceptEmpty }, new FilterInfo())), "沒濾材", "水罐空的、空容器除外：只剩濾材那行");
+            Eq(Join(Rules.WaterLines(HantL, empty, new Display { WaterVolume = WaterVolumeMode.ExceptEmpty, LiquidName = LiquidNameMode.Off }, new FilterInfo())), "沒濾材", "水罐空的、空容器除外：只剩濾材那行");
             // 機器裡的液體也照它；機器的缺水照舊
             var purifier = new MachineInfo { Water = Water(0, 0, cap: 250000), Reason = Reason.NoWater, Power = PowerKind.Battery, Energy = 50 };
-            Eq(Join(Rules.MachineLines(HantL, purifier, new Display { WaterVolume = WaterVolumeMode.ExceptEmpty })), "缺水 / 50kJ", "機器的容器空了、空容器除外：不寫 0ml，照樣寫缺水");
-            Eq(Join(Rules.MachineLines(HantL, purifier, new Display())), "缺水 / 0ml / 50kJ", "機器的容器空了、一直顯示：0ml（照舊）");
+            Eq(Join(Rules.MachineLines(HantL, purifier, new Display { WaterVolume = WaterVolumeMode.ExceptEmpty, LiquidName = LiquidNameMode.Off })), "缺水 / 50kJ", "機器的容器空了、空容器除外：不寫 0ml，照樣寫缺水");
+            Eq(Join(Rules.MachineLines(HantL, purifier, new Display { LiquidName = LiquidNameMode.Off })), "缺水 / 0ml / 50kJ", "機器的容器空了、一直顯示：0ml（照舊）");
             var still = new MachineInfo { Water = Water(250000, 7000, cap: 250000), Power = PowerKind.Battery, Energy = 50 };
-            Eq(Join(Rules.MachineLines(HantL, still, new Display { WaterVolume = WaterVolumeMode.ExceptEmpty })), "70.0% / 250ml / 50kJ", "機器裡有液體、空容器除外：照寫");
+            Eq(Join(Rules.MachineLines(HantL, still, new Display { WaterVolume = WaterVolumeMode.ExceptEmpty, LiquidName = LiquidNameMode.Off })), "70.0% / 250ml / 50kJ", "機器裡有液體、空容器除外：照寫");
         }
 
         /// <summary>
@@ -482,9 +483,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("ui_tab_scanners", "Scanners", "扫描仪", "掃描器"),
                 ("cfg_require_aquascan", "Require AquaScan", "要求有水质扫描仪", "要求有水質掃描器"),
                 ("cfg_require_aquascan_tip",
-                    "When on, related info such as liquid purity and \"{0}\" on Water Purifiers only shows if you own an AquaScan. A Composition Spectrometer also counts.",
-                    "勾选时，要拥有水质扫描仪才显示相关信息，例如液体纯度、净水器的“{0}”等等。有成分光谱仪也算。",
-                    "勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度、淨水器的「{0}」等等。有成分光譜儀也算。"),
+                    // 決定 719（1.12.0）：「例如液體純度」改成「例如液體純度與名稱」
+                    "When on, related info such as liquid purity and names, and \"{0}\" on Water Purifiers only shows if you own an AquaScan. A Composition Spectrometer also counts.",
+                    "勾选时，要拥有水质扫描仪才显示相关信息，例如液体纯度与名称、净水器的“{0}”等等。有成分光谱仪也算。",
+                    "勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度與名稱、淨水器的「{0}」等等。有成分光譜儀也算。"),
                 ("cfg_require_chem_scanner", "Require Composition Spectrometer", "要求有成分光谱仪", "要求有成分光譜儀"),
                 ("cfg_require_chem_scanner_tip", "When on, related info such as drug purity only shows if you own a Composition Spectrometer.",
                     "勾选时，要拥有成分光谱仪才显示相关信息，例如药品纯度。", "勾選時，要擁有成分光譜儀才顯示相關資訊，例如藥品純度。"),
@@ -546,10 +548,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         string.Join("｜", csvs[l]["opt_dont_show"], csvs[l]["opt_except_empty_containers"], csvs[l]["opt_always_show"]), $"{l} 液量下拉的三個字");
                 }
                 Eq(Tips.RequireAquaScan(LangStrings.For(Lang.En)),
-                    "When on, related info such as liquid purity and \"Max purity\" on Water Purifiers only shows if you own an AquaScan. A Composition Spectrometer also counts.", "en 水質掃描器那格填好");
+                    "When on, related info such as liquid purity and names, and \"Max purity\" on Water Purifiers only shows if you own an AquaScan. A Composition Spectrometer also counts.", "en 水質掃描器那格填好");
                 Eq(Tips.RequireGeneScanner(LangStrings.For(Lang.En)),
                     "When on, related info such as the Best and Worst gene values only shows if you own a Gene Scanner (it doesn't need to be on); without one, Average is shown.", "en 基因那格填好");
-                Eq(Tips.RequireAquaScan(LangStrings.For(Lang.ZhHant)), "勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度、淨水器的「已淨化完」等等。有成分光譜儀也算。", "zh-Hant 水質掃描器那格填好");
+                Eq(Tips.RequireAquaScan(LangStrings.For(Lang.ZhHant)), "勾選時，要擁有水質掃描器才顯示相關資訊，例如液體純度與名稱、淨水器的「已淨化完」等等。有成分光譜儀也算。", "zh-Hant 水質掃描器那格填好");
                 Eq(Tips.RequireGeneScanner(LangStrings.For(Lang.ZhHant)), "勾選時，要擁有基因掃描器（不用打開）才顯示相關資訊，例如老鼠基因的「最佳」「最差」值；沒有時顯示「平均」。", "zh-Hant 基因那格填好");
                 Eq(Tips.RequireGeneScanner(LangStrings.For(Lang.ZhHans)), "勾选时，要拥有基因扫描仪（不用打开）才显示相关信息，例如老鼠基因的“最佳”“最差”值；没有时显示“平均”。", "zh 基因那格填好");
             }
@@ -620,8 +622,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(reader.Contains("ScannerRules.MineralShown(MineralWarning, RequirePlantAnalyser, RequireAquaScan, ScannersIf(MineralWarning && (RequirePlantAnalyser || RequireAquaScan)));"),
                 "ReadContext.MineralShown：警告關著、兩格都沒勾時不碰全店");
             string hide = Body(reader, "internal static void HidePurity(WaterInfo w, ReadContext ctx)");
-            Check(hide.Contains("if (w == null || ctx.D.WaterPurity == PurityFormat.Off || w.VolumeUl <= 0) return;")
-                && hide.Contains("w.PurityHidden = !ctx.CompositionKnown();"), "HidePurity：純度不顯示、空瓶先回去，再問成分看不看得到");
+            // 1.12.0：純度與液體名稱都不顯示時才先回去（名稱開著、純度關著時也要判斷）
+            Check(hide.Contains("if (w == null || ctx.D.WaterPurity == PurityFormat.Off && ctx.D.LiquidName == LiquidNameMode.Off || w.VolumeUl <= 0) return;")
+                && hide.Contains("w.PurityHidden = !ctx.CompositionKnown();"), "HidePurity：純度與液體名稱都不顯示、空瓶先回去，再問成分看不看得到");
             Check(Regex.IsMatch(reader, @"var w = ReadWater\(item\);\s*if \(w != null\)\s*\{\s*(//[^\n]*\s*)*HidePurity\(w, ctx\);"), "單獨的液體容器經過 HidePurity");
             Check(Regex.IsMatch(rules, @"info\.Water = ItemReader\.ReadWater\(SlotItem\(m, waterSlot\)\);\s*(//[^\n]*\s*)*ItemReader\.HidePurity\(info\.Water, ctx\);"), "機器裡的液體也經過 HidePurity");
             Check(reader.Contains("if (d.DrugPurity && ChemicalProductHelper.HasChemicalPurity(item) && item.IsTag(DrugPurityTag)\n"

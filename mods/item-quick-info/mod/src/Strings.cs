@@ -197,6 +197,44 @@ namespace ProbablyStolenItemQuickInfo
         /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
         /// </summary>
         public string Suppressor, MakeshiftSuppressor;
+        /// <summary>
+        /// 液體的短名（1.12.0），順序照 Rules.LiquidIds（遊戲 Liquid.Liquids 的 41 種；csv 的 info_liquid_&lt;識別值&gt;）：
+        /// 上限一格寬（中字級 14.65，照遊戲字型量，tools/chip_widths.py），放得下照遊戲的名稱、放不下取關鍵詞或縮寫。英、簡中、繁中是決定 714 的表，
+        /// 其他語言照同樣的原則、各語言遊戲的用詞。沒有前綴、長短一樣（WithLongPrefixes 不換）。查法在 LiquidName（換語言時才建，畫的時候只查表）。
+        /// </summary>
+        public string[] Liquids;
+        /// <summary>
+        /// 違禁品那行的前綴（1.12.0）：短的一個字母或一個字（C、禁），長的是遊戲 contraband 一詞的縮寫（Contra、違禁）。
+        /// 跟著「前綴長短」換（WithLongPrefixes），一格寬放不下時照決定 48 換短、拆兩行（和熱度一樣）。不在 cfg_prefix_tip 的對照裡（同反應爐的完好度）。
+        /// csv 的 key 是 info_contraband_short／_long（不是 info_prefix_ 開頭：tools/chip_widths.py 照 key 開頭把違禁品的字分成一組量）。
+        /// </summary>
+        public string Contraband;
+        /// <summary>
+        /// 違禁品的四個等級，順序照 Rules.ContrabandLevelIds（低、中、高、極高）：各語言遊戲 mech_contraband_* 的等級詞取一個字或縮寫
+        /// （低／中／高／極；英文 Low／Mid／High／Crit）。拆兩行時是自己一行，每個都要放得下一格寬（tools/chip_widths.py）。沒有長短（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] ContrabandLevels;
+        /// <summary>
+        /// 違禁品那行整行的字（「前綴 等級」四級，照這一份的前綴長短；Rules.ContrabandLine 直接拿，不每 0.25 秒插值）：Build 與 WithLongPrefixes 換語言時組好。
+        /// 不用 public 欄位：離線測試用反射列 public 欄位比對長短，這個是跟著前綴組出來的字，比前綴（Contraband）就夠了。
+        /// </summary>
+        string[] _contrabandTexts;
+
+        /// <summary>違禁品那行整行的字（level 1～4；呼叫端先看過範圍）。</summary>
+        internal string ContrabandText(int level) => _contrabandTexts[level - 1];
+
+        /// <summary>照這一份的前綴（Contraband）把四級組成整行的字。</summary>
+        string[] JoinContraband()
+        {
+            var t = new string[ContrabandLevels.Length];
+            for (int i = 0; i < t.Length; i++) t[i] = Contraband + " " + ContrabandLevels[i];
+            return t;
+        }
+        /// <summary>
+        /// 密碼解序器晶片是哪一種（1.12.0），順序照 ModuleRules.CryptoChipIds（指揮、治安、醫療、工程、補給、服務）：
+        /// 遊戲名稱括號裡的部門名，放不下一格的縮寫（英文 Cmd、Sec、Med、Eng、Sup、Svc）。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] CryptoChips;
 
         /// <summary>
         /// 進度那行：剩幾天。沒有另外的前綴，前綴的長短直接換這組字：短的不分單複數（英文 3d、中文 3天，_daysShort 是格式，{0}＝天數），
@@ -458,16 +496,81 @@ namespace ProbablyStolenItemQuickInfo
                 },
                 Suppressor = Loc.Get("info_gun_suppressor"),
                 MakeshiftSuppressor = Loc.Get("info_gun_suppressor_makeshift"),
+                // 液體的短名：順序照 Rules.LiquidIds
+                Liquids = new[]
+                {
+                    Loc.Get("info_liquid_water"),
+                    Loc.Get("info_liquid_heavy_metal"),
+                    Loc.Get("info_liquid_organic_waste"),
+                    Loc.Get("info_liquid_microplastic"),
+                    Loc.Get("info_liquid_microbe"),
+                    Loc.Get("info_liquid_chemical_contaminant"),
+                    Loc.Get("info_liquid_physical_contaminant"),
+                    Loc.Get("info_liquid_mineral"),
+                    Loc.Get("info_liquid_dream_cap_mush"),
+                    Loc.Get("info_liquid_dream_cap_extract"),
+                    Loc.Get("info_liquid_plant_matter"),
+                    Loc.Get("info_liquid_alcohol"),
+                    Loc.Get("info_liquid_caffeine"),
+                    Loc.Get("info_liquid_protein"),
+                    Loc.Get("info_liquid_fat"),
+                    Loc.Get("info_liquid_starch"),
+                    Loc.Get("info_liquid_sugar"),
+                    Loc.Get("info_liquid_coffee_mush"),
+                    Loc.Get("info_liquid_contraceptive"),
+                    Loc.Get("info_liquid_zyanide"),
+                    Loc.Get("info_liquid_nightmare_extract"),
+                    Loc.Get("info_liquid_nightmare_cap_mush"),
+                    Loc.Get("info_liquid_chlorine"),
+                    Loc.Get("info_liquid_synaprest"),
+                    Loc.Get("info_liquid_fanta"),
+                    Loc.Get("info_liquid_methylol"),
+                    Loc.Get("info_liquid_reducing_agent"),
+                    Loc.Get("info_liquid_acid"),
+                    Loc.Get("info_liquid_base"),
+                    Loc.Get("info_liquid_stabilizing_agent"),
+                    Loc.Get("info_liquid_debris"),
+                    Loc.Get("info_liquid_lipobond_agent"),
+                    Loc.Get("info_liquid_livestock_steroid"),
+                    Loc.Get("info_liquid_livestock_immunity"),
+                    Loc.Get("info_liquid_wine_extract"),
+                    Loc.Get("info_liquid_nomore"),
+                    Loc.Get("info_liquid_char"),
+                    Loc.Get("info_liquid_saltpeter"),
+                    Loc.Get("info_liquid_catalytic_culture"),
+                    Loc.Get("info_liquid_sulfur"),
+                    Loc.Get("info_liquid_black_powder"),
+                },
+                // 違禁品：前綴（短的這份）與四個等級，順序照 Rules.ContrabandLevelIds
+                Contraband = Loc.Get("info_contraband_short"),
+                ContrabandLevels = new[]
+                {
+                    Loc.Get("info_contraband_low"),
+                    Loc.Get("info_contraband_mid"),
+                    Loc.Get("info_contraband_high"),
+                    Loc.Get("info_contraband_critical"),
+                },
+                // 密碼解序器晶片：順序照 ModuleRules.CryptoChipIds
+                CryptoChips = new[]
+                {
+                    Loc.Get("info_crypto_chip_cmd"),
+                    Loc.Get("info_crypto_chip_sec"),
+                    Loc.Get("info_crypto_chip_med"),
+                    Loc.Get("info_crypto_chip_eng"),
+                    Loc.Get("info_crypto_chip_sup"),
+                    Loc.Get("info_crypto_chip_ser"),
+                },
                 _daysShort = Loc.Get("info_days_short"),
             };
             s._days = DayWords.Short(s._daysShort);
+            s._contrabandTexts = s.JoinContraband();
             s._ammoDays = DayWords.Short(Loc.Get("info_ammo_days_short"));
             s._cleaningDays = DayWords.Short(Loc.Get("info_cleaning_days_short"));
             return s.WithLongPrefixes();
         }
 
         /// <summary>
-        /// 複製一份、換掉八個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度、報廢機器的零件、充能；電的前綴拿掉）、
+        /// 複製一份、換掉九個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度、報廢機器的零件、充能、違禁品（1.12.0）；電的前綴決定 189 拿掉）、
         /// 槍的六項的前綴（GunStats，1.11.0 第二段）與「N天」的三組寫法
         /// （剩幾天、彈藥復裝機的彈藥與清洗；其他字串、陣列共用：都不會被改）；複製出來的記住短的那份（Short）。
         /// 「N天」的表要另外建：複製來的還是短的那幾張。
@@ -484,6 +587,8 @@ namespace ProbablyStolenItemQuickInfo
             s.Integrity = Loc.Get("info_prefix_integrity_long");
             s.Parts = Loc.Get("info_prefix_parts_long");
             s.Charge = Loc.Get("info_prefix_charge_long");
+            s.Contraband = Loc.Get("info_contraband_long");
+            s._contrabandTexts = s.JoinContraband();
             // 槍的六項：長的是兩個字的短詞。陣列另外建一份（短的那份的陣列不能改）
             s.GunStats = new[]
             {
@@ -567,6 +672,18 @@ namespace ProbablyStolenItemQuickInfo
         {
             string n = nights >= Rules.NightsCap ? "99+" : nights.ToString(CultureInfo.InvariantCulture);
             return LocPick.Format(_daysShort, new object[] { n });
+        }
+
+        /// <summary>
+        /// 液體的名稱：id＝遊戲的 Liquid.identifier，在短名表（Rules.LiquidIds）裡就回短名；認不得的（別的 mod 加的、遊戲以後加的）
+        /// 回遊戲的名稱 gameName（Liquid.displayName：遊戲啟動時取一次，換語言後停在舊語言，和遊戲自己的掃描器一樣）。都沒有時回 null（不寫名稱）。
+        /// 每 0.25 秒每個容器叫一次：查表不配置記憶體。
+        /// </summary>
+        internal string LiquidName(string id, string gameName)
+        {
+            int i = Rules.LiquidIndex(id);
+            if (i >= 0 && i < Liquids.Length) return Liquids[i];
+            return string.IsNullOrEmpty(gameName) ? null : gameName;
         }
 
         /// <summary>原因的字；None 回 null（不畫那行）。</summary>

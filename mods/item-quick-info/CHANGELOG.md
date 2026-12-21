@@ -1,5 +1,37 @@
 # 版本紀錄（Changelog）
 
+## v1.12.0（2026-12-22）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+
+- 液體寫出是哪一種：純度那行前面加上主要成分的名稱，例如 `水 98.5%`；同一行放不下時（例如一格寬的瓶子），名稱自己一行。機器裡的液體也寫。
+  - 新設定「顯示液體名稱」（液體頁，「顯示純度」下面）：不顯示／純度前（預設）／純度後。
+  - 名稱太長的用簡稱；認不得的液體（例如別的 mod 加的）寫完整的名稱。
+  - 關掉「顯示純度」時，名稱單獨寫一行。更新前就關掉純度的，名稱也一開始就關著。
+  - 「要求有水質掃描器」勾著時，名稱和純度一樣，要有掃描器才寫。
+- 違禁品寫等級：淺紅字一行，排在贓物熱度下面，例如 `違禁 高`（「每行開頭的字」選短的時是 `禁 高`）；四級是低、中、高、極。新設定「顯示違禁品等級」（物品頁，「顯示贓物熱度」下面）：不顯示／全部（預設）／中級以上／高級以上。有許可證、遊戲已經不算違禁品的不寫。
+- 密碼解序器晶片寫是哪一種：指揮、治安、醫療、工程、補給、服務。密碼解序器的資訊框也寫裝著的晶片是哪一種（進度下面）；正在解序時，寫的是正在做哪一種鑰匙卡。新設定「顯示密碼解序器晶片種類」（物品頁，「顯示特殊模組名稱」下面），預設開。
+- 自學習模組寫會長的那一項，還沒長出數值時寫 +0，例如 `性能 +0%`。以前三項都是 0 時不寫數值；超頻這種原本有負值的，以前寫負的那一項。
+- 修正：音樂卡帶與3D印表機晶片的「已有」，以前一律不算垃圾桶裡的東西；遊戲只在清潔服務啟用（解鎖了、打烊時也勾了）的晚上才清垃圾桶，所以現在只有清潔服務啟用時才不算。
+- 讀 1.10.0 以前的設定檔時，記的分頁號碼只收 0～9（正常的舊檔都在這個範圍）。
+- 開發工具 `tools/chip_widths.py`：字型裡沒有的字算失敗（以前寬度當 0）。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta)
+
+- Liquids show which liquid they are: the purity line starts with the main component's name, e.g. `Water 98.5%`; when it doesn't fit on one line (e.g. a bottle one square wide), the name gets its own line. Liquid inside machines too.
+  - New setting Show liquid name (Liquids tab, below Show purity): Off / Before purity (default) / After purity.
+  - Long names are shortened; liquids the mod doesn't know (e.g. from other mods) show their full name.
+  - With Show purity off, the name shows on its own line. If you had purity off before updating, the name starts off too.
+  - With Require AquaScan on, the name needs a scanner just like purity.
+- Contraband shows its level: a light red line below stolen heat, e.g. `Contra High` (`C High` with short line prefixes); the four levels are Low, Mid, High and Crit. New setting Show contraband level (Items tab, below Show stolen heat): Off / All (default) / Mid and up / High and up. Items a permit covers, which the game no longer counts as contraband, show nothing.
+- Cryptographic Desequencer Chips show their type: Cmd, Sec, Med, Eng, Sup or Svc. A Cryptographic Desequencer also shows the type of the chip inside it (below the progress line); while desequencing, it shows which keycard it's making. New setting Show Desequencer chip type (Items tab, below Show special module names), on by default.
+- Learning Algorithm modules show the stat that grows, at +0 before it has grown, e.g. `Perf +0%`. Before, they showed no value while all three were 0, and ones that start with a negative stat (such as Overclock) showed that one.
+- Fixed: Have on Music Cassettes and 3D Printer Chips never counted what's in a Trash Can. The game only empties trash cans on nights the Janitorial Service is active (unlocked and checked at closing), so trash is now left out only then.
+- Old settings files (1.10.0 and earlier) only accept tab numbers 0–9 (normal old files never have others).
+- Dev tool `tools/chip_widths.py`: a character missing from the font now counts as a failure instead of width 0.
+
 ## v1.11.1（2026-12-20）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）

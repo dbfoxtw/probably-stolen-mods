@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace ProbablyStolenItemQuickInfo
 {
@@ -97,12 +98,17 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 垃圾桶底下今晚會被清掉的物品（2026-12-06 審查後加；算法在 CassetteRules.Trashed）：照遊戲 PlayerStore.ClearTrash，
         /// 從 EmporiumEntry.trashcan 往下找全部的物品（同一個 GraphUtils.FindAllChildrenType；全店清單是從裝它的 trashInvWindow 找的），扣掉夾層裡的。
-        /// Collect 一份快照只叫一次。拿不到垃圾桶（null）或出錯時回 null：照舊全部都算，出錯 LogOnce。Rev13 的 trashcan、GraphUtils 和 Rev16 一樣。
+        /// 1.12.0 起只有清潔服務今晚會清垃圾桶才扣（CassetteRules.ClearsTrashTonight；遊戲夜裡只從 PlayerStore.HandleJanitorial 清，
+        /// 服務沒解鎖時直接回去、沒勾時只加髒亂度，兩個都成立（StoreService.IsActive）才 ClearTrash）：以前一律扣，沒請清潔服務的玩家
+        /// 丟進垃圾桶的卡帶、晶片還在店裡，「已有」卻不算（照晶片助手 1.1.0 的 RecipeCheck.TrashedItems 修）。
+        /// 卡帶的「已有」（Collect）與印表機晶片的「已有」（FirearmReader.CollectChips）都用這裡，一份快照各叫一次。
+        /// 回 null＝一件都不扣（照舊全部都算）：清潔服務今晚不清、讀不到清潔服務（找不到、遊戲拿掉了用到的成員，JanitorActive）、拿不到垃圾桶、出錯（LogOnce）。
         /// </summary>
         internal static HashSet<GameItem> TrashedItems(EmporiumEntry entry)
         {
             try
             {
+                if (!CassetteRules.ClearsTrashTonight(JanitorActive())) return null;
                 var trashcan = entry.trashcan;
                 if (trashcan == null) return null;
                 return CassetteRules.Trashed(GraphUtils.FindAllChildrenType<GameItem>(trashcan),
@@ -113,6 +119,38 @@ namespace ProbablyStolenItemQuickInfo
                 ItemQuickInfoMod.LogOnce("找垃圾桶裡的物品", e);
                 return null;
             }
+        }
+
+        /// <summary>讀清潔服務出錯過（遊戲拿掉了用到的成員）：之後不再叫，一律當作讀不到（不扣垃圾桶）。</summary>
+        static bool _janitorFailed;
+
+        /// <summary>
+        /// 清潔服務今晚會不會清垃圾桶（StoreService.GetJanitorialService().IsActive()：解鎖了、打烊時的服務畫面也勾了）；讀不到回 null（CassetteRules.ClearsTrashTonight 當作不清）。
+        /// 遊戲的呼叫放在不內聯的 GameJanitorActive：遊戲以後拿掉或改了 GetJanitorialService、IsActive（MissingMethodException）、整個 StoreService
+        /// （TypeLoadException）時，JIT 編那個方法才丟，丟在這裡的 try 裡接得到（寫在同一個方法裡的話 JIT 編這個方法時就丟、try 接不到；
+        /// MachineRules.GameAmmoSpeed 同一件事）。出錯記一次 log、之後不再叫。
+        /// </summary>
+        static bool? JanitorActive()
+        {
+            if (_janitorFailed) return null;
+            try { return GameJanitorActive(); }
+            catch (Exception e)
+            {
+                _janitorFailed = true;
+                ItemQuickInfoMod.LogOnce("讀清潔服務（之後「已有」不扣垃圾桶裡的）", e);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 遊戲的清潔服務今晚啟用嗎（StoreService.GetJanitorialService：在 PlayerStore.Instance.storeService 照 id 找，店鋪畫面時已經建好；找不到回 null）。
+        /// 只准 JanitorActive 叫它（理由見那裡）。StoreService 是一般的 C# 物件（不是 Unity 物件），照一般的 null 判斷。
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool? GameJanitorActive()
+        {
+            var service = StoreService.GetJanitorialService();
+            return service == null ? (bool?)null : service.IsActive();
         }
     }
 

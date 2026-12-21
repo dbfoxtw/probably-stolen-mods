@@ -55,6 +55,8 @@ namespace ProbablyStolenItemQuickInfo
             // 「顯示音樂卡帶的曲名」說明的例子：照樣不碰遊戲，打開設定視窗時才拿目前語言的第 1 首曲名。
             // 「顯示心智重編程器」「顯示模組編程器」的充能是 mod 自己的字，Tips 直接照資訊框的組法（Rules.ChargeLine）產生
             Tips.TrackExample = () => CassetteReader.TrackName(1);
+            // 「顯示液體名稱」說明的例子照目前的「顯示純度」位數寫：Tips 不碰 Settings，讀法從這裡給
+            Tips.PurityNow = () => (PurityFormat)Settings.Get(SettingDefs.ShowWaterPurity);
             // 每幀的工作（讀鍵、畫標籤）交給一個不隨場景銷毀的物件：官方的 IMod 沒有每幀的回呼
             var go = new GameObject("ItemQuickInfo");
             UnityEngine.Object.DontDestroyOnLoad(go);

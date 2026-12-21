@@ -29,6 +29,9 @@ namespace ProbablyStolenItemQuickInfo
         // 熱度、使用次數、耐久度、金屬錠純度的 tag：StolenHelper、UseCountHelper、DurabilityHelper、IngotPurityHelper 的常數
         const string StolenTag = "STOLEN_TAG";
         const string StolenValueTag = "STOLEN_VALUE_INT";
+        // 違禁品（1.12.0）：ContrabandHelper.CONTRABAND_ITEM_TAG 與等級的字串 tag CONTRABAND_LEVEL
+        const string ContrabandTag = "CONTRABAND_ITEM_TAG";
+        const string ContrabandLevelTag = "CONTRABAND_LEVEL";
         const string UseCountTag = "USE_COUNT_ITEM_TAG";
         // 上限 MAX_USE_COUNT_INT 不顯示，不讀
         const string UseCurrentTag = "CURRENT_USE_COUNT_INT";
@@ -427,7 +430,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 常駐的名稱不畫料斗的號碼，見 ReadName），
         /// 客人的物品也照樣顯示（遊戲的提示框看得到）。
         /// 上面的行之後，任何物品（含機器、箱子、櫃檯上客人的東西）再接耐久度、金屬錠純度、使用次數（ReadExtras）；
-        /// 熱度移到資訊框最上面（名稱與原因行下面，Rules.WithExtras）。
+        /// 熱度移到資訊框最上面（名稱與原因行下面，Rules.WithExtras），違禁品等級接在熱度下面（1.12.0）。
         /// - 自製反應爐：今晚爆炸、完好度、存的電（Rules.ReactorLines，跟著「顯示反應爐」），取過名的前面照「顯示其他物品名稱」加名稱。
         /// - 模組：泛用模組與神經核心三項加成裡最高的那項（ModuleRules.Lines，跟著「顯示模組加成」的三選一），
         ///   「數值＋效果」時上面再接隨機效果一個一行，取過名的前面照「顯示其他物品名稱」加名稱；資訊框貼在形狀最長的那一橫排（LabelRenderer）。
@@ -435,6 +438,8 @@ namespace ProbablyStolenItemQuickInfo
         /// - 機器電池槽裡的電流轉換器：和那台機器電那行一樣的電費（Rules.SlotConverterLines，跟著「顯示電量」）。
         /// - 特殊模組（機器專用模組）：短名一行（ModuleRules.SpecialLines，跟著「顯示特殊模組名稱」）；
         ///   取過名的照樣寫短名，前面照「顯示其他物品名稱」加名稱。
+        /// - 密碼解序器晶片（1.12.0）：是哪一種一行（ModuleRules.CryptoChipLine，跟著「顯示密碼解序器晶片種類」）；違禁品那行由 WithExtras 插在上面。
+        ///   解序器資訊框裡的那行在機器那條（MachineRules 填 MachineInfo.DesequencerChip：解序中是會寫哪種門卡）。
         /// - 音樂卡帶：「已有」（只有客人賣的）、狀態、曲名（CassetteRules.Lines），取過名的前面照「顯示其他物品名稱」加名稱。
         /// - 心智重編程器：充能、冷卻還剩幾天（Rules.MindLines，跟著「顯示心智重編程器」），用得上時 ✓。
         /// - 有熱量的物品：本來的行後面加熱量那行（FeedRules.CalorieLine，跟著「顯示熱量」；走魚那條路的不加），在 Read 裡、耐久這些前面。
@@ -551,17 +556,19 @@ namespace ProbablyStolenItemQuickInfo
             {
                 // 模組：泛用模組與神經核心最高的那項加成（目前值），跟著「顯示模組加成」。沒有視窗，算其他物品（名稱照「顯示其他物品名稱」）。
                 // 資訊框擺在形狀最長的那一橫排，LabelRenderer 看那一行的種類（LineKind.ModuleBonus、ModuleEffect）自己找形狀。
-                // 「數值＋效果」時加成上面再接隨機效果：只有這時才讀效果的 tag（「數值」時不讀）
+                // 「數值＋效果」時加成上面再接隨機效果。效果的 id 兩種都讀（1.12.0）：自學習演算法還沒長出數值時寫會長的那項 +0
+                // （選「數值」也畫），要看效果是不是自學習；效果那一行只有「數值＋效果」才組
                 if (ctx.D.ModuleBonus != ModuleBonusMode.Off)
                 {
+                    string id1 = EffectId(item, ModuleEffect1Tag), id2 = EffectId(item, ModuleEffect2Tag);
                     Line? effect1 = null, effect2 = null;
                     if (ctx.D.ModuleBonus == ModuleBonusMode.ValuesAndEffects)
                     {
-                        effect1 = ReadEffect(item, ModuleEffect1Tag, ctx.S);
-                        effect2 = ReadEffect(item, ModuleEffect2Tag, ctx.S);
+                        effect1 = ReadEffect(id1, ctx.S);
+                        effect2 = ReadEffect(id2, ctx.S);
                     }
                     body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag),
-                        effect1, effect2);
+                        effect1, effect2, LearningGrowth(item, id1, id2));
                 }
             }
             else if (IsNode(item))
@@ -578,6 +585,13 @@ namespace ProbablyStolenItemQuickInfo
                 // 淡藍、資訊框內容的字級、照「長名稱換行」換行，不寫加成、不寫效果。玩家取過名的照樣寫：取過的名稱照下面的名稱行接在前面。
                 // 設定關掉時連判斷都不做（和 1.6.1 一樣走到下面其他種類）。沒有視窗，算其他物品；客人的也畫（遊戲提示框看得到）
                 body = ModuleRules.SpecialLines(ctx.D, SpecialModuleName(item, ctx.S));
+            }
+            else if (ctx.D.DesequencerChipType && CryptoChipIndex(item) is int crypto && crypto >= 0)
+            {
+                // 密碼解序器晶片（1.12.0）：是哪一種一行（白字；散放、箱子裡、打開解序器時晶片格裡的都畫，客人的也畫）。
+                // 晶片本身是違禁品，違禁品那行照 Rules.WithExtras 插在它上面。設定關掉時連判斷都不做（和特殊模組一樣走到下面其他種類）。
+                // 沒有視窗，名稱照「顯示其他物品名稱」
+                body = OneLine(ModuleRules.CryptoChipLine(ctx.S, crypto));
             }
             else if (item.IsTag(DnaDiskTag))
             {
@@ -971,22 +985,62 @@ namespace ProbablyStolenItemQuickInfo
         static bool IsSpecialModule(GameItem item) =>
             item.IsTag(ModuleTag) && item.IsTag(ModuleTypeTag) && ModuleRules.IsSpecialModule(true, TagString(item, ModuleTypeTag));
 
+        /// <summary>密碼解序器晶片要寫的門卡（MachineDesequencer.DESEQUENCER_TARGET_ID_TAG）：認晶片時另外要有它（遊戲的晶片格也看它），別的 mod 同名的物品不算。</summary>
+        const string DesequencerTargetTag = "DESEQUENCER_TARGET_ID_TAG";
+
+        /// <summary>
+        /// 密碼解序器晶片是哪一種：identifier 在 ModuleRules.CryptoChipIds 裡、而且有 DESEQUENCER_TARGET_ID_TAG 才算（照 identifier 認的理由見那裡）；
+        /// 回那張表的位置，不是回 -1。identifier 先比（六個字串，大部分的物品到這裡就結束），才查 tag。不配置。
+        /// </summary>
+        internal static int CryptoChipIndex(GameItem item)
+        {
+            if (item == null) return -1;
+            int i = ModuleRules.CryptoChipIndex(item.identifier);
+            return i >= 0 && item.IsTag(DesequencerTargetTag) ? i : -1;
+        }
+
+
         /// <summary>模組的兩個隨機效果（ModuleEffectHelper.MODULE_EFFECT1_TAG、MODULE_EFFECT2_TAG：字串，值是效果 id；拿掉效果時遊戲清成空字串並停用）。</summary>
         const string ModuleEffect1Tag = "MODULE_EFFECT1_TAG";
         const string ModuleEffect2Tag = "MODULE_EFFECT2_TAG";
 
         /// <summary>
-        /// 模組的一個隨機效果那一行（ModuleRules.EffectLine）：tag 沒啟用、是空字串時沒有。先看 IsTag 再用 TagString 讀
-        /// （不配置；沒啟用的照遊戲當作沒有）。
-        /// 認得的 id 用 mod 的短名（Strings 存好的字，不配置）；認不得的（別的 mod、遊戲以後加的）才去查遊戲的名稱（GameEffectName）。
-        /// 只在按住鍵的完整資訊、「顯示模組加成」是「數值＋效果」時叫（常駐那條路不碰）。
+        /// 模組的一個隨機效果的 id（1.12.0 起「數值」時也讀，自學習要看）：tag 沒啟用時回 null。先看 IsTag 再用 TagString 讀
+        /// （不配置；沒啟用的照遊戲當作沒有；遊戲拿掉效果時清成空字串並停用，空字串由 ReadEffect 當沒有）。
+        /// 只在按住鍵的完整資訊、「顯示模組加成」不是「不顯示」時叫（常駐那條路不碰）。
         /// </summary>
-        static Line? ReadEffect(GameItem item, string tag, Strings s)
+        static string EffectId(GameItem item, string tag)
         {
             if (!item.IsTag(tag)) return null;
-            string id = TagString(item, tag);
-            if (id.Length == 0) return null;
+            return TagString(item, tag);
+        }
+
+        /// <summary>
+        /// 模組的一個隨機效果那一行（ModuleRules.EffectLine）：id（EffectId 讀的）是 null、空字串時沒有。
+        /// 認得的 id 用 mod 的短名（Strings 存好的字，不配置）；認不得的（別的 mod、遊戲以後加的）才去查遊戲的名稱（GameEffectName）。
+        /// 只在「顯示模組加成」是「數值＋效果」時叫。
+        /// </summary>
+        static Line? ReadEffect(string id, Strings s)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
             return ModuleRules.EffectLine(s, id, ModuleRules.EffectIndex(id) >= 0 ? null : GameEffectName(id));
+        }
+
+        /// <summary>
+        /// 自學習演算法的上限（ModuleEffectHelper.LEARNING_ALGO_MAX_*_INT：InitLearningAlgo 把正的基礎值歸 0、記成原本的 2 倍；UndoLearningAlgo 停用、設回 0）。
+        /// </summary>
+        const string LearningMaxPerformanceTag = "LEARNING_ALGO_MAX_PERFORMANCE_INT";
+        const string LearningMaxEfficiencyTag = "LEARNING_ALGO_MAX_EFFICIENCY_INT";
+        const string LearningMaxQualityTag = "LEARNING_ALGO_MAX_QUALITY_INT";
+
+        /// <summary>
+        /// 自學習演算法的模組會長哪幾項（判斷在 ModuleRules.Growth：效果 id 是自學習、上限 &gt; 0 的那幾項）。
+        /// 先看效果 id（大部分的模組到這裡就結束），是自學習才用 TagInt 讀三個上限（不配置、不建 tag）。
+        /// </summary>
+        static ModuleGrowth LearningGrowth(GameItem item, string id1, string id2)
+        {
+            if (!ModuleRules.IsLearning(id1) && !ModuleRules.IsLearning(id2)) return ModuleGrowth.None;
+            return ModuleRules.Growth(id1, id2, TagInt(item, LearningMaxPerformanceTag), TagInt(item, LearningMaxEfficiencyTag), TagInt(item, LearningMaxQualityTag));
         }
 
         /// <summary>
@@ -1150,10 +1204,11 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 任何物品都可能有的資訊：贓物熱度、使用次數、耐久度、金屬錠純度；一個都沒有回 null（大部分的物品，不另外配置）。
+        /// 任何物品都可能有的資訊：贓物熱度、違禁品等級、使用次數、耐久度、金屬錠純度；一個都沒有回 null（大部分的物品，不另外配置）。
         /// 開關關掉的不讀（Rules.ExtraLines 也照開關，離線測試靠那邊）。條件照遊戲提示框：
         /// - 熱度：STOLEN_TAG → STOLEN_VALUE_INT（StolenHelper.CreateStolenItemTooltip，任何物品都顯示）。自己的贓物另外查今晚貼著的再包裝機會降多少
         ///   （ctx.HeatDropOf：全店快照算好的表；客人的不查，也就不為了它們去拿快照）。
+        /// - 違禁品（1.12.0）：CONTRABAND_ITEM_TAG → 字串 tag CONTRABAND_LEVEL（ContrabandHelper.CreateContrabandItemTooltip），照「顯示違禁品等級」寫得出來的才填。
         /// - 使用次數：USE_COUNT_ITEM_TAG → CURRENT_USE_COUNT_INT（UseCountHelper.CreateUseCountItemTooltip；上限不顯示）。
         /// - 耐久度、金屬錠純度：tag ＋ 同名的特徵（FindItemFeatureByID；沒有特徵、或提示框看不到時不顯示，見 Visible）。值見 ShowsReal。
         /// cage＝ReadBody 這一輪讀到的動物籠耐久（一輪只讀一次）；是 null 時照舊自己讀（ReadBody 沒走到籠子那一支時）。
@@ -1162,17 +1217,30 @@ namespace ProbablyStolenItemQuickInfo
         {
             var d = ctx.D;
             ItemExtras x = null;
+            // x ??= FreshExtras()：用到才拿重用的那一份（清乾淨的；回傳後 Read 馬上交給 Rules.WithExtras 組成行，不留著）
             if (d.StolenHeat && item.IsTag(StolenTag))
             {
-                x ??= new ItemExtras();
+                x ??= FreshExtras();
                 x.Stolen = true;
                 x.Heat = item.GetTagReadonly(StolenValueTag).GetInt();
                 // 再包裝機今晚會降的：遊戲只降自己的贓物（GetTargets 看 IsItemOwned），熱度已經 0 的不用問
                 if (x.Heat > 0 && GeneralHelper.IsItemOwned(item)) x.HeatDrop = ctx.HeatDropOf(item);
             }
+            // 違禁品的等級（1.12.0）：CONTRABAND_ITEM_TAG → 字串 tag CONTRABAND_LEVEL（ContrabandHelper.CreateContrabandItemTooltip 的條件）。
+            // 有對應的許可證時遊戲把違禁品狀態拿掉（PermitHelper → RemoveContrabandStatus：停用 CONTRABAND_ITEM_TAG、等級寫 NONE），這裡自然不寫。
+            // 設定照四選一，寫不出來的等級不填（Rules.ContrabandShown）。TagString 不配置
+            if (d.Contraband != ContrabandMode.Off && item.IsTag(ContrabandTag))
+            {
+                int level = Rules.ContrabandLevelOf(TagString(item, ContrabandLevelTag));
+                if (Rules.ContrabandShown(level, d.Contraband))
+                {
+                    x ??= FreshExtras();
+                    x.Contraband = level;
+                }
+            }
             if (d.UseCount && item.IsTag(UseCountTag))
             {
-                x ??= new ItemExtras();
+                x ??= FreshExtras();
                 x.HasUses = true;
                 x.UsesLeft = item.GetTagReadonly(UseCurrentTag).GetInt();
             }
@@ -1181,7 +1249,7 @@ namespace ProbablyStolenItemQuickInfo
                 var f = item.FindItemFeatureByID(DurabilityTag);
                 if (f != null && Visible(f))
                 {
-                    x ??= new ItemExtras();
+                    x ??= FreshExtras();
                     x.HasDurability = true;
                     // 標示的值：遊戲設耐久度時只 SetInt、沒有啟用這個 tag（DurabilityHelper.SetDurability），所以不看 IsTag 直接讀
                     x.Durability = item.GetTagReadonly(ShowsReal(f) ? DurabilityTag : DurabilityFakeTag).GetInt();
@@ -1192,7 +1260,7 @@ namespace ProbablyStolenItemQuickInfo
             // 寫法和上面的耐久度那行一樣（剩 1/4 以下橘字，跟著「顯示耐久度」）；提示框一律顯示，沒有特徵、不用看藏不藏
             if (d.Durability && RatReader.IsCage(item))
             {
-                x ??= new ItemExtras();
+                x ??= FreshExtras();
                 RatRules.CageDurability(x, cage ?? RatReader.Cage(item));
             }
             if (d.IngotPurity && item.IsTag(IngotPurityTag))
@@ -1200,7 +1268,7 @@ namespace ProbablyStolenItemQuickInfo
                 var f = item.FindItemFeatureByID(IngotPurityTag);
                 if (f != null && Visible(f))
                 {
-                    x ??= new ItemExtras();
+                    x ??= FreshExtras();
                     x.IngotPurity = item.GetTagReadonly(ShowsReal(f) ? IngotPurityTag : IngotPurityFakeTag).GetString();
                 }
             }
@@ -1210,11 +1278,24 @@ namespace ProbablyStolenItemQuickInfo
             if (d.DrugPurity && ChemicalProductHelper.HasChemicalPurity(item) && item.IsTag(DrugPurityTag)
                 && ScannerRules.DrugPurityShown(d.RequireChemScanner, ctx.ScannersIf(d.RequireChemScanner)))
             {
-                x ??= new ItemExtras();
+                x ??= FreshExtras();
                 x.HasDrugPurity = true;
                 x.DrugPurity = ChemicalProductHelper.GetPurity(item);
             }
             return x;
+        }
+
+        /// <summary>ReadExtras 重用的那一份（第二段審查後改：違禁品、贓物很多，每 0.25 秒每件 new 一份不值得）。只在主執行緒用。</summary>
+        static readonly ItemExtras _extras = new ItemExtras();
+
+        /// <summary>
+        /// 清乾淨的那一份 ItemExtras（ItemExtras.Reset）：ReadExtras 回傳以後，Read 馬上交給 Rules.WithExtras 組成行，下一個物品讀之前就用完了
+        /// （照 FirearmReader.ReadGun 重用 GunInfo 的做法）。
+        /// </summary>
+        static ItemExtras FreshExtras()
+        {
+            _extras.Reset();
+            return _extras;
         }
 
         /// <summary>提示框看得到這個值嗎（判斷與理由見 Rules.FeatureVisible）。</summary>
@@ -1229,7 +1310,8 @@ namespace ProbablyStolenItemQuickInfo
         /// - 純度：量最多的那種液體佔總量的萬分比（MainLiquidPick.Ratio）。主成分是水時和遊戲的 WaterHelper.GetWaterPurity 同一個算法
         ///   （水 × 10000 ÷ 總量，無條件捨去），所以同一個迴圈自己算，不另外叫它再讀一輪。一律是真實的成分（拿掉「總是顯示真實水質」，
         ///   掃描結果的解析、鑑定過的範圍、「?」一起拿掉）。
-        /// 1.4.0 第⑥段的主成分名稱決定 178 拿掉了：不寫是哪種液體，只寫比例。
+        /// 1.4.0 第⑥段的主成分名稱決定 178 拿掉；1.12.0 再寫回來：主成分是哪一種（純度算的那一種，平手取清單前面的，
+        /// MainLiquidPick.MainIndex）記在 WaterInfo.MainId（遊戲的 identifier）、MainName（遊戲的 displayName，認不得的液體用）。都是遊戲那份字串，不配置。
         /// 每種液體的量用 TagInt 讀（不配置、不建 tag）。
         /// </summary>
         internal static WaterInfo ReadWater(GameItem c)
@@ -1238,23 +1320,27 @@ namespace ProbablyStolenItemQuickInfo
             var liquids = Liquid.Liquids;
             var pick = new MainLiquidPick();
             for (int i = 0; i < liquids.Count; i++) pick.Add(TagInt(c, liquids[i].currentPart));
+            var main = pick.HasMain ? liquids[pick.MainIndex] : null;
             return new WaterInfo
             {
                 VolumeUl = pick.Total,
                 CapacityUl = c.GetTagReadonly(CapacityTag).GetInt(),
                 ExactVolume = c.IsTag(GraduatedTag) || StartingPerk.IsExperiencedChemist(),
                 Purity = pick.Ratio,
+                MainId = main != null ? main.identifier : null,
+                MainName = main != null ? main.displayName : null,
             };
         }
 
         /// <summary>
-        /// 掃描器頁「要求有水質掃描器」勾著又沒有水質掃描器或成分光譜儀：記在 WaterInfo.PurityHidden，Rules.AddWater 不寫純度那行。
-        /// 純度那行本來就要寫（「顯示純度」不是不顯示、容器不是空的）時才判斷；ReadContext.CompositionKnown 在勾選沒開時不問全店：
+        /// 掃描器頁「要求有水質掃描器」勾著又沒有水質掃描器或成分光譜儀：記在 WaterInfo.PurityHidden，Rules.AddWater 不寫純度那行，
+        /// 液體名稱也不寫（1.12.0）。
+        /// 純度或名稱那行本來就要寫（「顯示純度」「顯示液體名稱」有一個不是不顯示、容器不是空的）時才判斷；ReadContext.CompositionKnown 在勾選沒開時不問全店：
         /// 沒勾的玩家、只畫圖示的那一輪（全關的一份）、空瓶都不多拿快照。單獨的液體容器（ReadBody）與機器裡的液體（MachineRules.Read）都經過這裡。
         /// </summary>
         internal static void HidePurity(WaterInfo w, ReadContext ctx)
         {
-            if (w == null || ctx.D.WaterPurity == PurityFormat.Off || w.VolumeUl <= 0) return;
+            if (w == null || ctx.D.WaterPurity == PurityFormat.Off && ctx.D.LiquidName == LiquidNameMode.Off || w.VolumeUl <= 0) return;
             w.PurityHidden = !ctx.CompositionKnown();
         }
 

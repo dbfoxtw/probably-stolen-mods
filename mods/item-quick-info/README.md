@@ -1,6 +1,6 @@
 # Probably Stolen 物品速覽 mod（Item Quick Info）
 
-*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆、槍械數值、3D印表機晶片的名稱、彈藥的口徑，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
+*Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量、純度與名稱、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、違禁品等級、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆、槍械數值、3D印表機晶片的名稱、彈藥的口徑，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
 
@@ -8,7 +8,7 @@
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)、[工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)的留言，或 Nexus 頁面的 Bugs 分頁）。
 
-> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume and purity, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, module bonuses, the status and genes of fish and rats, how long the feed lasts, food calories, Music Cassette tracks, the parts left in Ruined Machines, firearm stats, 3D Printer Chip names, ammo calibers, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
+> A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen, such as liquid volume, purity and name, battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left, stolen heat, contraband level, module bonuses, the status and genes of fish and rats, how long the feed lasts, food calories, Music Cassette tracks, the parts left in Ruined Machines, firearm stats, 3D Printer Chip names, ammo calibers, and the names you gave things. Release to hide. Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect. See [English](#english) below.
 
 ## 功能
 
@@ -21,7 +21,7 @@
   - 裝了濾材的水罐，濾材耐久用完時畫 ⚠。
   - 設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱（例如拿來當倉庫用的）不畫圖示、不寫原因。
   - 設定打開「水分收集器裝滿才打勾」時，水分收集器的容器裝滿了才畫 ✓（關著時有水就畫）。
-- **液體**：液量（ml）與純度（量最多的那種液體佔多少，例如 `98.5%`），水和其他液體都一樣。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁（見下面「設定」）。
+- **液體**：液量（ml）、純度（量最多的那種液體佔多少）與它的名稱，例如 `水 98.5%`，水和其他液體都一樣。名稱太長的用簡稱；同一行放不下時，名稱自己一行。名稱可以在設定改成寫在純度後面或不寫。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁（見下面「設定」）。
 - **電池**：剩下的電量；今晚會充電時，上面用綠字顯示會充多少，例如 `+4kJ`。充能器裡的電池每顆一行。
 - **機器**：
   - 今晚不會運作的原因（橘字，排在最上面），例如缺料、缺電、產出滿了。
@@ -39,13 +39,15 @@
   - 彈藥復裝機：開不了新的一發時寫缺哪一樣（缺彈頭、缺火藥、缺彈殼、缺底火）；`彈藥2天` 是材料全部用完要幾晚，`清洗3天` 是舊彈殼全部洗完要幾晚。今晚有事做而電不夠時，最上面寫「缺電」。
   - 再包裝機：旁邊沒有碰到的自己的贓物時寫「沒有贓物」。
   - 3D印表機：插著的晶片的短名（淡藍字），寫在原因下面、剩幾天上面，例如 `紅點`；可編程晶片寫選用中的配方。
+  - 密碼解序器：裝著的晶片是哪一種（例如 `指揮`，在進度下面）；正在解序時，寫的是正在做哪一種鑰匙卡。
   - 放在隱蔽儲物格裡的充能器、能量陣列、電流轉換器、幻影投影機不算今晚會運作：不算充電、耗電，不寫電費與「缺電」。
 - **模組**：
   - 性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。
   - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成。
   - 機器專用的模組（例如DNA編輯器的模組）寫淡藍的短名，例如 `穩定`；精準提取模組記住特性後寫 `精準 (特性)`。
   - 節點和其他模組一樣寫最高的加成（全部是負的時寫最不負的那項）；節點自己的效果不寫。
-- **任何物品**：耐久度（剩 1/4 以下變橘色；水罐、循環水養殖系統顯示裡面濾材的耐久，水罐沒裝濾材時寫「沒濾材」）、金屬錠的純度等級、藥品的純度（例如 `88%`）、還能用幾次（用完變紅）、贓物的熱度（紅字，排在最上面；貼著今晚會運作的再包裝機時，後面用綠字寫今晚會降多少，例如 `熱度 60% -16`）。
+  - 自學習模組寫會長的那一項，還沒長出數值時寫 +0，例如 `性能 +0%`。
+- **任何物品**：耐久度（剩 1/4 以下變橘色；水罐、循環水養殖系統顯示裡面濾材的耐久，水罐沒裝濾材時寫「沒濾材」）、金屬錠的純度等級、藥品的純度（例如 `88%`）、還能用幾次（用完變紅）、贓物的熱度（紅字，排在最上面；貼著今晚會運作的再包裝機時，後面用綠字寫今晚會降多少，例如 `熱度 60% -16`）、違禁品的等級（淺紅字，在熱度下面，例如 `違禁 高`；四級是低、中、高、極，可以在設定改成只寫中級或高級以上）。
 - **個別物品**：
   - 一瓶淨水錠、水培營養片藥瓶、水質檢測試劑盒寫還剩幾個，例如 `5/9`（空的紅字；試劑盒只算沒用過的試紙）；一包營養果種子寫還剩幾顆。
   - 壓塊（廢金屬壓塊、垃圾壓塊、螺絲盒…）寫裡面有幾份，例如 `12/20`；廢料壓塊機、零件整理器、繞線器寫裡面放了什麼，一種一行，例如 `廢金屬 25/40`（還有散裝的材料時接著寫 `+3`，空的寫「空」）。
@@ -54,6 +56,7 @@
   - 酒：釀好的寫預估價值，例如 `175₡`；發酵中的寫還要幾天。
   - 食物和飼料：熱量，例如 `1200kcal`（魚卵、魚苗不寫）。
   - 音樂卡帶：曲名和狀態（完好、受損、損壞），曲名在最下面一行。客人擺在檯面上賣的卡帶，店裡（含卡帶播放器、停放的隱蔽儲物格）已經有同一首時寫灰字「已有」；可以在設定改成要狀態一樣才算，或不顯示。
+  - 密碼解序器晶片：是哪一種（指揮、治安、醫療、工程、補給、服務）。
 - **報廢機器**：由上往下寫哪一處還沒打開（淡藍字「內部未開」「暗格未開」；整台沒打開過寫「未打開」）、鎖住暗格的刷卡器要哪張卡（淡藍字，例如「工程卡」）、還有幾個零件沒拆（例如 `零件 12`：已經打開的部分裡拆解機還會拿走的東西都算，一個物品算 1 個）。報廢機器上不畫狀態圖示，裡面的東西也不算進箱子的圖示。
 - **槍械與彈藥**（「槍械」分頁）：
   - 槍械：狀態（全新、極佳、良好、一般、較差）、裝著的消音器（「消音器」或「簡易消音器」）、大小（例如 `大小 14`，裝上槍械模組後佔幾格），下面是火力、風格、可靠性、後坐力控制、人體工學、精準度，兩項一行、第二欄對齊（長前綴 `火力 風格 可靠 後坐 工學 精準`，短的 `火 風 靠 後 工 準`）；比槍原本的值高是綠字、低是橘字。客人拿來的槍、商人賣的槍也寫。
@@ -99,11 +102,11 @@
 |---|---|
 | 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、長文字換行、資訊框不透明度 |
 | 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
-| 液體 | 顯示液體量（不顯示／空容器除外／一直顯示）、顯示純度、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
+| 液體 | 顯示液體量（不顯示／空容器除外／一直顯示）、顯示純度、顯示液體名稱（不顯示／純度前／純度後）、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
 | 電池 | 顯示電池電量、顯示今晚會充多少電 |
 | 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示（不顯示／高級與超科技／全部）、顯示模組編程器、顯示心智重編儀、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
 | 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
-| 物品 | 顯示贓物熱度、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
+| 物品 | 顯示贓物熱度、顯示違禁品等級（不顯示／全部／中級以上／高級以上）、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示密碼解序器晶片種類、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
 | 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡、顯示魚的體重和肉量（不顯示／體重／肉量／都寫）、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
 | 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
 | 槍械 | 顯示3D印表機晶片名稱、顯示3D印表機晶片的「已有」（不顯示／只算晶片／含可編程）、顯示彈藥的口徑與種類、顯示槍械數值、顯示槍械狀態、顯示槍械的消音器、顯示槍械大小、顯示槍械模組的加減 |
@@ -200,7 +203,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - A Water Pitcher with a filter gets ⚠ when the filter is used up.
   - With Ignore Fridges without a battery on, a Fridge with an empty battery slot (e.g. one kept as storage) gets no icon and no reason.
   - With Moisture Farm check mark only when full on, a Moisture Farm gets ✓ only when its container is full (otherwise as soon as there's water).
-- **Liquids**: volume (ml) and purity (the share of the main liquid, e.g. `98.5%`), for water and any other liquid. Purity is always the real value, no AquaScan needed; to show it only once you own one, use the Scanners tab (see Settings below).
+- **Liquids**: volume (ml), purity (the share of the main liquid) and its name, e.g. `Water 98.5%`, for water and any other liquid. Long names are shortened; when it doesn't fit on one line, the name gets its own line. The settings can put the name after the purity or turn it off. Purity is always the real value, no AquaScan needed; to show it only once you own one, use the Scanners tab (see Settings below).
 - **Batteries**: the energy left; when a battery will be charged tonight, a green line above shows how much, e.g. `+4kJ`. Each battery in a Recharger gets its own line.
 - **Machines**:
   - Why it won't run tonight (in orange, at the top), e.g. No input, No power, Output full.
@@ -218,13 +221,15 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Ammo Reloading Press: which part is missing when it can't start a new round (No projectile, No powder, No casing, No primer); `Ammo 2 days` is how many nights until its materials run out, `Cleaning 3 days` how many until all the used casings are cleaned. When it has work tonight but not enough power, No power goes at the top.
   - Repackager: No stolen items when no stolen item of yours touches it.
   - 3D Printer: a short name of the chip inside it, in light blue, below the reason and above days left, e.g. `RDS`; a Programmable 3D Printer Chip shows its active recipe.
+  - Cryptographic Desequencer: the type of the chip inside it (e.g. `Cmd`, below the progress line); while desequencing, which keycard it's making.
   - Rechargers, PowerBlocs, Current Converters and Mirage Projectors inside a Hidden Stash don't count as running tonight: no charging, no power use, no cost and no No power.
 - **Modules**:
   - The highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row.
   - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus.
   - Modules made for one kind of machine (such as the DNA Manipulator's) show a short name in light blue, e.g. `Stabilizer`; a Precision Extraction Module that has stored a trait shows `Precision (trait)`.
   - Nodes show their highest bonus like other modules (the least negative one when all are negative); a node's own effect isn't listed.
-- **Any item**: durability (orange at 1/4 or less; Water Pitchers and the Recirculating Aquaculture System show their filters' durability, and a Water Pitcher without a filter says No filter), a Metal Ingot's purity grade, a drug's purity (e.g. `88%`), uses left (red when used up), and the heat of a stolen item (in red, at the top; when it touches a Repackager that will run tonight, how much it will drop tonight follows in green, e.g. `Heat 60% -16`).
+  - Learning Algorithm modules show the stat that grows, at +0 before it has grown, e.g. `Perf +0%`.
+- **Any item**: durability (orange at 1/4 or less; Water Pitchers and the Recirculating Aquaculture System show their filters' durability, and a Water Pitcher without a filter says No filter), a Metal Ingot's purity grade, a drug's purity (e.g. `88%`), uses left (red when used up), and the heat of a stolen item (in red, at the top; when it touches a Repackager that will run tonight, how much it will drop tonight follows in green, e.g. `Heat 60% -16`), and the level of contraband (light red, below the heat, e.g. `Contra High`; the four levels are Low, Mid, High and Crit, and the settings can show only Mid and up or High and up).
 - **Specific items**:
   - A Bottle of Water Purification Tablets, a Hydroponic Nutrient Tablet Bottle and a Water Testing Kit show how many are left, e.g. `5/9` (red when empty; a kit only counts unused strips); a Packet of Nutrifruit Seeds shows how many seeds are left.
   - Compacted materials (Compacted Scrap Metal, Compacted Junk, Screw Box…) show how many units they hold, e.g. `12/20`; the Scrap Compactor, Parts Organizer and Wire Spooler show what's inside, one line per material, e.g. `Scrap 25/40` (with `+3` for loose material, or Empty).
@@ -233,6 +238,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Wine: the estimated value of finished wine, e.g. `175₡`, or the days left while it ferments.
   - Food and animal feed: calories, e.g. `1200kcal` (not on roe and fry).
   - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted), with the track on the last line. Cassettes a customer is selling show a gray Have one when your store, Cassette Player and parked Hidden Stash included, already has the same track; in the settings you can make only the same condition count, or turn it off.
+  - Cryptographic Desequencer Chips: their type (Cmd, Sec, Med, Eng, Sup or Svc).
 - **Ruined Machines**: from the top, which section is still sealed (in light blue: Internal sealed or Cache sealed; Unopened when it was never opened), which keycard opens a locked cache (in light blue, e.g. ENG Card), and how many parts are left (e.g. `Parts 12`: everything the Deconstructor would still take from the opened sections; each item counts as 1). Ruined Machines get no status icons, and what's inside them doesn't count toward a container's icons.
 - **Firearms and ammo** (Firearms tab):
   - Firearms: condition (New, Excellent, Good, Fair, Poor), the suppressor fitted (Suppressor or Makeshift Suppressor), size (e.g. `Size 14`, the squares it takes up with its gun mods), then Firepower, Style, Reliability, Recoil Control, Ergonomics and Accuracy, two per line with the second column aligned (long prefixes `Fire Style Rel Recoil Ergo Acc`, short ones `FP ST RL RC ER AC`); green when above the firearm's base value, orange when below. Customers' and merchants' firearms show them too.
@@ -270,11 +276,11 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 |---|---|
 | General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Wrap long text, Info box opacity |
 | Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Show container names; Show machine names; Show other item names |
-| Liquids | Show liquid volume (Off / Except empty / Always), Show purity, Show "No filter" on liquid containers, Show liquid in machines |
+| Liquids | Show liquid volume (Off / Except empty / Always), Show purity, Show liquid name (Off / Before purity / After purity), Show "No filter" on liquid containers, Show liquid in machines |
 | Batteries | Show battery charge, Show tonight's charge |
 | Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon (Off / Advanced and Hypertech / All), Show Module Programmer, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
 | Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
-| Items | Show stolen heat, Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
+| Items | Show stolen heat, Show contraband level (Off / All / Mid and up / High and up), Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show Desequencer chip type, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
 | Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age, Show fish weight and meat (Off / Weight / Meat / Both), Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
 | Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
 | Firearms | Show 3D Printer Chip names, Show "Have" on 3D Printer Chips (Off / Chips only / + Programmable), Show ammo caliber and type, Show firearm stats, Show firearm condition, Show firearm suppressor, Show firearm size, Show gun mod effects |

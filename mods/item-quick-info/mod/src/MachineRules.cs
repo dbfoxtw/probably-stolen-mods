@@ -81,6 +81,9 @@ namespace ProbablyStolenItemQuickInfo
             // 3D 印表機插著的晶片（1.11.0 第二段）：跟「顯示3D印表機晶片名稱」（只畫圖示的那一輪是全關的一份，不讀），不看今晚會不會跑、
             // 是不是自己的（它身上存的事實），所以放在下面幾個提早回去的前面。晶片格是 3 號（下面 Fill 的 Printer 那段）；瓶子印表機沒有晶片，不是 MachineKind.Printer
             if (kind == MachineKind.Printer && ctx.D.ChipNames) info.ChipName = FirearmReader.PrinterChipText(SlotItem(m, 3), ctx.S);
+            // 密碼解序器那行（1.12.0）：解序中寫會寫哪種門卡、沒在解序時寫晶片格裡的晶片（DesequencerChip）。跟「顯示密碼解序器晶片種類」
+            // （只畫圖示的那一輪是全關的一份，不讀），不看今晚會不會跑、是不是自己的，所以和印表機的晶片一樣放在下面幾個提早回去的前面
+            if (kind == MachineKind.Desequencer && ctx.D.DesequencerChipType) info.DesequencerChip = DesequencerChip(m, ctx.S);
             // 今晚的電力收支：電池槽裡是有容量的電池才有，要知道今晚會不會跑、有沒有原因（會不會扣電）
             bool net = ctx.D.MachineTonightNet && info.Power == PowerKind.Battery;
             // 缺電：原因那行開著、電那行紅字時，要知道今晚會不會跑才知道寫不寫
@@ -606,7 +609,25 @@ namespace ProbablyStolenItemQuickInfo
         static bool CanWriteOn(GameItem card, GameItem chip) =>
             card.IsTag(HackedKeycardTag) ? HackedKeycardWritable(chip) : card.IsGameItemType("ACCESS_CARD");
 
-        /// <summary>駭客空白門卡的 tag（HackedKeycardHelper.HACKED_KEYCARD_TAG）與晶片上要寫的門卡（DESEQUENCER_TARGET_ID_TAG）。</summary>
+        /// <summary>
+        /// 解序器資訊框那行的字（判斷在 ModuleRules.DesequencerChipIndex）：機器的狀態（MachineDesequencer.DESEQUENCER_STATE_TAG）是解序中時，
+        /// 讀機器自己記的門卡（DESEQUENCER_TARGET_ID_TAG：開始解序時從晶片抄過來的；晶片格沒有鎖，解序中換掉、拿走晶片都不影響要寫的門卡），
+        /// 晶片格不讀；沒在解序時讀晶片格（2 號：0 電池、1 模組、2 晶片、3 輸入、4 產出）的晶片。都用 ItemReader.TagString 讀（不配置、不建 tag）。
+        /// 認不得（別的 mod 的晶片或門卡）、沒裝回 null（不寫那行）。
+        /// </summary>
+        static string DesequencerChip(GameItem m, Strings s)
+        {
+            string state = ItemReader.TagString(m, DesequencerStateTag);
+            bool working = ModuleRules.IsDesequencing(state);
+            int index = ModuleRules.DesequencerChipIndex(state, working ? ItemReader.TagString(m, DesequencerTargetTag) : null,
+                working ? -1 : ItemReader.CryptoChipIndex(SlotItem(m, 2)));
+            return ModuleRules.CryptoChipText(s, index);
+        }
+
+        /// <summary>解序器的狀態（MachineDesequencer.DESEQUENCER_STATE_TAG：STATE_READY／STATE_DESEQUENCING）。</summary>
+        const string DesequencerStateTag = "DESEQUENCER_STATE_TAG";
+
+        /// <summary>駭客空白門卡的 tag（HackedKeycardHelper.HACKED_KEYCARD_TAG）與晶片上要寫的門卡（DESEQUENCER_TARGET_ID_TAG；解序中的解序器本身也記一份）。</summary>
         const string HackedKeycardTag = "HACKED_KEYCARD_TAG", DesequencerTargetTag = "DESEQUENCER_TARGET_ID_TAG";
 
         /// <summary>

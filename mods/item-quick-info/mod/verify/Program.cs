@@ -139,6 +139,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             PartScanners();
             Part677();
             PartFirearms();
+            PartLiquidName();
+            Part112();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -167,6 +169,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static readonly Strings EnL = LangStrings.For(Lang.En, PrefixStyle.Long), HansL = LangStrings.For(Lang.ZhHans, PrefixStyle.Long), HantL = LangStrings.For(Lang.ZhHant, PrefixStyle.Long);
         static readonly Strings En = EnL.Short, Hans = HansL.Short, Hant = HantL.Short;
         static readonly Display All = new Display();
+        /// <summary>
+        /// 全開、只有「顯示液體名稱」關掉的一份（1.12.0 第一段審查後）：1.11.x 以前寫的液體測試沒填主成分（WaterInfo.MainId），用 All 的話是在測「認不得又沒有名稱」，
+        /// 明寫不顯示名稱，看得出這些測試要的是純度、液量那幾行本身。液體名稱另外測（PartLiquidName）。
+        /// </summary>
+        static readonly Display NoLiquidName = new Display { LiquidName = LiquidNameMode.Off };
 
         /// <summary>ml（照遊戲 ToString("F0") 四捨五入）、kJ、字級、設定存的名稱。</summary>
         static void Formats()
@@ -241,11 +248,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(new Display().WaterPurity, PurityFormat.OneDecimal, "預設小數一位");
             Eq(Display.AllOff().WaterPurity, PurityFormat.Off, "全關的那份：純度關");
             var w = Water(4000000, 9852);
-            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.Whole })), "98% / 4000ml", "資訊框照設定：整數");
-            Eq(Join(Rules.WaterLines(En, w, new Display())), "98.5% / 4000ml", "資訊框照設定：小數一位");
-            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.TwoDecimals })), "98.52% / 4000ml", "資訊框照設定：小數兩位");
-            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.Off })), "4000ml", "資訊框照設定：關");
-            Eq(Join(Rules.WaterLines(En, Water(0, 0), new Display { WaterPurity = PurityFormat.Whole })), "0ml", "空的容器不管幾位都不寫純度");
+            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.Whole, LiquidName = LiquidNameMode.Off })), "98% / 4000ml", "資訊框照設定：整數");
+            Eq(Join(Rules.WaterLines(En, w, new Display { LiquidName = LiquidNameMode.Off })), "98.5% / 4000ml", "資訊框照設定：小數一位");
+            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.TwoDecimals, LiquidName = LiquidNameMode.Off })), "98.52% / 4000ml", "資訊框照設定：小數兩位");
+            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "4000ml", "資訊框照設定：關");
+            Eq(Join(Rules.WaterLines(En, Water(0, 0), new Display { WaterPurity = PurityFormat.Whole, LiquidName = LiquidNameMode.Off })), "0ml", "空的容器不管幾位都不寫純度");
         }
 
         /// <summary>一瓶水：總量、真實水質（萬分比）、有沒有刻度、容量。</summary>
@@ -262,16 +269,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// <summary>水容器的行：水量＋水質（一律是真實水質），空的不顯示水質，估計的字。</summary>
         static void WaterLabels()
         {
-            Eq(Join(Rules.WaterLines(En, Water(4000000, 9852), All)), "98.5% / 4000ml", "英文");
-            Eq(Join(Rules.WaterLines(Hant, Water(4000000, 9852), All)), "98.5% / 4000ml", "繁中");
-            Eq(Join(Rules.WaterLines(Hans, Water(4000000, 9852), All)), "98.5% / 4000ml", "簡中");
-            Eq(Join(Rules.WaterLines(En, Water(2000000, 1234), All)), "12.3% / 2000ml", "沒掃描、沒檢測過也是真實水質（沒有 ?、範圍）");
-            Eq(Join(Rules.WaterLines(En, Water(2000000, 10000), All)), "100% / 2000ml", "100%");
-            Eq(Join(Rules.WaterLines(En, Water(0, 0), All)), "0ml", "空的容器不顯示水質");
-            Eq(Join(Rules.WaterLines(En, Water(3800000, 9852, exact: false), All)), "98.5% / Almost full", "沒刻度時估計");
-            Eq(Join(Rules.WaterLines(Hant, Water(0, 0, exact: false), All)), "空", "繁中估計：空");
-            Check(Rules.WaterLines(En, Water(4000000, 9852), All).All(l => l.Color == LineColor.White), "水容器全是白字");
-            Check(Rules.WaterLines(En, Water(4000000, 9852), All).All(l => !l.Text.Contains('?')), "不再有 ?");
+            Eq(Join(Rules.WaterLines(En, Water(4000000, 9852), NoLiquidName)), "98.5% / 4000ml", "英文");
+            Eq(Join(Rules.WaterLines(Hant, Water(4000000, 9852), NoLiquidName)), "98.5% / 4000ml", "繁中");
+            Eq(Join(Rules.WaterLines(Hans, Water(4000000, 9852), NoLiquidName)), "98.5% / 4000ml", "簡中");
+            Eq(Join(Rules.WaterLines(En, Water(2000000, 1234), NoLiquidName)), "12.3% / 2000ml", "沒掃描、沒檢測過也是真實水質（沒有 ?、範圍）");
+            Eq(Join(Rules.WaterLines(En, Water(2000000, 10000), NoLiquidName)), "100% / 2000ml", "100%");
+            Eq(Join(Rules.WaterLines(En, Water(0, 0), NoLiquidName)), "0ml", "空的容器不顯示水質");
+            Eq(Join(Rules.WaterLines(En, Water(3800000, 9852, exact: false), NoLiquidName)), "98.5% / Almost full", "沒刻度時估計");
+            Eq(Join(Rules.WaterLines(Hant, Water(0, 0, exact: false), NoLiquidName)), "空", "繁中估計：空");
+            Check(Rules.WaterLines(En, Water(4000000, 9852), NoLiquidName).All(l => l.Color == LineColor.White), "水容器全是白字");
+            Check(Rules.WaterLines(En, Water(4000000, 9852), NoLiquidName).All(l => !l.Text.Contains('?')), "不再有 ?");
         }
 
         /// <summary>電池與機器的行序（原因、水、質、進度、電）與顏色（原因橘、電不夠紅）。</summary>
@@ -281,38 +288,38 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(bat), "8kJ", "電池不加前綴、只寫剩多少");
             Check(bat.Count == 1 && bat[0].Color == LineColor.White, "電池不變色");
 
-            var simple = Rules.MachineLines(En, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, All);
+            var simple = Rules.MachineLines(En, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, NoLiquidName);
             Eq(Join(simple), "87kJ", "只看電的機器只有電那行（沒有前綴）");
             Eq(simple[0].Color, LineColor.White, "電夠：白");
 
-            var low = Rules.MachineLines(Hant, new MachineInfo { Power = PowerKind.Battery, Energy = 2, Insufficient = true }, All);
+            var low = Rules.MachineLines(Hant, new MachineInfo { Power = PowerKind.Battery, Energy = 2, Insufficient = true }, NoLiquidName);
             Eq(Join(low), "2kJ", "繁中電");
             Eq(low[0].Color, LineColor.Red, "電不夠：紅");
 
-            Eq(Rules.MachineLines(En, new MachineInfo { Power = PowerKind.Empty, Insufficient = true }, All).Count, 0, "沒放電池：不寫電那行（缺電由原因那行寫）");
+            Eq(Rules.MachineLines(En, new MachineInfo { Power = PowerKind.Empty, Insufficient = true }, NoLiquidName).Count, 0, "沒放電池：不寫電那行（缺電由原因那行寫）");
 
-            Eq(Join(Rules.MachineLines(En, Converter("6"), All)), "-6" + C, "電流轉換器（英文）：今晚的電費＋信用點圖示");
-            Eq(Join(Rules.MachineLines(Hans, Converter("7.5"), All)), "-7.5" + C, "電流轉換器（簡中）");
-            Eq(Rules.MachineLines(En, Converter(null), All).Count, 0, "電流轉換器今晚沒電：不寫電那行");
-            Eq(Rules.MachineLines(En, new MachineInfo { Power = PowerKind.NoStorage }, All).Count, 0, "超科技能源單元：不寫電那行");
+            Eq(Join(Rules.MachineLines(En, Converter("6"), NoLiquidName)), "-6" + C, "電流轉換器（英文）：今晚的電費＋信用點圖示");
+            Eq(Join(Rules.MachineLines(Hans, Converter("7.5"), NoLiquidName)), "-7.5" + C, "電流轉換器（簡中）");
+            Eq(Rules.MachineLines(En, Converter(null), NoLiquidName).Count, 0, "電流轉換器今晚沒電：不寫電那行");
+            Eq(Rules.MachineLines(En, new MachineInfo { Power = PowerKind.NoStorage }, NoLiquidName).Count, 0, "超科技能源單元：不寫電那行");
 
             // 進度與原因（或電不夠）不會一起出現（今晚不會動時不寫剩幾天），行序分兩台測
-            var full = Rules.MachineLines(En, FullMachine(), All);
+            var full = Rules.MachineLines(En, FullMachine(), NoLiquidName);
             Eq(Join(full), "Max purity / 99.0% / 4000ml / 87kJ", "行序：原因、比例、液量、電（原因在最上面，有原因時不寫剩幾天；比例在液量上面）");
             Eq(string.Join(",", full.Select(l => l.Color)), "Orange,White,White,Red", "顏色：原因橘、電不夠紅、其他白");
-            var running = Rules.MachineLines(En, RunningMachine(), All);
+            var running = Rules.MachineLines(En, RunningMachine(), NoLiquidName);
             Eq(Join(running), "99.0% / 4000ml / 3d / 87kJ", "行序：比例、液量、進度、電");
             Eq(string.Join(",", running.Select(l => l.Color)), "White,White,White,White", "運作中：全白");
 
-            var prog = Rules.MachineLines(Hant, new MachineInfo { HasProgress = true, ProgressCurrent = 16, ProgressTarget = 40, ProgressSpeed = 8, Power = PowerKind.Battery, Energy = 50 }, All);
+            var prog = Rules.MachineLines(Hant, new MachineInfo { HasProgress = true, ProgressCurrent = 16, ProgressTarget = 40, ProgressSpeed = 8, Power = PowerKind.Battery, Energy = 50 }, NoLiquidName);
             Eq(Join(prog), "3天 / 50kJ", "繁中進度（短）：剩 24 點、每晚 8 點");
 
-            var reason = Rules.MachineLines(Hant, new MachineInfo { Reason = Reason.NoContainer, Power = PowerKind.Battery, Energy = 50 }, All);
+            var reason = Rules.MachineLines(Hant, new MachineInfo { Reason = Reason.NoContainer, Power = PowerKind.Battery, Energy = 50 }, NoLiquidName);
             Eq(Join(reason), "沒容器 / 50kJ", "繁中原因");
             Eq(reason.Count(l => l.Color == LineColor.Orange), 1, "原因只有一行");
-            Eq(Join(Rules.MachineLines(Hant, new MachineInfo { Reason = Reason.NoModule, Power = PowerKind.Converter, PowerCost = "6" }, All)), "缺模組 / -6" + C, "繁中缺模組");
-            Eq(Join(Rules.MachineLines(Hans, new MachineInfo { Reason = Reason.Blocked, Power = PowerKind.Converter, PowerCost = "6" }, All)), "无法开始 / -6" + C, "簡中無法開始");
-            Eq(Join(Rules.MachineLines(En, new MachineInfo { Reason = Reason.NoCard, Power = PowerKind.NoStorage }, All)), "No card", "英文缺鑰匙卡（超科技：沒有電那行）");
+            Eq(Join(Rules.MachineLines(Hant, new MachineInfo { Reason = Reason.NoModule, Power = PowerKind.Converter, PowerCost = "6" }, NoLiquidName)), "缺模組 / -6" + C, "繁中缺模組");
+            Eq(Join(Rules.MachineLines(Hans, new MachineInfo { Reason = Reason.Blocked, Power = PowerKind.Converter, PowerCost = "6" }, NoLiquidName)), "无法开始 / -6" + C, "簡中無法開始");
+            Eq(Join(Rules.MachineLines(En, new MachineInfo { Reason = Reason.NoCard, Power = PowerKind.NoStorage }, NoLiquidName)), "No card", "英文缺鑰匙卡（超科技：沒有電那行）");
         }
 
         /// <summary>有原因、電不夠的機器（有進度的資料，但今晚不會動，所以不寫剩幾天）。</summary>
@@ -344,29 +351,29 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var texts = new List<string>
                 {
                     Join(Rules.BatteryLines(100, All)),
-                    Join(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, All)),
-                    Join(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 2, Insufficient = true }, All)),
+                    Join(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, NoLiquidName)),
+                    Join(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 2, Insufficient = true }, NoLiquidName)),
                     Join(Rules.ExtraLines(s, Dur(320, 400), All)),
                     Join(Rules.ExtraLines(s, Uses(3), All)),
-                    Join(Rules.WithExtras(Rules.MachineLines(s, RunningMachine(), All), s, AllExtras(), All)),
-                    Join(Rules.WithExtras(Rules.MachineLines(s, FullMachine(), All), s, AllExtras(), All)),
+                    Join(Rules.WithExtras(Rules.MachineLines(s, RunningMachine(), NoLiquidName), s, AllExtras(), NoLiquidName)),
+                    Join(Rules.WithExtras(Rules.MachineLines(s, FullMachine(), NoLiquidName), s, AllExtras(), NoLiquidName)),
                 };
                 foreach (var text in texts)
                     Check(!slash.IsMatch(text), $"{name} 沒有「/上限」：「{text}」");
-                Eq(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 2, Insufficient = true }, All)[0].Color, LineColor.Red, $"{name} 電不夠今晚用：紅");
-                Eq(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, All)[0].Color, LineColor.White, $"{name} 電夠：白");
+                Eq(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 2, Insufficient = true }, NoLiquidName)[0].Color, LineColor.Red, $"{name} 電不夠今晚用：紅");
+                Eq(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, NoLiquidName)[0].Color, LineColor.White, $"{name} 電夠：白");
                 Eq(Rules.ExtraLines(s, Dur(100, 400), All)[0].Color, LineColor.Orange, $"{name} 耐久剛好 1/4：橘");
                 Eq(Rules.ExtraLines(s, Dur(101, 400), All)[0].Color, LineColor.White, $"{name} 耐久多一點：白");
                 Eq(Rules.ExtraLines(s, Uses(0), All)[0].Color, LineColor.Red, $"{name} 剩 0 次：紅");
                 Eq(Rules.ExtraLines(s, Uses(1), All)[0].Color, LineColor.White, $"{name} 剩 1 次：白");
             }
             Eq(Join(Rules.BatteryLines(100, All)), "100kJ", "電池 100/100kJ → 100kJ（實機測試第 4 步那顆）");
-            Eq(Join(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, All)), "87kJ", "繁中長：87kJ（沒有前綴）");
-            Eq(Join(Rules.MachineLines(Hant, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, All)), "87kJ", "繁中短：87kJ");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, All)), "87kJ", "英文長：87kJ");
-            Eq(Join(Rules.MachineLines(En, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, All)), "87kJ", "英文短：87kJ");
-            Eq(Join(Rules.MachineLines(En, Converter("6/8/14"), All)), "-6/8/14" + C, "瓶子印表機的三種價錢（斜線不是上限）");
-            Eq(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Empty }, All).Count, 0, "沒電池：不寫電那行");
+            Eq(Join(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, NoLiquidName)), "87kJ", "繁中長：87kJ（沒有前綴）");
+            Eq(Join(Rules.MachineLines(Hant, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, NoLiquidName)), "87kJ", "繁中短：87kJ");
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, NoLiquidName)), "87kJ", "英文長：87kJ");
+            Eq(Join(Rules.MachineLines(En, new MachineInfo { Power = PowerKind.Battery, Energy = 87 }, NoLiquidName)), "87kJ", "英文短：87kJ");
+            Eq(Join(Rules.MachineLines(En, Converter("6/8/14"), NoLiquidName)), "-6/8/14" + C, "瓶子印表機的三種價錢（斜線不是上限）");
+            Eq(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Empty }, NoLiquidName).Count, 0, "沒電池：不寫電那行");
         }
 
         /// <summary>
@@ -496,16 +503,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// </summary>
         static void ProgressHidden()
         {
-            Eq(Join(Rules.MachineLines(En, Progressing(), All)), "3d / 50kJ", "會動：剩幾天＋電");
-            Eq(Join(Rules.MachineLines(En, Progressing(Reason.NoWater), All)), "No water / 50kJ", "有原因（水耕機缺水）：不寫剩幾天");
-            Eq(Join(Rules.MachineLines(En, Progressing(Reason.OutputFull), All)), "Output full / 50kJ", "有原因（解序器產出滿了）：不寫剩幾天");
-            Eq(Join(Rules.MachineLines(En, Progressing(insufficient: true), All)), "50kJ", "電不夠今晚用：不寫剩幾天");
-            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.Empty), All).Count, 0, "沒電池（不紅也算）：不寫剩幾天，也沒有電那行");
-            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.Empty, insufficient: true), All).Count, 0, "沒電池、紅：不寫剩幾天");
-            Eq(Join(Rules.MachineLines(En, Progressing(power: PowerKind.Converter), All)), "3d / -6" + C, "電流轉換器、今晚有電：照常顯示");
-            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.Converter, insufficient: true, cost: null), All).Count, 0, "電流轉換器今晚沒電（轉換器關著）：不寫剩幾天");
-            Eq(Join(Rules.MachineLines(En, Progressing(power: PowerKind.NoStorage), All)), "3d", "超科技供得了：照常顯示、沒有電那行");
-            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.NoStorage, insufficient: true), All).Count, 0, "超科技供不了：不寫剩幾天、沒有電那行");
+            Eq(Join(Rules.MachineLines(En, Progressing(), NoLiquidName)), "3d / 50kJ", "會動：剩幾天＋電");
+            Eq(Join(Rules.MachineLines(En, Progressing(Reason.NoWater), NoLiquidName)), "No water / 50kJ", "有原因（水耕機缺水）：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(En, Progressing(Reason.OutputFull), NoLiquidName)), "Output full / 50kJ", "有原因（解序器產出滿了）：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(En, Progressing(insufficient: true), NoLiquidName)), "50kJ", "電不夠今晚用：不寫剩幾天");
+            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.Empty), NoLiquidName).Count, 0, "沒電池（不紅也算）：不寫剩幾天，也沒有電那行");
+            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.Empty, insufficient: true), NoLiquidName).Count, 0, "沒電池、紅：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(En, Progressing(power: PowerKind.Converter), NoLiquidName)), "3d / -6" + C, "電流轉換器、今晚有電：照常顯示");
+            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.Converter, insufficient: true, cost: null), NoLiquidName).Count, 0, "電流轉換器今晚沒電（轉換器關著）：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(En, Progressing(power: PowerKind.NoStorage), NoLiquidName)), "3d", "超科技供得了：照常顯示、沒有電那行");
+            Eq(Rules.MachineLines(En, Progressing(power: PowerKind.NoStorage, insufficient: true), NoLiquidName).Count, 0, "超科技供不了：不寫剩幾天、沒有電那行");
 
             var noReason = new Display { MachineReason = false };
             var noPower = new Display { MachinePower = false };
@@ -517,12 +524,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Rules.MachineLines(En, Progressing(Reason.Blocked, true), neither).Count, 0, "原因、電都關掉：照樣不寫剩幾天");
             Eq(Join(Rules.MachineLines(En, Progressing(), neither)), "3d", "原因、電都關掉、會動：只剩剩幾天");
 
-            Eq(Join(Rules.MachineLines(En, Progressing(speed: 0), All)), "50kJ", "每晚點數 0：不寫剩幾天");
-            Eq(Join(Rules.MachineLines(En, Progressing(speed: -3), All)), "50kJ", "每晚點數負數：不寫剩幾天");
-            Eq(Join(Rules.MachineLines(En, Progressing(), new Display { MachineProgress = false })), "50kJ", "進度關掉：不寫");
+            Eq(Join(Rules.MachineLines(En, Progressing(speed: 0), NoLiquidName)), "50kJ", "每晚點數 0：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(En, Progressing(speed: -3), NoLiquidName)), "50kJ", "每晚點數負數：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(En, Progressing(), new Display { MachineProgress = false, LiquidName = LiquidNameMode.Off })), "50kJ", "進度關掉：不寫");
             var notWorking = Progressing();
             notWorking.HasProgress = false;
-            Eq(Join(Rules.MachineLines(En, notWorking, All)), "50kJ", "不在運作中：不寫");
+            Eq(Join(Rules.MachineLines(En, notWorking, NoLiquidName)), "50kJ", "不在運作中：不寫");
 
             Check(!Rules.StopsTonight(Progressing()), "StopsTonight：會動");
             Check(Rules.StopsTonight(Progressing(Reason.NoSeed)), "StopsTonight：有原因");
@@ -537,26 +544,26 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void Toggles()
         {
             var w = Water(4000000, 9852);
-            Eq(Join(Rules.WaterLines(En, w, new Display { WaterVolume = WaterVolumeMode.Off })), "98.5%", "關水量：只剩水質");
-            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.Off })), "4000ml", "關水質：只剩水量");
-            Eq(Rules.WaterLines(En, w, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off }).Count, 0, "水量水質都關：沒有標籤");
+            Eq(Join(Rules.WaterLines(En, w, new Display { WaterVolume = WaterVolumeMode.Off, LiquidName = LiquidNameMode.Off })), "98.5%", "關水量：只剩水質");
+            Eq(Join(Rules.WaterLines(En, w, new Display { WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "4000ml", "關水質：只剩水量");
+            Eq(Rules.WaterLines(En, w, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off }).Count, 0, "水量水質都關：沒有標籤");
             Eq(Rules.BatteryLines(8, new Display { BatteryCharge = false }).Count, 0, "關電池電量：沒有標籤");
 
             var m = RunningMachine();
-            Eq(Join(Rules.MachineLines(En, m, new Display { MachineWater = false })), "3d / 87kJ", "關機器裡的水");
-            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = WaterVolumeMode.Off })), "99.0% / 3d / 87kJ", "機器裡的水也照「顯示水量」");
-            Eq(Join(Rules.MachineLines(En, m, new Display { WaterPurity = PurityFormat.Off })), "4000ml / 3d / 87kJ", "機器裡的水也照「顯示水質」");
-            Eq(Join(Rules.MachineLines(En, m, new Display { MachineProgress = false })), "99.0% / 4000ml / 87kJ", "關進度");
-            Eq(Join(Rules.MachineLines(En, m, new Display { MachinePower = false })), "99.0% / 4000ml / 3d", "會動的關電量");
+            Eq(Join(Rules.MachineLines(En, m, new Display { MachineWater = false, LiquidName = LiquidNameMode.Off })), "3d / 87kJ", "關機器裡的水");
+            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = WaterVolumeMode.Off, LiquidName = LiquidNameMode.Off })), "99.0% / 3d / 87kJ", "機器裡的水也照「顯示水量」");
+            Eq(Join(Rules.MachineLines(En, m, new Display { WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "4000ml / 3d / 87kJ", "機器裡的水也照「顯示水質」");
+            Eq(Join(Rules.MachineLines(En, m, new Display { MachineProgress = false, LiquidName = LiquidNameMode.Off })), "99.0% / 4000ml / 87kJ", "關進度");
+            Eq(Join(Rules.MachineLines(En, m, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off })), "99.0% / 4000ml / 3d", "會動的關電量");
             var f = FullMachine();
-            Eq(Join(Rules.MachineLines(En, f, new Display { MachineReason = false })), "99.0% / 4000ml / 87kJ", "關原因（剩幾天照樣不寫）");
-            Eq(Join(Rules.MachineLines(En, f, new Display { MachinePower = false })), "Max purity / 99.0% / 4000ml", "關電量");
+            Eq(Join(Rules.MachineLines(En, f, new Display { MachineReason = false, LiquidName = LiquidNameMode.Off })), "99.0% / 4000ml / 87kJ", "關原因（剩幾天照樣不寫）");
+            Eq(Join(Rules.MachineLines(En, f, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off })), "Max purity / 99.0% / 4000ml", "關電量");
             foreach (var x in new[] { m, f })
-                Eq(Rules.MachineLines(En, x, new Display { MachineWater = false, MachineProgress = false, MachineReason = false, MachinePower = false }).Count, 0,
+                Eq(Rules.MachineLines(En, x, new Display { MachineWater = false, MachineProgress = false, MachineReason = false, MachinePower = false, LiquidName = LiquidNameMode.Off }).Count, 0,
                     "機器的四個都關：沒有標籤");
-            Eq(Join(Rules.MachineLines(En, f, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, BatteryCharge = false })), "Max purity / 87kJ",
+            Eq(Join(Rules.MachineLines(En, f, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, BatteryCharge = false, LiquidName = LiquidNameMode.Off })), "Max purity / 87kJ",
                 "水容器與電池的開關不影響機器的原因、電");
-            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, BatteryCharge = false })), "3d / 87kJ",
+            Eq(Join(Rules.MachineLines(En, m, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, BatteryCharge = false, LiquidName = LiquidNameMode.Off })), "3d / 87kJ",
                 "水容器與電池的開關不影響機器的進度、電");
         }
 
@@ -584,7 +591,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(bag[0].Color, LineColor.Name, "名稱淡藍色");
             Eq(Rules.WithName("Backpack 1", false, null).Count, 0, "只有名稱的箱子、開關關掉：沒有標籤");
             Eq(Rules.WithName(null, true, null).Count, 0, "沒取名的箱子：沒有標籤");
-            var body = Rules.WaterLines(En, Water(4000000, 9852), All);
+            var body = Rules.WaterLines(En, Water(4000000, 9852), NoLiquidName);
             Eq(Join(Rules.WithName("Tank", true, body)), "Tank / 98.5% / 4000ml", "有視窗的水容器：名稱在第一行");
             Eq(Join(Rules.WithName("Tank", false, body)), "98.5% / 4000ml", "名稱開關關掉：只剩其他行");
 
@@ -607,30 +614,30 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Rules.ShowsName(machine, All), "機器、預設：顯示名稱");
             Check(!Rules.ShowsName(machine, new Display { MachineName = false }), "機器、關機器名稱：不顯示");
             Check(Rules.ShowsName(machine, new Display { ContainerName = false, ItemName = false }), "機器、關箱子與其他物品名稱：照樣顯示");
-            Eq(Join(Rules.WithName("粗過濾", true, Rules.WaterLines(HantL, Water(4000000, 9852), All))), "粗過濾 / 98.5% / 4000ml",
+            Eq(Join(Rules.WithName("粗過濾", true, Rules.WaterLines(HantL, Water(4000000, 9852), NoLiquidName))), "粗過濾 / 98.5% / 4000ml",
                 "取了名的水桶：名稱在第一行，下面比例、液量");
             Eq(Join(Rules.WithName("Ingot A", true, Rules.ExtraLines(EnL, new ItemExtras { IngotPurity = "INGOT_PURITY_HIGH" }, All))), "Ingot A / High",
                 "取了名的金屬錠：名稱在第一行，下面純度");
 
             var m = FullMachine();
             m.Name = "Purifier A";
-            var lines = Rules.MachineLines(En, m, All);
+            var lines = Rules.MachineLines(En, m, NoLiquidName);
             Eq(Join(lines), "Purifier A / Max purity / 99.0% / 4000ml / 87kJ", "機器行序：名稱、原因、比例、液量、電");
             Eq(string.Join(",", lines.Select(l => l.Color)), "Name,Orange,White,White,Red", "名稱淡藍色、其他照舊");
             var run = RunningMachine();
             run.Name = "Printer B";
-            Eq(Join(Rules.MachineLines(En, run, All)), "Printer B / 99.0% / 4000ml / 3d / 87kJ", "機器行序：名稱、比例、液量、進度、電");
-            Eq(Join(Rules.MachineLines(En, m, new Display { MachineName = false })), "Max purity / 99.0% / 4000ml / 87kJ", "關機器名稱");
-            Eq(Join(Rules.MachineLines(En, m, new Display { ContainerName = false })), "Purifier A / Max purity / 99.0% / 4000ml / 87kJ",
+            Eq(Join(Rules.MachineLines(En, run, NoLiquidName)), "Printer B / 99.0% / 4000ml / 3d / 87kJ", "機器行序：名稱、比例、液量、進度、電");
+            Eq(Join(Rules.MachineLines(En, m, new Display { MachineName = false, LiquidName = LiquidNameMode.Off })), "Max purity / 99.0% / 4000ml / 87kJ", "關機器名稱");
+            Eq(Join(Rules.MachineLines(En, m, new Display { ContainerName = false, LiquidName = LiquidNameMode.Off })), "Purifier A / Max purity / 99.0% / 4000ml / 87kJ",
                 "箱子名稱的開關不影響機器");
-            Eq(Join(Rules.MachineLines(En, m, new Display { ItemName = false })), "Purifier A / Max purity / 99.0% / 4000ml / 87kJ",
+            Eq(Join(Rules.MachineLines(En, m, new Display { ItemName = false, LiquidName = LiquidNameMode.Off })), "Purifier A / Max purity / 99.0% / 4000ml / 87kJ",
                 "其他物品名稱的開關不影響機器");
-            Eq(Join(Rules.MachineLines(En, m, new Display { MachineWater = false, MachineProgress = false, MachineReason = false, MachinePower = false })), "Purifier A",
+            Eq(Join(Rules.MachineLines(En, m, new Display { MachineWater = false, MachineProgress = false, MachineReason = false, MachinePower = false, LiquidName = LiquidNameMode.Off })), "Purifier A",
                 "機器其他都關、名稱開著：只剩名稱");
-            Eq(Rules.MachineLines(En, m, new Display { MachineName = false, MachineWater = false, MachineProgress = false, MachineReason = false, MachinePower = false }).Count, 0,
+            Eq(Rules.MachineLines(En, m, new Display { MachineName = false, MachineWater = false, MachineProgress = false, MachineReason = false, MachinePower = false, LiquidName = LiquidNameMode.Off }).Count, 0,
                 "機器全關：沒有標籤");
             m.Name = "  ";
-            Eq(Join(Rules.MachineLines(En, m, new Display { MachineWater = false, MachineProgress = false, MachineReason = false })), "87kJ", "名稱只有空白：不顯示");
+            Eq(Join(Rules.MachineLines(En, m, new Display { MachineWater = false, MachineProgress = false, MachineReason = false, LiquidName = LiquidNameMode.Off })), "87kJ", "名稱只有空白：不顯示");
         }
 
         static readonly Func<bool> NotBlocked = () => false, IsBlocked = () => true;
@@ -2663,35 +2670,35 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             // 水罐：水量、水質下面；任何物品都有的行（熱度…）在它下面；裝了濾材時開關照「顯示耐久度」（沒裝時看「顯示「沒濾材」」，NoFilter210 測）
             var w = Water(2000000, 9852);
-            Eq(Join(Rules.WaterLines(HantL, w, All, one)), "濾材 400 / 98.5% / 2000ml", "水罐：濾材、比例、液量");
-            Eq(Join(Rules.WaterLines(HantL, w, All, none)), "沒濾材 / 98.5% / 2000ml", "水罐沒裝：沒濾材");
-            Eq(Join(Rules.WaterLines(HantL, Water(0, 0), All, one)), "濾材 400 / 0ml", "空的水罐：照樣有濾材那行");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { Durability = false }, one)), "98.5% / 2000ml", "關耐久度：沒有濾材那行");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off }, one)), "濾材 400", "水量、水質關掉：只剩濾材");
-            Eq(Join(Rules.WaterLines(HantL, w, All)), "98.5% / 2000ml", "不是裝濾材的東西（null）：沒有這行");
-            Eq(Join(Rules.WithExtras(Rules.WithName("Pitcher", true, Rules.WaterLines(HantL, w, All, one)), HantL, Heat(30), All)),
+            Eq(Join(Rules.WaterLines(HantL, w, NoLiquidName, one)), "濾材 400 / 98.5% / 2000ml", "水罐：濾材、比例、液量");
+            Eq(Join(Rules.WaterLines(HantL, w, NoLiquidName, none)), "沒濾材 / 98.5% / 2000ml", "水罐沒裝：沒濾材");
+            Eq(Join(Rules.WaterLines(HantL, Water(0, 0), NoLiquidName, one)), "濾材 400 / 0ml", "空的水罐：照樣有濾材那行");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { Durability = false, LiquidName = LiquidNameMode.Off }, one)), "98.5% / 2000ml", "關耐久度：沒有濾材那行");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off }, one)), "濾材 400", "水量、水質關掉：只剩濾材");
+            Eq(Join(Rules.WaterLines(HantL, w, NoLiquidName)), "98.5% / 2000ml", "不是裝濾材的東西（null）：沒有這行");
+            Eq(Join(Rules.WithExtras(Rules.WithName("Pitcher", true, Rules.WaterLines(HantL, w, NoLiquidName, one)), HantL, Heat(30), NoLiquidName)),
                 "Pitcher / 熱度 30% / 濾材 400 / 98.5% / 2000ml", "水罐的行序：名稱、熱度、濾材、比例、液量");
 
             // 循環水養殖系統：機器裡的水後面（原因在最上面）；開關照「顯示耐久度」，和「顯示機器裡的水」無關
             var m = new MachineInfo { Water = Water(12000000, 9650, cap: 12000000), Filters = ras, Reason = Reason.NoInput, Power = PowerKind.Battery, Energy = 3 };
-            Eq(Join(Rules.MachineLines(HantL, m, All)), "缺料 / 濾材 1210 / 96.5% / 12000ml / 3kJ", "循環水養殖系統：原因、濾材、比例、液量、電（濾材沒 ⚠：在比例上面）");
-            Eq(Join(Rules.MachineLines(HantL, m, new Display { Durability = false })), "缺料 / 96.5% / 12000ml / 3kJ", "關耐久度：沒有濾材那行");
-            Eq(Join(Rules.MachineLines(HantL, m, new Display { MachineWater = false })), "缺料 / 濾材 1210 / 3kJ", "關機器裡的水：濾材照樣");
+            Eq(Join(Rules.MachineLines(HantL, m, NoLiquidName)), "缺料 / 濾材 1210 / 96.5% / 12000ml / 3kJ", "循環水養殖系統：原因、濾材、比例、液量、電（濾材沒 ⚠：在比例上面）");
+            Eq(Join(Rules.MachineLines(HantL, m, new Display { Durability = false, LiquidName = LiquidNameMode.Off })), "缺料 / 96.5% / 12000ml / 3kJ", "關耐久度：沒有濾材那行");
+            Eq(Join(Rules.MachineLines(HantL, m, new Display { MachineWater = false, LiquidName = LiquidNameMode.Off })), "缺料 / 濾材 1210 / 3kJ", "關機器裡的水：濾材照樣");
             m.Filters = new FilterInfo();
-            Eq(Join(Rules.MachineLines(EnL, m, All)), "No input / No filter / 96.5% / 12000ml / 3kJ", "英文：沒濾材（⚠ 的理由）移到原因後面、水前面");
+            Eq(Join(Rules.MachineLines(EnL, m, NoLiquidName)), "No input / No filter / 96.5% / 12000ml / 3kJ", "英文：沒濾材（⚠ 的理由）移到原因後面、水前面");
             m.Filters = null;
-            Eq(Join(Rules.MachineLines(HantL, m, All)), "缺料 / 96.5% / 12000ml / 3kJ", "讀不到濾水器格（null）：沒有這行");
+            Eq(Join(Rules.MachineLines(HantL, m, NoLiquidName)), "缺料 / 96.5% / 12000ml / 3kJ", "讀不到濾水器格（null）：沒有這行");
             // 一格寬放不下時，濾材那行和其他有前綴的行一起換短、拆兩行
-            Eq(Forms(Rules.WaterLines(HantL, w, All, one), LabelForm.Split), "濾 / 400 / 98.5% / 2000ml", "拆兩行：濾材也拆（液體兩行沒有前綴、不拆）");
+            Eq(Forms(Rules.WaterLines(HantL, w, NoLiquidName, one), LabelForm.Split), "濾 / 400 / 98.5% / 2000ml", "拆兩行：濾材也拆（液體兩行沒有前綴、不拆）");
 
             // 耐久看不到的濾材（和單獨的濾材那行一樣照 FeatureVisible）：算有裝、不進加總與上限加總、不顯示數字
             var hidden = HiddenFiltersOf(1);
             Eq(hidden.Count, 1, "看不到的算有裝");
             Check(hidden.Sum == 0 && hidden.MaxSum == 0 && hidden.Shown == 0, "看不到的不進加總、上限加總");
             Check(!hidden.HasLine && !hidden.UsedUp && !hidden.Warning, "全都看不到：沒有那行、不算用完、不警告");
-            Eq(Join(Rules.WaterLines(HantL, w, All, hidden)), "98.5% / 2000ml", "水罐的濾材看不到耐久：沒有濾材那行（也不寫沒濾材）");
+            Eq(Join(Rules.WaterLines(HantL, w, NoLiquidName, hidden)), "98.5% / 2000ml", "水罐的濾材看不到耐久：沒有濾材那行（也不寫沒濾材）");
             var rasHidden = new MachineInfo { Water = Water(12000000, 9650, cap: 12000000), Filters = HiddenFiltersOf(4), Power = PowerKind.Battery, Energy = 3 };
-            Eq(Join(Rules.MachineLines(HantL, rasHidden, All)), "96.5% / 12000ml / 3kJ", "循環水養殖系統四格都看不到：沒有濾材那行");
+            Eq(Join(Rules.MachineLines(HantL, rasHidden, NoLiquidName)), "96.5% / 12000ml / 3kJ", "循環水養殖系統四格都看不到：沒有濾材那行");
             var mixed = HiddenFiltersOf(1, (150, 400));
             Check(mixed.Count == 2 && mixed.Shown == 1 && mixed.Sum == 150 && mixed.MaxSum == 400 && mixed.HasLine, "一個看得到、一個看不到：只加看得到的");
             Eq(Rules.FilterLine(HantL, mixed).Text, "濾材 150", "混著時只寫看得到的加總");
@@ -2824,8 +2831,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("opt_one_decimal", "1 decimal", "一位小数", "小數一位"),
                 ("opt_two_decimals", "2 decimals", "两位小数", "小數兩位"),
                 ("cfg_machine_water", "Show liquid in machines", "显示机器里的液体", "顯示機器裡的液體"),
-                ("cfg_machine_water_tip", "Show the liquid inside a machine. The two lines also follow Show liquid volume and Show purity.",
-                    "显示机器里面的液体。这两行另外按“显示液体量”“显示纯度”两个设置显示。", "顯示機器裡面的液體。這兩行另外按「顯示液體量」「顯示純度」兩個設定顯示。"),
+                // 決定 719（1.12.0）：多了「顯示液體名稱」
+                ("cfg_machine_water_tip", "Show the liquid inside a machine. Its lines also follow Show liquid volume, Show purity and Show liquid name.",
+                    "显示机器里面的液体。这几行另外按“显示液体量”“显示纯度”“显示液体名称”三个设置显示。", "顯示機器裡面的液體。這幾行另外按「顯示液體量」「顯示純度」「顯示液體名稱」三個設定顯示。"),
                 // 決定 182 的定稿：藥品純度
                 ("cfg_drug_purity", "Show drug purity", "显示药品纯度", "顯示藥品純度"),
                 ("cfg_drug_purity_tip", "Show the purity of drugs, for example {0}.", "显示药品的纯度，例如{0}。", "顯示藥品的純度，例如{0}。"),
@@ -2946,11 +2954,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             // 整個標籤一起換（不會一行長一行短），剩幾天也從「剩2天」換成「2天」；拆兩行時只拆有前綴的行
             var machine = new MachineInfo { HasProgress = true, ProgressCurrent = 0, ProgressTarget = 16, ProgressSpeed = 8, OutputCount = 7, Power = PowerKind.Battery, Energy = 87, TonightNet = 4 };
-            var ml = Rules.MachineLines(HantL, machine, All);
+            var ml = Rules.MachineLines(HantL, machine, NoLiquidName);
             Eq(Join(ml), "剩2天 / 成品 7 / +4kJ / 87kJ", "長：剩2天、成品、+4kJ、電（沒有前綴，收支在電上面）");
             Eq(Forms(ml, LabelForm.Short), "2天 / 成 7 / +4kJ / 87kJ", "整個換短的：剩幾天也是 2天");
             Eq(Forms(ml, LabelForm.Split), "2天 / 成 / 7 / +4kJ / 87kJ", "拆兩行：有前綴的才拆，剩幾天、電那行、+4kJ 不拆");
-            var mlEn = Rules.MachineLines(EnL, machine, All);
+            var mlEn = Rules.MachineLines(EnL, machine, NoLiquidName);
             Eq(Forms(mlEn, LabelForm.Short), "2d / Out 7 / +4kJ / 87kJ", "英文整個換短的：2 days → 2d");
             Eq(Forms(mlEn, LabelForm.Split), "2d / Out / 7 / +4kJ / 87kJ", "英文拆兩行（電那行照常一行）");
             // 只有一行放不下，其他行也一起換
@@ -2964,36 +2972,36 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Rules.ChooseForm(bat, Available(1, L), FakeMeasure(L)), LabelForm.Normal, "大字的 100kJ 比一格寬：換了也不會變窄，維持 Normal");
             Eq(Forms(bat, LabelForm.Split), "+4kJ / 100kJ", "電池與 +4kJ 照樣一行，伸出去");
             Check(Rules.ExtraLines(HantL, Ingot("INGOT_PURITY_FAIR"), All).All(l => l.Prefix == null), "金屬錠純度沒有前綴");
-            Check(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoWater, Power = PowerKind.Empty }, new Display { MachinePower = false }).All(l => l.Prefix == null),
+            Check(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoWater, Power = PowerKind.Empty }, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off }).All(l => l.Prefix == null),
                 "原因沒有前綴");
-            Eq(Forms(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoWater, Power = PowerKind.Battery, Energy = 3 }, All), LabelForm.Split), "缺水 / 3kJ",
+            Eq(Forms(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoWater, Power = PowerKind.Battery, Energy = 3 }, NoLiquidName), LabelForm.Split), "缺水 / 3kJ",
                 "原因不拆、電那行也不拆（沒有前綴）");
-            Check(Rules.MachineLines(EnL, new MachineInfo { HasProgress = true, ProgressTarget = 16, ProgressSpeed = 8, Power = PowerKind.Empty }, new Display { MachinePower = false })
+            Check(Rules.MachineLines(EnL, new MachineInfo { HasProgress = true, ProgressTarget = 16, ProgressSpeed = 8, Power = PowerKind.Empty }, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off })
                 .All(l => l.Prefix == null), "剩幾天沒有前綴（長短的字不同，但不拆）");
-            Eq(Forms(Rules.MachineLines(HantL, Converter("6"), All), LabelForm.Split), "-6" + C, "電流轉換器的錢沒有前綴：拆兩行時照樣一行");
-            Eq(Forms(Rules.WaterLines(HantL, Water(4000000, 9852), All), LabelForm.Split), "98.5% / 4000ml", "液量、純度沒有前綴：不拆");
+            Eq(Forms(Rules.MachineLines(HantL, Converter("6"), NoLiquidName), LabelForm.Split), "-6" + C, "電流轉換器的錢沒有前綴：拆兩行時照樣一行");
+            Eq(Forms(Rules.WaterLines(HantL, Water(4000000, 9852), NoLiquidName), LabelForm.Split), "98.5% / 4000ml", "液量、純度沒有前綴：不拆");
             Eq(Forms(Rules.ExtraLines(HantL, AllExtras(), All), LabelForm.Split), "熱 / 45% / 耐 / 320 / 高純度 / 剩 / 3", "耐久、使用次數、熱度拆，純度不拆");
 
             // 改了有用才改：只有原因、100kJ 這類換了也不會變窄的行比物品寬時維持 Normal（審查發現：原本整個換短、拆兩行，只會變高）
             // 決定 189 以前這幾條用電那行（電力 3kJ）當有前綴的行，電那行沒有前綴以後改用成品數
-            var wideReason = Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.OutputFull, OutputCount = 400, Power = PowerKind.Empty }, All);
+            var wideReason = Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.OutputFull, OutputCount = 400, Power = PowerKind.Empty }, NoLiquidName);
             Eq(Join(wideReason), "產出滿了 / 成品 400", "原因＋成品數（長）");
             Eq(Rules.ChooseForm(wideReason, Available(2, M), s => s == "產出滿了" ? 999f : FakeMeasure(M)(s)), LabelForm.Normal, "只有原因比物品寬、成品那行放得下：維持 Normal");
             Eq(Rules.ChooseForm(wideReason, Available(1, M), FakeMeasure(M)), LabelForm.Short, "原因比物品寬、成品 400 也放不下：照舊換短的（成 400 放得下）");
-            var enReason = Rules.MachineLines(En, new MachineInfo { Reason = Reason.OutputFull, OutputCount = 3, Power = PowerKind.Empty }, All);
+            var enReason = Rules.MachineLines(En, new MachineInfo { Reason = Reason.OutputFull, OutputCount = 3, Power = PowerKind.Empty }, NoLiquidName);
             Eq(Rules.ChooseForm(enReason, Available(1, M), FakeMeasure(M)), LabelForm.Normal, "設定 Short、英文 Output full 比一格寬、Out 3 放得下：不拆");
             Eq(Rules.ChooseForm(enReason, Available(1, M), s => s == "Out 3" ? 999f : FakeMeasure(M)(s)), LabelForm.Split, "設定 Short、有前綴的行放不下：照舊拆");
             // 電那行沒有前綴：比物品寬也不觸發換短、拆兩行，長短兩種設定畫的字一樣
-            var widePower = Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.OutputFull, Power = PowerKind.Battery, Energy = 100 }, All);
+            var widePower = Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.OutputFull, Power = PowerKind.Battery, Energy = 100 }, NoLiquidName);
             Eq(Rules.ChooseForm(widePower, 1f, _ => 999f), LabelForm.Normal, "原因＋電那行都比物品寬：沒有前綴，維持 Normal");
             Check(widePower.All(l => l.Prefix == null && l.Short == l.Text), "電那行沒有前綴、長短一樣");
-            Eq(Join(Rules.MachineLines(Hant, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, All)), Join(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, All)),
+            Eq(Join(Rules.MachineLines(Hant, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, NoLiquidName)), Join(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, NoLiquidName)),
                 "電池那行：長短前綴的設定畫的字一樣");
-            Eq(Join(Rules.MachineLines(En, Converter("6"), All)), Join(Rules.MachineLines(EnL, Converter("6"), All)), "錢那行：長短前綴的設定畫的字一樣");
+            Eq(Join(Rules.MachineLines(En, Converter("6"), NoLiquidName)), Join(Rules.MachineLines(EnL, Converter("6"), NoLiquidName)), "錢那行：長短前綴的設定畫的字一樣");
             var batDur = Rules.WithExtras(Rules.BatteryLines(100, All), HantL, Dur(400, 400), All);
             Eq(Rules.ChooseForm(batDur, Available(1, L), FakeMeasure(L)), LabelForm.Split, "大字的 100kJ＋耐 400 也放不下：耐久那行拆兩行");
             Eq(Forms(batDur, LabelForm.Split), "100kJ / 耐 / 400", "100kJ 照樣一行，耐久拆兩行");
-            var days = Rules.MachineLines(HantL, new MachineInfo { HasProgress = true, ProgressTarget = 16, ProgressSpeed = 8, Power = PowerKind.Battery, Energy = 3 }, new Display { MachinePower = false });
+            var days = Rules.MachineLines(HantL, new MachineInfo { HasProgress = true, ProgressTarget = 16, ProgressSpeed = 8, Power = PowerKind.Battery, Energy = 3 }, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off });
             Eq(Join(days), "剩2天", "只有剩幾天（長）");
             Eq(Rules.ChooseForm(days, 10f, s => s == "剩2天" ? 10.5f : 1f), LabelForm.Short, "剩幾天長的放不下：換短的");
             Eq(Rules.ChooseForm(days, 10f, _ => 50f), LabelForm.Short, "剩幾天短的也放不下：沒有前綴，不拆");
@@ -3066,7 +3074,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Rules.NamePlaceOf(ShowState.Names, IdleNamePosition.BottomLeft, NamePosition.InfoBox) == NamePlace.InfoBox
                 && Rules.NamePlaceOf(ShowState.Full, IdleNamePosition.BottomLeft, NamePosition.InfoBox) == NamePlace.InfoBox, "BottomLeft＋InfoBox：按鍵前後名稱都在資訊框");
 
-            var lines = Rules.WithName("Tank", true, Rules.WaterLines(EnL, Water(4000000, 9852), All));
+            var lines = Rules.WithName("Tank", true, Rules.WaterLines(EnL, Water(4000000, 9852), NoLiquidName));
             var info = new List<Line> { new Line("leftover") };
             var name = Rules.SplitName(lines, NamePlace.Top, info);
             Check(name.HasValue && name.Value.Text == "Tank" && name.Value.IsName, "Top：名稱另外一個框");
@@ -3092,13 +3100,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!name.HasValue && info[0].Text == "Tank" && info.Count == 3, "按鍵、InfoBox：資訊加進同一個框，名稱留在第一行");
             name = Rules.SplitName(Rules.WithName("Box", true, null), NamePlace.Top, info);
             Check(name.HasValue && name.Value.Text == "Box" && info.Count == 0, "Top、只有名稱的箱子：只有名稱框");
-            name = Rules.SplitName(Rules.WaterLines(EnL, Water(4000000, 9852), All), NamePlace.Top, info);
+            name = Rules.SplitName(Rules.WaterLines(EnL, Water(4000000, 9852), NoLiquidName), NamePlace.Top, info);
             Check(!name.HasValue && info.Count == 2, "Top、沒取名：只有資訊框");
-            name = Rules.SplitName(Rules.WaterLines(EnL, Water(4000000, 9852), All), NamePlace.Center, info);
+            name = Rules.SplitName(Rules.WaterLines(EnL, Water(4000000, 9852), NoLiquidName), NamePlace.Center, info);
             Check(!name.HasValue && info.Count == 2, "Center、沒取名：只有資訊框");
             var m = FullMachine();
             m.Name = "Purifier A";
-            name = Rules.SplitName(Rules.WithExtras(Rules.MachineLines(EnL, m, All), EnL, Heat(75), All), NamePlace.Top, info);
+            name = Rules.SplitName(Rules.WithExtras(Rules.MachineLines(EnL, m, NoLiquidName), EnL, Heat(75), NoLiquidName), NamePlace.Top, info);
             Check(name.HasValue && name.Value.Text == "Purifier A", "Top：機器的名稱也另外一個框");
             Eq(Join(info), "Max purity / Heat 75% / 99.0% / 4000ml / 87kJ", "Top：原因是機器資訊框的第一行");
 
@@ -3186,7 +3194,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "IsCjk：拉丁、俄文字母、全形空白、表情符號不算");
 
             // 換好的行放回名稱的位置：名稱的多行都在最上面、名稱色，其他行照舊
-            var rows = Rules.Rows(Rules.WithName("Tank", true, Rules.WaterLines(EnL, Water(4000000, 9852), All)), LabelForm.Normal);
+            var rows = Rules.Rows(Rules.WithName("Tank", true, Rules.WaterLines(EnL, Water(4000000, 9852), NoLiquidName)), LabelForm.Normal);
             var wrapped = Rules.WithWrappedName(rows, new List<string> { "Ta", "nk" });
             Eq(Join(wrapped), "Ta / nk / 98.5% / 4000ml", "InfoBox：名稱的多行在資訊框最上面");
             Check(wrapped[0].IsName && wrapped[1].IsName && !wrapped[2].IsName, "換行的名稱每一行都是名稱色（名稱字級）");
@@ -3581,17 +3589,17 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Rules.DaysLeft(0, 33, 33), 1L, "剛好一晚的點數：今晚開始、今晚做完，1 天");
             Eq(Rules.DaysLeft(0, 1, 10), 1L, "目標比每晚點數少：1 天");
             var start = new MachineInfo { HasProgress = true, ProgressCurrent = 0, ProgressTarget = 16, ProgressSpeed = 8, Power = PowerKind.Battery, Energy = 50 };
-            Eq(Join(Rules.MachineLines(HantL, start, All)), "剩2天 / 50kJ", "今晚開始的水耕機：剩2天");
-            Eq(Join(Rules.MachineLines(Hant, start, All)), "2天 / 50kJ", "短：2天");
-            Eq(Join(Rules.MachineLines(EnL, start, All)), "2 days / 50kJ", "英文長：2 days");
+            Eq(Join(Rules.MachineLines(HantL, start, NoLiquidName)), "剩2天 / 50kJ", "今晚開始的水耕機：剩2天");
+            Eq(Join(Rules.MachineLines(Hant, start, NoLiquidName)), "2天 / 50kJ", "短：2天");
+            Eq(Join(Rules.MachineLines(EnL, start, NoLiquidName)), "2 days / 50kJ", "英文長：2 days");
             start.Insufficient = true;
-            Eq(Join(Rules.MachineLines(HantL, start, All)), "50kJ", "今晚開始但電不夠：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(HantL, start, NoLiquidName)), "50kJ", "今晚開始但電不夠：不寫剩幾天");
             start.Insufficient = false;
             start.Power = PowerKind.Empty;
-            Eq(Rules.MachineLines(HantL, start, All).Count, 0, "今晚開始但沒電池：不寫剩幾天（電那行也沒有）");
+            Eq(Rules.MachineLines(HantL, start, NoLiquidName).Count, 0, "今晚開始但沒電池：不寫剩幾天（電那行也沒有）");
             start.Power = PowerKind.Battery;
             start.Reason = Reason.NoWater;
-            Eq(Join(Rules.MachineLines(HantL, start, All)), "缺水 / 50kJ", "有原因：不寫剩幾天");
+            Eq(Join(Rules.MachineLines(HantL, start, NoLiquidName)), "缺水 / 50kJ", "有原因：不寫剩幾天");
         }
 
         /// <summary>機器的行有輸出、電、今晚充電時的樣子（測行序用）。</summary>
@@ -3611,16 +3619,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void MachineWaterAndOutput()
         {
             var hydro = LoadedMachine();
-            var lines = Rules.MachineLines(HantL, hydro, All);
+            var lines = Rules.MachineLines(HantL, hydro, NoLiquidName);
             Eq(Join(lines), "Hydro A / 98.5% / 4000ml / 剩2天 / 成品 7 / +4kJ / 87kJ", "水耕機的行序：名稱、比例、液量、剩幾天、成品、+4kJ、電");
             Eq(string.Join(",", lines.Select(l => l.Color)), "Name,White,White,White,White,Green,White", "顏色：名稱淡藍、成品白、+4kJ 綠");
-            Eq(Join(Rules.MachineLines(HantL, hydro, new Display { MachineWater = false })), "Hydro A / 剩2天 / 成品 7 / +4kJ / 87kJ", "關機器裡的水");
-            Eq(Join(Rules.MachineLines(HantL, hydro, new Display { WaterPurity = PurityFormat.Off })), "Hydro A / 4000ml / 剩2天 / 成品 7 / +4kJ / 87kJ", "水質那行照「顯示水質」");
+            Eq(Join(Rules.MachineLines(HantL, hydro, new Display { MachineWater = false, LiquidName = LiquidNameMode.Off })), "Hydro A / 剩2天 / 成品 7 / +4kJ / 87kJ", "關機器裡的水");
+            Eq(Join(Rules.MachineLines(HantL, hydro, new Display { WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "Hydro A / 4000ml / 剩2天 / 成品 7 / +4kJ / 87kJ", "水質那行照「顯示水質」");
             var ras = new MachineInfo { Water = Water(12000000, 9650, cap: 12000000), Reason = Reason.NoInput, Power = PowerKind.Battery, Energy = 3 };
-            Eq(Join(Rules.MachineLines(HantL, ras, All)), "缺料 / 96.5% / 12000ml / 3kJ", "循環水養殖系統：原因、比例、液量、電");
+            Eq(Join(Rules.MachineLines(HantL, ras, NoLiquidName)), "缺料 / 96.5% / 12000ml / 3kJ", "循環水養殖系統：原因、比例、液量、電");
             ras.Water = Water(0, 0, cap: 12000000);
             ras.Reason = Reason.NoWater;
-            Eq(Join(Rules.MachineLines(HantL, ras, All)), "缺水 / 0ml / 3kJ", "循環水養殖系統水箱空的：不顯示水質、缺水");
+            Eq(Join(Rules.MachineLines(HantL, ras, NoLiquidName)), "缺水 / 0ml / 3kJ", "循環水養殖系統水箱空的：不顯示水質、缺水");
 
             // 成品數的字
             var outOnly = new Display { MachinePower = false };
@@ -3633,12 +3641,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.MachineLines(Hant, o, outOnly)), "成 7", "繁中短：成 7");
             Eq(Rules.MachineLines(EnL, o, outOnly)[0].Color, LineColor.White, "成品數白字");
             Eq(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 0 }, outOnly).Count, 0, "成品數 0：不顯示");
-            Eq(Rules.MachineLines(EnL, o, new Display { MachinePower = false, MachineOutput = false }).Count, 0, "關成品數：不顯示");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Reason = Reason.OutputFull, OutputCount = 12, Power = PowerKind.Battery, Energy = 5 }, All)),
+            Eq(Rules.MachineLines(EnL, o, new Display { MachinePower = false, MachineOutput = false, LiquidName = LiquidNameMode.Off }).Count, 0, "關成品數：不顯示");
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Reason = Reason.OutputFull, OutputCount = 12, Power = PowerKind.Battery, Energy = 5 }, NoLiquidName)),
                 "Output full / Output 12 / 5kJ", "位置：原因下面、電上面");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Battery, Energy = 5 }, new Display { MachineReason = false, MachineProgress = false })),
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Battery, Energy = 5 }, new Display { MachineReason = false, MachineProgress = false, LiquidName = LiquidNameMode.Off })),
                 "Output 3 / 5kJ", "成品數不受原因、進度的開關影響");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Empty }, new Display { MachineWater = false, WaterVolume = WaterVolumeMode.Off })),
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Empty }, new Display { MachineWater = false, WaterVolume = WaterVolumeMode.Off, LiquidName = LiquidNameMode.Off })),
                 "Output 3", "成品數不受水的開關影響（沒電池：沒有電那行）");
 
             // 輸出區在第幾格（MachineHelper.GetBodyStorage 的編號；只列有電池槽的機器）
@@ -3688,12 +3696,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 紅字與 StopsTonight 照早充後的電量（MachineRules 設 Insufficient＝!EnoughAfterEarly），剩幾天跟著
             var m = new MachineInfo { HasProgress = true, ProgressCurrent = 0, ProgressTarget = 16, ProgressSpeed = 8, Power = PowerKind.Battery, Energy = 3,
                 Insufficient = !Rules.EnoughAfterEarly(3, 100, 2, 5) };
-            var lines = Rules.MachineLines(EnL, m, All);
+            var lines = Rules.MachineLines(EnL, m, NoLiquidName);
             Eq(Join(lines), "2 days / 3kJ", "現在 3kJ、耗電 5、陣列早充 2：不紅、照樣算剩幾天");
             Eq(lines[1].Color, LineColor.White, "早充後夠：白");
             Check(!Rules.StopsTonight(m), "早充後夠：今晚會動");
             m.Insufficient = !Rules.EnoughAfterEarly(3, 100, 0, 5);
-            lines = Rules.MachineLines(EnL, m, All);
+            lines = Rules.MachineLines(EnL, m, NoLiquidName);
             Eq(Join(lines), "3kJ", "沒有早充、不夠：不寫剩幾天");
             Eq(lines[0].Color, LineColor.Red, "沒有早充、不夠：紅");
             Check(Rules.StopsTonight(m), "沒有早充、不夠：今晚不會動");
@@ -3801,39 +3809,39 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 標籤的行（Machines 段的開關）
             var up = new MachineInfo { Power = PowerKind.Battery, Energy = 87, TonightNet = 4 };
             var down = new MachineInfo { Power = PowerKind.Battery, Energy = 87, TonightNet = -8 };
-            Eq(Join(Rules.MachineLines(EnL, up, All)), "+4kJ / 87kJ", "收支正的：電那行上面 +4kJ");
-            Eq(Rules.MachineLines(EnL, up, All)[0].Color, LineColor.Green, "收支正的：綠字");
-            Eq(Join(Rules.MachineLines(EnL, down, All)), "-8kJ / 87kJ", "收支負的：電那行上面 -8kJ");
-            Eq(Rules.MachineLines(EnL, down, All)[0].Color, LineColor.Orange, "收支負的：橘字");
-            Check(Rules.MachineLines(EnL, down, All).All(l => l.Text.All(c => c < 128)), "英文的 -8kJ 只用 ASCII");
+            Eq(Join(Rules.MachineLines(EnL, up, NoLiquidName)), "+4kJ / 87kJ", "收支正的：電那行上面 +4kJ");
+            Eq(Rules.MachineLines(EnL, up, NoLiquidName)[0].Color, LineColor.Green, "收支正的：綠字");
+            Eq(Join(Rules.MachineLines(EnL, down, NoLiquidName)), "-8kJ / 87kJ", "收支負的：電那行上面 -8kJ");
+            Eq(Rules.MachineLines(EnL, down, NoLiquidName)[0].Color, LineColor.Orange, "收支負的：橘字");
+            Check(Rules.MachineLines(EnL, down, NoLiquidName).All(l => l.Text.All(c => c < 128)), "英文的 -8kJ 只用 ASCII");
             foreach (var (name, s) in new[] { ("EnShort", En), ("ZhHansLong", HansL), ("ZhHant", Hant) })
-                Eq(Rules.MachineLines(s, down, All)[0].Text, "-8kJ", $"{name}：-8kJ 不加前綴、長短與語言都一樣");
-            Check(Rules.MachineLines(EnL, down, All).All(l => l.Prefix == null || l.Text != "-8kJ"), "-8kJ 沒有前綴（不拆）");
-            Eq(Rules.MachineLines(EnL, down, All)[0].Short, "-8kJ", "-8kJ 長短一樣");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 100, TonightNet = 0 }, All)), "100kJ", "收支 0：不顯示");
+                Eq(Rules.MachineLines(s, down, NoLiquidName)[0].Text, "-8kJ", $"{name}：-8kJ 不加前綴、長短與語言都一樣");
+            Check(Rules.MachineLines(EnL, down, NoLiquidName).All(l => l.Prefix == null || l.Text != "-8kJ"), "-8kJ 沒有前綴（不拆）");
+            Eq(Rules.MachineLines(EnL, down, NoLiquidName)[0].Short, "-8kJ", "-8kJ 長短一樣");
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 100, TonightNet = 0 }, NoLiquidName)), "100kJ", "收支 0：不顯示");
             // 電那行紅字（電不夠今晚用）時不顯示，有收入也不顯示
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 3, Insufficient = true, TonightNet = 2 }, All)), "3kJ", "紅字：有收入也不顯示");
-            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 3, Insufficient = true, TonightNet = 2 }, new Display { MachinePower = false }).Count, 0,
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 3, Insufficient = true, TonightNet = 2 }, NoLiquidName)), "3kJ", "紅字：有收入也不顯示");
+            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 3, Insufficient = true, TonightNet = 2 }, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off }).Count, 0,
                 "電量那行關掉時照樣看紅字的判斷：不顯示");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Converter, PowerCost = "6", TonightNet = 4 }, All)), "-6" + C, "電流轉換器：不顯示收支");
-            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Empty, TonightNet = -4 }, All).Count, 0, "電池槽空：不顯示收支（電那行也沒有）");
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Converter, PowerCost = "6", TonightNet = 4 }, NoLiquidName)), "-6" + C, "電流轉換器：不顯示收支");
+            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Empty, TonightNet = -4 }, NoLiquidName).Count, 0, "電池槽空：不顯示收支（電那行也沒有）");
             // 開關：和電量那行各自獨立；電池的開關不影響機器
-            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachinePower = false })), "-8kJ", "關機器電量：收支照樣單獨出現");
-            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachineTonightNet = false })), "87kJ", "關收支：只剩電量");
-            Eq(Join(Rules.MachineLines(EnL, up, new Display { MachineTonightNet = false })), "87kJ", "關收支：正的也不顯示");
-            Eq(Join(Rules.MachineLines(EnL, down, new Display { BatteryTonightCharge = false, BatteryCharge = false })), "-8kJ / 87kJ", "電池的開關不影響機器");
-            Eq(Rules.MachineLines(EnL, down, new Display { MachinePower = false, MachineTonightNet = false }).Count, 0, "機器的電、收支都關：沒有標籤");
+            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off })), "-8kJ", "關機器電量：收支照樣單獨出現");
+            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachineTonightNet = false, LiquidName = LiquidNameMode.Off })), "87kJ", "關收支：只剩電量");
+            Eq(Join(Rules.MachineLines(EnL, up, new Display { MachineTonightNet = false, LiquidName = LiquidNameMode.Off })), "87kJ", "關收支：正的也不顯示");
+            Eq(Join(Rules.MachineLines(EnL, down, new Display { BatteryTonightCharge = false, BatteryCharge = false, LiquidName = LiquidNameMode.Off })), "-8kJ / 87kJ", "電池的開關不影響機器");
+            Eq(Rules.MachineLines(EnL, down, new Display { MachinePower = false, MachineTonightNet = false, LiquidName = LiquidNameMode.Off }).Count, 0, "機器的電、收支都關：沒有標籤");
             // 行序：電那行上面（電那行是機器的最後一行），再接任何物品都有的行
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, down, All), EnL, Dur(320, 400), All)), "-8kJ / 87kJ / Dur 320", "機器行序：收支、電、再接耐久度");
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, down, NoLiquidName), EnL, Dur(320, 400), NoLiquidName)), "-8kJ / 87kJ / Dur 320", "機器行序：收支、電、再接耐久度");
             var loaded = LoadedMachine();
             loaded.TonightNet = -8;
-            var loadedLines = Rules.MachineLines(HantL, loaded, All);
+            var loadedLines = Rules.MachineLines(HantL, loaded, NoLiquidName);
             Eq(Join(loadedLines), "Hydro A / 98.5% / 4000ml / 剩2天 / 成品 7 / -8kJ / 87kJ", "收支在電那行上面、電是最後一行");
             Eq(loadedLines[loadedLines.Count - 2].Color, LineColor.Orange, "倒數第二行的 -8kJ 橘字");
             // 有原因的今晚不扣電：收支只會是正的或 0，和原因的橘字不會同時是橘的（MachineRules 照 TonightDraw 算）
             var reasoned = new MachineInfo { Reason = Reason.NoInput, Power = PowerKind.Battery, Energy = 50,
                 TonightNet = Rules.TonightNet(50, 100, 2, Rules.TonightDraw(true, Reason.NoInput, false, 4), false) };
-            var reasonedLines = Rules.MachineLines(EnL, reasoned, All);
+            var reasonedLines = Rules.MachineLines(EnL, reasoned, NoLiquidName);
             Eq(Join(reasonedLines), "No input / +2kJ / 50kJ", "有原因：不扣電，只有收入");
             Eq(reasonedLines.Count(l => l.Color == LineColor.Orange), 1, "有原因時橘字只有原因那行");
 
@@ -3844,7 +3852,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Rules.SlotBatteryLines(8, All, slotDown)[0].Color, LineColor.Orange, "槽裡的電池：負的橘字（收支在電量上面）");
             Eq(Join(Rules.SlotBatteryLines(8, All, slotUp)), "+4kJ / 8kJ", "槽裡的電池：正的 +4kJ");
             Eq(Rules.SlotBatteryLines(8, All, slotUp)[0].Color, LineColor.Green, "槽裡的電池：正的綠字");
-            Eq(Rules.SlotBatteryLines(8, All, slotDown)[0].Text, Rules.MachineLines(EnL, slotDown, All)[0].Text, "槽裡的電池和機器標籤同一個數字");
+            Eq(Rules.SlotBatteryLines(8, NoLiquidName, slotDown)[0].Text, Rules.MachineLines(EnL, slotDown, NoLiquidName)[0].Text, "槽裡的電池和機器標籤同一個數字");
             Eq(Join(Rules.SlotBatteryLines(8, All, new MachineInfo { Power = PowerKind.Battery, Energy = 8, TonightNet = 0 })), "8kJ", "槽裡的電池：收支 0 不顯示");
             Eq(Join(Rules.SlotBatteryLines(3, All, new MachineInfo { Power = PowerKind.Battery, Energy = 3, Insufficient = true, TonightNet = 2 })), "3kJ",
                 "槽裡的電池：機器電不夠（紅字）時不顯示，有收入也不顯示");
@@ -3865,7 +3873,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var info = new List<Line>();
             // 有原因：名稱、原因、成品、電
             var furnace = new MachineInfo { Name = "Furnace A", Reason = Reason.NoInput, OutputCount = 3, Power = PowerKind.Battery, Energy = 20 };
-            var lines = Rules.MachineLines(EnL, furnace, All);
+            var lines = Rules.MachineLines(EnL, furnace, NoLiquidName);
             Eq(Join(lines), "Furnace A / No input / Output 3 / 20kJ", "有原因：名稱、原因、成品、電");
             Eq(string.Join(",", lines.Select(l => l.Color)), "Name,Orange,White,White", "有原因：原因橘字在名稱下面");
             // 名稱位置 Top（顯示時）：名稱拆到名稱框，原因是資訊框的第一行
@@ -3892,30 +3900,30 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.Rows(info, LabelForm.Normal)), "No input / Output 3 / 20kJ", "Top＋長名稱換行：資訊框照樣原因第一行");
             // 沒取名：原因就是第一行
             furnace.Name = null;
-            Eq(Join(Rules.MachineLines(EnL, furnace, All)), "No input / Output 3 / 20kJ", "沒取名：原因是第一行");
+            Eq(Join(Rules.MachineLines(EnL, furnace, NoLiquidName)), "No input / Output 3 / 20kJ", "沒取名：原因是第一行");
             // 關名稱：原因是第一行
             furnace.Name = "Furnace A";
-            Eq(Join(Rules.MachineLines(EnL, furnace, new Display { MachineName = false })), "No input / Output 3 / 20kJ", "關機器名稱：原因是第一行");
+            Eq(Join(Rules.MachineLines(EnL, furnace, new Display { MachineName = false, LiquidName = LiquidNameMode.Off })), "No input / Output 3 / 20kJ", "關機器名稱：原因是第一行");
             // 關原因：其他照舊
-            Eq(Join(Rules.MachineLines(EnL, furnace, new Display { MachineReason = false })), "Furnace A / Output 3 / 20kJ", "關原因：沒有原因那行，其他照舊");
+            Eq(Join(Rules.MachineLines(EnL, furnace, new Display { MachineReason = false, LiquidName = LiquidNameMode.Off })), "Furnace A / Output 3 / 20kJ", "關原因：沒有原因那行，其他照舊");
             // 沒有原因：名稱、水、質、剩幾天、成品、電、收支（行序照舊）
             var hydro = LoadedMachine();
-            Eq(Join(Rules.MachineLines(HantL, hydro, All)), "Hydro A / 98.5% / 4000ml / 剩2天 / 成品 7 / +4kJ / 87kJ", "沒有原因：行序照舊");
+            Eq(Join(Rules.MachineLines(HantL, hydro, NoLiquidName)), "Hydro A / 98.5% / 4000ml / 剩2天 / 成品 7 / +4kJ / 87kJ", "沒有原因：行序照舊");
             // 有原因＋機器裡的水＋成品＋收支：原因在名稱下面、水上面，其他照舊
             var reasoned = LoadedMachine();
             reasoned.Reason = Reason.NoWater;
-            Eq(Join(Rules.MachineLines(HantL, reasoned, All)), "Hydro A / 缺水 / 98.5% / 4000ml / 成品 7 / +4kJ / 87kJ",
+            Eq(Join(Rules.MachineLines(HantL, reasoned, NoLiquidName)), "Hydro A / 缺水 / 98.5% / 4000ml / 成品 7 / +4kJ / 87kJ",
                 "有原因：名稱、原因、比例、液量、成品、收支、電（有原因不寫剩幾天）");
             // 缺電：缺電在名稱下面，電那行留在原位、紅字
             var noPower = new MachineInfo { Name = "Printer B", Reason = Reason.NoPower, OutputCount = 2, Power = PowerKind.Battery, Energy = 2, Insufficient = true };
-            var np = Rules.MachineLines(HantL, noPower, All);
+            var np = Rules.MachineLines(HantL, noPower, NoLiquidName);
             Eq(Join(np), "Printer B / 缺電 / 成品 2 / 2kJ", "缺電：名稱、缺電、成品、電");
             Eq(string.Join(",", np.Select(l => l.Color)), "Name,Orange,White,Red", "缺電：缺電橘字在上面，電那行照舊紅字、在原位");
             name = Rules.SplitName(np, NamePlace.Top, info);
             Eq(Join(info), "缺電 / 成品 2 / 2kJ", "缺電、Top：缺電是資訊框的第一行");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Reason = Reason.NoPower, Power = PowerKind.Empty, Insufficient = true }, All)), "No power", "電池槽空、缺電：只有缺電");
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Reason = Reason.NoPower, Power = PowerKind.Empty, Insufficient = true }, NoLiquidName)), "No power", "電池槽空、缺電：只有缺電");
             // 有原因的機器照樣接任何物品都有的行（熱度在原因下面）
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, furnace, All), EnL, Heat(40), All)), "Furnace A / No input / Heat 40% / Output 3 / 20kJ",
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, furnace, NoLiquidName), EnL, Heat(40), NoLiquidName)), "Furnace A / No input / Heat 40% / Output 3 / 20kJ",
                 "熱度在原因下面，其他行照舊");
 
             // ── 循環水養殖系統的濾材──
@@ -3942,47 +3950,47 @@ namespace ProbablyStolenItemQuickInfo.Verify
             MachineInfo Ras(FilterInfo f, Reason reason = Reason.None, WaterInfo w = null, bool insufficient = false) =>
                 new MachineInfo { Water = w ?? tank, Filters = f, Reason = reason, Power = PowerKind.Battery, Energy = 3, Insufficient = insufficient };
             // 沒裝：沒濾材移到最上面（沒有原因時就是第一行）
-            var noFilter = Rules.MachineLines(EnL, Ras(new FilterInfo()), All);
+            var noFilter = Rules.MachineLines(EnL, Ras(new FilterInfo()), NoLiquidName);
             Eq(Join(noFilter), "No filter / 96.5% / 12000ml / 3kJ", "循環水養殖系統沒濾材、沒有原因：沒濾材是第一行");
             Eq(noFilter[0].Color, LineColor.Orange, "沒濾材橘字");
             // 加總 0：紅字移到最上面
-            var usedUp = Rules.MachineLines(HantL, Ras(FiltersOf((0, 400), (0, 400))), All);
+            var usedUp = Rules.MachineLines(HantL, Ras(FiltersOf((0, 400), (0, 400))), NoLiquidName);
             Eq(Join(usedUp), "濾材 0 / 96.5% / 12000ml / 3kJ", "循環水養殖系統濾材加總 0：濾材那行是第一行");
             Eq(usedUp[0].Color, LineColor.Red, "濾材 0 紅字");
             // 不到 1/4：橘字，在比例上面，不是原因行
-            var low = Rules.MachineLines(HantL, Ras(FiltersOf((100, 400), (100, 400), (100, 400), (100, 400))), All);
+            var low = Rules.MachineLines(HantL, Ras(FiltersOf((100, 400), (100, 400), (100, 400), (100, 400))), NoLiquidName);
             Eq(Join(low), "濾材 400 / 96.5% / 12000ml / 3kJ", "循環水養殖系統濾材不到 1/4：在比例上面");
             Eq(low[0].Color, LineColor.Orange, "不到 1/4 橘字");
             Check(!low[0].IsReason, "不到 1/4 的濾材不是原因行（熱度在它上面）");
             // 正常：白字，照舊接在水後面
-            Eq(Join(Rules.MachineLines(HantL, Ras(FiltersOf((10, 400), (400, 400), (400, 400), (400, 400))), All)),
+            Eq(Join(Rules.MachineLines(HantL, Ras(FiltersOf((10, 400), (400, 400), (400, 400), (400, 400))), NoLiquidName)),
                 "濾材 1210 / 96.5% / 12000ml / 3kJ", "循環水養殖系統濾材正常：在比例上面");
             // 原因和 ⚠ 的濾材同時有：原因、濾材、水…
-            Eq(Join(Rules.MachineLines(EnL, Ras(new FilterInfo(), Reason.NoWater, Water(0, 0, cap: 12000000)), All)), "No water / No filter / 0ml / 3kJ",
+            Eq(Join(Rules.MachineLines(EnL, Ras(new FilterInfo(), Reason.NoWater, Water(0, 0, cap: 12000000)), NoLiquidName)), "No water / No filter / 0ml / 3kJ",
                 "缺水＋沒濾材：原因、濾材、水");
-            Eq(Join(Rules.MachineLines(HantL, Ras(FiltersOf((0, 400)), Reason.NoPower, insufficient: true), All)), "缺電 / 濾材 0 / 96.5% / 12000ml / 3kJ",
+            Eq(Join(Rules.MachineLines(HantL, Ras(FiltersOf((0, 400)), Reason.NoPower, insufficient: true), NoLiquidName)), "缺電 / 濾材 0 / 96.5% / 12000ml / 3kJ",
                 "缺電＋濾材 0：缺電、濾材、水、質、電（紅字）");
-            Eq(Join(Rules.MachineLines(HantL, Ras(FiltersOf((100, 400), (100, 400), (100, 400), (100, 400)), Reason.NoInput), All)),
+            Eq(Join(Rules.MachineLines(HantL, Ras(FiltersOf((100, 400), (100, 400), (100, 400), (100, 400)), Reason.NoInput), NoLiquidName)),
                 "缺料 / 濾材 400 / 96.5% / 12000ml / 3kJ", "缺料＋濾材不到 1/4：原因在上面、濾材照舊接在水後面");
             // 名稱與 Top：名稱框、原因、濾材
             var named = Ras(new FilterInfo(), Reason.NoInput);
             named.Name = "Fish A";
-            var namedLines = Rules.MachineLines(HantL, named, All);
+            var namedLines = Rules.MachineLines(HantL, named, NoLiquidName);
             Eq(Join(namedLines), "Fish A / 缺料 / 沒濾材 / 96.5% / 12000ml / 3kJ", "有名稱：名稱、原因、沒濾材、水");
             name = Rules.SplitName(namedLines, NamePlace.Top, info);
             Eq(Join(info), "缺料 / 沒濾材 / 96.5% / 12000ml / 3kJ", "Top：原因、沒濾材是資訊框的前兩行");
             // 開關照舊：關耐久度時沒有濾材那行（⚠ 的也一樣）、關原因時濾材是第一行、關機器裡的水時濾材照樣
-            Eq(Join(Rules.MachineLines(HantL, Ras(new FilterInfo(), Reason.NoInput), new Display { Durability = false })), "缺料 / 96.5% / 12000ml / 3kJ",
+            Eq(Join(Rules.MachineLines(HantL, Ras(new FilterInfo(), Reason.NoInput), new Display { Durability = false, LiquidName = LiquidNameMode.Off })), "缺料 / 96.5% / 12000ml / 3kJ",
                 "關耐久度：⚠ 的濾材也沒有");
-            Eq(Join(Rules.MachineLines(HantL, Ras(new FilterInfo(), Reason.NoInput), new Display { MachineReason = false })), "沒濾材 / 96.5% / 12000ml / 3kJ",
+            Eq(Join(Rules.MachineLines(HantL, Ras(new FilterInfo(), Reason.NoInput), new Display { MachineReason = false, LiquidName = LiquidNameMode.Off })), "沒濾材 / 96.5% / 12000ml / 3kJ",
                 "關原因：⚠ 的濾材是第一行");
-            Eq(Join(Rules.MachineLines(HantL, Ras(new FilterInfo()), new Display { MachineWater = false })), "沒濾材 / 3kJ", "關機器裡的水：⚠ 的濾材照樣");
+            Eq(Join(Rules.MachineLines(HantL, Ras(new FilterInfo()), new Display { MachineWater = false, LiquidName = LiquidNameMode.Off })), "沒濾材 / 3kJ", "關機器裡的水：⚠ 的濾材照樣");
             // 全都看不到耐久：沒有那行（不寫沒濾材、不移）
-            Eq(Join(Rules.MachineLines(HantL, Ras(HiddenFiltersOf(4)), All)), "96.5% / 12000ml / 3kJ", "四格都看不到耐久：沒有濾材那行");
+            Eq(Join(Rules.MachineLines(HantL, Ras(HiddenFiltersOf(4)), NoLiquidName)), "96.5% / 12000ml / 3kJ", "四格都看不到耐久：沒有濾材那行");
             // 只動機器：水罐沒裝、耐久 0 時濾材照舊在水量、水質下面
             var pitcher = Water(2000000, 9852);
-            Eq(Join(Rules.WaterLines(HantL, pitcher, All, new FilterInfo())), "沒濾材 / 98.5% / 2000ml", "水罐沒裝：在比例、液量上面");
-            Eq(Join(Rules.WaterLines(HantL, pitcher, All, FiltersOf((0, 400)))), "濾材 0 / 98.5% / 2000ml", "水罐耐久 0：在比例、液量上面");
+            Eq(Join(Rules.WaterLines(HantL, pitcher, NoLiquidName, new FilterInfo())), "沒濾材 / 98.5% / 2000ml", "水罐沒裝：在比例、液量上面");
+            Eq(Join(Rules.WaterLines(HantL, pitcher, NoLiquidName, FiltersOf((0, 400)))), "濾材 0 / 98.5% / 2000ml", "水罐耐久 0：在比例、液量上面");
 
             // 原始碼：狀態圖示與行序共用 RasFilterWarning（不另寫一份可能分岔的條件）
             string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
@@ -4088,7 +4096,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     var dry = new MachineFacts { RasHasWater = false, RasHasLiveStock = true, Filters = f };
                     Eq(MachineLogic.Status(MachineKind.Ras, dry, Reason.None, false, false).Icon, StatusIcon.Warning, $"{what}：缺水照舊 ⚠");
                     // 資訊框
-                    var lines = Rules.MachineLines(HantL, Ras(f), All);
+                    var lines = Rules.MachineLines(HantL, Ras(f), NoLiquidName);
                     Eq(Join(lines), proof ? proofLines : normal, $"{what}：資訊框的行");
                     if (proof)
                     {
@@ -4096,9 +4104,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                         // 1.8.0 起不是 ⚠ 的濾材本來就在比例上面，看的是「不是原因行」：熱度不會被它擋在下面
                         Check(lines.All(l => !l.IsReason), $"{what}：濾材不算原因（不往上移）");
                     }
-                    Eq(Join(Rules.MachineLines(HantL, Ras(f), new Display { Durability = false })), "96.5% / 12000ml / 3kJ", $"{what}：關耐久度沒有濾材那行");
+                    Eq(Join(Rules.MachineLines(HantL, Ras(f), new Display { Durability = false, LiquidName = LiquidNameMode.Off })), "96.5% / 12000ml / 3kJ", $"{what}：關耐久度沒有濾材那行");
                     // 缺電的原因照舊在最上面，用不到濾材時濾材照舊在比例上面（不是原因行）
-                    var npLines = Rules.MachineLines(HantL, Ras(f, Reason.NoPower), All);
+                    var npLines = Rules.MachineLines(HantL, Ras(f, Reason.NoPower), NoLiquidName);
                     var np = Join(npLines);
                     Check(np.StartsWith("缺電 / ", StringComparison.Ordinal), $"{what}：缺電照舊是第一行");
                     if (proof) Check(!np.Contains("沒濾材") && npLines.Count(l => l.IsReason) == 1, $"{what}：缺電時濾材也不往上移（不是原因行）、不寫沒濾材");
@@ -4106,8 +4114,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     var always = make();
                     if (always != null) always.NotNeeded = MachineLogic.FiltersNotNeeded(t);
                     Eq(MachineLogic.RasFilterWarning(always), warn, $"{what}：每次都填時 ⚠ 一樣（StockMatters 的省法）");
-                    Eq(Join(Rules.MachineLines(HantL, Ras(always), All)), Join(lines), $"{what}：每次都填時行一樣（StockMatters 的省法）");
-                    Eq(string.Join(",", Rules.MachineLines(HantL, Ras(always), All).Select(l => l.Color)), string.Join(",", lines.Select(l => l.Color)),
+                    Eq(Join(Rules.MachineLines(HantL, Ras(always), NoLiquidName)), Join(lines), $"{what}：每次都填時行一樣（StockMatters 的省法）");
+                    Eq(string.Join(",", Rules.MachineLines(HantL, Ras(always), NoLiquidName).Select(l => l.Color)), string.Join(",", lines.Select(l => l.Color)),
                         $"{what}：每次都填時顏色一樣（StockMatters 的省法）");
                 }
             // 只養陰溝時的顏色（獨立寫）
@@ -4117,7 +4125,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!Filled(() => new FilterInfo(), proofTank).HasLine, "只養陰溝、沒裝：沒有那行");
             Eq(Rules.FilterLine(HantL, Filled(() => FiltersOf((0, 400)), Tank(gutterFish, tilapia))).Color, LineColor.Red, "混養、加總 0：照舊紅字");
             // 英文的行也一樣（沒裝時不寫 No filter）
-            Eq(Join(Rules.MachineLines(EnL, Ras(Filled(() => new FilterInfo(), proofTank)), All)), "96.5% / 12000ml / 3kJ", "英文：只養陰溝、沒裝不寫 No filter");
+            Eq(Join(Rules.MachineLines(EnL, Ras(Filled(() => new FilterInfo(), proofTank)), NoLiquidName)), "96.5% / 12000ml / 3kJ", "英文：只養陰溝、沒裝不寫 No filter");
 
             // 只有死魚（＝沒有活魚）：圖示 💤（RasHasLiveStock 是 false），資訊框照現在的規則（沒濾材、濾材 0 往上移）
             var deadOnly = Tank(deadTilapia, deadGutter);
@@ -4125,17 +4133,17 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!deadNone.NotNeeded && MachineLogic.RasFilterWarning(deadNone), "只有死魚、沒裝：照舊算 ⚠ 的理由（行序）");
             Eq(MachineLogic.Status(MachineKind.Ras, new MachineFacts { RasHasWater = true, RasHasLiveStock = false, Filters = deadNone }, Reason.None, false, false).Icon, StatusIcon.Idle,
                 "只有死魚：圖示 💤");
-            Eq(Join(Rules.MachineLines(HantL, Ras(deadNone), All)), "沒濾材 / 96.5% / 12000ml / 3kJ", "只有死魚、沒裝：沒濾材照舊在最上面");
+            Eq(Join(Rules.MachineLines(HantL, Ras(deadNone), NoLiquidName)), "沒濾材 / 96.5% / 12000ml / 3kJ", "只有死魚、沒裝：沒濾材照舊在最上面");
             var deadZero = Filled(() => FiltersOf((0, 400)), deadOnly);
-            var deadZeroLines = Rules.MachineLines(HantL, Ras(deadZero), All);
+            var deadZeroLines = Rules.MachineLines(HantL, Ras(deadZero), NoLiquidName);
             Check(Join(deadZeroLines) == "濾材 0 / 96.5% / 12000ml / 3kJ" && deadZeroLines[0].Color == LineColor.Red && deadZeroLines[0].IsReason,
                 "只有死魚、加總 0：濾材 0 紅字照舊在最上面（原因行）");
-            Eq(Join(Rules.MachineLines(HantL, Ras(Filled(() => new FilterInfo(), Tank())), All)), "沒濾材 / 96.5% / 12000ml / 3kJ", "空缸、沒裝：照舊");
+            Eq(Join(Rules.MachineLines(HantL, Ras(Filled(() => new FilterInfo(), Tank())), NoLiquidName)), "沒濾材 / 96.5% / 12000ml / 3kJ", "空缸、沒裝：照舊");
 
             // 水罐不受影響：沒有人填 NotNeeded（預設 false），沒裝照舊寫沒濾材、耐久 0 照舊紅字與 ⚠
             var pitcher = Water(2000000, 9852);
             Check(!new FilterInfo().NotNeeded, "FilterInfo 預設不是用不到濾材");
-            Eq(Join(Rules.WaterLines(HantL, pitcher, All, new FilterInfo())), "沒濾材 / 98.5% / 2000ml", "水罐沒裝：照舊沒濾材");
+            Eq(Join(Rules.WaterLines(HantL, pitcher, NoLiquidName, new FilterInfo())), "沒濾材 / 98.5% / 2000ml", "水罐沒裝：照舊沒濾材");
             Eq(Rules.FilterLine(HantL, FiltersOf((0, 400))).Color, LineColor.Red, "水罐耐久 0：照舊紅字");
             Eq(MachineLogic.PitcherStatus(true, FiltersOf((0, 400))).Icon, StatusIcon.Warning, "水罐耐久 0：照舊 ⚠");
 
@@ -4277,26 +4285,26 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             // 機器的資訊框：負的接天數，橘字、沒有前綴、長短一樣
             var down = new MachineInfo { Power = PowerKind.Battery, Energy = 80, TonightNet = -8, NightsLeft = 10 };
-            var lines = Rules.MachineLines(EnL, down, All);
+            var lines = Rules.MachineLines(EnL, down, NoLiquidName);
             Eq(Join(lines), "-8kJ (10d) / 80kJ", "機器：電那行上面 -8kJ (10d)");
             Eq(lines[0].Color, LineColor.Orange, "-8kJ (10d) 橘字");
             Check(lines[0].Prefix == null && lines[0].Short == lines[0].Text, "-8kJ (10d) 沒有前綴、長短一樣");
-            Eq(Join(Rules.MachineLines(En, down, All)), "-8kJ (10d) / 80kJ", "英文短前綴：天數一樣");
-            Eq(Join(Rules.MachineLines(HantL, down, All)), "-8kJ (10天) / 80kJ", "繁中：-8kJ (10天)");
-            Eq(Join(Rules.MachineLines(Hans, down, All)), "-8kJ (10天) / 80kJ", "簡中短：-8kJ (10天)");
+            Eq(Join(Rules.MachineLines(En, down, NoLiquidName)), "-8kJ (10d) / 80kJ", "英文短前綴：天數一樣");
+            Eq(Join(Rules.MachineLines(HantL, down, NoLiquidName)), "-8kJ (10天) / 80kJ", "繁中：-8kJ (10天)");
+            Eq(Join(Rules.MachineLines(Hans, down, NoLiquidName)), "-8kJ (10天) / 80kJ", "簡中短：-8kJ (10天)");
             down.NightsLeft = Cap;
-            Eq(Join(Rules.MachineLines(EnL, down, All)), "-8kJ (99+d) / 80kJ", "機器：超過 99 晚寫 99+");
+            Eq(Join(Rules.MachineLines(EnL, down, NoLiquidName)), "-8kJ (99+d) / 80kJ", "機器：超過 99 晚寫 99+");
             down.NightsLeft = 0;
-            Eq(Join(Rules.MachineLines(EnL, down, All)), "-8kJ / 80kJ", "沒算天數（0）：只寫收支");
+            Eq(Join(Rules.MachineLines(EnL, down, NoLiquidName)), "-8kJ / 80kJ", "沒算天數（0）：只寫收支");
             down.NightsLeft = 10;
             // 只寫負的：正的不寫天數
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 80, TonightNet = 4, NightsLeft = 10 }, All)), "+4kJ / 80kJ",
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 80, TonightNet = 4, NightsLeft = 10 }, NoLiquidName)), "+4kJ / 80kJ",
                 "正的收支：不寫天數");
             // 紅字、外部電源、關收支：整行都沒有
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 80, TonightNet = -8, NightsLeft = 10, Insufficient = true }, All)),
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 80, TonightNet = -8, NightsLeft = 10, Insufficient = true }, NoLiquidName)),
                 "80kJ", "電那行紅字：不顯示收支與天數");
-            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachineTonightNet = false })), "80kJ", "關收支：天數也沒有（不另開開關）");
-            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachinePower = false })), "-8kJ (10d)", "關電量：收支與天數照樣");
+            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachineTonightNet = false, LiquidName = LiquidNameMode.Off })), "80kJ", "關收支：天數也沒有（不另開開關）");
+            Eq(Join(Rules.MachineLines(EnL, down, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off })), "-8kJ (10d)", "關電量：收支與天數照樣");
             // 電池槽那顆電池（一格寬）：只寫收支、不寫天數
             Eq(Join(Rules.SlotBatteryLines(80, All, down)), "-8kJ / 80kJ", "電池槽的電池：只寫 -8kJ、不寫天數");
             Eq(Rules.SlotBatteryLines(80, All, down)[0].Color, LineColor.Orange, "電池槽的電池：負的橘字");
@@ -4306,11 +4314,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var loaded = LoadedMachine();
             loaded.TonightNet = -8;
             loaded.NightsLeft = 10;
-            Eq(Join(Rules.MachineLines(HantL, loaded, All)), "Hydro A / 98.5% / 4000ml / 剩2天 / 成品 7 / -8kJ (10天) / 87kJ", "收支（含天數）在電那行上面");
+            Eq(Join(Rules.MachineLines(HantL, loaded, NoLiquidName)), "Hydro A / 98.5% / 4000ml / 剩2天 / 成品 7 / -8kJ (10天) / 87kJ", "收支（含天數）在電那行上面");
             // 不觸發換短、拆兩行：沒有前綴的行不管多寬都不算
-            var onlyNet = Rules.MachineLines(EnL, down, new Display { MachinePower = false });
+            var onlyNet = Rules.MachineLines(EnL, down, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off });
             Eq(Rules.ChooseForm(onlyNet, 1f, s => s.Length), LabelForm.Normal, "只有 -8kJ (10d)、放不下：照舊（不換短、不拆）");
-            Eq(Rules.ChooseForm(Rules.MachineLines(EnL, down, All), 9f, s => s.Length), LabelForm.Normal, "80kJ 放得下、-8kJ (10d) 放不下：照舊 Normal");
+            Eq(Rules.ChooseForm(Rules.MachineLines(EnL, down, NoLiquidName), 9f, s => s.Length), LabelForm.Normal, "80kJ 放得下、-8kJ (10d) 放不下：照舊 Normal");
 
             // MachineRules：只有收支是負的才算天數，用和 TonightNet 同一組數字
             string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
@@ -4384,29 +4392,29 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             // 標籤的行：三語系、長短前綴
             var low = new MachineInfo { Reason = Reason.NoPower, Power = PowerKind.Battery, Energy = 2, Insufficient = true };
-            Eq(Join(Rules.MachineLines(HantL, low, All)), "缺電 / 2kJ", "繁中長：缺電＋紅字電量");
-            Eq(Join(Rules.MachineLines(HansL, low, All)), "缺电 / 2kJ", "簡中長：缺電＋紅字電量");
-            Eq(Join(Rules.MachineLines(EnL, low, All)), "No power / 2kJ", "英文長：缺電＋紅字電量");
-            Eq(Join(Rules.MachineLines(Hant, low, All)), "缺電 / 2kJ", "繁中短：缺電");
-            Eq(Join(Rules.MachineLines(En, low, All)), "No power / 2kJ", "英文短：缺電");
-            Eq(string.Join(",", Rules.MachineLines(HantL, low, All).Select(l => l.Color)), "Orange,Red", "缺電橘字、電量紅字");
-            var reasonLine = Rules.MachineLines(EnL, low, All)[0];
+            Eq(Join(Rules.MachineLines(HantL, low, NoLiquidName)), "缺電 / 2kJ", "繁中長：缺電＋紅字電量");
+            Eq(Join(Rules.MachineLines(HansL, low, NoLiquidName)), "缺电 / 2kJ", "簡中長：缺電＋紅字電量");
+            Eq(Join(Rules.MachineLines(EnL, low, NoLiquidName)), "No power / 2kJ", "英文長：缺電＋紅字電量");
+            Eq(Join(Rules.MachineLines(Hant, low, NoLiquidName)), "缺電 / 2kJ", "繁中短：缺電");
+            Eq(Join(Rules.MachineLines(En, low, NoLiquidName)), "No power / 2kJ", "英文短：缺電");
+            Eq(string.Join(",", Rules.MachineLines(HantL, low, NoLiquidName).Select(l => l.Color)), "Orange,Red", "缺電橘字、電量紅字");
+            var reasonLine = Rules.MachineLines(EnL, low, NoLiquidName)[0];
             Check(reasonLine.Prefix == null && reasonLine.Short == reasonLine.Text, "缺電沒有前綴（長短一樣、不拆）");
             Eq(Hant.NoPower, "缺電", "繁中缺電");
             Eq(Hans.NoPower, "缺电", "簡中缺电");
             Eq(En.NoPower, "No power", "英文 No power");
-            Eq(Join(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoPower, Power = PowerKind.Empty, Insufficient = true }, All)), "缺電",
+            Eq(Join(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoPower, Power = PowerKind.Empty, Insufficient = true }, NoLiquidName)), "缺電",
                 "電池槽空：只有缺電（不另外寫沒電池；拿掉「電力 -」）");
-            Eq(Join(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoPower, Power = PowerKind.Converter, Insufficient = true }, All)), "缺電",
+            Eq(Join(Rules.MachineLines(HantL, new MachineInfo { Reason = Reason.NoPower, Power = PowerKind.Converter, Insufficient = true }, NoLiquidName)), "缺電",
                 "電流轉換器沒電（停電、服務沒付）：只有缺電");
             // 開關：原因那行關掉時沒有缺電；電量那行關掉時只剩缺電（這就是起因）
-            Eq(Join(Rules.MachineLines(HantL, low, new Display { MachineReason = false })), "2kJ", "原因那行關掉：沒有缺電");
-            Eq(Join(Rules.MachineLines(HantL, low, new Display { MachinePower = false })), "缺電", "電量那行關掉：缺電照樣看得到");
+            Eq(Join(Rules.MachineLines(HantL, low, new Display { MachineReason = false, LiquidName = LiquidNameMode.Off })), "2kJ", "原因那行關掉：沒有缺電");
+            Eq(Join(Rules.MachineLines(HantL, low, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off })), "缺電", "電量那行關掉：缺電照樣看得到");
             // 缺電時不寫剩幾天、不寫收支（和缺電變成原因以前一樣）
             var progressing = Progressing(Reason.NoPower, true);
             progressing.TonightNet = 2;
-            Eq(Join(Rules.MachineLines(EnL, progressing, All)), "No power / 50kJ", "缺電：沒有剩幾天、沒有收支");
-            Eq(Rules.MachineLines(EnL, progressing, new Display { MachinePower = false }).Count(l => l.Text == "3 days" || l.Text == "+2kJ"), 0,
+            Eq(Join(Rules.MachineLines(EnL, progressing, NoLiquidName)), "No power / 50kJ", "缺電：沒有剩幾天、沒有收支");
+            Eq(Rules.MachineLines(EnL, progressing, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off }).Count(l => l.Text == "3 days" || l.Text == "+2kJ"), 0,
                 "缺電、電量那行關掉：照樣沒有剩幾天與收支");
             Eq(Rules.StopsTonight(Progressing(Reason.NoPower, true)), Rules.StopsTonight(Progressing(Reason.None, true)), "StopsTonight：缺電和以前的紅字一樣");
             Check(Rules.StopsTonight(Progressing(Reason.NoPower, true)), "StopsTonight：缺電今晚不會動");
@@ -4428,29 +4436,29 @@ namespace ProbablyStolenItemQuickInfo.Verify
             }
             var turboReady = Pipeline(MachineKind.Other, new MachineFacts(), "turbo_booster_adv", 2, 2, 5, 15);
             Eq(turboReady.Reason, Reason.None, "高級渦輪增壓器儲能滿了、電池 2kJ：不寫缺電");
-            Eq(Join(Rules.MachineLines(EnL, turboReady, All)), "+2kJ / 2kJ", "高級渦輪增壓器儲能滿了：不紅、今晚不扣電，有收入照顯示綠字");
-            Eq(Rules.MachineLines(EnL, turboReady, All).Last().Color, LineColor.White, "高級渦輪增壓器儲能滿了：電量白字");
+            Eq(Join(Rules.MachineLines(EnL, turboReady, NoLiquidName)), "+2kJ / 2kJ", "高級渦輪增壓器儲能滿了：不紅、今晚不扣電，有收入照顯示綠字");
+            Eq(Rules.MachineLines(EnL, turboReady, NoLiquidName).Last().Color, LineColor.White, "高級渦輪增壓器儲能滿了：電量白字");
             var turboCharging = Pipeline(MachineKind.Other, new MachineFacts(), "turbo_booster_adv", 2, 0, 5, 10);
-            Eq(Join(Rules.MachineLines(EnL, turboCharging, All)), "No power / 2kJ", "高級渦輪增壓器儲能 10、電池 2kJ：缺電");
+            Eq(Join(Rules.MachineLines(EnL, turboCharging, NoLiquidName)), "No power / 2kJ", "高級渦輪增壓器儲能 10、電池 2kJ：缺電");
             var alarm = Pipeline(MachineKind.Other, new MachineFacts(), "security_alarm", 1, 0, 2, 0);
-            Eq(Join(Rules.MachineLines(HantL, alarm, All)), "缺電 / 1kJ", "警報系統電不夠：缺電");
+            Eq(Join(Rules.MachineLines(HantL, alarm, NoLiquidName)), "缺電 / 1kJ", "警報系統電不夠：缺電");
             // 警報系統在 early 那一輪用電：夠不夠用時早充算 0；同樣的數字換成一般那一輪用電的幻影投影機就夠
             var alarmEarly = Pipeline(MachineKind.Other, new MachineFacts(), "security_alarm", 1, 4, 2, 0);
             Eq(alarmEarly.Reason, Reason.NoPower, "警報系統 1kJ＋早充 4、耗電 2：早充不算，缺電");
             var projector = Pipeline(MachineKind.Other, new MachineFacts(), "mirage_projector", 1, 4, 2, 0);
-            Eq(Join(Rules.MachineLines(EnL, projector, All)), "+2kJ / 1kJ", "幻影投影機 1kJ＋早充 4、耗電 2：不缺電、收支 +2");
+            Eq(Join(Rules.MachineLines(EnL, projector, NoLiquidName)), "+2kJ / 1kJ", "幻影投影機 1kJ＋早充 4、耗電 2：不缺電、收支 +2");
             // 高級渦輪增壓器儲能滿、電池槽空：不寫缺電（那晚遊戲不扣電），電那行也沒有（以前是白字「電力 -」）
             bool readyCheck = MachineLogic.ChecksPower(true, "turbo_booster_adv", 5, 15);
             var turboEmpty = new MachineInfo { Reason = MachineLogic.WithPower(Reason.None, true, readyCheck), Power = PowerKind.Empty, Insufficient = readyCheck };
-            Eq(Rules.MachineLines(HantL, turboEmpty, All).Count, 0, "高級渦輪增壓器儲能滿、電池槽空：不寫缺電、沒有電那行");
+            Eq(Rules.MachineLines(HantL, turboEmpty, NoLiquidName).Count, 0, "高級渦輪增壓器儲能滿、電池槽空：不寫缺電、沒有電那行");
             var alarmGuest = Pipeline(MachineKind.Other, new MachineFacts { RunsTonight = false }, "security_alarm", 1, 0, 2, 0);
-            Eq(Join(Rules.MachineLines(HantL, alarmGuest, All)), "1kJ", "不在店裡各區的警報系統電不夠：只有紅字電量");
+            Eq(Join(Rules.MachineLines(HantL, alarmGuest, NoLiquidName)), "1kJ", "不在店裡各區的警報系統電不夠：只有紅字電量");
             var furnace = Pipeline(MachineKind.Furnace, new MachineFacts(), "furnace", 1, 0, 4, 0);
-            Eq(Join(Rules.MachineLines(HantL, furnace, All)), "缺料 / 1kJ", "熔爐缺料又電不夠：缺料＋紅字電量");
+            Eq(Join(Rules.MachineLines(HantL, furnace, NoLiquidName)), "缺料 / 1kJ", "熔爐缺料又電不夠：缺料＋紅字電量");
             var dealMaker = Pipeline(MachineKind.Other, new MachineFacts(), "deal_maker", 0, 0, 25, 0);
-            Eq(Join(Rules.MachineLines(EnL, dealMaker, All)), "0kJ", "Deal Maker：不紅、不寫缺電");
+            Eq(Join(Rules.MachineLines(EnL, dealMaker, NoLiquidName)), "0kJ", "Deal Maker：不紅、不寫缺電");
             var fed = Pipeline(MachineKind.Hydroponic, new MachineFacts { State = Working, HasSeed = true, EnoughWater = true }, "hydroponic", 3, 2, 5, 0);
-            Eq(Join(Rules.MachineLines(EnL, fed, All)), "-3kJ / 3kJ", "水耕機 3kJ＋早充 2 夠耗電 5：不缺電、收支 -3");
+            Eq(Join(Rules.MachineLines(EnL, fed, NoLiquidName)), "-3kJ / 3kJ", "水耕機 3kJ＋早充 2 夠耗電 5：不缺電、收支 -3");
         }
 
         /// <summary>
@@ -4467,8 +4475,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 (SettingPage.General, "KeyMode,Prefix,TextSize,WrapLongNames,InfoBoxOpacity"),
                 // 總是顯示名稱排在 Names 最前面；名稱位置未顯示時在顯示時前面；長名稱換行決定 355 搬到一般頁，名稱頁剩 7 列
                 (SettingPage.Names, "AlwaysShowNames,IdleNamePosition,NamePosition,NameTextSize,ShowContainerName,ShowMachineName,ShowItemName"),
-                // 液體頁：顯示機器裡的液體從機器頁搬來，排在單獨的容器的設定後面；顯示「沒濾材」（1.5.0）排在顯示純度後面
-                (SettingPage.Water, "ShowWaterVolume,ShowWaterPurity,ShowNoFilter,ShowMachineWater"),
+                // 液體頁：顯示機器裡的液體從機器頁搬來，排在單獨的容器的設定後面；顯示「沒濾材」（1.5.0）排在顯示純度後面；
+                // 1.12.0 的顯示液體名稱排在顯示純度下面（顯示「沒濾材」上面）
+                (SettingPage.Water, "ShowWaterVolume,ShowWaterPurity,ShowLiquidName,ShowNoFilter,ShowMachineWater"),
                 (SettingPage.Batteries, "ShowBatteryCharge,ShowBatteryTonightCharge"),
                 // 1.6.0 第 ④ 段測完：在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示從狀態圖示頁搬來，放在最上面兩列
                 // 1.8.0：顯示反應爐後面依序是水培礦物質範圍警告（1.7.0 以前在「顯示原因」下面）、忽略沒裝電池的冰箱（從拿掉的特殊頁搬來）、
@@ -4482,8 +4491,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 顯示藥品純度排在金屬錠純度後面；顯示模組加成（1.5.0）排在物品頁最後
                 // 1.6.0：還剩幾個在使用次數後面；DNA 資料碟的特性、螢光莓的品質、酒的價值接在模組加成後面（TODO 定的順序）；
                 // 顯示特殊模組名稱排在模組加成正下面；1.8.0 第 ② 段：酒的價值後面依序是熱量、卡帶的曲名、卡帶的「已有」（主線定的位置；
-                // 心智重編程器原本接在最後，搬到機器頁）；決定 562：顯示報廢機器狀態在還剩幾個正下面
-                (SettingPage.Items, "ShowStolenHeat,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
+                // 心智重編程器原本接在最後，搬到機器頁）；決定 562：顯示報廢機器狀態在還剩幾個正下面；
+                // 1.12.0 第二段：顯示違禁品等級在顯示贓物熱度正下面、顯示密碼解序器晶片種類在顯示特殊模組名稱正下面
+                (SettingPage.Items, "ShowStolenHeat,ShowContrabandLevel,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDesequencerChipType,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
                     + "ShowCalories,ShowCassetteTracks,ShowCassetteHaveOne"),
                 // 動物（1.6.0 第 ② 段）：物品頁後面，性別、年齡和體重、狀態、健康值；第 ④ 段在最後加顯示飼料，
                 // 測完在最上面加在箱子上顯示動物圖示；1.8.0 在顯示飼料下面加飼料那行顯示；決定 592 在年齡下面加魚的體重和肉量
@@ -4497,7 +4507,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 特殊：1.5.0～1.7.0 的最後一頁，只有忽略沒裝電池的冰箱；1.8.0 搬到機器頁、拿掉這頁
             };
             var all = SettingDefs.All;
-            Eq(all.Count, 79, "設定共 79 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格；1.11.0 第二段加槍械頁的 8 列）");
+            Eq(all.Count, 82, "設定共 82 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格；1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類）");
             Eq(SettingDefs.PageCount, 11, "11 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器；1.11.0 第二段在掃描器前面加槍械）");
             Eq(Enum.GetNames(typeof(SettingPage)).Length, SettingDefs.PageCount, "PageCount 和 SettingPage 的個數一樣");
             Check(!Enum.GetNames(typeof(SettingPage)).Contains("Special"), "沒有特殊頁");
@@ -4507,7 +4517,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (page, keys) in expected)
                 Eq(string.Join(",", all.Where(d => d.Page == page).Select(d => d.Key)), keys, $"{page} 頁裡的順序");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的 Index");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 79, "key 不重複");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 82, "key 不重複");
 
             // 預設值：開關
             // WrapLongNames 1.4.0 起預設開；忽略沒裝電池的冰箱預設關（更新後畫面不變）；水分收集器裝滿才打勾預設關
@@ -4558,8 +4568,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("ShowWaterVolume", "Off,ExceptEmpty,Always", "Always"),
                 // 1.11.0 第二段：印表機晶片的「已有」三選一，預設含可編程
                 ("ShowPrinterChipHaveOne", "Off,ChipsOnly,WithProgrammable", "WithProgrammable"),
+                // 1.12.0：顯示液體名稱三選一，預設純度前
+                ("ShowLiquidName", "Off,BeforePurity,AfterPurity", "BeforePurity"),
+                // 1.12.0 第二段：顯示違禁品等級四選一，預設全部
+                ("ShowContrabandLevel", "Off,All,MidAndUp,HighAndUp", "All"),
             };
-            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 26 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一，加晶片的「已有」）");
+            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 28 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一，加晶片的「已有」，加顯示液體名稱，加顯示違禁品等級）");
             foreach (var (key, names, def) in choices)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4574,7 +4588,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var percents = new (string key, SettingPage page, string def)[] { ("InfoBoxOpacity", SettingPage.General, "90"), ("StatusIconOpacity", SettingPage.Icons, "80") };
             Eq(string.Join(",", all.Where(d => d.IsPercent).Select(d => d.Key)), "InfoBoxOpacity,StatusIconOpacity", "百分比的設定兩個");
             Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "RatGenesShown", "勾選列一個（顯示哪些基因）");
-            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 79, "每個設定都是開關、下拉、百分比、勾選列其中一種");
+            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 82, "每個設定都是開關、下拉、百分比、勾選列其中一種");
             foreach (var (key, page, def) in percents)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4661,8 +4675,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(name, value.ToString(), $"{key} 的名稱就是數字");
                 }
             }
-            Eq(written.Count, 79, "寫出 79 個");
-            Eq(toggles, 50, "開關 50 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重；加掃描器頁的四格、顯示液體量改成三選一，加四減一；1.11.0 第二段加槍械頁的 7 個開關）");
+            Eq(written.Count, 82, "寫出 82 個");
+            Eq(toggles, 51, "開關 51 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重；加掃描器頁的四格、顯示液體量改成三選一，加四減一；1.11.0 第二段加槍械頁的 7 個開關；1.12.0 第二段加顯示密碼解序器晶片種類）");
             Eq(percentCount, 2, "百分比 2 個");
             Eq(written["InfoBoxOpacity"], "45", "百分比寫數字");
             Eq(written["KeyMode"], "Toggle", "寫出去的是名稱（照 enum 的大小寫）");
@@ -5328,16 +5342,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var all = Rules.ExtraLines(EnL, AllExtras(), All);
             Eq(Join(all), "Heat 45% / Dur 320 / High / Uses 3", "行序：熱度、耐久度、純度、使用次數");
             Eq(string.Join(",", all.Select(l => l.Color)), "Red,White,White,White", "顏色：只有熱度紅");
-            var tank = Rules.WithExtras(Rules.WithName("Tank", true, Rules.WaterLines(EnL, Water(4000000, 9852), All)), EnL, AllExtras(), All);
+            var tank = Rules.WithExtras(Rules.WithName("Tank", true, Rules.WaterLines(EnL, Water(4000000, 9852), NoLiquidName)), EnL, AllExtras(), NoLiquidName);
             Eq(Join(tank), "Tank / Heat 45% / 98.5% / 4000ml / Dur 320 / High / Uses 3",
                 "名稱、熱度、比例、液量、耐久度、純度、使用次數");
             Eq(tank[0].Color, LineColor.Name, "名稱照樣淡藍、在第一行");
             var m = FullMachine();
             m.Name = "Purifier A";
-            var machine = Rules.WithExtras(Rules.MachineLines(EnL, m, All), EnL, Heat(75), All);
+            var machine = Rules.WithExtras(Rules.MachineLines(EnL, m, NoLiquidName), EnL, Heat(75), NoLiquidName);
             Eq(Join(machine), "Purifier A / Max purity / Heat 75% / 99.0% / 4000ml / 87kJ", "熱度在原因下面、機器的其他行上面");
             Eq(string.Join(",", machine.Select(l => l.Color)), "Name,Orange,Red,White,White,Red", "機器：電不夠紅、熱度紅");
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, RunningMachine(), All), EnL, Heat(75), All)), "Heat 75% / 99.0% / 4000ml / 3 days / 87kJ",
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, RunningMachine(), NoLiquidName), EnL, Heat(75), NoLiquidName)), "Heat 75% / 99.0% / 4000ml / 3 days / 87kJ",
                 "運作中的機器：熱度在最上面、剩幾天在電前面");
             Eq(Join(Rules.WithExtras(Rules.BatteryLines(8, All), Hant, Heat(25), All)), "熱 25% / 8kJ", "熱度在電池（沒有前綴）上面");
             Eq(Join(Rules.WithExtras(null, HantL, Heat(25), All)), "熱度 25%", "其他物品（不是本來那幾種）只有熱度");
@@ -5368,10 +5382,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static readonly string[] PrefixFields = { "Days", "Output", "Heat", "Uses", "Durability", "Filter" };
 
         /// <summary>
-        /// 長短會換的欄位：上面六個加反應爐的完好度、報廢機器的零件與充能（三個都不在 cfg_prefix_tip 的對照裡）。
+        /// 長短會換的欄位：上面六個加反應爐的完好度、報廢機器的零件、充能與違禁品（1.12.0，四個都不在 cfg_prefix_tip 的對照裡）。
         /// 彈藥復裝機的清洗前綴（Cleaning）決定 610 拿掉：清洗那行改成整行一組字。
         /// </summary>
-        static readonly string[] LongShortFields = PrefixFields.Concat(new[] { "Integrity", "Parts", "Charge", "GunStats" }).ToArray();
+        static readonly string[] LongShortFields = PrefixFields.Concat(new[] { "Integrity", "Parts", "Charge", "GunStats", "Contraband" }).ToArray();
 
         /// <summary>六個欄位畫出來的字（剩幾天用 3 天的例子，和 cfg_prefix_tip 的對照一樣）。</summary>
         static IEnumerable<string> PrefixesOf(Strings s) =>
@@ -5425,24 +5439,24 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             var m = RunningMachine();
             m.Name = "Purifier A";
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(Hant, m, All), Hant, AllExtras(), All)),
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(Hant, m, NoLiquidName), Hant, AllExtras(), NoLiquidName)),
                 "Purifier A / 熱 45% / 99.0% / 4000ml / 3天 / 87kJ / 耐 320 / 高純度 / 剩 3", "繁中短：整個標籤");
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(HantL, m, All), HantL, AllExtras(), All)),
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(HantL, m, NoLiquidName), HantL, AllExtras(), NoLiquidName)),
                 "Purifier A / 熱度 45% / 99.0% / 4000ml / 剩3天 / 87kJ / 耐久 320 / 高純度 / 剩餘 3", "繁中長：整個標籤");
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(HansL, m, All), HansL, AllExtras(), All)),
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(HansL, m, NoLiquidName), HansL, AllExtras(), NoLiquidName)),
                 "Purifier A / 热度 45% / 99.0% / 4000ml / 剩3天 / 87kJ / 耐久 320 / 高纯度 / 剩余 3", "簡中長：整個標籤");
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, m, All), EnL, AllExtras(), All)),
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(EnL, m, NoLiquidName), EnL, AllExtras(), NoLiquidName)),
                 "Purifier A / Heat 45% / 99.0% / 4000ml / 3 days / 87kJ / Dur 320 / High / Uses 3", "英文長：整個標籤");
-            Eq(Join(Rules.WithExtras(Rules.MachineLines(En, m, All), En, AllExtras(), All)),
+            Eq(Join(Rules.WithExtras(Rules.MachineLines(En, m, NoLiquidName), En, AllExtras(), NoLiquidName)),
                 "Purifier A / H 45% / 99.0% / 4000ml / 3d / 87kJ / D 320 / High / U 3", "英文短：整個標籤");
-            Eq(Join(Rules.MachineLines(HantL, FullMachine(), All)), "已淨化完 / 99.0% / 4000ml / 87kJ", "繁中長：有原因的機器");
-            Eq(Join(Rules.MachineLines(EnL, Converter("5.6"), All)), "-5.6" + C, "英文長：電流轉換器");
-            Eq(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Empty }, All).Count, 0, "繁中長：沒放電池，沒有電那行");
-            Eq(Join(Rules.WaterLines(EnL, Water(2000000, 9852), All)), "98.5% / 2000ml", "英文長：比例、液量");
-            Eq(Join(Rules.WaterLines(HantL, Water(2000000, 9852), All)), "98.5% / 2000ml", "繁中長：比例、液量");
-            Eq(Join(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), All)), "98.5% / Almost full", "英文長：估計");
+            Eq(Join(Rules.MachineLines(HantL, FullMachine(), NoLiquidName)), "已淨化完 / 99.0% / 4000ml / 87kJ", "繁中長：有原因的機器");
+            Eq(Join(Rules.MachineLines(EnL, Converter("5.6"), NoLiquidName)), "-5.6" + C, "英文長：電流轉換器");
+            Eq(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Empty }, NoLiquidName).Count, 0, "繁中長：沒放電池，沒有電那行");
+            Eq(Join(Rules.WaterLines(EnL, Water(2000000, 9852), NoLiquidName)), "98.5% / 2000ml", "英文長：比例、液量");
+            Eq(Join(Rules.WaterLines(HantL, Water(2000000, 9852), NoLiquidName)), "98.5% / 2000ml", "繁中長：比例、液量");
+            Eq(Join(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), NoLiquidName)), "98.5% / Almost full", "英文長：估計");
             Eq(Join(Rules.BatteryLines(8, All)), "8kJ", "電池沒有前綴（長短一樣）");
-            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Reason = Reason.NoCard, Power = PowerKind.Converter, PowerCost = "6" }, new Display { MachinePower = false })), "No card",
+            Eq(Join(Rules.MachineLines(EnL, new MachineInfo { Reason = Reason.NoCard, Power = PowerKind.Converter, PowerCost = "6" }, new Display { MachinePower = false, LiquidName = LiquidNameMode.Off })), "No card",
                 "原因沒有前綴（長短一樣）");
         }
 
@@ -5580,25 +5594,25 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq((int)Rules.Zwsp, 0x200B, "零寬空格是 U+200B");
             Eq(Rules.VolumeText(750000, 750000), "750" + Rules.Zwsp + "ml", "液量那行：750、零寬空格、ml");
             Check(!Regex.IsMatch(Rules.VolumeText(750000, 750000), "^(750)ml$"), "繁中 mod 的 ^(750)ml$ 對不上");
-            var raw = Rules.WaterLines(EnL, Water(750000, 9852), All);
+            var raw = Rules.WaterLines(EnL, Water(750000, 9852), NoLiquidName);
             Eq(raw.Last().Text, "750" + Rules.Zwsp + "ml", "資訊框畫的液量含零寬空格（液量是最後一行）");
-            Check(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), All).Last().Text.IndexOf(Rules.Zwsp) < 0, "估計的字不夾零寬空格");
+            Check(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), NoLiquidName).Last().Text.IndexOf(Rules.Zwsp) < 0, "估計的字不夾零寬空格");
 
             // 資訊框的兩行：沒有前綴、白字、長短一樣、不觸發換短拆兩行；8 種語言（含繁中）都一樣
             foreach (var (s, what) in new[] { (En, "英文短"), (EnL, "英文長"), (Hans, "簡中短"), (HansL, "簡中長"), (Hant, "繁中短"), (HantL, "繁中長") })
-                Eq(Join(Rules.WaterLines(s, Water(250000, 7000), All)), "70.0% / 250ml", $"液體兩行：{what}（比例在上、液量在下）");
-            var two = Rules.WaterLines(EnL, Water(250000, 7000), All);
+                Eq(Join(Rules.WaterLines(s, Water(250000, 7000), NoLiquidName)), "70.0% / 250ml", $"液體兩行：{what}（比例在上、液量在下）");
+            var two = Rules.WaterLines(EnL, Water(250000, 7000), NoLiquidName);
             Check(two.All(l => l.Color == LineColor.White && l.Prefix == null && l.Short == l.Text && l.Kind == LineKind.Normal), "液體兩行：白字、沒有前綴、長短一樣");
             Eq(Rules.ChooseForm(two, 1f, FakeMeasure(8f)), LabelForm.Normal, "液體兩行不觸發換短、拆兩行（不再作用）");
-            Eq(Join(Rules.WaterLines(EnL, Water(0, 0), All)), "0ml", "空的容器只寫液量");
-            Eq(Join(Rules.WaterLines(EnL, Water(250000, 7000), new Display { WaterVolume = WaterVolumeMode.Off })), "70.0%", "關掉液量：只有純度");
-            Eq(Join(Rules.WaterLines(EnL, Water(250000, 7000), new Display { WaterPurity = PurityFormat.Off })), "250ml", "關掉純度：只有液量");
-            Eq(Join(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), All)), "98.5% / Almost full", "沒刻度：估計的字也沒有前綴");
-            Eq(Join(Rules.WaterLines(EnL, Water(250000, 9600), All, FiltersOf((0, 400)))), "Filter 0 / 96.0% / 250ml", "水罐：濾材那行在比例、液量上面");
+            Eq(Join(Rules.WaterLines(EnL, Water(0, 0), NoLiquidName)), "0ml", "空的容器只寫液量");
+            Eq(Join(Rules.WaterLines(EnL, Water(250000, 7000), new Display { WaterVolume = WaterVolumeMode.Off, LiquidName = LiquidNameMode.Off })), "70.0%", "關掉液量：只有純度");
+            Eq(Join(Rules.WaterLines(EnL, Water(250000, 7000), new Display { WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "250ml", "關掉純度：只有液量");
+            Eq(Join(Rules.WaterLines(EnL, Water(3800000, 9852, exact: false), NoLiquidName)), "98.5% / Almost full", "沒刻度：估計的字也沒有前綴");
+            Eq(Join(Rules.WaterLines(EnL, Water(250000, 9600), NoLiquidName, FiltersOf((0, 400)))), "Filter 0 / 96.0% / 250ml", "水罐：濾材那行在比例、液量上面");
             // 機器裡的液體共用同一套
             var still = new MachineInfo { Name = "Still", Water = Water(250000, 7000), Power = PowerKind.Battery, Energy = 50 };
-            Eq(Join(Rules.MachineLines(HantL, still, All)), "Still / 70.0% / 250ml / 50kJ", "機器裡的液體也是兩行");
-            Eq(Join(Rules.MachineLines(HantL, still, new Display { MachineWater = false })), "Still / 50kJ", "關掉機器裡的液體：沒有那兩行");
+            Eq(Join(Rules.MachineLines(HantL, still, NoLiquidName)), "Still / 70.0% / 250ml / 50kJ", "機器裡的液體也是兩行");
+            Eq(Join(Rules.MachineLines(HantL, still, new Display { MachineWater = false, LiquidName = LiquidNameMode.Off })), "Still / 50kJ", "關掉機器裡的液體：沒有那兩行");
 
             // 說明：{0} 是資訊框實際畫的字（液量含零寬空格）
             var liquidLangs = new (string lang, Strings longS)[] { (Lang.En, EnL), (Lang.ZhHans, HansL), (Lang.ZhHant, HantL), ("ru", null), ("de", null), ("ja", null), ("fr", null), ("es", null), ("pl", null) };
@@ -5900,7 +5914,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!Rules.ConverterServiceTonight(true, true, false, true), "結算時取消勾選過的：照舊不啟用");
 
             // 電那行：負號＋錢＋信用點圖示、沒有前綴、打開格式標籤（Rich）、一律白字；沒電源一律不寫
-            var paid = Rules.MachineLines(HantL, Converter("6"), All);
+            var paid = Rules.MachineLines(HantL, Converter("6"), NoLiquidName);
             Eq(paid.Count, 1, "接轉換器：一行");
             Eq(paid[0].Text, "-6" + C, "-6₡（負號在前、信用點圖示緊接在數字後面）");
             Check(paid[0].Short == paid[0].Text && paid[0].Prefix == null, "沒有前綴：長短一樣、不拆");
@@ -5908,24 +5922,24 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Rules.Rows(paid, LabelForm.Split).All(l => l.Kind == LineKind.Rich), "拆兩行（這行不拆）也帶著 Rich");
             Eq(Rules.CostText("6"), "-6" + C, "CostText：負號＋錢＋圖示");
             Eq(Rules.CostText("6/8/14"), "-6/8/14" + C, "CostText：負號只在最前面一個");
-            var paidRed = Rules.MachineLines(EnL, Converter("6", true), All);
+            var paidRed = Rules.MachineLines(EnL, Converter("6", true), NoLiquidName);
             Check(Join(paidRed) == "-6" + C && paidRed[0].Color == LineColor.White, "有錢可寫時一律白字（Insufficient 也不紅；照理不會同時成立）");
-            Check(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, All).All(l => l.Kind == LineKind.Normal), "電池那行不是 Rich");
+            Check(Rules.MachineLines(HantL, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, NoLiquidName).All(l => l.Kind == LineKind.Normal), "電池那行不是 Rich");
             Eq(C, "<sprite name=\"c\" tint=1 >", "信用點圖示的預設和遊戲 CreditIcon() 一樣");
-            Eq(Rules.MachineLines(HantL, Converter(null, true), All).Count, 0, "轉換器關著、停電、服務沒啟用：不寫電那行（以前是紅字「電力 -」）");
-            Eq(Rules.MachineLines(HantL, Converter(null, false), All).Count, 0, "白天按次的機器關著或停電、別的 mod 沒有價錢的機器：不寫電那行");
-            Eq(Join(Rules.MachineLines(EnL, Converter("6/8/14"), All)), "-6/8/14" + C, "瓶子印表機：-6/8/14₡");
-            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.NoStorage }, All).Count, 0, "超科技供得了：不寫電那行");
-            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.NoStorage, Insufficient = true }, All).Count, 0, "超科技供不了：不寫電那行（缺電由原因那行寫）");
-            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 0, Insufficient = true }, All)[0].Text, "0kJ", "電池剩 0：紅字 0kJ 照寫");
-            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 0, Insufficient = true }, All)[0].Color, LineColor.Red, "電池剩 0：紅字");
+            Eq(Rules.MachineLines(HantL, Converter(null, true), NoLiquidName).Count, 0, "轉換器關著、停電、服務沒啟用：不寫電那行（以前是紅字「電力 -」）");
+            Eq(Rules.MachineLines(HantL, Converter(null, false), NoLiquidName).Count, 0, "白天按次的機器關著或停電、別的 mod 沒有價錢的機器：不寫電那行");
+            Eq(Join(Rules.MachineLines(EnL, Converter("6/8/14"), NoLiquidName)), "-6/8/14" + C, "瓶子印表機：-6/8/14₡");
+            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.NoStorage }, NoLiquidName).Count, 0, "超科技供得了：不寫電那行");
+            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.NoStorage, Insufficient = true }, NoLiquidName).Count, 0, "超科技供不了：不寫電那行（缺電由原因那行寫）");
+            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 0, Insufficient = true }, NoLiquidName)[0].Text, "0kJ", "電池剩 0：紅字 0kJ 照寫");
+            Eq(Rules.MachineLines(EnL, new MachineInfo { Power = PowerKind.Battery, Energy = 0, Insufficient = true }, NoLiquidName)[0].Color, LineColor.Red, "電池剩 0：紅字");
             // 沒有電那行時紅字的判斷照舊：今晚會跑、沒有別的原因就是缺電、⚠，資訊框只剩原因那行
             foreach (var (power, what) in new[] { (PowerKind.Empty, "電池槽空"), (PowerKind.Converter, "轉換器今晚沒電"), (PowerKind.NoStorage, "超科技、別的 mod 的容量 0 電源供不了") })
             {
                 var noLine = new MachineInfo { Power = power, Insufficient = true };
                 MachineLogic.Judge(noLine, MachineKind.Other, new MachineFacts { RunsTonight = true }, true, false, false);
                 Check(noLine.Reason == Reason.NoPower && noLine.Status.Icon == Warn, $"{what}：原因缺電、⚠");
-                Eq(Join(Rules.MachineLines(EnL, noLine, All)), "No power", $"{what}：資訊框只有缺電");
+                Eq(Join(Rules.MachineLines(EnL, noLine, NoLiquidName)), "No power", $"{what}：資訊框只有缺電");
                 Check(Rules.StopsTonight(noLine), $"{what}：今晚不會動（藏剩幾天）");
             }
             // 紅字的條件不成立時（超科技供得了、白天按次用電的機器接超科技或關著的轉換器：每晚耗電 0 不判斷）：沒有電那行，也沒有缺電、⚠
@@ -5935,9 +5949,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var quiet = new MachineInfo { Power = power };
                 MachineLogic.Judge(quiet, MachineKind.Other, new MachineFacts(), true, false, false);
                 Check(quiet.Reason == Reason.None && quiet.Status.Icon == StatusIcon.None, $"{what}：沒有缺電、沒有 ⚠");
-                Eq(Rules.MachineLines(EnL, quiet, All).Count, 0, $"{what}：資訊框沒有電那行");
+                Eq(Rules.MachineLines(EnL, quiet, NoLiquidName).Count, 0, $"{what}：資訊框沒有電那行");
             }
-            Eq(Rules.MachineLines(EnL, Converter("6"), new Display { MachinePower = false }).Count, 0, "跟著「顯示機器電量」");
+            Eq(Rules.MachineLines(EnL, Converter("6"), new Display { MachinePower = false, LiquidName = LiquidNameMode.Off }).Count, 0, "跟著「顯示機器電量」");
             // 缺電的原因、⚠ 照舊走 Insufficient
             var noPowerInfo = new MachineInfo { Power = PowerKind.Converter, Insufficient = true };
             MachineLogic.Judge(noPowerInfo, MachineKind.Other, new MachineFacts(), true, false, false);
@@ -5945,7 +5959,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 量字寬：Rich 的行用打開格式標籤的量法（假的量法：打開時圖示算 4 寬、關著時照字數）
             float Measure(string s, bool rich) => rich ? s.Replace(C, "").Length * 2.25f + 4f : s.Length * 2.25f;
             // 決定 189 起錢那行沒有前綴，不觸發換短、拆兩行；有前綴的 Rich 行照打開的量法量，這裡用自己組的行測量法本身
-            Eq(Rules.ChooseForm(Rules.MachineLines(EnL, Converter("6"), All), 14.65f, (s, rich) => 999f), LabelForm.Normal, "錢那行沒有前綴：多寬都維持 Normal");
+            Eq(Rules.ChooseForm(Rules.MachineLines(EnL, Converter("6"), NoLiquidName), 14.65f, (s, rich) => 999f), LabelForm.Normal, "錢那行沒有前綴：多寬都維持 Normal");
             var lines = new List<Line> { Line.Prefixed("Pwr", "E", "6" + C, LineColor.White, LineKind.Rich) };
             Eq(Rules.ChooseForm(lines, 14.65f, Measure), LabelForm.Short, "一格寬：照打開的量法 Pwr 6₡ 放不下、E 6₡ 放得下（關著量的話標籤原文二十幾個字會變成拆兩行）");
             Eq(Rules.ChooseForm(lines, 14.65f, (s, rich) => s.Length * 2.25f), LabelForm.Split, "對照：不照 Rich 量會誤判成拆兩行");
@@ -5958,9 +5972,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// </summary>
         static void Power189()
         {
-            string Battery(Strings s) => Join(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, All));
-            string Nightly(Strings s) => Join(Rules.MachineLines(s, Converter(Rules.Credits(4, 1.5f)), All));
-            string PerUse(Strings s) => Join(Rules.MachineLines(s, Converter(Rules.CreditList(new[] { 6, 8, 14 })), All));
+            string Battery(Strings s) => Join(Rules.MachineLines(s, new MachineInfo { Power = PowerKind.Battery, Energy = 41 }, NoLiquidName));
+            string Nightly(Strings s) => Join(Rules.MachineLines(s, Converter(Rules.Credits(4, 1.5f)), NoLiquidName));
+            string PerUse(Strings s) => Join(Rules.MachineLines(s, Converter(Rules.CreditList(new[] { 6, 8, 14 })), NoLiquidName));
             Eq($"{Battery(EnL)}|{Nightly(EnL)}|{PerUse(EnL)}", $"41kJ|-6{C}|-6/8/14{C}", "資訊框：41kJ、-6₡、-6/8/14₡");
             foreach (var lang in new[] { "en", "zh", "zh-Hant", "ru", "de", "ja", "fr", "es", "pl" })
             {
@@ -6209,7 +6223,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(!renderer.Contains("MainLiquid") && !renderer.Contains("WrapLiquidRows"), "主成分那行的換行拿掉了");
             string mod = Src("ItemQuickInfoMod.cs");
             Check(mod.Contains("Rules.CreditIcon = GeneralHelper.CreditIcon();") && !mod.Contains("GameText"), "Init：信用點圖示照遊戲的寫法；液體名稱的查法拿掉了");
-            Check(!Src("GameState.cs").Contains("MechanicText") && !Src("Strings.cs").Contains("LiquidName"), "液體名稱的查法拿掉了");
+            Check(!Src("GameState.cs").Contains("MechanicText") && !Src("Strings.cs").Contains("GameText"), "1.4.0 第⑥段的液體名稱查法（遊戲字串表）拿掉了（1.12.0 的液體名稱是 mod 自己的短名表）");
             string settings = Src("Settings.cs");
             Check(settings.Contains("DrugPurity = On(SettingDefs.ShowDrugPurity),") && settings.Contains("Idle = (IdleIconMode)Get(SettingDefs.ShowIdleIcon),")
                 && settings.Contains("(IdleIconMode)Get(SettingDefs.ShowIdleIcon) != IdleIconMode.Off"), "Settings：藥品純度、閒置三選一照設定讀");
@@ -6276,7 +6290,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 資訊框的行序：名稱、原因、礦物質、水…；沒有原因時礦物質是第一行（名稱後面）；橘字、沒有前綴
             var hydro = LoadedMachine();
             hydro.Mineral = MachineLogic.CheckMineral(true, true, Nutri, 300, Level, Range);
-            var lines = Rules.MachineLines(HantL, hydro, All);
+            var lines = Rules.MachineLines(HantL, hydro, NoLiquidName);
             Eq(Join(lines), "Hydro A / 礦物質太多 / 98.5% / 4000ml / 剩2天 / 成品 7 / +4kJ / 87kJ", "沒有原因：名稱後面第一行是礦物質");
             Eq(lines[1].Color, LineColor.Orange, "礦物質那行橘字");
             Check(lines[1].Prefix == null && lines[1].Short == lines[1].Text, "礦物質那行沒有前綴、長短一樣");
@@ -6285,16 +6299,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(info[0].Text, "礦物質太多", "名稱在 Top：礦物質是資訊框的第一行");
             hydro.Reason = Reason.NoWater;
             hydro.Mineral = low;
-            Eq(Join(Rules.MachineLines(EnL, hydro, All)), "Hydro A / No water / Low minerals / 98.5% / 4000ml / Output 7 / +4kJ / 87kJ",
+            Eq(Join(Rules.MachineLines(EnL, hydro, NoLiquidName)), "Hydro A / No water / Low minerals / 98.5% / 4000ml / Output 7 / +4kJ / 87kJ",
                 "有原因：名稱、原因、礦物質、水…（有原因不寫剩幾天）");
-            Eq(Join(Rules.MachineLines(HansL, hydro, new Display { MachineReason = false, MachineWater = false, MachineName = false, MachineOutput = false, MachinePower = false, MachineTonightNet = false })),
+            Eq(Join(Rules.MachineLines(HansL, hydro, new Display { MachineReason = false, MachineWater = false, MachineName = false, MachineOutput = false, MachinePower = false, MachineTonightNet = false, LiquidName = LiquidNameMode.Off })),
                 "矿物质太少", "只跟著新設定：顯示原因、顯示機器裡的水關掉也照寫");
             hydro.Mineral = MachineLogic.CheckMineral(true, true, Nutri, 120, Level, Range);
-            Eq(Join(Rules.MachineLines(EnL, hydro, All)), "Hydro A / No water / 98.5% / 4000ml / Output 7 / +4kJ / 87kJ", "範圍內：沒有礦物質那行");
+            Eq(Join(Rules.MachineLines(EnL, hydro, NoLiquidName)), "Hydro A / No water / 98.5% / 4000ml / Output 7 / +4kJ / 87kJ", "範圍內：沒有礦物質那行");
             Check(Rules.MineralText(EnL, MineralLevel.Ok) == null, "範圍內：沒有字");
             // 循環水養殖系統照舊（⚠ 的濾材在原因後面，礦物質不會出現）
             var ras = new MachineInfo { Name = "RAS", Reason = Reason.NoPower, Filters = new FilterInfo(), Power = PowerKind.Battery, Energy = 2, Insufficient = true };
-            Eq(Join(Rules.MachineLines(EnL, ras, All)), "RAS / No power / No filter / 2kJ", "循環水養殖系統照舊：名稱、原因、沒濾材、電");
+            Eq(Join(Rules.MachineLines(EnL, ras, NoLiquidName)), "RAS / No power / No filter / 2kJ", "循環水養殖系統照舊：名稱、原因、沒濾材、電");
 
             // 設定：決定 181 起在機器頁、預設開（1.4.0 第⑦段在 Status icons 頁）；1.8.0 從「顯示原因」下面搬到「顯示反應爐」下面；
             // 從舊 ModConfig 搬時沒有這個 key 用預設
@@ -6509,17 +6523,17 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
             // ── 資訊框的行（Rules.MachineLines）──
             var named = JudgeLikeRead(F, new MachineFacts { BatteryEmpty = true, UsableCount = 2 }, PowerKind.Empty, true, true, inputsEmpty: false, name: "Storage");
-            Eq(Join(Rules.MachineLines(EnL, named, All)), "Storage", "被忽略的冰箱（有東西）：只剩名稱，沒有缺電");
+            Eq(Join(Rules.MachineLines(EnL, named, NoLiquidName)), "Storage", "被忽略的冰箱（有東西）：只剩名稱，沒有缺電");
             var namedEmpty = JudgeLikeRead(F, new MachineFacts { BatteryEmpty = true }, PowerKind.Empty, true, true, inputsEmpty: true, name: "Storage");
-            Eq(Join(Rules.MachineLines(EnL, namedEmpty, All)), "Storage", "被忽略的冰箱（空的）：只剩名稱，沒有缺料");
-            Eq(Rules.MachineLines(EnL, JudgeLikeRead(F, new MachineFacts { BatteryEmpty = true, UsableCount = 2 }, PowerKind.Empty, true, true, inputsEmpty: false), All).Count, 0,
+            Eq(Join(Rules.MachineLines(EnL, namedEmpty, NoLiquidName)), "Storage", "被忽略的冰箱（空的）：只剩名稱，沒有缺料");
+            Eq(Rules.MachineLines(EnL, JudgeLikeRead(F, new MachineFacts { BatteryEmpty = true, UsableCount = 2 }, PowerKind.Empty, true, true, inputsEmpty: false), NoLiquidName).Count, 0,
                 "被忽略、沒取名的冰箱：沒有資訊框（沒有電那行、沒有原因）");
             var shown = JudgeLikeRead(F, new MachineFacts { BatteryEmpty = true, UsableCount = 2 }, PowerKind.Empty, true, false, inputsEmpty: false, name: "Storage");
-            Eq(Join(Rules.MachineLines(EnL, shown, All)), "Storage / No power", "設定關：名稱＋缺電（和改之前一樣）");
+            Eq(Join(Rules.MachineLines(EnL, shown, NoLiquidName)), "Storage / No power", "設定關：名稱＋缺電（和改之前一樣）");
             var shownEmpty = JudgeLikeRead(F, new MachineFacts { BatteryEmpty = true }, PowerKind.Empty, true, false, inputsEmpty: true, name: "Storage");
-            Eq(Join(Rules.MachineLines(EnL, shownEmpty, All)), $"Storage / {EnL.NoInput}", "設定關、空的：名稱＋缺料");
+            Eq(Join(Rules.MachineLines(EnL, shownEmpty, NoLiquidName)), $"Storage / {EnL.NoInput}", "設定關、空的：名稱＋缺料");
             var battery0 = JudgeLikeRead(F, new MachineFacts { UsableCount = 2 }, PowerKind.Battery, true, true, inputsEmpty: false, name: "Cold");
-            Eq(Join(Rules.MachineLines(EnL, battery0, All)), "Cold / No power / " + Rules.Kj(0), "設定開、裝了電量 0 的電池：照舊缺電＋紅字 0kJ");
+            Eq(Join(Rules.MachineLines(EnL, battery0, NoLiquidName)), "Cold / No power / " + Rules.Kj(0), "設定開、裝了電量 0 的電池：照舊缺電＋紅字 0kJ");
 
             // ── 箱子上的圖示：被忽略的冰箱是沒有狀態的一台 ──
             var ignoredStatus = JudgeLikeRead(F, new MachineFacts { BatteryEmpty = true, UsableCount = 2 }, PowerKind.Empty, true, true, inputsEmpty: false).Status;
@@ -6660,6 +6674,21 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!SettingDefs.TryReadTab(bad, out _), $"window.tab {bad} 不收（從第一頁開）");
                 Check(!SettingDefs.TryReadTab(bad, true, out _), $"1.10.0 以前的 window.tab {bad} 不收");
             }
+            // GPT 發布審查 2026-12-19-2304 #2（記的 TODO，1.12.0 改）：1.10.0 以前只有 10 頁（0～9），舊檔的 10 是無效的（手改、壞掉的檔），
+            // 先照舊的頁數檢查原值再搬，不能被當成現在的掃描器頁收下；1.11.0 起寫的 10 照讀（掃描器頁）
+            Check(!SettingDefs.TryReadTab(10, true, out _), "1.10.0 以前的 window.tab 10 不收（那時只有 0～9）");
+            Check(SettingDefs.TryReadTab(10, false, out int newTen) && newTen == (int)SettingPage.Scanners, "1.11.0 起的 window.tab 10（beforeFirearms＝false）照讀、是掃描器頁");
+            Eq(SettingDefs.OldPageCount, 10, "1.10.0 以前的分頁數 10（加掃描器頁以後）");
+            for (int tab = -2; tab < 13; tab++)
+            {
+                bool okOld = SettingDefs.TryReadTab(tab, true, out int gotOld);
+                bool expectOld = tab >= 0 && tab <= 9;
+                Eq(okOld, expectOld, $"1.10.0 以前的 window.tab {tab}：{(expectOld ? "收" : "不收")}");
+                if (expectOld) Eq(gotOld, tab == 9 ? 10 : tab, $"1.10.0 以前的 window.tab {tab} 打開第 {(tab == 9 ? 10 : tab)} 頁");
+                bool okNew = SettingDefs.TryReadTab(tab, false, out int gotNew);
+                Eq(okNew, tab >= 0 && tab <= 10, $"1.11.0 起的 window.tab {tab}：{(tab >= 0 && tab <= 10 ? "收" : "不收")}");
+                if (okNew) Eq(gotNew, tab, $"1.11.0 起的 window.tab {tab} 照原頁");
+            }
             Eq((int)SettingPage.Machines, 4, "機器頁是第 4 頁（從 0 數）");
 
             // ── 說明：9 種語言，{0}＝那個語言資訊框的「缺電」 ──
@@ -6795,7 +6824,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // ── 數值的字──
             Eq(ModuleRules.BonusText(16), "+16%", "正數加 +");
             Eq(ModuleRules.BonusText(-5), "-5%", "負數用 ASCII 的 -（和 -8kJ、-6₡ 一樣）");
-            Eq(ModuleRules.BonusText(0), "0%", "0（不會出現）不加號");
+            Eq(ModuleRules.BonusText(0), "+0%", "0（自學習演算法還沒長出數值時才會出現）也加 +");
             Eq(ModuleRules.BonusText(int.MinValue), "-2147483648%", "int 最小值不溢位");
 
             // ── 那一行──
@@ -7078,9 +7107,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var def = SettingDefs.ShowNoFilter;
             var all = SettingDefs.All;
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Water && def.Key == "ShowNoFilter", "顯示「沒濾材」：開關、預設開、液體頁、key 定了不改");
-            Eq(def.Index, SettingDefs.ShowWaterPurity.Index + 1, "排在顯示純度後面");
+            Eq(def.Index, SettingDefs.ShowLiquidName.Index + 1, "排在顯示純度後面（1.12.0 起中間隔著顯示液體名稱）");
             Eq(SettingDefs.ShowMachineWater.Index, def.Index + 1, "排在顯示機器裡的液體前面");
-            Eq(all.Count, 79, "設定共 79 個");
+            Eq(all.Count, 82, "設定共 82 個");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只少資訊框的一行，快照存的機器狀態不用重算）");
             Check(new Display().NoFilter, "Display 的 NoFilter 預設開（更新後畫面不變）");
             Check(!Display.AllOff().NoFilter, "全關的 Display 也關「沒濾材」");
@@ -7091,12 +7120,12 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (bool noFilter in new[] { true, false })
                 foreach (bool durability in new[] { true, false })
                 {
-                    var d = new Display { NoFilter = noFilter, Durability = durability };
+                    var d = new Display { NoFilter = noFilter, Durability = durability, LiquidName = LiquidNameMode.Off };
                     string want = noFilter ? "沒濾材 / 98.5% / 2000ml" : "98.5% / 2000ml";
                     Eq(Join(Rules.WaterLines(HantL, w, d, none)), want,
                         $"水罐沒裝濾材、顯示「沒濾材」{(noFilter ? "開" : "關")}、顯示耐久度{(durability ? "開" : "關")}：只看顯示「沒濾材」");
                 }
-            var noFilterLine = Rules.WaterLines(EnL, w, new Display { Durability = false }, none);
+            var noFilterLine = Rules.WaterLines(EnL, w, new Display { Durability = false, LiquidName = LiquidNameMode.Off }, none);
             Check(noFilterLine.Count == 3 && noFilterLine[0].Text == "No filter" && noFilterLine[0].Color == LineColor.Orange,
                 "顯示耐久度關、顯示「沒濾材」開：照樣是橘字的 No filter");
             foreach (var (filters, text, color, what) in new[]
@@ -7108,16 +7137,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 foreach (bool noFilter in new[] { true, false })
                     foreach (bool durability in new[] { true, false })
                     {
-                        var lines = Rules.WaterLines(HantL, w, new Display { NoFilter = noFilter, Durability = durability }, filters);
+                        var lines = Rules.WaterLines(HantL, w, new Display { NoFilter = noFilter, Durability = durability, LiquidName = LiquidNameMode.Off }, filters);
                         string tag = $"水罐裝了濾材（{what}）、顯示「沒濾材」{(noFilter ? "開" : "關")}、顯示耐久度{(durability ? "開" : "關")}：只看顯示耐久度";
                         Eq(Join(lines), durability ? text + " / 98.5% / 2000ml" : "98.5% / 2000ml", tag);
                         if (durability && lines.Count == 3) Eq(lines[0].Color, color, tag + "（顏色）");
                     }
             foreach (bool noFilter in new[] { true, false })
-                Eq(Join(Rules.WaterLines(HantL, w, new Display { NoFilter = noFilter }, HiddenFiltersOf(1))), "98.5% / 2000ml",
+                Eq(Join(Rules.WaterLines(HantL, w, new Display { NoFilter = noFilter, LiquidName = LiquidNameMode.Off }, HiddenFiltersOf(1))), "98.5% / 2000ml",
                     $"水罐裝的濾材看不到耐久、顯示「沒濾材」{(noFilter ? "開" : "關")}：照舊沒有那行（不寫沒濾材）");
-            Eq(Join(Rules.WaterLines(HantL, w, All, null)), "98.5% / 2000ml", "不是裝濾材的東西（null）：沒有那行");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { Durability = false, NoFilter = false }, null)), "98.5% / 2000ml", "null、兩個都關：沒有那行");
+            Eq(Join(Rules.WaterLines(HantL, w, NoLiquidName, null)), "98.5% / 2000ml", "不是裝濾材的東西（null）：沒有那行");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { Durability = false, NoFilter = false, LiquidName = LiquidNameMode.Off }, null)), "98.5% / 2000ml", "null、兩個都關：沒有那行");
 
             // ── 循環水養殖系統：沒裝、有裝都只看「顯示耐久度」（它的沒濾材是 ⚠ 的原因）──
             MachineInfo Ras(FilterInfo f) => new MachineInfo { Water = Water(12000000, 9650, cap: 12000000), Filters = f, Reason = Reason.NoInput, Power = PowerKind.Battery, Energy = 3 };
@@ -7132,10 +7161,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (f, on, off, what) in cases)
             {
                 var m = Ras(f);
-                Eq(Join(Rules.MachineLines(EnL, m, All)), on, $"循環水養殖系統{what}：全開");
-                Eq(Join(Rules.MachineLines(EnL, m, new Display { NoFilter = false })), on, $"循環水養殖系統{what}：顯示「沒濾材」關不影響");
-                Eq(Join(Rules.MachineLines(EnL, m, new Display { Durability = false })), off, $"循環水養殖系統{what}：顯示耐久度關照舊拿掉");
-                Eq(Join(Rules.MachineLines(EnL, m, new Display { Durability = false, NoFilter = true })), off, $"循環水養殖系統{what}：顯示耐久度關、顯示「沒濾材」開也沒有");
+                Eq(Join(Rules.MachineLines(EnL, m, NoLiquidName)), on, $"循環水養殖系統{what}：全開");
+                Eq(Join(Rules.MachineLines(EnL, m, new Display { NoFilter = false, LiquidName = LiquidNameMode.Off })), on, $"循環水養殖系統{what}：顯示「沒濾材」關不影響");
+                Eq(Join(Rules.MachineLines(EnL, m, new Display { Durability = false, LiquidName = LiquidNameMode.Off })), off, $"循環水養殖系統{what}：顯示耐久度關照舊拿掉");
+                Eq(Join(Rules.MachineLines(EnL, m, new Display { Durability = false, NoFilter = true, LiquidName = LiquidNameMode.Off })), off, $"循環水養殖系統{what}：顯示耐久度關、顯示「沒濾材」開也沒有");
             }
 
             // ── 升級的搬法：沒寫 ShowNoFilter 時照 ShowDurability ──
@@ -7219,8 +7248,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var keys = File.ReadAllLines(Path.Combine(locDir, lang + ".csv")).Where(x => x.Length > 0 && !x.StartsWith("#") && x.Contains(','))
                     .Select(x => x.Substring(0, x.IndexOf(','))).ToList();
                 int at = keys.IndexOf("cfg_no_filter");
-                Check(at > 0 && keys[at - 1] == "cfg_water_purity_tip" && at + 2 < keys.Count && keys[at + 1] == "cfg_no_filter_tip" && keys[at + 2] == "cfg_machine_water",
-                    $"{lang}.csv 的 cfg_no_filter、cfg_no_filter_tip 在 cfg_water_purity_tip 後面、cfg_machine_water 前面");
+                Check(at > 0 && keys[at - 1] == "cfg_liquid_name_tip" && at + 2 < keys.Count && keys[at + 1] == "cfg_no_filter_tip" && keys[at + 2] == "cfg_machine_water",
+                    $"{lang}.csv 的 cfg_no_filter、cfg_no_filter_tip 在 cfg_liquid_name_tip 後面（1.12.0 起顯示純度與 no_filter 中間是顯示液體名稱）、cfg_machine_water 前面");
             }
             Loc.Use(Lang.En);
             LangStrings.For(Lang.En);
@@ -7400,7 +7429,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!src.Contains("ModHelper.GetLocalized"), $"{file} 取字都經過 Loc（最長字串模式也涵蓋設定）");
             // 設定與遊戲選項那幾列的名稱都有說明（選項、分頁、視窗的字 opt_、ui_ 沒有）
             var labels = used.Where(k => (k.StartsWith("cfg_", StringComparison.Ordinal) || k.StartsWith("key_", StringComparison.Ordinal)) && !k.EndsWith("_tip")).ToList();
-            Eq(labels.Count, 82, "設定的名稱數（79 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
+            Eq(labels.Count, 85, "設定的名稱數（82 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
             foreach (var k in labels)
             {
                 Check(used.Contains(k + "_tip"), $"Settings 的 {k} 有說明");
@@ -7635,9 +7664,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(csv.TryGetValue("cfg_water_purity_tip", out var wpt) && wpt.Split('\n').Length == 5 && wpt.Contains("{0}") && wpt.Contains("{1}") && wpt.Contains("{2}") && !wpt.Contains("{3}"),
                     $"{name}.csv cfg_water_purity_tip 五行、佔位符是 {{0}}～{{2}}");
                 Check(csv.TryGetValue("cfg_machine_water_tip", out var mw) && !mw.Contains('{') && !mw.Contains('\n'), $"{name}.csv cfg_machine_water_tip 一句、沒有佔位符");
-                // 說明裡提到的兩個設定名稱和它們的標籤一樣（照各語言的字）
-                string wvl = csv.TryGetValue("cfg_water_volume", out var wv0) ? wv0 : "?", wpl = csv.TryGetValue("cfg_water_purity", out var wp0) ? wp0 : "?";
-                Check(mw != null && mw.Contains(wvl) && mw.Contains(wpl), $"{name}.csv cfg_machine_water_tip 提到「{wvl}」「{wpl}」");
+                // 說明裡提到的三個設定名稱和它們的標籤一樣（照各語言的字；1.12.0 加液體名稱）
+                string wvl = csv.TryGetValue("cfg_water_volume", out var wv0) ? wv0 : "?", wpl = csv.TryGetValue("cfg_water_purity", out var wp0) ? wp0 : "?",
+                    lnl = csv.TryGetValue("cfg_liquid_name", out var ln0) ? ln0 : "?";
+                Check(mw != null && mw.Contains(wvl) && mw.Contains(wpl) && mw.Contains(lnl), $"{name}.csv cfg_machine_water_tip 提到「{wvl}」「{wpl}」「{lnl}」");
             }
             foreach (var (k, v) in en) Check(!v.Contains("no testing"), $"en.csv {k} 不寫不用檢測");
             foreach (var (k, v) in zh) Check(!v.Contains("不用检测"), $"zh.csv {k} 不寫不用檢測");
@@ -8650,7 +8680,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var def = SettingDefs.ShowSpecialModuleNames;
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Items && def.Key == "ShowSpecialModuleNames", "顯示特殊模組名稱：開關、預設開、物品頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowModuleBonus.Index + 1, "排在顯示模組加成正下面");
-            Eq(SettingDefs.ShowDnaTrait.Index, def.Index + 1, "後面接 DNA 資料碟的特性");
+            Eq(SettingDefs.ShowDesequencerChipType.Index, def.Index + 1, "後面接顯示密碼解序器晶片種類（1.12.0 第二段）");
+            Eq(SettingDefs.ShowDnaTrait.Index, def.Index + 2, "再後面是 DNA 資料碟的特性");
             Check(new Display().SpecialModuleNames && !Display.AllOff().SpecialModuleNames, "Display：預設開、全關的那份是關");
             var problems = new List<string>();
             Check(!SettingValues.Parse(new Dictionary<string, string> { ["ShowSpecialModuleNames"] = "false" }, problems).On(def) && problems.Count == 0, "讀 false：關");
@@ -9072,14 +9103,18 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string reader = Code(Src("ItemReader.cs"));
             string body = Body(reader, "static List<Line> ReadBody(GameItem item, ReadContext ctx, out ItemStatus status, out CageFacts? cage)");
             Check(body.Contains("if (ctx.D.ModuleBonus != ModuleBonusMode.Off)") && body.Contains("if (ctx.D.ModuleBonus == ModuleBonusMode.ValuesAndEffects)")
-                && body.Contains("effect1 = ReadEffect(item, ModuleEffect1Tag, ctx.S);") && body.Contains("effect2 = ReadEffect(item, ModuleEffect2Tag, ctx.S);"),
-                "ReadBody：只有「數值＋效果」才讀兩個效果");
+                && body.Contains("string id1 = EffectId(item, ModuleEffect1Tag), id2 = EffectId(item, ModuleEffect2Tag);")
+                && body.Contains("effect1 = ReadEffect(id1, ctx.S);") && body.Contains("effect2 = ReadEffect(id2, ctx.S);")
+                && body.IndexOf("if (ctx.D.ModuleBonus == ModuleBonusMode.ValuesAndEffects)", StringComparison.Ordinal) < body.IndexOf("effect1 = ReadEffect(id1, ctx.S);", StringComparison.Ordinal),
+                "ReadBody：效果的 id 兩種模式都讀（1.12.0 自學習要看），效果那一行只有「數值＋效果」才組");
             Check(reader.Contains("const string ModuleEffect1Tag = \"MODULE_EFFECT1_TAG\";") && reader.Contains("const string ModuleEffect2Tag = \"MODULE_EFFECT2_TAG\";"),
                 "效果的 tag 照遊戲的 MODULE_EFFECT1_TAG、MODULE_EFFECT2_TAG");
-            string effect = Body(reader, "static Line? ReadEffect(GameItem item, string tag, Strings s)");
-            Check(effect.IndexOf("if (!item.IsTag(tag)) return null;", StringComparison.Ordinal) >= 0
-                && effect.IndexOf("if (!item.IsTag(tag)) return null;", StringComparison.Ordinal) < effect.IndexOf("TagString(item, tag)", StringComparison.Ordinal)
-                && !effect.Contains("GetTagReadonly"), "ReadEffect：先看 IsTag 才用 TagString 讀（Rev13 的退路不會替物品建 tag）");
+            string effectId = Body(reader, "static string EffectId(GameItem item, string tag)");
+            Check(effectId.IndexOf("if (!item.IsTag(tag)) return null;", StringComparison.Ordinal) >= 0
+                && effectId.IndexOf("if (!item.IsTag(tag)) return null;", StringComparison.Ordinal) < effectId.IndexOf("TagString(item, tag)", StringComparison.Ordinal)
+                && !effectId.Contains("GetTagReadonly"), "EffectId：先看 IsTag 才用 TagString 讀（Rev13 的退路不會替物品建 tag）");
+            string effect = Body(reader, "static Line? ReadEffect(string id, Strings s)");
+            Check(effect.Contains("if (string.IsNullOrEmpty(id)) return null;"), "ReadEffect：空字串（遊戲拿掉效果時清成空的）當沒有");
             Check(effect.Contains("ModuleRules.EffectIndex(id) >= 0 ? null : GameEffectName(id)"), "ReadEffect：認得的不去查遊戲的名稱");
             string game = Body(reader, "static string GameEffectName(string id)");
             Check(game.Contains("ModuleEffectHelper.moduleEffects") && game.Contains("TryGetValue(id, out var e)") && game.Contains("e.displayName") && game.Contains("catch"),
@@ -9112,7 +9147,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void Part180Stage1()
         {
             // ── 槽裡的電流轉換器：和機器資訊框的電那行同一個字 ──
-            Line PowerLineOf(MachineInfo m) => Rules.MachineLines(EnL, m, All).Single(l => l.Kind == LineKind.Rich);
+            Line PowerLineOf(MachineInfo m) => Rules.MachineLines(EnL, m, NoLiquidName).Single(l => l.Kind == LineKind.Rich);
             void SameLine(Line a, Line b, string what) =>
                 Check(a.Text == b.Text && a.Short == b.Short && a.Color == b.Color && a.Kind == b.Kind && a.RichText == b.RichText && a.Wraps == b.Wraps,
                     $"{what}：轉換器「{a.Text}」和機器那行「{b.Text}」一模一樣");
@@ -9135,7 +9170,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 機器那行不寫時轉換器也不寫：轉換器關著、服務今晚不啟用、停電、沒有能寫的價錢（PowerCost 是 null）
             var noCost = new MachineInfo { Power = PowerKind.Converter, PowerCost = null };
             Check(Rules.SlotConverterLines(All, noCost) == null, "機器那行不寫（PowerCost null）：轉換器也不寫");
-            Check(!Rules.MachineLines(EnL, noCost, All).Any(l => l.Kind == LineKind.Rich), "（對照）機器那行本來就不寫");
+            Check(!Rules.MachineLines(EnL, noCost, NoLiquidName).Any(l => l.Kind == LineKind.Rich), "（對照）機器那行本來就不寫");
             // 「顯示電量」關著：不寫
             var off = new Display { MachinePower = false };
             Check(Rules.SlotConverterLines(off, new MachineInfo { Power = PowerKind.Converter, PowerCost = "6" }) == null, "顯示電量關著：轉換器不寫");

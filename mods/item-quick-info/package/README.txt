@@ -1,8 +1,8 @@
 Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 ======================================================
 
-按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量與純度、電量、今晚的電力收支、
-機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、模組的加成與效果、魚和老鼠的狀態與基因、
+按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量、純度與名稱、電量、今晚的電力收支、
+機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、違禁品等級、模組的加成與效果、魚和老鼠的狀態與基因、
 飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆、槍械數值、3D印表機晶片的名稱、
 彈藥的口徑，還有你取的名稱；放開就消失。
 機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
@@ -38,7 +38,7 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   ✓ 是有東西可以收。可以改成一直顯示；機器收在箱子裡時，箱子上也畫裡面機器的圖示。
   設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱不畫圖示、不寫原因。
   設定打開「水分收集器裝滿才打勾」時，水分收集器的容器裝滿了才畫 ✓。
-- 液體：液量（ml）與純度（量最多的那種液體佔多少，例如 98.5%）。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁。
+- 液體：液量（ml）、純度（量最多的那種液體佔多少）與它的名稱（例如 水 98.5%；名稱太長的用簡稱，可以在設定改成寫在純度後面或不寫）。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁。
 - 電池：剩下的電量；今晚會充電時，上面用綠字顯示會充多少（例如 +4kJ）。充能器裡的電池每顆一行。
 - 機器：今晚不會運作的原因（橘字，排在最上面）、還要幾天完成（例如 剩3天）、電量（不夠今晚用時變紅；
   接了電流轉換器時改寫今晚的電費，電池槽裡的轉換器也寫）、今晚的電力收支（在電量上面；增加綠字、減少橘字，括號裡是電池還撐幾天，例如 -8kJ (10天)）、
@@ -47,12 +47,12 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   心智重編儀寫充能與冷卻還剩幾天，冷卻結束、充能也夠用時畫 ✓。模組編程器寫充能（例如 充能 2/6），就緒時畫 ✓。
   回收機、拆解機沒料時寫「缺料」，回收機寫還要幾天回收完。彈藥復裝機寫缺哪一樣（例如 缺火藥）、
   材料全部用完要幾晚（彈藥2天）與舊彈殼洗完要幾晚（清洗3天）。再包裝機旁邊沒有贓物時寫「沒有贓物」。
-  3D印表機寫插著的晶片（例如 紅點）。隱蔽儲物格裡的充能器、能量陣列、電流轉換器、幻影投影機不算今晚會運作。
+  3D印表機寫插著的晶片（例如 紅點），密碼解序器寫裝著的晶片是哪一種（正在解序時寫正在做哪一種鑰匙卡）。隱蔽儲物格裡的充能器、能量陣列、電流轉換器、幻影投影機不算今晚會運作。
 - 模組：性能、效率、品質三項裡最高的加成（例如 性能 +16%）、附帶的效果（例如 過載）；
-  機器專用的模組（例如DNA編輯器的模組）寫短名（例如 穩定）。節點也寫最高的加成。
-- 任何物品：耐久度（水罐、循環水養殖系統顯示濾材的耐久）、金屬錠的純度等級、藥品的純度、還能用幾次、贓物的熱度（排在最上面；貼著今晚會運作的再包裝機時，後面用綠字寫今晚會降多少）。
+  機器專用的模組（例如DNA編輯器的模組）寫短名（例如 穩定）。節點也寫最高的加成。自學習模組寫會長的那一項，還沒長出數值時寫 +0（例如 性能 +0%）。
+- 任何物品：耐久度（水罐、循環水養殖系統顯示濾材的耐久）、金屬錠的純度等級、藥品的純度、還能用幾次、贓物的熱度（排在最上面；貼著今晚會運作的再包裝機時，後面用綠字寫今晚會降多少）、違禁品的等級（淺紅字，在熱度下面，例如 違禁 高）。
 - 個別物品：藥瓶和試劑盒還剩幾個（例如 5/9）、DNA資料碟的特性、螢光莓的品質、酒的預估價值（發酵中寫還要幾天）、
-  食物和飼料的熱量（例如 1200kcal）、壓塊裡有幾份（例如 12/20）、壓塊機裡放了什麼（例如 廢金屬 25/40）。
+  食物和飼料的熱量（例如 1200kcal）、壓塊裡有幾份（例如 12/20）、壓塊機裡放了什麼（例如 廢金屬 25/40）、密碼解序器晶片是哪一種（例如 指揮）。
 - 音樂卡帶：曲名和狀態（完好、受損、損壞）；客人賣的卡帶，店裡（含卡帶播放器、停放的隱蔽儲物格）已經有同一首時寫灰字「已有」。
 - 報廢機器：哪一處還沒打開（例如 暗格未開）、鎖住暗格的刷卡器要哪張卡（例如 工程卡）、還有幾個零件沒拆（例如 零件 12）。
 - 槍械與彈藥（「槍械」分頁）：槍械的狀態、消音器、大小（例如 大小 14）與六項數值（比原本的值高綠字、低橘字）；
@@ -99,9 +99,9 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 Probably Stolen Item Quick Info mod v{version}
 ----------------------------------------------
 
-Hold a key (Tab by default) to show key info right on the items on screen: liquid volume and purity,
+Hold a key (Tab by default) to show key info right on the items on screen: liquid volume, purity and name,
 battery charge, tonight's net energy, why a machine won't run tonight, days left, durability, uses left,
-stolen heat, module bonuses and effects, the status and genes of fish and rats, how long the feed lasts, food calories,
+stolen heat, contraband level, module bonuses and effects, the status and genes of fish and rats, how long the feed lasts, food calories,
 Music Cassette tracks, the parts left in Ruined Machines, firearm stats, 3D Printer Chip names, ammo calibers,
 and the names you gave things. Release to hide.
 Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
@@ -145,7 +145,8 @@ Features
   You can make them always show; machines stored in a container show their icons on the container too.
   With Ignore Fridges without a battery on, a Fridge with an empty battery slot gets no icon and no reason.
   With Moisture Farm check mark only when full on, a Moisture Farm gets ✓ only when its container is full.
-- Liquids: volume (ml) and purity (the share of the main liquid, e.g. 98.5%). Purity is always the real
+- Liquids: volume (ml), purity (the share of the main liquid) and its name (e.g. Water 98.5%; long names
+  are shortened, and the settings can put the name after the purity or turn it off). Purity is always the real
   value, no AquaScan needed; to show it only once you own one, use the Scanners tab in the settings.
 - Batteries: the energy left; when a battery will be charged tonight, a green line above shows how much
   (e.g. +4kJ). Each battery in a Recharger gets its own line.
@@ -162,18 +163,21 @@ Features
   nothing to work on, and the Recycler the days until it's done. The Ammo Reloading Press shows which part
   is missing (e.g. No powder), the nights until its materials run out (Ammo 2 days) and until its used
   casings are cleaned (Cleaning 3 days). A Repackager with no stolen items next to it shows No stolen items.
-  A 3D Printer shows the chip inside it (e.g. RDS). Rechargers, PowerBlocs, Current Converters and Mirage
+  A 3D Printer shows the chip inside it (e.g. RDS), and a Cryptographic Desequencer the type of its chip
+  (while desequencing, which keycard it's making). Rechargers, PowerBlocs, Current Converters and Mirage
   Projectors inside a Hidden Stash don't count as running tonight.
 - Modules: the highest bonus among Performance, Efficiency and Quality (e.g. Perf +16%) and the effects
   a module comes with (e.g. Overcharged); modules made for one kind of machine show a short name
-  (e.g. Stabilizer). Nodes show their highest bonus too.
+  (e.g. Stabilizer). Nodes show their highest bonus too. Learning Algorithm modules show the stat that grows,
+  at +0 before it has grown (e.g. Perf +0%).
 - Any item: durability (Water Pitchers and the Recirculating Aquaculture System show their filters'),
   a Metal Ingot's purity grade, a drug's purity, uses left, and the heat of a stolen item (at the top; when it touches a Repackager that will run tonight,
-  how much it will drop tonight follows in green).
+  how much it will drop tonight follows in green), and the level of contraband (light red, below the heat,
+  e.g. Contra High).
 - Specific items: what's left in bottles and kits (e.g. 5/9), DNA Data Disk traits, BloomBerry quality,
   the estimated value of wine (the days left while it ferments), the calories of food and animal feed
   (e.g. 1200kcal), the units in compacted materials (e.g. 12/20) and what's inside a compactor
-  (e.g. Scrap 25/40).
+  (e.g. Scrap 25/40), and the type of a Cryptographic Desequencer Chip (e.g. Cmd).
 - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted); cassettes a customer is selling
   show a gray Have one when your store, Cassette Player and parked Hidden Stash included, already has
   the same track.

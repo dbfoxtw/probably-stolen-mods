@@ -194,11 +194,11 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 79 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 82 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
     /// 動物頁的飼料那行顯示，物品頁的顯示報廢機器狀態，機器頁的顯示模組編程器，
-    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列）與分頁的字。
+    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列，1.12.0 液體頁的顯示液體名稱，物品頁的顯示違禁品等級、顯示密碼解序器晶片種類）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -282,7 +282,7 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowItemName = Toggle("ShowItemName", SettingPage.Names, true,
             () => Loc.Get("cfg_item_name"), _ => Loc.Get("cfg_item_name_tip"));
 
-        // 液體（1.4.0 第⑦段以前叫 Water containers「水容器」）：顯示液體量、顯示純度、顯示「沒濾材」、
+        // 液體（1.4.0 第⑦段以前叫 Water containers「水容器」）：顯示液體量、顯示純度、顯示液體名稱、顯示「沒濾材」、
         // 顯示機器裡的液體（從機器頁搬來，排在單獨的容器的設定後面）。
         // key 照舊（ShowWaterVolume、ShowWaterPurity、ShowMachineWater），玩家的設定才不會被重設
         // 顯示液體量（1.9.0 以前是開關）：不顯示／空容器除外／一直顯示（新裝的預設）。key 照舊；舊的 true 換成一直顯示（升級後畫面不變）、
@@ -297,6 +297,11 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowWaterPurity = ChoiceFromToggle("ShowWaterPurity", SettingPage.Water, PurityFormat.OneDecimal,
             PurityFormat.TwoDecimals, PurityFormat.Off, () => Loc.Get("cfg_water_purity"), Tips.WaterPurity,
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_whole_number"), () => Loc.Get("opt_one_decimal"), () => Loc.Get("opt_two_decimals"));
+        // 顯示液體名稱（1.12.0）：不顯示／純度前（預設）／純度後，放在「顯示純度」下面。新的 key（舊的 settings.json 沒有，用預設、不記 log）；
+        // key 是 Claude 定的。說明的 {0}、{1} 是純度前、純度後資訊框實際畫的字，位數跟著目前的「顯示純度」（Tips.LiquidName；TipReadsSettings）
+        internal static readonly SettingDef ShowLiquidName = Choice("ShowLiquidName", SettingPage.Water, LiquidNameMode.BeforePurity,
+            () => Loc.Get("cfg_liquid_name"), Tips.LiquidName,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_before_purity"), () => Loc.Get("opt_after_purity"));
         // 顯示「沒濾材」（1.5.0）：液體容器沒裝濾材時的橘字，預設開（更新後畫面不變）。
         // 設定檔沒有這個 key 時照「顯示耐久度」的值（SettingValues.Parse），之後兩個各自獨立
         internal static readonly SettingDef ShowNoFilter = Toggle("ShowNoFilter", SettingPage.Water, true,
@@ -389,9 +394,15 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowDoneIcon = Toggle("ShowDoneIcon", SettingPage.Icons, true,
             () => Loc.Get("cfg_done_icon"), _ => Loc.Get("cfg_done_icon_tip"));
 
-        // Items：熱度、使用次數、耐久度、金屬錠純度、藥品純度、模組加成
+        // Items：熱度、違禁品等級、使用次數、耐久度、金屬錠純度、藥品純度、模組加成
         internal static readonly SettingDef ShowStolenHeat = Toggle("ShowStolenHeat", SettingPage.Items, true,
             () => Loc.Get("cfg_stolen_heat"), Tips.StolenHeat);
+        // 顯示違禁品等級（1.12.0）：不顯示／全部（預設）／中級以上／高級以上，放在「顯示贓物熱度」下面。「不顯示」「全部」用現成的 opt_dont_show、opt_all。
+        // 新的 key（舊的 settings.json 沒有，用預設、不記 log）；key 與選項存的名稱是 Claude 定的。說明的 {0}、{1} 是短、長前綴時資訊框實際畫的字（Tips.ContrabandLevel）。
+        // 只管資訊框的字，不在 AffectsSnapshot、不變灰
+        internal static readonly SettingDef ShowContrabandLevel = Choice("ShowContrabandLevel", SettingPage.Items, ContrabandMode.All,
+            () => Loc.Get("cfg_contraband_level"), Tips.ContrabandLevel,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_all"), () => Loc.Get("opt_mid_and_up"), () => Loc.Get("opt_high_and_up"));
         internal static readonly SettingDef ShowUseCount = Toggle("ShowUseCount", SettingPage.Items, true,
             () => Loc.Get("cfg_use_count"), Tips.UseCount);
         // 顯示還剩幾個（1.6.0）：使用次數後面，預設開。說明的例子 5/9 各語言一樣，直接寫在 csv
@@ -418,6 +429,11 @@ namespace ProbablyStolenItemQuickInfo
         // 舊的 ModConfig 與 1.6.1 以前的 settings.json 沒有這個 key，用預設
         internal static readonly SettingDef ShowSpecialModuleNames = Toggle("ShowSpecialModuleNames", SettingPage.Items, true,
             () => Loc.Get("cfg_special_module_names"), _ => Loc.Get("cfg_special_module_names_tip"));
+        // 顯示密碼解序器晶片種類（1.12.0）：「顯示特殊模組名稱」正下面（寫的「模組頁」，設定視窗沒有這一頁，
+        // 特殊模組名稱在物品頁，照「正下面」放），開關、預設開。晶片上與解序器資訊框的那一行都跟著它。說明的 {0} 是資訊框上的字（Tips.DesequencerChipType）。
+        // 新的 key（舊的 settings.json 沒有，用預設、不記 log）；key 是 Claude 定的。只管資訊框的字，不在 AffectsSnapshot、不變灰
+        internal static readonly SettingDef ShowDesequencerChipType = Toggle("ShowDesequencerChipType", SettingPage.Items, true,
+            () => Loc.Get("cfg_desequencer_chip_type"), Tips.DesequencerChipType);
         // 1.6.0：模組加成（是特殊模組名稱）後面依序是 DNA 資料碟的特性、螢光莓的品質（三選一）、酒的價值，都預設顯示。
         // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這三個 key，用預設
         internal static readonly SettingDef ShowDnaTrait = Toggle("ShowDnaTrait", SettingPage.Items, true,
@@ -548,25 +564,26 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_require_plant_analyser"), _ => Loc.Get("cfg_require_plant_analyser_tip"));
 
         /// <summary>
-        /// 全部 79 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 82 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
         /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
         /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
         /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重；
-        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個），
+        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
             KeyMode, Prefix, TextSize, WrapLongNames, InfoBoxOpacity,
             AlwaysShowNames, IdleNamePosition, NamePosition, NameTextSize, ShowContainerName, ShowMachineName, ShowItemName,
-            ShowWaterVolume, ShowWaterPurity, ShowNoFilter, ShowMachineWater,
+            ShowWaterVolume, ShowWaterPurity, ShowLiquidName, ShowNoFilter, ShowMachineWater,
             ShowBatteryCharge, ShowBatteryTonightCharge,
             ContainerIcons, ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, ShowMachineProgress, ShowMachineOutput, ShowReactor,
             ShowTurboReadyIcon, ShowModuleProgrammer, ShowMindReprogrammer, MineralWarning, IgnoreFridgesWithoutBattery, MoistureFarmFullOnly,
             StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
-            ShowStolenHeat, ShowUseCount, ShowItemsLeft, ShowRuinedMachineStatus, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus, ShowSpecialModuleNames, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
+            ShowStolenHeat, ShowContrabandLevel, ShowUseCount, ShowItemsLeft, ShowRuinedMachineStatus, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus,
+            ShowSpecialModuleNames, ShowDesequencerChipType, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
             ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
             AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowFishWeightAndMeat, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
             ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
@@ -609,13 +626,21 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 同上，beforeFirearms＝設定檔是 1.10.0 以前寫的（"settings" 裡沒有槍械頁的 key：每次存檔都寫全部的設定，1.11.0 起一定有；Settings.ReadWindow 判斷）。
         /// 那時 9 是掃描器頁，1.11.0 第二段把槍械頁插在它前面，所以舊的 9 導到現在的掃描器頁（10），停在掃描器頁的玩家更新後照樣打開掃描器頁
-        /// （Claude 定的）。0～8 不變；1.10.0 以前不會存 10 以上，照 IsValidTab 不收。1.11.0 起寫的設定檔照讀。
+        /// （Claude 定的）。0～8 不變。1.10.0 以前只有 OldPageCount（10）頁、只會存 0～9，舊檔的 10 以上（手改、壞掉的檔）不收、從第一頁開：
+        /// 先照舊的頁數檢查原值再搬（GPT 發布審查 2026-12-19-2304 #2，記的 TODO；以前只看搬完的號碼，舊檔的 10 會被當成現在的掃描器頁收下）。
+        /// 1.11.0 起寫的設定檔照讀（10 是掃描器頁）。
         /// </summary>
         internal static bool TryReadTab(int saved, bool beforeFirearms, out int tab)
         {
-            tab = beforeFirearms && saved == (int)SettingPage.Firearms ? (int)SettingPage.Scanners : saved;
-            return IsValidTab(tab);
+            if (!beforeFirearms) return TryReadTab(saved, out tab);
+            tab = saved;
+            if (saved < 0 || saved >= OldPageCount) return false;
+            if (saved == (int)SettingPage.Firearms) tab = (int)SettingPage.Scanners;
+            return true;
         }
+
+        /// <summary>1.10.0 以前的分頁數（加掃描器頁以後 0～9；1.11.0 第二段插了槍械頁才變 11）：TryReadTab 檢查舊檔的號碼用。</summary>
+        internal const int OldPageCount = 10;
 
         /// <summary>
         /// 改了會讓全店快照存的機器狀態過時的設定（Settings.Set、ResetPage 改到時丟掉快照，箱子上的圖示馬上照新設定）：
@@ -629,6 +654,12 @@ namespace ProbablyStolenItemQuickInfo
         internal static bool AffectsSnapshot(SettingDef d) => ReferenceEquals(d, MineralWarning) || ReferenceEquals(d, IgnoreFridgesWithoutBattery)
             || ReferenceEquals(d, ShowRatDisease) || ReferenceEquals(d, ShowRatPrion) || ReferenceEquals(d, ShowFeed) || ReferenceEquals(d, MoistureFarmFullOnly)
             || ReferenceEquals(d, RequireAquaScan) || ReferenceEquals(d, RequirePlantAnalyser);
+
+        /// <summary>
+        /// 說明的例子跟著別的設定目前的值的（SettingsUI 在指到 ⓘ 時才組說明，不是建列的時候就組好）：「顯示液體名稱」的例子照目前的「顯示純度」位數寫
+        /// （Tips.LiquidName），同一個視窗裡改了顯示純度，再指液體名稱的 ⓘ 就是新的位數。
+        /// </summary>
+        internal static bool TipReadsSettings(SettingDef d) => ReferenceEquals(d, ShowLiquidName);
 
         /// <summary>分頁的名稱。</summary>
         internal static string PageLabel(SettingPage page)
@@ -673,7 +704,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 79 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 82 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues
@@ -725,6 +756,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 沒寫 ShowRatWeight、ShowFishWeightAndMeat（1.8.1 以前的 settings.json；把「顯示動物的年齡和體重」拆成三個）時照 ShowAnimalAge 讀到的值
         /// ：老鼠的體重照它的開關；魚開著 → 肉量、關著 → 不顯示。原本關掉的人升級後不會冒出體重、肉量。
         /// 有寫的照它自己的值、壞值退回預設，不看年齡；都不記 log（和 ShowNoFilter 一樣不是舊值轉換）。1.3.0 以前的 ModConfig 沒有 ShowAnimalAge，三個都是預設。
+        /// 沒寫 ShowLiquidName（1.11.x 以前的 settings.json；1.12.0 加的）、有寫 ShowWaterPurity 而且讀出來是不顯示時，ShowLiquidName 也是不顯示：
+        /// 純度關著時名稱單獨一行，特地關掉純度的人更新後每個容器會多一行「水」，液量也關著的話「顯示機器裡的液體」也從灰的變回能用。
+        /// 純度是其他值（含壞值退回預設）、或沒寫純度時照預設（純度前）。有寫 ShowLiquidName 的照它自己的值。不記 log。
+        /// 1.3.0 以前的 ModConfig（FromOldConfig 也經過這裡）存的 false 會先轉成不顯示，一樣推。
         /// </summary>
         internal static SettingValues Parse(IReadOnlyDictionary<string, string> raw, List<string> problems)
         {
@@ -743,6 +778,10 @@ namespace ProbablyStolenItemQuickInfo
                 v._v[SettingDefs.ShowRatWeight.Index] = age ? 1 : 0;
             if (!Has(raw, SettingDefs.ShowFishWeightAndMeat.Key, out _))
                 v._v[SettingDefs.ShowFishWeightAndMeat.Index] = (int)(age ? FishWeightMode.Meat : FishWeightMode.Off);
+            // 決定 735：1.11.x 的設定檔沒有 ShowLiquidName；特地把「顯示純度」關掉的人，「顯示液體名稱」也當作不顯示（不然更新後每個容器多一行「水」）
+            if (!Has(raw, SettingDefs.ShowLiquidName.Key, out _) && Has(raw, SettingDefs.ShowWaterPurity.Key, out _)
+                && v._v[SettingDefs.ShowWaterPurity.Index] == (int)PurityFormat.Off)
+                v._v[SettingDefs.ShowLiquidName.Index] = (int)LiquidNameMode.Off;
             return v;
         }
 
@@ -946,8 +985,10 @@ namespace ProbablyStolenItemQuickInfo
                 return get(SettingDefs.ShowRatGenes) == (int)RatGenesMode.GenesOrNeutered;
             if (ReferenceEquals(d, SettingDefs.IdleNamePosition))
                 return get(SettingDefs.AlwaysShowNames) != 0;
+            // 機器裡的液體的行跟著液量、純度、液體名稱三個設定，三個都不顯示時沒有東西可畫
             if (ReferenceEquals(d, SettingDefs.ShowMachineWater))
-                return get(SettingDefs.ShowWaterVolume) != 0 || get(SettingDefs.ShowWaterPurity) != (int)PurityFormat.Off;
+                return get(SettingDefs.ShowWaterVolume) != 0 || get(SettingDefs.ShowWaterPurity) != (int)PurityFormat.Off
+                    || get(SettingDefs.ShowLiquidName) != (int)LiquidNameMode.Off;
             if (ReferenceEquals(d, SettingDefs.MoistureFarmFullOnly))
                 return get(SettingDefs.StatusIcons) != (int)StatusIconMode.Off && get(SettingDefs.ShowDoneIcon) != 0;
             if (ReferenceEquals(d, SettingDefs.FeedLineShows))
