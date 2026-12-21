@@ -139,6 +139,10 @@ another build	(?<![A-Za-z])the game now runs another build of it, which asks for
 build for this game	(?<![A-Za-z])this mod's build for this game version was refused by the mod scanner(?![A-Za-z])	此模組對應這版遊戲的組建，模組掃描檢查不通過
 build for this game	(?<![A-Za-z])this mod's build for this game version uses capabilities it does not declare: (?=\S)	此模組對應這版遊戲的組建使用了未宣告的權限：
 build for this game	(?<![A-Za-z])this mod's build for this game version asks for new capabilities: (?=\S)	此模組對應這版遊戲的組建請求了新權限：
+# 102-Rev1（buildid 27556790，2026-12-22 查）新加：模組詳細資料「權限」那行底下，前置模組宣告的權限（ModUIManager.ShowTrust 的
+# ui_mods_capabilities_required，InfoLineOrDefault；只有前置模組宣告了權限才有）。整行包灰色、權限清單另包 <color=#D9D9D9>，
+# 清單是字串表的權限說明（逐項查整句，TextConverter.TryList），只換前半。譯法照上一行 ui_mods_capabilities 的「權限：{0}」，dependency 照「前置模組」
+Capabilities of	(?<![A-Za-z])Capabilities of its dependencies: (?=<color=)	前置模組的權限：
 
 # 100-Rev15 beta（buildid 26711633，2026-11-18 查）新加、字串表沒有的英文：程式用 LocHelper.GetLocalized*OrDefault，key 不在任何語言的字串表，
 # 遊戲顯示寫死的英文預設值。100-Rev16 新加的幾句也是同一種。101-Rev5（2026-12-11）官方補了這些 key 的簡中，
@@ -285,6 +289,8 @@ bullets	(?<=(?:^|\n|>) ?)Non-lethal(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-
 circuits	(?<=(?:^|\n|>) ?)A(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))large(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))wrecked(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))machine\.(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))Two(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))live(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))circuits(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))inside;(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))strip(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))it(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))slowly\.(?=<|\n|$)	大型的報廢機器，內部有兩條通電的電路，拆的時候要慢。
 # desc Item/item_projectile_12_nl_desc：ReloadDirectory 的 gameItem.shortDescription，物品提示框 GetTooltipBasic 的 AddLine
 handful	(?<=(?:^|\n|>) ?)Rubber(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))shot(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))for(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))the(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))(?:Ammo(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))Reloading(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))Press|彈藥復裝機)\.(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))One(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))use(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))per(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))handful\.(?=<|\n|$)	橡膠彈丸，用於彈藥復裝機。每做一份彈藥消耗一次。
+# desc Item/item_poster_desc：102-Rev1 起：海報物品的短說明（StorePosterHelper.InitPosterItem 的 shortDescription，存進存檔；物品提
+poster	(?<=(?:^|\n|>) ?)A(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))poster(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))for(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))the(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))wall(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))of(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))the(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))store\.(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))Double-click(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))to(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))hang(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))it\.(?=<|\n|$)	貼在店鋪牆上的海報。點兩下就能貼上。
 # desc Item/item_projectile_12_desc：ReloadDirectory 的 gameItem.shortDescription，物品提示框 GetTooltipBasic 的 AddLine
 Buckshot	(?<=(?:^|\n|>) ?)Buckshot(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))for(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))the(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))(?:Ammo(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))Reloading(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))Press|彈藥復裝機)\.(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))One(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))use(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))per(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{6}>(?:<[biu]>)*))handful\.(?=<|\n|$)	彈藥復裝機用的鹿彈。每做一份彈藥消耗一次。
 # desc Item/item_projectile_22_desc：ReloadDirectory 的 gameItem.shortDescription，物品提示框 GetTooltipBasic 的 AddLine
@@ -315,6 +321,8 @@ pressed	(?<=(?:^|\n|>) ?)Junk(?: |(?<br>(?:</[biu]>)*</color>\n<color=#[0-9a-f]{
 Underground	(?<![A-Za-z0-9])In(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)the(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)trash(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)can,(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)its(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)stored(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)access(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)pays(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)for(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Underground(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Exchange(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)deals(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)in(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)place(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)of(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)keycards\.(?![A-Za-z0-9])	放在垃圾桶裡時，已儲存的權限可代替鑰匙卡，用於地下交易所的交易。
 # label UI/ui_tooltip_autosave_minutes_info：101-Rev6 起：同一個滑桿資訊圖示的提示框（GameOptionRegistry），純文字；排隊照 inte_client_counter
 Autosave	(?<=^\s*(?:<[^<>]+>\s*)*)Autosave is only possible when there's no customer left in the line\.(?=\s*(?:<[^<>]+>\s*)*$)	只有在沒有顧客排隊時才能自動儲存。
+# label UI/esc_leave_unsaved_confirm：102-Rev1 起：暫停選單離開遊戲時的確認框（EscapeUIManager，ConfirmPanel 的內文，{0} 是分鐘數的整數）；分鐘照 Rev6 
+Your	(?<=^\s*(?:<[^<>]+>\s*)*)Your last save was (-?\d+(?:[.,]\d+)?) min ago\. Are you sure you want to quit now\?(?=\s*(?:<[^<>]+>\s*)*$)	上次儲存是${1}分鐘前。確定要現在離開嗎？
 # inline Mechanic/mech_gutterflow_pellet_blend：101-Rev3 起：汙泥飼料粒提示框的一行（GutterflowPelletHelper.CreateTooltip，{0} 寫死 20）
 Organic	(?<![A-Za-z0-9])Blend(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)to(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)turn(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)it(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)back(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)into(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Organic(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Waste,(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)1(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)mL(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)per(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)kcal(?![A-Za-z0-9])	用攪拌機打碎可變回有機廢棄物（每${1}千卡1毫升）
 # inline Item/item_printer_chip_projectile_25_ab_name（跟官方的譯名）：ReloadDirectory.CreateIngotChip 的 name（物品名稱），沒有參數
@@ -375,8 +383,8 @@ Printer	(?<![A-Za-z0-9])(?:Double(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-
 Projectiles	(?<![A-Za-z0-9])3D(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Printer(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Chip(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\(25mm(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)AP(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Projectiles\)(?![A-Za-z0-9])	=Item/item_printer_chip_projectile_25_ap_name
 # inline Item/item_printer_chip_scope_compact_name（跟官方的譯名）：ModuleDirectory.CreateGunModChip 的 name（物品名稱），x{0} 代入產量
 Printer	(?<![A-Za-z0-9])3D(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Printer(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Chip(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\(x(-?\d+(?:[.,]\d+)?)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(?:Compact(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Scope|緊湊型瞄準鏡)\)(?![A-Za-z0-9])	3D印表機晶片（x${1} 緊湊型瞄準鏡）
-# inline Mechanic/mech_armor_tooltip_plate_none：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine）
-Plate	(?<![A-Za-z0-9])Plate:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)none(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\(takes(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)one(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)armor(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)plate\)(?![A-Za-z0-9])	護甲板：無（可裝一片護甲板）
+# inline Mechanic/mech_armor_tooltip_plate_none#101：101-Rev2～Rev6 的英文（ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine））；預設分支 101
+takes	(?<![A-Za-z0-9])(?:Plate:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)none|護甲板：無)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\(takes(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)one(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)armor(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)plate\)(?![A-Za-z0-9])	護甲板：無（可裝一片護甲板）
 # inline Item/item_printer_chip_wine_bottle_name（跟官方的譯名）：ModuleDirectory.CreateGlassChip 的 name（物品名稱），x{0} 代入產量
 Printer	(?<![A-Za-z0-9])3D(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Printer(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Chip(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\(x(-?\d+(?:[.,]\d+)?)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Wine(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Bottle\)(?![A-Za-z0-9])	3D印表機晶片（x${1} 果釀瓶）
 # inline Item/item_projectile_25_nl_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
@@ -423,6 +431,8 @@ Catalytic	(?<![A-Za-z0-9])Bottle(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9
 Instructions	(?<![A-Za-z0-9])(?:Deconstructor|拆解機)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Instructions(?![A-Za-z0-9])	=Item/item_deconstructor_instruction_name
 # inline Item/item_double_barrel_pistol_grip_name（跟官方的譯名）：物品名稱，顯示在物品提示框標題、議價畫面、代入別的句子（槍托欄位，只能裝在雙管霰彈槍）
 Double	(?<![A-Za-z0-9])Double(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Barrel(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Pistol(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Grip(?![A-Za-z0-9])	=Item/item_double_barrel_pistol_grip_name
+# inline Mechanic/mech_armor_tooltip_resilience：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine）；102-Rev1 起的英文（101 的舊英文在 _ex
+Protection	(?<![A-Za-z0-9])Residual(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Protection:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)%(?![A-Za-z0-9])	殘餘防護：${1}%
 # inline Item/item_chemistry_guide_adv_name（跟官方的譯名）：物品名稱（MiscItemDirectory）
 Chemistry	(?<![A-Za-z0-9])Advanced(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Chemistry(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Manual(?![A-Za-z0-9])	=Item/item_chemistry_guide_adv_name
 # inline Item/item_precision_tool_adv_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
@@ -445,6 +455,8 @@ Machine	(?<![A-Za-z0-9])Ruined(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-
 AP	(?<![A-Za-z0-9])(?:10mm(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Projectiles|10毫米彈頭)(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\(AP\)(?![A-Za-z0-9])	=Item/item_projectile_10_ap_name
 # inline Item/item_double_barrel_shotgun_name（跟官方的譯名）：物品名稱，顯示在物品提示框標題、議價畫面、代入別的句子
 Shotgun	(?<![A-Za-z0-9])Double(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Barrel(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Shotgun(?![A-Za-z0-9])	=Item/item_double_barrel_shotgun_name
+# inline Mechanic/mech_armor_tooltip_mitigation：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine）；102-Rev1 起的英文（101 的舊英文在 _ex
+Resistance	(?<![A-Za-z0-9])Wear(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Resistance:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)%(?![A-Za-z0-9])	耐磨性：${1}%
 # inline Item/item_armor_vest_edc_name：物品名稱，顯示在物品提示框標題、議價畫面、代入別的句子；品牌、型號保留英文
 Armada	(?<![A-Za-z0-9])Armada(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)EDC(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Armor(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Vest(?![A-Za-z0-9])	Armada EDC防彈背心
 # inline Item/item_recycler_instruction_name（跟官方的譯名）：MachineRecycler.CreateNote 的說明書物品名稱（照既有「3D印表機說明」）
@@ -499,10 +511,6 @@ Projectiles	(?<![A-Za-z0-9])10mm(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9
 Foregrip	(?<![A-Za-z0-9])Express(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Foregrip(?![A-Za-z0-9])	=Item/item_grip_express_name
 # inline Item/item_decker_smg_name（跟官方的譯名）：物品名稱，顯示在物品提示框標題、議價畫面、代入別的句子；新品牌保留英文（說明的例子）
 Decker	(?<![A-Za-z0-9])Decker(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Heavy(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)SMG(?![A-Za-z0-9])	=Item/item_decker_smg_name
-# inline Mechanic/mech_armor_tooltip_efficiency：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（RichTextBuilder.AddLine）
-Efficiency	(?<![A-Za-z0-9])Efficiency:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)%(?![A-Za-z0-9])	效率：${1}%
-# inline Mechanic/mech_armor_tooltip_mitigation：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine）
-Mitigation	(?<![A-Za-z0-9])Mitigation:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)%(?![A-Za-z0-9])	減傷：${1}%
 # inline Item/item_rm_structural_panel_name（跟官方的譯名）：RuinedMachineDirectory.CreateStructuralPanel，報廢機器零件的物品名稱
 Structural	(?<![A-Za-z0-9])Structural(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Panel(?![A-Za-z0-9])	=Item/item_rm_structural_panel_name
 # inline Item/item_rm_reinforced_panel_name（跟官方的譯名）：RuinedMachineDirectory.CreateReinforcedPanel，報廢機器零件的物品名稱
@@ -513,22 +521,32 @@ Gutterflow	(?<![A-Za-z0-9])Gutterflow(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=
 Junker	(?<![A-Za-z0-9])Junker(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Neon(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Sign(?![A-Za-z0-9])	=Item/item_sign_ruined_machine_name
 # inline Item/item_med_bottle_sulfur_name（跟官方的譯名）：物品名稱（FoodItemDirectory）；照既有「酸性溶液瓶」「還原劑瓶」
 Bottle	(?<![A-Za-z0-9])Bottle(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)of(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Sulfur(?![A-Za-z0-9])	=Item/item_med_bottle_sulfur_name
+# inline Mechanic/mech_armor_tooltip_efficiency#101：101-Rev2～Rev6 的英文（ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（RichTextBuilder.Ad
+Efficiency	(?<![A-Za-z0-9])Efficiency:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)%(?![A-Za-z0-9])	效率：${1}%
+# inline Mechanic/mech_armor_tooltip_mitigation#101：101-Rev2～Rev6 的英文（ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine））；預設分支 101
+Mitigation	(?<![A-Za-z0-9])Mitigation:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)%(?![A-Za-z0-9])	減傷：${1}%
 # inline Item/item_precision_tool_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
 Precision	(?<![A-Za-z0-9])Precision(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Tools(?![A-Za-z0-9])	=Item/item_precision_tool_name
 # inline Mechanic/mech_armor_tooltip_protection：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine）
 Protection	(?<![A-Za-z0-9])Protection:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)(?![A-Za-z0-9])	防護：${1}
-# inline Mechanic/mech_armor_tooltip_resilience：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine）
-Resilience	(?<![A-Za-z0-9])Resilience:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)(?![A-Za-z0-9])	韌性：${1}
 # inline Item/item_scrap_compactor_name（跟官方的譯名）：MaterialCompactorHelper.ToolName，工具的物品名稱
 Compactor	(?<![A-Za-z0-9])Scrap(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Compactor(?![A-Za-z0-9])	=Item/item_scrap_compactor_name
 # inline Item/item_parts_organizer_name（跟官方的譯名）：MaterialCompactorHelper.ToolName，工具的物品名稱
 Organizer	(?<![A-Za-z0-9])Parts(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Organizer(?![A-Za-z0-9])	=Item/item_parts_organizer_name
+# label MainMenu/option_autosave_enabled：102-Rev1 起：選項「遊戲」分頁的開關（GameOptionRegistry 的 Toggle）；照 Rev6 的「自動儲存間隔」與既有的「啟用打字機效果
+Autosave	(?<=^\s*(?:<[^<>]+>\s*)*)Enable Autosave(?=\s*(?:<[^<>]+>\s*)*$)	啟用自動儲存
+# inline Mechanic/mech_armor_tooltip_resilience#101：101-Rev2～Rev6 的英文（ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine））；預設分支 101
+Resilience	(?<![A-Za-z0-9])Resilience:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)(?![A-Za-z0-9])	韌性：${1}
 # inline Item/item_casing_box_12_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
 Gauge	(?<![A-Za-z0-9])12(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Gauge(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Hulls(?![A-Za-z0-9])	=Item/item_casing_box_12_name
+# inline Mechanic/mech_armor_tooltip_efficiency：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（RichTextBuilder.AddLine）；102-Rev1 起的
+Coverage	(?<![A-Za-z0-9])Coverage:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)(-?\d+(?:[.,]\d+)?)%(?![A-Za-z0-9])	覆蓋率：${1}%
 # inline Item/item_compacted_junk_name（跟官方的譯名）：CompactedName，壓縮材料的物品名稱
 Compacted	(?<![A-Za-z0-9])Compacted(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Junk(?![A-Za-z0-9])	=Item/item_compacted_junk_name
 # inline Item/item_filament_spool_name（跟官方的譯名）：CompactedName，壓縮材料的物品名稱（材料是「3D列印耗材」）
 Filament	(?<![A-Za-z0-9])Filament(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Spool(?![A-Za-z0-9])	=Item/item_filament_spool_name
+# label UI/ui_decoration_slot_lights_shutter：102-Rev1 起：同上，格子的標題；Shutter 照既有的「鐵捲門」
+Shutter	(?<=^\s*(?:<[^<>]+>\s*)*)Shutter (?:Lights|燈飾)(?=\s*(?:<[^<>]+>\s*)*$)	鐵捲門燈飾
 # inline Item/item_scope_compact_name（跟官方的譯名）：物品名稱，顯示在物品提示框標題、議價畫面、代入別的句子
 Compact	(?<![A-Za-z0-9])Compact(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Scope(?![A-Za-z0-9])	=Item/item_scope_compact_name
 # inline Mechanic/mech_armor_tooltip_accuracy：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine），{0} 是 FormatModifier 帶正負號的整
@@ -547,6 +565,8 @@ Hidden	(?<![A-Za-z0-9])Hidden(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f
 Access	(?<![A-Za-z0-9])Access(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Panel(?![A-Za-z0-9])	=Item/item_rm_access_panel_name
 # inline Item/item_stinger_smg_name（跟官方的譯名）：物品名稱，顯示在物品提示框標題、議價畫面、代入別的句子；新品牌保留英文
 Stinger	(?<![A-Za-z0-9])Stinger(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)SMG(?![A-Za-z0-9])	=Item/item_stinger_smg_name
+# inline Mechanic/mech_armor_tooltip_plate_none：ArmorHelper.CreateArmorItemTooltip 物品提示框的一行（AddLine）；102-Rev1 起的英文（101 的舊英文在 _ex
+Plate	(?<![A-Za-z0-9])Plate:(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)none(?![A-Za-z0-9])	護甲板：無
 # inline Item/item_rm_card_swiper_name（跟官方的譯名）：RuinedMachineDirectory.CreateCardSwiper，報廢機器零件的物品名稱
 Swiper	(?<![A-Za-z0-9])Card(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Swiper(?![A-Za-z0-9])	=Item/item_rm_card_swiper_name
 # inline Item/item_rm_screw_set_name（跟官方的譯名）：RuinedMachineDirectory.CreateScrewSet，報廢機器零件的物品名稱
@@ -561,20 +581,38 @@ Spool	(?<![A-Za-z0-9])Wire(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6
 Wire	(?<![A-Za-z0-9])Wire(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)\(Set\)(?![A-Za-z0-9])	=Item/item_rm_wire_set_name
 # inline Item/item_repackager_name（跟官方的譯名）：物品名稱（RepackagerHelper）
 Repackager	(?<![A-Za-z0-9])Repackager(?![A-Za-z0-9])	=Item/item_repackager_name
+# label UI/ui_decoration_slot_side_table：102-Rev1 起：同上，格子的標題
+Table	(?<=^\s*(?:<[^<>]+>\s*)*)Side Table(?=\s*(?:<[^<>]+>\s*)*$)	邊桌
+# label UI/network_ui_tab_Decoration#tab：102-Rev1 起：王爾德人脈網的分頁名稱（WildNetworkUI 的分頁 label，NetworkUpgrade.GetTabLabel：字串表沒有 
+Decoration	(?<=^\s*(?:<[^<>]+>\s*)*)Decoration(?=\s*(?:<[^<>]+>\s*)*$)	裝飾
 # inline Item/item_screw_box_name（跟官方的譯名）：CompactedName，壓縮材料的物品名稱
 Screw	(?<![A-Za-z0-9])Screw(?: |(?:</[biu]>)*(?:</color>)?\n(?:<color=#[0-9a-f]{6}>)?(?:<[biu]>)*)Box(?![A-Za-z0-9])	=Item/item_screw_box_name
 # inline Item/item_gun_powder_name（跟官方的譯名）：物品名稱（ReloadDirectory）；也是化學製劑成型機的配方名稱（ChemFinisherRecipe.displayName，配方清單的 displa
 Gunpowder	(?<![A-Za-z0-9])Gunpowder(?![A-Za-z0-9])	=Item/item_gun_powder_name
+# label MainMenu/option_key_save_game：102-Rev1 起：選項「按鍵設定」的一列（KeyBindHelper.Define 的名稱，預設 F5）；和暫停選單的按鈕 esc_save_game（缺翻
+Save	(?<=^\s*(?:<[^<>]+>\s*)*)Save game(?=\s*(?:<[^<>]+>\s*)*$)	儲存遊戲
+# label UI/ui_decoration_layer_ornaments：102-Rev1 起：同上，選中的裝飾可以開關的圖層（StoreDecorationHelper.GetLayerLabel）
+Ornaments	(?<=^\s*(?:<[^<>]+>\s*)*)Ornaments(?=\s*(?:<[^<>]+>\s*)*$)	吊飾
 # inline Item/item_recycler_name（跟官方的譯名）：MachineRecycler.Recycler 的 machine.name，物品名稱
 Recycler	(?<![A-Za-z0-9])Recycler(?![A-Za-z0-9])	=Item/item_recycler_name
+# label UI/ui_decoration_choice_xmas：102-Rev1 起：同上，裝飾的選項（StoreDecorationHelper.AddTheme 的編號名稱，{0} 是 1 起的編號）
+XMAS	(?<=^\s*(?:<[^<>]+>\s*)*)XMAS (-?\d+(?:[.,]\d+)?)(?=\s*(?:<[^<>]+>\s*)*$)	聖誕${1}
 # inline Item/item_primer_name（跟官方的譯名）：ReloadDirectory 的 gameItem.name（物品名稱：提示框標題、議價、代入句子），物品名稱一律 inline
 Primers	(?<![A-Za-z0-9])Primers(?![A-Za-z0-9])	=Item/item_primer_name
 # inline Item/item_pipette_name（跟官方的譯名）：物品名稱（FoodItemDirectory）
 Pipette	(?<![A-Za-z0-9])Pipette(?![A-Za-z0-9])	=Item/item_pipette_name
 # label MainMenu/option_autosave_minutes_value：101-Rev6 起：同一個滑桿的數值（3～25 的整數）
 min	(?<=^\s*(?:<[^<>]+>\s*)*)(-?\d+(?:[.,]\d+)?) min(?=\s*(?:<[^<>]+>\s*)*$)	${1}分鐘
+# label UI/ui_nego_donated：102-Rev1 起：聖誕老人（喬治奧）收捐贈的平板頁尾（NegociationUIManager 的 TabletUI.FooterLine 的 label，
+Donated	(?<=^\s*(?:<[^<>]+>\s*)*)Donated(?=\s*(?:<[^<>]+>\s*)*$)	已捐贈
 # inline Mechanic/mech_armor_tooltip_label：ArmorHelper.CreateArmorItemTooltip 的 builder.Add（後面接空格與耐久進度條、(目前/上限)），同一行還有別的字
 Armor	(?<![A-Za-z0-9])Armor:(?![A-Za-z0-9])	護甲：
+# label UI/ui_decoration_slot_lights：102-Rev1 起：同上，格子的標題；和圖層的 ui_decoration_layer_lights 同一句英文
+Lights	(?<=^\s*(?:<[^<>]+>\s*)*)Lights(?=\s*(?:<[^<>]+>\s*)*$)	燈飾
+# label UI/ui_decoration_slot_door：102-Rev1 起：日曆的裝飾分頁，格子的標題（CalendarDecorationTab.AddCell 的 dayTMP，整段就是這個字）
+Door	(?<=^\s*(?:<[^<>]+>\s*)*)Door(?=\s*(?:<[^<>]+>\s*)*$)	門
+# label UI/ui_decoration_none：102-Rev1 起：同上，格子裡「不裝飾」的選項（CalendarDecorationTab 的 Pill，eventTMP 整段就是這個字）；遊戲其他的 N
+None	(?<=^\s*(?:<[^<>]+>\s*)*)None(?=\s*(?:<[^<>]+>\s*)*$)	無
 # <<< 101-Rev2 beta 粗翻
 
 # 彩券說明頁（PaperUIManager.OpenLotteryInfo 打開的 _LotteryInfographic，level1 場景裡序列化好的文字，2026-10-31 實機看到）：
