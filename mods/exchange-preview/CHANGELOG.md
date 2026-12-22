@@ -1,5 +1,25 @@
 # 版本紀錄（Changelog）
 
+## v2.7.2（2026-12-22）
+
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）
+
+- 支援遊戲 VERSION 102-REV1 的新規則：空白鑰匙卡（已破解）存的指揮權限不再能代替其他鑰匙卡。提示、垃圾桶紙條和結束一天的提醒照新規則算，101 照舊。
+- 夜間報告也會列出遊戲在交易之外多送的東西。
+- 修正：讀較早一天的存檔看一下，再讀回最新的存檔時，夜間報告的交易所那行和待收貨會不見。
+- 修正：遊戲 VERSION 101-REV6 起白天也會存檔，讀回白天的存檔時，交易所換來、拿出來過又放回垃圾桶的東西會重新顯示待收貨。
+- 包裡多了一張預覽圖（`preview.png`）：從 Nexus、GitHub 下載的，在主選單的模組畫面選到這個 mod 時會顯示。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 101-REV5; the 102-REV1 beta branch is also supported)
+
+- Updated for the new rule in game VERSION 102-REV1: Command access stored on a Hacked Blank Keycard can no longer stand in for other keycards. The tooltip, trash can note and end of day reminder follow the new rule; VERSION 101 works as before.
+- The night report now also lists anything extra the game adds to the trades.
+- Fixed: loading a save from an earlier day and then the latest one again made the night report's Exchange line and the pick up reminder disappear.
+- Fixed: from game VERSION 101-REV6 the game also saves during the day, and after loading such a save, items from the Exchange that you had taken out and put back in the trash can were shown as ready to pick up again.
+- The mod now includes a preview image (`preview.png`), shown on the main menu's Mods screen for downloads from Nexus and GitHub.
+
 ## v2.7.1（2026-12-11）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5）

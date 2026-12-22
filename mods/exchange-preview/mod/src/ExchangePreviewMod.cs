@@ -32,8 +32,9 @@ namespace ProbablyStolenExchangePreview
         static SlotStore _store;
         static SlotRecord _rec;
         /// <summary>
-        /// 白天拿出垃圾桶過的追蹤編號（拿出來過就不再追蹤）。只記在記憶體，到夜間服務跑完才寫進資料檔：
-        /// 遊戲只在睡覺時存檔，白天就寫的話，沒睡覺就讀檔時東西回到垃圾桶、卻已經不追蹤了（2026-10-09 審查發現）。
+        /// 白天拿出垃圾桶過的追蹤編號（拿出來過就不再追蹤）。平常只記在記憶體，到夜間服務跑完才寫進資料檔：
+        /// 沒存檔就寫的話，讀檔時東西回到垃圾桶、卻已經不追蹤了（2026-10-09 審查發現）。
+        /// 101-Rev6 起白天也會存檔：遊戲存完時另外記進資料檔（OnGameSaved），讀回那份存檔時接上（OnGameLoaded），見 DaySave。
         /// </summary>
         internal static readonly HashSet<int> TakenOut = new HashSet<int>();
         /// <summary>遊戲讀完檔（或撐過一晚）的時間：之後垃圾桶的內容才是這場遊戲的，可以拿來修剪追蹤。</summary>
@@ -52,6 +53,7 @@ namespace ProbablyStolenExchangePreview
                                    (name, text) => ModHelper.WriteModDataFileText(ModId, name, text),
                                    w => Log.Warning(w));
             NightReport.Subscribe();
+            DaySave.Subscribe();
             // 每幀的工作（垃圾桶標示、修剪追蹤）交給一個不隨場景銷毀的物件：官方的 IMod 沒有每幀的回呼
             var go = new GameObject("ExchangePreview");
             UnityEngine.Object.DontDestroyOnLoad(go);
@@ -61,7 +63,7 @@ namespace ProbablyStolenExchangePreview
             LogPatches();
             // 清潔服務不清的東西照哪套規則（遊戲的 IsKeptInTrash 或照抄的舊規則）：載入時就記一行，實機測試看 Player.log；查找本身吞例外
             ExchangeReader.InitKeptRule();
-            // 交換照哪套規則（遊戲 101 起的兩輪、駭客門卡，或 100 的每筆一次）：同樣載入時記一行
+            // 交換照哪套規則（102 起的一輪、101 的兩輪，或 100 的每筆一次）：同樣載入時記一行
             ExchangeReader.InitRules();
             Log.Msg($"資料：{DataFolder}\\slot_<N>.json；設定（ModConfigs\\{ModId}.json）：{Settings.Describe()}");
             Ready = true;
@@ -80,6 +82,7 @@ namespace ProbablyStolenExchangePreview
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             NightReport.Unsubscribe();
+            DaySave.Unsubscribe();
         }
 
         /// <summary>
@@ -129,7 +132,7 @@ namespace ProbablyStolenExchangePreview
                 _inStore = false;
                 _loadedAt = -1f; // 下次進來可能是另一場遊戲，等遊戲讀完檔
                 _rec = null;
-                TakenOut.Clear(); // 回主選單＝白天的改動都不算（遊戲會從存檔重來）
+                TakenOut.Clear(); // 回主選單：遊戲會從存檔重來，上次存檔之後的改動都不算（存檔時的那份在資料檔裡）
                 TrashIndicator.Reset();
             }
             catch (Exception e) { Log.Error($"場景 {scene.name} 卸載時的處理出錯：{e}"); }
@@ -142,7 +145,25 @@ namespace ProbablyStolenExchangePreview
             TakenOut.Clear();
             MarkLoaded();
             var rec = CurrentRecord();
-            if (Debug && rec != null) Log.Msg("讀檔：" + SlotStore.Describe(rec));
+            if (rec == null) return;
+            // 讀的就是上次記下的那份存檔：那時已經拿出垃圾桶過的接上（CurrentRecord 會清空 TakenOut，所以在它之後）
+            foreach (var id in rec.TakenOutAfterLoad(DaySave.LoadedAt)) TakenOut.Add(id);
+            if (Debug) Log.Msg($"讀檔（玩了 {DaySave.SavedAt:0.0} 秒的{(DaySave.LoadedAt == null ? "備份" : "最新的存檔")}）：{SlotStore.Describe(rec)}；其中存檔時拿出垃圾桶過的 {TakenOut.Count} 件");
+        }
+
+        /// <summary>
+        /// 遊戲的存檔寫成了（DaySave；savedAt 是那份存檔的識別）：把拿出垃圾桶過的記進資料檔，和這份存檔對得上。
+        /// 晚上的存檔也會到這裡：夜間服務跑完時 TakenOut 剛清空（NightReport.OnNightLate），沒有東西要記，不寫檔；開新遊戲的也是。
+        /// </summary>
+        internal static void OnGameSaved(double savedAt)
+        {
+            var rec = CurrentRecord();
+            if (rec == null) return;
+            // 每秒才比對一次：剛拿出來、還沒輪到的，存檔這一刻補比一次。剛讀檔的 1 秒內不比（垃圾桶可能還沒載入，同 PollTracked）
+            if (_inStore && _loadedAt >= 0 && Time.unscaledTime >= _loadedAt + 1f) MarkTakenOut(rec);
+            if (!rec.SetTakenOut(TakenOut, savedAt)) return;
+            Write(rec, _store.SaveTakenOut);
+            if (Debug) Log.Msg($"遊戲存檔（玩了 {savedAt:0.0} 秒）：記下拿出垃圾桶過的 {rec.TakenOut?.Count ?? 0} 件（追蹤 {rec.Tracked.Count} 件）");
         }
 
         internal static void MarkLoaded()
@@ -160,11 +181,10 @@ namespace ProbablyStolenExchangePreview
             if (_rec != null && _rec.Slot == slot && _rec.RunId == runId) return _rec;
             _rec = _store.Load(slot, runId);
             TakenOut.Clear();
-            if (GameState.TryGetDay(out int day) && _rec.DropFuture(day))
-            {
-                if (Debug) Log.Msg($"第 {slot} 槽回到第 {day} 天：拿掉之後才發生的報告與追蹤");
-                SaveRecord();
-            }
+            // 只改記憶體、不寫檔：玩家可能只是讀較早一天的備份看一下，再讀回最新的存檔時報告與追蹤要還在（2026-12-22 審查發現，
+            // 原本在這裡就寫檔，看一眼舊的備份，最新那份的提醒就全沒了）。真的從這天玩下去的話，晚上整份寫回時就換掉了
+            if (GameState.TryGetDay(out int day) && _rec.DropFuture(day) && Debug)
+                Log.Msg($"第 {slot} 槽回到第 {day} 天：之後才發生的報告與追蹤先不算（資料檔不動）");
             return _rec;
         }
 
@@ -184,9 +204,14 @@ namespace ProbablyStolenExchangePreview
 
         internal static void SaveRecord()
         {
-            if (_rec == null || _store == null) return;
-            try { _store.Save(_rec); }
-            catch (Exception e) { Log.Warning($"寫入 {DataFolder}\\{SlotStore.FileName(_rec.Slot)} 失敗：{e.Message}"); }
+            if (_rec != null && _store != null) Write(_rec, _store.Save);
+        }
+
+        /// <summary>寫資料檔：失敗只記一行，不丟例外。</summary>
+        static void Write(SlotRecord rec, Action<SlotRecord> save)
+        {
+            try { save(rec); }
+            catch (Exception e) { Log.Warning($"寫入 {DataFolder}\\{SlotStore.FileName(rec.Slot)} 失敗：{e.Message}"); }
         }
 
         /// <summary>每幀（ExchangePreviewRunner.Update）。</summary>
@@ -217,15 +242,21 @@ namespace ProbablyStolenExchangePreview
             try
             {
                 var rec = CurrentRecord();
-                if (rec == null || rec.Tracked.Count == 0) return;
-                var trash = ExchangeReader.TrashItems();
-                if (trash == null) return;
-                var inTrash = new HashSet<int>(trash.Select(t => t.uniqueId));
-                foreach (var t in rec.Tracked)
-                    if (!inTrash.Contains(t.Id) && TakenOut.Add(t.Id) && Debug)
-                        Log.Msg($"追蹤：{t.Name}#{t.Id} 拿出垃圾桶了，不再提醒");
+                if (rec != null) MarkTakenOut(rec);
             }
             catch (Exception e) { Log.Error($"檢查追蹤中的東西出錯：{e}"); _nextPoll = Time.unscaledTime + 10f; }
+        }
+
+        /// <summary>追蹤中的東西現在不在垃圾桶裡的，記進 TakenOut（PollTracked 每秒、OnGameSaved 存檔時）。</summary>
+        static void MarkTakenOut(SlotRecord rec)
+        {
+            if (rec.Tracked.Count == 0) return;
+            var trash = ExchangeReader.TrashItems();
+            if (trash == null) return;
+            var inTrash = new HashSet<int>(trash.Select(t => t.uniqueId));
+            foreach (var t in rec.Tracked)
+                if (!inTrash.Contains(t.Id) && TakenOut.Add(t.Id) && Debug)
+                    Log.Msg($"追蹤：{t.Name}#{t.Id} 拿出垃圾桶了，不再提醒");
         }
     }
 

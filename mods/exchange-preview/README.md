@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：讓「地下交易所」不再是黑箱。滑鼠移到店裡的垃圾桶，就看得到今晚會換成什麼、哪些東西會被清掉。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829028450)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/509)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Exchange Preview 的最新版，標記 `exchange-preview-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -108,7 +108,7 @@ Demo 版（v1.0.2 以前，MelonLoader）在正式版不能用。
 1. 關閉遊戲，執行 `install.bat`：建置後安裝到遊戲的 `Mods\dbfoxtw.exchange-preview\`（第一次要在 Mods 畫面啟用、重開遊戲）。移除用 `uninstall.bat`（設定與資料保留）。
    - 遊戲不在 Steam 預設位置時，加上 `--game "遊戲資料夾"`。
    - 除錯模式：加上 `--debug`，存檔資料夾的 `Player.log` 會記每晚交換的預測與實際結果。
-2. 只建置、不安裝：`python tools/install.py build`；打包玩家用的壓縮檔：`python tools/install.py package`（壓縮檔最上層是 `dbfoxtw.exchange-preview` 資料夾，Nexus 與 Steam 工作坊用同一包）。
+2. 只建置、不安裝：`python tools/install.py build`；打包玩家用的壓縮檔：`python tools/install.py package`（壓縮檔最上層是 `dbfoxtw.exchange-preview` 資料夾，和 Nexus、Steam 工作坊的內容一樣，只少了模組畫面的預覽圖 `preview.png`：這張圖不在公開的 repo 裡）。
 3. 離線測試（交換規則的模擬、文字、資料檔，不需要遊戲）：`dotnet run --project mod\verify`。
 
 ## 授權
@@ -119,7 +119,7 @@ Demo 版（v1.0.2 以前，MelonLoader）在正式版不能用。
 
 ## English
 
-A mod for *Probably Stolen* that takes the guesswork out of the Underground Exchange: hover over the trash can in your shop to see what the Exchange will take and leave tonight, and what the Janitorial Service will clear. Supported game version: full release 1.0 (VERSION 101-REV5). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829028450), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/509) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Exchange Preview, tagged `exchange-preview-v…`).
+A mod for *Probably Stolen* that takes the guesswork out of the Underground Exchange: hover over the trash can in your shop to see what the Exchange will take and leave tonight, and what the Janitorial Service will clear. Supported game version: full release 1.0 (VERSION 101-REV5; the 102-REV1 beta branch is also supported). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829028450), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/509) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Exchange Preview, tagged `exchange-preview-v…`).
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/509?tab=bugs).
 

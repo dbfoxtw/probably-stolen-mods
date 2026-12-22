@@ -83,6 +83,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Purity();
             Nightly();
             Rules101();
+            Rules102();
             BayWarningTest();
             Store();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
@@ -2674,7 +2675,10 @@ namespace ProbablyStolenExchangePreview.Verify
                 ("醫療卡×3、指揮卡×1", () => N("med_keycard", MedCard, 3).Concat(N("cmd_keycard", CmdCard, 1)).ToList(), () => new List<SimBarter> { Med101(), Cmd101() }),
             };
             foreach (var (what, mk, bs) in cases)
+            {
                 Eq(Sig(ExchangeSim.Run(mk(), bs(), null, true)), Sig(ExchangeSim.Run(mk(), bs())), $"101：沒有駭客門卡時和原版一樣（{what}）");
+                Eq(Sig(ExchangeSim.Run(mk(), bs(), null, true, false)), Sig(ExchangeSim.Run(mk(), bs())), $"102：沒有駭客門卡時和原版一樣（{what}）");
+            }
 
             // (a) 3 瓶夢塵＋加強版（促銷）＋一般夢塵：加強版差一點 3/4（第一輪輪到它時），不是第二輪剩下的 1/4
             var vials = N("dream_dust", "瓶", 3).Select(x => { x.Purity = 50; return x; }).ToList();
@@ -2724,6 +2728,171 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(Names(r.NightlyHacked), $"{Hacked},乙卡", "101＋加次：兩張照垃圾桶的順序");
             r = ExchangeSim.Run(new[] { H("LOCK_ID_SEC=3") }, new List<SimBarter> { Sec101() }, NT(), false);
             Eq(r.NightlyHacked.Count, 0, "101＋加次：Rev13 不記");
+        }
+
+        // ── 遊戲 102：指揮的門禁不再是萬用──
+
+        static SimResult Run102(IList<SimItem> items, IEnumerable<SimBarter> barters, NightlyTrades nightly = null) =>
+            ExchangeSim.Run(items, barters, nightly, true, false);
+
+        static void Rules102()
+        {
+            Rules102Sim();
+            RulesOracle();
+            Rules102Text();
+        }
+
+        /// <summary>只跑一輪、指揮只能付指揮鑰匙卡那筆；同門禁的次數照樣能付。</summary>
+        static void Rules102Sim()
+        {
+            // (1) 玩家會丟卡的那種：真醫療 3＋指揮 2 次。101 換得到醫療艙物資箱，102 不成交、3 張真卡會被清掉
+            List<SimItem> Med3Cmd2() => N("med_keycard", MedCard, 3).Append(H("LOCK_ID_COMMAND=2")).ToList();
+            var r = ExchangeSim.Run(Med3Cmd2(), new[] { Cmd101(), Med101() }, null, true);
+            Eq(string.Join(",", Ids(r.Accepted)), "commandKeycardBarter,med_crate_barter", "102 (1) 對照：101 用指揮補上，換得到");
+            r = Run102(Med3Cmd2(), new[] { Cmd101(), Med101() });
+            Eq(string.Join(",", Ids(r.Accepted)), "commandKeycardBarter", "102 (1)：只有指揮那筆成交");
+            Eq(Ch(r.Accepted[0]), $"{Hacked}:LOCK_ID_COMMAND", "102 (1)：指揮那筆照樣用存的指揮付");
+            Eq(string.Join(",", r.Partial.Select(p => $"{p.Barter.Id}:{p.Matched.Count(m => m)}")), "med_crate_barter:3", "102 (1)：醫療差一點 3/4，指揮不算進去");
+            Eq(Names(r.Cleared), $"{MedCard},{MedCard},{MedCard}", "102 (1)：3 張真卡會被清掉");
+
+            // (2) 只有指揮：別種鑰匙卡的交換換不到，也不算差一點
+            r = Run102(new[] { H("LOCK_ID_COMMAND=3") }, new[] { Sec101() });
+            Check(r.Accepted.Count == 0 && r.Partial.Count == 0, "102 (2)：指揮 3 次換不到治安物資箱、不算差一點");
+            r = Run102(new[] { H("LOCK_ID_COMMAND=5") }, new[] { Sec101(), Med101(), Cmd101() });
+            Eq(string.Join(",", Ids(r.Accepted)), "commandKeycardBarter", "102 (2')：指揮 5 次只有指揮那筆成交");
+            Eq(r.Accepted[0].Charges.Count, 1, "102 (2')：只扣 1 次");
+            Eq(r.Partial.Count, 0, "102 (2')：其他的不算差一點");
+
+            // (3) 同門禁的次數照樣能付、真卡優先
+            r = Run102(new List<SimItem> { H("LOCK_ID_SEC=3"), I("sec_keycard", SecCard) }, new[] { Sec101() });
+            Eq(Names(r.Accepted.Single().Taken), SecCard, "102 (3)：真卡先用");
+            Eq(Ch(r.Accepted[0]), $"{Hacked}:LOCK_ID_SEC,{Hacked}:LOCK_ID_SEC", "102 (3)：不夠的扣治安 ×2");
+            // 同門禁加指揮：治安 2＋指揮 1 湊不滿，差一點 2/3
+            r = Run102(new[] { H("LOCK_ID_SEC=2;LOCK_ID_COMMAND=1") }, new[] { Sec101() });
+            Check(r.Accepted.Count == 0, "102 (3')：治安 2＋指揮 1 換不到");
+            Eq(string.Join(",", r.Partial.Single().Matched), "True,True,False", "102 (3')：差一點 2/3");
+            Eq(r.Partial[0].Taken.Count, 0, "102 (3')：差一點的 Taken 不放駭客門卡");
+
+            // (4) 差一點照優先序、是它輪到時的狀態
+            r = Run102(new List<SimItem> { I("sec_keycard", SecCard), I("med_keycard", MedCard) }, new[] { Sec101(), Med101(), Cmd101() });
+            Eq(string.Join(",", r.Partial.Select(p => p.Barter.Id)), "med_crate_barter,sec_crate_barter", "102 (4)：差一點照優先序");
+
+            // (5) rules101 是 false（Rev13）時不看 commandWildcard
+            Eq(Sig(ExchangeSim.Run(Med3Cmd2(), new[] { Cmd101(), Med101() }, null, false, false)), Sig(ExchangeSim.Run(Med3Cmd2(), new[] { Cmd101(), Med101() })),
+                "102 (5)：Rev13 不看指揮萬用");
+
+            // (6) 加次 mod：指揮的次數只有今晚有指揮鑰匙卡那筆時才算用得上
+            r = Run102(new[] { H("LOCK_ID_COMMAND=1") }, new List<SimBarter> { Sec101() }, NT());
+            Eq(r.NightlyHacked.Count, 0, "102＋加次：沒有指揮那筆時，指揮的次數用不上、不寫");
+            r = Run102(new[] { H("LOCK_ID_COMMAND=1") }, new List<SimBarter> { Sec101(), Cmd101() }, NT());
+            Eq(r.NightlyHacked.Count, 1, "102＋加次：有指揮那筆時照樣寫");
+            r = Run102(new[] { H("LOCK_ID_SEC=1") }, new List<SimBarter> { Sec101() }, NT());
+            Eq(r.NightlyHacked.Count, 1, "102＋加次：同門禁的照樣寫");
+        }
+
+        /// <summary>
+        /// 照遊戲反編譯另外寫一份 HandleExchange（只有鑰匙卡條件、真卡與駭客門卡），亂數出垃圾桶，和模擬比成交的順序、收走的卡與扣的次數。
+        /// 101 跑兩輪、FindPayment 有指揮萬用那段；102 跑一輪、沒有那段。
+        /// </summary>
+        static void RulesOracle()
+        {
+            var rnd = new Random(1022);
+            var ids = new[] { "med_keycard", "sec_keycard", "cmd_keycard" };
+            var locks = new[] { "LOCK_ID_MED", "LOCK_ID_SEC", "LOCK_ID_COMMAND" };
+            int bad101 = 0, bad102 = 0, differ = 0;
+            for (int round = 0; round < 3000; round++)
+            {
+                var items = new List<SimItem>();
+                int n = rnd.Next(1, 12);
+                for (int i = 0; i < n; i++)
+                {
+                    if (rnd.Next(3) == 0)
+                        items.Add(H(string.Join(";", locks.Select(l => $"{l}={rnd.Next(4)}")), $"駭{i}"));
+                    else items.Add(I(ids[rnd.Next(ids.Length)], $"卡{i}"));
+                }
+                var barters = new[] { Cmd101(), Sec101(), Med101() };
+                string Mine(bool wild) => string.Join("|", ExchangeSim.Run(items, barters, null, true, wild).Accepted.Select(a => $"{a.Barter.Id}:{Names(a.Taken)}:{Ch(a)}"));
+                string want101 = GameNight(items, barters, true), want102 = GameNight(items, barters, false);
+                if (Mine(true) != want101) bad101++;
+                if (Mine(false) != want102) bad102++;
+                if (want101 != want102) differ++;
+            }
+            Eq(bad101, 0, "對照組：101 的 3000 晚，成交、收走的卡、扣的次數都一樣");
+            Eq(bad102, 0, "對照組：102 的 3000 晚，成交、收走的卡、扣的次數都一樣");
+            Check(differ > 300, $"對照組：兩版結果不同的夠多才測得到（{differ} 晚）");
+        }
+
+        /// <summary>遊戲的一晚：HandleExchange → TryAccept → FindPayment → FindStoredAccess（wildcard101 是 101 的兩輪與指揮萬用）。</summary>
+        static string GameNight(List<SimItem> trash, IEnumerable<SimBarter> barters, bool wildcard101)
+        {
+            var log = new List<string>();
+            var items = new List<SimItem>(trash);
+            var charges = trash.Where(x => x.Charges != null).ToDictionary(x => x, x => new Dictionary<string, int>(x.Charges));
+            var counter = barters.ToDictionary(b => b, b => b.PerNight);
+            var sorted = barters.OrderByDescending(b => b.Priority).ToList();
+            foreach (var allow in wildcard101 ? new[] { false, true } : new[] { false })
+                foreach (var b in sorted)
+                {
+                    if (counter[b] <= 0) continue;
+                    var used = new List<SimItem>();
+                    var paid = new List<(SimItem card, string id)>();
+                    (SimItem, string) Stored(string id)
+                    {
+                        foreach (var x in items)
+                            if (x.Charges != null && (charges[x].TryGetValue(id, out int c) ? c : 0) > paid.Count(q => q.card == x && q.id == id)) return (x, id);
+                        return (null, null);
+                    }
+                    bool ok = true;
+                    foreach (var c in b.Conditions)
+                    {
+                        var real = items.FirstOrDefault(x => !used.Contains(x) && c.Match(x));
+                        if (real != null) { used.Add(real); continue; }
+                        var hit = Stored(c.LockId);
+                        if (hit.Item1 == null && allow && c.LockId != "LOCK_ID_COMMAND") hit = Stored("LOCK_ID_COMMAND");
+                        if (hit.Item1 == null) { ok = false; break; }
+                        paid.Add(hit);
+                    }
+                    if (!ok) continue;
+                    counter[b]--;
+                    foreach (var x in used) items.Remove(x);
+                    foreach (var (card, id) in paid) charges[card][id]--;
+                    log.Add($"{b.Id}:{Names(used)}:{string.Join(",", paid.Select(q => $"{q.card.Name}:{q.id}"))}");
+                }
+            return string.Join("|", log);
+        }
+
+        /// <summary>102 的提示，與夜間報告列出遊戲另外送的東西（ExchangeSim.Extras 挑出來，NightReport.AddExtras 記在今晚最後一筆上）。</summary>
+        static void Rules102Text()
+        {
+            var s = L("zh-Hant");
+
+            // 交貨清單裡不是任何一筆產出的：照清單的順序、同一件只算一次；比的是物件本身，同名的不算同一件
+            object box = new object(), gift = new object(), card = new object(), other = new object();
+            Check(ExchangeSim.Extras(new[] { box, gift, card }, new[] { box, card }).SequenceEqual(new[] { gift }), "另外送的：夾在兩筆產出中間也挑得出來");
+            Check(ExchangeSim.Extras(new[] { box, card }, new[] { box, card }).Count == 0, "另外送的：都是產出時沒有");
+            Check(ExchangeSim.Extras(new[] { gift, null, gift, other }, new object[0]).SequenceEqual(new[] { gift, other }), "另外送的：重複的只算一次、null 跳過");
+            Check(ExchangeSim.Extras(new object[0], new[] { box }).Count == 0, "另外送的：清單是空的");
+
+            var arrow = $"{Nb}→{Nb}";
+            var r = Run102(N("med_keycard", MedCard, 3).Append(H("LOCK_ID_COMMAND=2")).ToList(), new[] { Cmd101(), Med101() });
+            var lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r, LockName = LockNameHant });
+            Eq(string.Join("|", lines.Select(l => l.Text)),
+                $"地下交易所・今晚|{Hacked}[扣{Z}指揮]{arrow}隨機鑰匙卡{Nb}×2|{MedCard}{Nb}3/4（還差{Nb}1{Nb}個{arrow}醫療艙物資箱）|其餘{Nb}3{Nb}件會被清掉（含差一點的{Z}{MedCard}{Nb}×3）",
+                "102 文字：指揮只付指揮那筆，醫療差一點、3 張會被清掉");
+
+            Eq(PreviewText.Report(s, new[]
+                {
+                    new NightDeal { BarterId = "med_crate_barter", Outputs = { "醫療艙物資箱" } },
+                    new NightDeal { BarterId = "sec_crate_barter", Outputs = { "治安部物資箱", "禮物（小）" } },
+                }, "黑市聲望"),
+                "地下交易所在垃圾桶裡留下了：醫療艙物資箱、治安部物資箱、禮物（小）。", "102 報告：另外送的東西列在最後");
+            Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = "bm_rep_barter", Taken = { "拾荒者信物" }, RepDelta = 25, Outputs = { "禮物（小）" } } }, "黑市聲望"),
+                $"地下交易所在垃圾桶裡留下了：禮物（小）（黑市聲望{Nb}+25）。", "102 報告：只換到聲望、另外送了東西");
+            Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = "med_crate_barter", Outputs = { "醫療艙物資箱" }, Destroyed = { "禮物（小）" } } }, "黑市聲望"),
+                PreviewText.Fill(s, s.ReportLeft, "醫療艙物資箱") + PreviewText.Fill(s, s.ReportDestroyed, "禮物（小）"), "102 報告：另外送的放不下");
+            // 今晚只有純度不夠的夢塵成交、又送了東西：兩句並列（2026-12-22 決定不另外處理）
+            Eq(PreviewText.Report(s, new[] { new NightDeal { BarterId = ExchangeSim.DreamDustBarterId, Taken = { "夢塵", "夢塵" }, NoOutput = true, Outputs = { "禮物（小）" } } }, "黑市聲望"),
+                PreviewText.Fill(s, s.ReportLeft, "禮物（小）") + PreviewText.Fill(s, s.ReportNothing, $"夢塵{Nb}×2"), "102 報告：夢塵純度不夠那晚另外送了東西");
         }
 
         /// <summary>提示的文字：成交行接駭客門卡那段、加次那行橘字。</summary>
@@ -2955,6 +3124,130 @@ namespace ProbablyStolenExchangePreview.Verify
             var throwingWarn = new SlotStore(n => files.TryGetValue(n, out var t) ? t : null, (n, t) => files[n] = t, _ => throw new InvalidOperationException("log 壞了"));
             var kept = throwingWarn.Load(8, "r");
             Check(kept.Tracked.Count == 1 && kept.ReportDay == 40 && !files.ContainsKey("slot_8.json.bad"), "tracked 有 null、記 log 出錯：照樣只拿掉 null，不當成壞檔");
+
+            DaySaves();
+        }
+
+        /// <summary>
+        /// 遊戲白天的存檔（SlotRecord.SetTakenOut、TakenOutAfterLoad、EndNight）：照遊戲裡的順序存檔、讀檔，每次讀檔都從資料檔重讀一份
+        /// （ExchangePreviewMod.OnGameSaved、OnGameLoaded，NightReport.OnNightLate）。每份存檔的識別是那時玩了幾秒，讀備份時是 null（DaySave.LoadedAt）。
+        /// </summary>
+        static void DaySaves()
+        {
+            var files = new Dictionary<string, string>();
+            bool writeFails = false;
+            var store = new SlotStore(n => files.TryGetValue(n, out var t) ? t : null,
+                (n, t) => { if (writeFails) throw new InvalidOperationException("鎖住"); files[n] = t; }, _ => { });
+            string Ids(IEnumerable<int> ids) => string.Join(",", ids);
+            // 讀第 day 天、玩了 at 秒的那份存檔（備份是 null）：回傳資料與「當成拿出來過的」
+            (SlotRecord rec, HashSet<int> taken) LoadSave(double? at, int day = 6)
+            {
+                var x = store.Load(9, "r");
+                x.DropFuture(day);
+                return (x, new HashSet<int>(x.TakenOutAfterLoad(at)));
+            }
+            void GameSaves(SlotRecord x, HashSet<int> taken, double at)
+            {
+                if (!x.SetTakenOut(taken, at)) return;
+                try { store.SaveTakenOut(x); } catch (InvalidOperationException) { /* 遊戲裡 ExchangePreviewMod.Write 接住、記一行 */ }
+            }
+
+            // 第 5 天換來 10；第 5 天晚上又換來 11、12、13，第 6 天早上的存檔玩了 1000 秒
+            var r = store.Load(9, "r");
+            r.Tracked.Add(new TrackedItem { Id = 10, Day = 5, Name = "物10" });
+            r.EndNight(new HashSet<int> { 10, 11, 12, 13 }, new HashSet<int>());
+            foreach (var id in new[] { 11, 12, 13 }) r.Tracked.Add(new TrackedItem { Id = id, Day = 6, Name = "物" + id });
+            r.ReportDay = 6;
+            r.ReportText = "x";
+            store.Save(r);
+            GameSaves(r, new HashSet<int>(), 1000);
+            Check(!files["slot_9.json"].Contains("takenOut"), "白天存檔：沒有拿出來過的時不多寫欄位");
+            Check(!r.SetTakenOut(new HashSet<int>(), 1000), "白天存檔：沒有拿出來過、上次也沒記，不用寫檔");
+
+            // 白天：12、11 拿出來過（12 又放回去），99 不是追蹤中的；存檔 S1（1200 秒）
+            GameSaves(r, new HashSet<int> { 12, 99, 11 }, 1200);
+            Eq(Ids(r.TakenOut), "11,12", "白天存檔：只記追蹤中的，照追蹤的順序");
+            Eq(r.Tracked.Count, 4, "白天存檔：追蹤的清單不動");
+            Eq(Ids(LoadSave(1200).taken), "11,12", "讀白天的存檔：拿出來過的接上，不會重新算待收貨");
+            Eq(LoadSave(1200.01).taken.Count, 0, "讀白天的存檔：識別差一點點就不是同一份");
+            float odd = 1234.5678f;
+            GameSaves(r, new HashSet<int> { 12, 11 }, odd);
+            Eq(Ids(LoadSave(odd).taken), "11,12", "讀白天的存檔：遊戲的秒數是 float，寫進資料檔再讀回來完全一樣");
+            GameSaves(r, new HashSet<int> { 12, 11 }, 1200);
+            Eq(LoadSave(1000).taken.Count, 0, "讀早上的備份：不接，照樣提醒");
+            Eq(Ids(LoadSave(1200).taken), "11,12", "讀過早上的備份後，再讀白天的存檔照樣接得上");
+            Eq(r.TakenOutAfterLoad(null).Count, 0, "讀不到識別：不接");
+
+            // 從早上的備份重玩，拿出 13、存檔 S2（1300 秒）：S1 被遊戲搬進備份，讀它不能接到 S2 的
+            var (again, takenAgain) = LoadSave(1000);
+            takenAgain.Add(13);
+            GameSaves(again, takenAgain, 1300);
+            Eq(Ids(LoadSave(1300).taken), "13", "從早上重玩再存檔：讀最新的只有這次拿出來過的");
+            Eq(LoadSave(1200).taken.Count, 0, "讀被搬進備份的白天的存檔：不接別條時間線的，照樣提醒");
+            Eq(LoadSave(null).taken.Count, 0, "讀備份：秒數剛好一樣（自動存檔的時間幾乎固定）也不接");
+
+            // 資料檔寫失敗：檔案裡還是 S2 的，讀新的那份不接；下一次存檔照樣寫得進去
+            var (locked, takenLocked) = LoadSave(1300);
+            takenLocked.Add(12);
+            writeFails = true;
+            GameSaves(locked, takenLocked, 1400);
+            writeFails = false;
+            Eq(LoadSave(1400).taken.Count, 0, "資料檔寫失敗：讀那份不接（多提醒一次），不會接到別份的");
+            GameSaves(locked, takenLocked, 1500);
+            Eq(Ids(LoadSave(1500).taken), "12,13", "資料檔寫失敗之後，下一次存檔照樣記下");
+            // 從早上重玩、什麼都沒拿出來就存檔：清掉；清掉時寫失敗也不會接錯
+            var (clean, none) = LoadSave(1000);
+            writeFails = true;
+            GameSaves(clean, none, 1600);
+            writeFails = false;
+            Eq(LoadSave(1600).taken.Count, 0, "清掉時寫失敗：讀新的那份不接上次的");
+            (clean, none) = LoadSave(1000);
+            GameSaves(clean, none, 1700);
+            Check(!files["slot_9.json"].Contains("takenOut"), "沒拿出來就存檔：清掉上次記的");
+
+            // 只是讀較早一天的備份看一下，再讀回最新的：報告與追蹤都還在
+            var (older, _) = LoadSave(500, day: 5);
+            Check(older.Tracked.Count == 1 && older.ReportDay == null, "讀第 5 天的備份：第 6 天的報告與追蹤不算");
+            var latest = LoadSave(1700).rec;
+            Check(latest.Tracked.Count == 4 && latest.ReportDay == 6, "看過第 5 天的備份，再讀回最新的：報告與追蹤都還在");
+
+            // 讀第 5 天的備份、停久了遊戲自動存檔：只換 takenOut，第 6 天的報告與追蹤不能跟著沒了
+            var sixth = files["slot_9.json"];
+            var (six, takenSix) = LoadSave(1700);
+            takenSix.Add(11);
+            GameSaves(six, takenSix, 1750); // 第 6 天記過 takenOut
+            var (five, takenFive) = LoadSave(null, day: 5);
+            Check(five.FutureDropped && takenFive.Count == 0, "讀第 5 天的備份：記得拿掉過未來的");
+            GameSaves(five, takenFive, 600); // 什麼都沒拿也會寫檔：清掉上次記的
+            latest = LoadSave(null).rec;
+            Check(latest.Tracked.Count == 4 && latest.ReportDay == 6 && latest.TakenOut == null, "第 5 天沒拿東西、存檔：第 6 天的報告與追蹤都還在");
+            takenFive.Add(10);
+            GameSaves(five, takenFive, 700);
+            latest = LoadSave(null).rec;
+            Check(latest.Tracked.Count == 4 && latest.ReportDay == 6, "第 5 天拿出東西、存檔：第 6 天的報告與追蹤都還在");
+            Eq(Ids(LoadSave(700, day: 5).taken), "10", "讀回第 5 天剛存的那份：拿出來過的接得上");
+            Check(!files["slot_9.json"].Contains("utureDropped"), "FutureDropped 不寫進檔案");
+            // 從第 5 天睡一晚：從這天玩下去了，整份換掉
+            five.EndNight(new HashSet<int> { 10 }, takenFive);
+            Check(!five.FutureDropped && five.Tracked.Count == 0, "從第 5 天睡一晚：之後整份寫回去");
+            files["slot_9.json"] = sixth; // 下面接著用第 6 天的
+
+            // 睡一晚：拿出來過的、被清掉的不再追蹤，白天記的清掉
+            var (night, takenNight) = LoadSave(1700);
+            takenNight.Add(12);
+            GameSaves(night, takenNight, 1800);
+            night.EndNight(new HashSet<int> { 10, 11, 12 }, takenNight);
+            store.Save(night);
+            Eq(Ids(night.Tracked.Select(t => t.Id)), "10,11", "睡一晚：拿出來過的 12、被清掉的 13 不再追蹤");
+            Check(!files["slot_9.json"].Contains("takenOut"), "睡一晚：白天存檔時記的清掉");
+            Eq(LoadSave(1800).taken.Count, 0, "睡一晚之後再讀昨天那份：不接");
+
+            // 舊版 mod 寫的檔沒有這兩個欄位；只有編號、沒有識別的（手改過）也不接
+            files["slot_10.json"] = "{\"version\":1,\"slot\":10,\"runId\":\"r\",\"tracked\":[{\"id\":5,\"day\":40,\"name\":\"甲\"}]}";
+            var legacy = store.Load(10, "r");
+            Check(legacy.TakenOut == null && legacy.TakenOutAfterLoad(0).Count == 0 && legacy.Tracked.Count == 1, "舊版寫的檔：沒有這兩個欄位照樣讀");
+            legacy.TakenOut = new List<int> { 5 };
+            Eq(legacy.TakenOutAfterLoad(0).Count, 0, "只有編號、沒有識別：不接");
         }
 
         /// <summary>讀 Localization\*.csv（照檔名，不分大小寫，和遊戲的 LoadedMod.Localization 一樣）；找不到資料夾時記一項失敗、回傳空的。</summary>

@@ -28,13 +28,22 @@ namespace ProbablyStolenExchangePreview
         [JsonProperty("reportDay")] public int? ReportDay { get; set; }
         [JsonProperty("reportText")] public string ReportText { get; set; }
         [JsonProperty("tracked")] public List<TrackedItem> Tracked { get; set; } = new List<TrackedItem>();
+        /// <summary>
+        /// 遊戲最近一次白天存檔時，Tracked 裡已經拿出垃圾桶過的編號；沒有是 null（不寫進檔案）。
+        /// 和 Tracked 分開記、不直接從 Tracked 拿掉：讀回那天早上的備份時東西還沒拿出來過，要照樣提醒。
+        /// </summary>
+        [JsonProperty("takenOut")] public List<int> TakenOut { get; set; }
+        /// <summary>TakenOut 是哪一份存檔的（DaySave.SavedAt，這場玩了幾秒）；沒有 TakenOut 時是 null。</summary>
+        [JsonProperty("takenOutAt")] public double? TakenOutAt { get; set; }
+        /// <summary>DropFuture 拿掉過東西：記憶體裡這份比資料檔少，白天存檔時不能整份寫回去（SlotStore.SaveTakenOut）。不寫進檔案。</summary>
+        [JsonIgnore] public bool FutureDropped { get; private set; }
         /// <summary>不認得的欄位（新版 mod 加的）原樣保留，用舊版時不會丟掉。</summary>
         [JsonExtensionData] public IDictionary<string, JToken> Extra { get; set; }
 
         /// <summary>
         /// 拿掉「未來」的資料：遊戲回到比記錄還早的一天（那晚之後沒存到檔就當掉、或讀了舊存檔），
         /// 那晚的報告與換到的東西在這條時間線上沒發生過。物品編號之後可能被別的東西用掉，不拿掉會誤提醒。
-        /// 回傳有沒有改。
+        /// 只改記憶體裡的這份，不用寫檔（ExchangePreviewMod.CurrentRecord），並記在 FutureDropped。回傳有沒有改。
         /// </summary>
         public bool DropFuture(int day)
         {
@@ -45,7 +54,44 @@ namespace ProbablyStolenExchangePreview
                 ReportText = null;
                 changed = true;
             }
+            if (changed) FutureDropped = true;
             return changed;
+        }
+
+        /// <summary>
+        /// 遊戲存檔了（savedAt 是那份存檔的識別）：記下拿出垃圾桶過的（takenOut，只留還在追蹤的，照 Tracked 的順序）。
+        /// 回傳要不要寫檔（SlotStore.SaveTakenOut）：有拿出來過的就要（識別換成這份的），沒有的話，上次記過才要（清掉）。
+        /// </summary>
+        public bool SetTakenOut(ICollection<int> takenOut, double savedAt)
+        {
+            var now = Tracked.Where(t => takenOut.Contains(t.Id)).Select(t => t.Id).ToList();
+            if (now.Count == 0 && TakenOut == null) return false;
+            TakenOut = now.Count > 0 ? now : null;
+            TakenOutAt = now.Count > 0 ? savedAt : (double?)null;
+            return true;
+        }
+
+        /// <summary>
+        /// 讀完檔時，哪些當成已經拿出垃圾桶過：讀的就是上次記的那份存檔才接上（loadedAt 是 DaySave.LoadedAt，讀備份時是 null），
+        /// 其他的（早上的、備份、寫資料檔失敗過的）是空的，照樣提醒：多提醒一次沒關係，該提醒的不提醒東西就沒了。
+        /// 識別要完全相等：存檔與資料檔寫的數字來回都不變，容許誤差只會多認錯。TakenOut 留著不清：之後再讀回那份時還要用。
+        /// </summary>
+        public List<int> TakenOutAfterLoad(double? loadedAt) =>
+            TakenOut != null && loadedAt.HasValue && TakenOutAt == loadedAt
+                ? TakenOut.Where(id => Tracked.Any(t => t.Id == id)).ToList()
+                : new List<int>();
+
+        /// <summary>
+        /// 夜間服務跑完：被清掉的（不在 inTrash 裡）和拿出來過的（takenOut）不再追蹤，白天存檔時記的也清掉
+        /// （那是昨天的存檔，已經從 Tracked 拿掉了）。這晚新換到的由呼叫的人另外加。
+        /// </summary>
+        public void EndNight(ICollection<int> inTrash, ICollection<int> takenOut)
+        {
+            KeepOnly(inTrash);
+            Tracked.RemoveAll(t => takenOut.Contains(t.Id));
+            TakenOut = null;
+            TakenOutAt = null;
+            FutureDropped = false; // 接下來整份寫回去：從這天玩下去了
         }
 
         /// <summary>拿掉已經不在垃圾桶裡的（拿出來過就不再追蹤）。回傳有沒有改。</summary>
@@ -123,6 +169,23 @@ namespace ProbablyStolenExchangePreview
         /// Load 會備份成 .bad 再重來：資料只跟最近一晚有關，丟了只是少一行報告、不再提醒，不影響遊戲。
         /// </summary>
         public void Save(SlotRecord r) => _write(FileName(r.Slot), JsonConvert.SerializeObject(r, Json));
+
+        /// <summary>
+        /// 遊戲白天存檔時寫回 TakenOut（SlotRecord.SetTakenOut 之後）。讀的是較早一天的備份時（FutureDropped），記憶體裡那份已經沒有
+        /// 之後那幾天的報告與追蹤，整份寫回的話，再讀回最新那天的存檔就不提醒了（2026-12-22 審查發現）：重讀資料檔、只換這兩欄。
+        /// </summary>
+        public void SaveTakenOut(SlotRecord r)
+        {
+            if (!r.FutureDropped)
+            {
+                Save(r);
+                return;
+            }
+            var file = Load(r.Slot, r.RunId);
+            file.TakenOut = r.TakenOut;
+            file.TakenOutAt = r.TakenOutAt;
+            Save(file);
+        }
 
         /// <summary>給除錯 log 用的摘要。</summary>
         public static string Describe(SlotRecord r) =>

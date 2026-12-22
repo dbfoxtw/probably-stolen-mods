@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 
 namespace ProbablyStolenExchangePreview
@@ -246,6 +247,7 @@ namespace ProbablyStolenExchangePreview
         ///   這條在 101 碰得到：駭客門卡沒有 CONTAINER_TAG、BACKPACK_TAG，背包、開過的物資箱這類一般容器
         ///   （InitContainerItem 只對帶這兩個標籤的看 IsNestingAllowed）、走私者暗格三種（InitSmugglerBay 只拒收各種儲藏區與暗格、
         ///   背包、籠子）都收得下它。
+        /// - 102 起：IsNeverCleared 再加上聖誕季的禮物（XmasHelper.IsGift），留在垃圾桶不清。
         /// 找不到方法、或這次呼叫丟例外時，這次退回 KeptInTrashCopied（照抄的 Rev15 以前的規則）。方法名是字串，
         /// 遊戲改名時會默默退回舊規則，要看 log 那一行（InitKeptRule）。呼叫失敗不永久停用：例外可能只跟某件東西有關。
         ///
@@ -261,7 +263,7 @@ namespace ProbablyStolenExchangePreview
         /// 白天算的 Kept 用不到；沒被收走時照白天算的留著（暗格與卡都 Kept，暗格裡其他東西照樣清）。暗格放不進別的會留在垃圾桶的容器
         /// （一般容器只收 NESTABLE_DEVICE_TAG、STORABLE_PACKAGE_TAG 的容器，它都沒有；暗格類拒收它；儲藏區拒收 STORAGE），
         /// 所以不會有「外層容器因為裡面的暗格（連同卡）被收走，晚上就不再算留著」的情況。
-        /// 所以 ExchangeSim.Run 與 StaysInTrash 不用分版本（以上是 101-Rev4 的反編譯查的）。
+        /// 所以 ExchangeSim.Run 與 StaysInTrash 不用分版本（以上是 101-Rev4 的反編譯查的；102 的禮物也不符合任何一筆交換的條件）。
         /// </summary>
         static bool KeptInTrash(GameItem item)
         {
@@ -347,7 +349,7 @@ namespace ProbablyStolenExchangePreview
             result.Add(ToSimBarter(b, s, text, promo));
         }
 
-        /// <summary>遊戲的一筆交換轉成模擬的輸入（Add；夜間報告算這筆會扣駭客門卡哪些次數時也用，見 HackedPaid）。</summary>
+        /// <summary>遊戲的一筆交換轉成模擬的輸入（Add；夜間報告的除錯 log 算這筆付了什麼時也用，見 PaidNames）。</summary>
         static SimBarter ToSimBarter(ExchangeBarter b, Strings s, bool text, bool promo)
         {
             var sb = new SimBarter { Id = b.identifier ?? "", Priority = b.priority, PerNight = b.barterCounterPerNight, Promo = promo };
@@ -489,10 +491,11 @@ namespace ProbablyStolenExchangePreview
         /// <summary>
         /// 模擬今晚：交易所沒解鎖或被禁用時不交換（PlayerStore.HandleJanitorial 跳過 HandleExchange），
         /// 只算清潔服務會清掉哪些。nightly 是 ReadNightlyTrades 讀到的地下交易所加次的次數（null＝它沒跑，照原版）。
-        /// 交換的規則照這一版遊戲（Rules101：101 起兩輪、可以用駭客門卡付）。提示、紙條、結束一天的提醒、除錯 log 都走這裡。
+        /// 交換的規則照這一版遊戲（Rules101：101 起可以用駭客門卡付；CommandWildcard：101 兩輪、指揮當萬用，102 起一輪、沒有萬用）。
+        /// 提示、紙條、結束一天的提醒、除錯 log 都走這裡。
         /// </summary>
         internal static SimResult Run(ExchangeState st, List<SimItem> items, Strings s, NightlyTrades nightly, bool text = true) =>
-            ExchangeSim.Run(items, st.Ready && st.Unlocked && !st.Distrusted ? Barters(s, text) : new List<SimBarter>(), nightly, Rules101);
+            ExchangeSim.Run(items, st.Ready && st.Unlocked && !st.Distrusted ? Barters(s, text) : new List<SimBarter>(), nightly, Rules101, CommandWildcard);
 
         /// <summary>模擬今晚的交換（除錯 log、提醒用；加次 mod 的次數這裡讀）。取不到垃圾桶回傳 null。</summary>
         internal static SimResult Simulate(ExchangeState st, Strings s, out List<SimItem> items)
@@ -504,7 +507,7 @@ namespace ProbablyStolenExchangePreview
             return Run(st, items, s, ReadNightlyTrades());
         }
 
-        // ── 遊戲 101 的交換規則（兩輪、駭客門卡） ──
+        // ── 遊戲 101、102 的交換規則（駭客門卡、兩輪與指揮萬用） ──
 
         /// <summary>遊戲的 ExchangeBarter.TryAccept(bool)（101 起才有）；找不到是 null。</summary>
         static MethodInfo _tryAccept;
@@ -514,7 +517,7 @@ namespace ProbablyStolenExchangePreview
         static string _rulesWhy = "";
 
         /// <summary>
-        /// 遊戲的 ExchangeBarter.TryAccept(bool)：101 起交易所用它跑兩輪。
+        /// 遊戲的 ExchangeBarter.TryAccept(bool)：101 起交易所用它交換（101 跑兩輪、102 一輪）。
         /// Rev13 沒有，回傳 null。夜間報告的攔截（Patches.cs 的 TryAcceptPatch）在 Prepare／TargetMethod 用它：
         /// [HarmonyPatch] 屬性寫死方法名的話，Rev13 上 PatchAll 找不到目標、整個 mod 不能啟用；程式裡也不能直接呼叫它
         /// （Mono 編譯到含它的方法就丟 MissingMethodException）。PatchAll 在 Init 之前，所以第一次用到時才找。
@@ -528,8 +531,56 @@ namespace ProbablyStolenExchangePreview
             }
         }
 
-        /// <summary>這一版遊戲照 101 的規則交換（有 TryAccept(bool)）；Rev13 是 false。模擬與夜間報告照這個分。</summary>
+        /// <summary>這一版遊戲照 101 起的規則交換（有 TryAccept(bool)）；Rev13 是 false。模擬與夜間報告照這個分。</summary>
         internal static bool Rules101 => TryAcceptMethod != null;
+
+        /// <summary>遊戲 102-Rev1 的 GAME_VERSION：從這版起交易所只跑一輪，指揮的門禁不能代替別種鑰匙卡。</summary>
+        const string NoWildcardVersion = "1.0.2.1";
+        static bool _commandWildcard;
+        /// <summary>看過版本了沒（只看一次：遊戲執行中版本不會變）。</summary>
+        static bool _wildcardChecked;
+        /// <summary>看版本出的錯（InitRules 記進 log 用）；沒出錯是 null。</summary>
+        static string _wildcardWhy;
+
+        /// <summary>
+        /// 指揮的門禁在這一版遊戲能不能代替別種鑰匙卡：101 可以（第二輪，兩輪的第二輪就是為了它），102-Rev1 起不行、也只剩一輪；
+        /// Rev13 沒有駭客門卡，是 false（模擬不看）。
+        /// 只能看版本：102 的 TryAccept(bool)、FindPayment(bool) 簽名都沒變，只是不再理會 allowCommandWildcard。
+        /// 看版本用官方的 ModHelper.IsGameVersionAtLeast（100-Rev14 起就有，101、102 都有）；讀不到時當成不行：
+        /// 以後的遊戲拿掉這個方法才會讀不到，那時一定是 102 以後，而且少報一筆成交比多報好（多報的話，玩家照提示放的卡會被清掉）。
+        /// </summary>
+        internal static bool CommandWildcard
+        {
+            get
+            {
+                if (!_wildcardChecked)
+                {
+                    _wildcardChecked = true;
+                    // Rev13 沒有 IsGameVersionAtLeast，也用不到：不叫
+                    if (Rules101)
+                    {
+                        try { _commandWildcard = !IsNoWildcardVersion(); }
+                        catch (Exception e)
+                        {
+                            _commandWildcard = false;
+                            _wildcardWhy = $"{e.GetType().Name}：{e.Message}";
+                        }
+                    }
+                }
+                return _commandWildcard;
+            }
+        }
+
+        /// <summary>
+        /// 只包一個遊戲 API 的呼叫。NoInlining：API 不見時，Mono 是在編譯含有那個呼叫的方法時丟 MissingMethodException，
+        /// 單獨一個方法、不併進 CommandWildcard，例外才會落在它的 try 裡面。
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool IsNoWildcardVersion() => ModHelper.IsGameVersionAtLeast(NoWildcardVersion);
+
+        /// <summary>log 用的遊戲版本，NoInlining 的原因同 IsNoWildcardVersion。</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static string GameVersion() => ModHelper.GetGameVersion();
 
         /// <summary>
         /// 找遊戲的 TryAccept（只找一次，不丟例外）。寫法照 InitKeptRule：AccessTools.Method 帶參數型別（以後加多載不會丟
@@ -560,8 +611,18 @@ namespace ProbablyStolenExchangePreview
             FindTryAccept();
             try
             {
-                if (_tryAccept != null) ExchangePreviewMod.Log.Msg("交換規則：遊戲 101 起的兩輪（ExchangeBarter.TryAccept），鑰匙卡條件可以用駭客門卡的次數付");
-                else ExchangePreviewMod.Log.Msg($"交換規則：每筆一次（{_rulesWhy}，照 100 的 ExchangeBarter.Accept）");
+                if (_tryAccept == null)
+                {
+                    ExchangePreviewMod.Log.Msg($"交換規則：每筆一次（{_rulesWhy}，照 100 的 ExchangeBarter.Accept）");
+                    return;
+                }
+                bool wildcard = CommandWildcard;
+                string version;
+                try { version = GameVersion(); }
+                catch { version = "讀不到"; }
+                ExchangePreviewMod.Log.Msg($"交換規則（遊戲版本 {version}）：鑰匙卡條件可以用駭客門卡的次數付；" +
+                    (wildcard ? "101 的兩輪，第二輪指揮的門禁可以代替別種鑰匙卡" : "102 起的一輪，指揮的門禁不能代替別種鑰匙卡"));
+                if (_wildcardWhy != null) ExchangePreviewMod.Log.Warning($"看遊戲版本出錯，照 102 的規則算：{_wildcardWhy}");
             }
             catch { }
         }
@@ -578,24 +639,23 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
-        /// 夜間報告（TryAccept 前置）用：這筆這次付款會扣駭客門卡的哪些次數，寫成提示同樣的「卡名[扣門禁]」幾段（PreviewText.HackedParts）。
-        /// 不反射遊戲的 FindPayment／Payment（Rev13 沒有），照模擬的 ExchangeSim.FindPayment 從目前的垃圾桶算；
-        /// 遊戲的卡上已經扣掉這晚前面成交的次數，所以不用另外記已扣的。只給夜間報告記「收走的」（除錯 log）用。
-        /// 沒有鑰匙卡條件、垃圾桶讀不到、付不出來時回傳空的清單。
+        /// 夜間報告的除錯 log（[實際]）用，遊戲 101 起：這筆這次付款會收走什麼。真物品一件一個名稱（Stackable Keycards 的一疊照用掉的張數），
+        /// 後面接駭客門卡扣的次數，寫成提示同樣的「卡名[扣門禁]」（PreviewText.HackedParts）。
+        /// 不用遊戲的 GetRequiredItems：它不看駭客門卡，Stackable Keycards 1.0.9 起也不再改它，一疊只回傳一件；
+        /// 不反射遊戲的 FindPayment／Payment（Rev13 沒有），照模擬的 ExchangeSim.FindPayment 從目前的垃圾桶算。
+        /// 遊戲的卡上已經扣掉這晚前面成交的次數，所以不用另外記已扣的。
+        /// wildcard 是遊戲傳給 TryAccept 的 allowCommandWildcard；Accept（別的 mod 直接叫的）是 null，101 的 Accept 裡面傳 true。
+        /// 102 起遊戲不理會這個參數，一律當成 false。垃圾桶讀不到、付不出來時回傳空的清單（付不出來就不會成交，這筆會被丟掉）。
         /// </summary>
-        internal static List<string> HackedPaid(ExchangeBarter barter, bool wildcard, Strings s)
+        internal static List<string> PaidNames(ExchangeBarter barter, bool? wildcard, Strings s)
         {
             var result = new List<string>();
-            var conds = barter.conditions;
-            bool any = false;
-            if (conds != null)
-                for (int i = 0; i < conds.Count && !any; i++)
-                    any = conds[i] != null && string.IsNullOrEmpty(conds[i].requiredItemTag) && ExchangeSim.LockIdOf(conds[i].requiredItemId) != null;
-            if (!any) return result;
             var trash = TrashItems();
             if (trash == null) return result;
-            var pay = ExchangeSim.FindPayment(ToSimBarter(barter, s, false, false), ToSims(trash, true), wildcard, null, out _, out bool complete);
+            var pay = ExchangeSim.FindPayment(ToSimBarter(barter, s, false, false), ToSims(trash, true), CommandWildcard && (wildcard ?? true), null,
+                out _, out bool complete);
             if (!complete) return result;
+            foreach (var x in pay.Items) result.Add(x.Name);
             result.AddRange(PreviewText.HackedParts(s, pay.Charges, LockName));
             return result;
         }

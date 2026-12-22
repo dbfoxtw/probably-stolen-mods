@@ -31,16 +31,16 @@ namespace ProbablyStolenExchangePreview
     }
 
     /// <summary>
-    /// 夜間報告：一筆交換成交的前後（收走的東西、產出、黑市聲望的變化）。100（Rev13）的交易所叫它；101 的交易所改叫 TryAccept
-    /// （下面的 TryAcceptPatch），但別的 mod 照樣直接叫 Accept（地下交易所加次），101 的 Accept 裡面再叫 TryAccept(true)，
+    /// 夜間報告：一筆交換成交的前後（收走的東西、產出、黑市聲望的變化）。100（Rev13）的交易所叫它；101 起的交易所改叫 TryAccept
+    /// （下面的 TryAcceptPatch），但別的 mod 照樣直接叫 Accept（地下交易所加次），101 起的 Accept 裡面再叫 TryAccept，
     /// 所以兩個都攔，巢狀的只記最外層那一筆（NightReport.Enter／Exit 的深度）。
     /// 結算放在 Finalizer：原方法丟例外時後置不跑、Finalizer 照樣跑，深度才不會卡住。Finalizer 回傳 void，例外照原樣丟回遊戲。
     /// </summary>
     [HarmonyPatch(typeof(ExchangeBarter), nameof(ExchangeBarter.Accept))]
     static class AcceptPatch
     {
-        // 排第一個跑：Stackable Keycards（可叠钥匙卡）也在 Accept 掛前置（它沒設優先序），自己做完成交、銷毀用掉的卡再回傳 false。
-        // 我們的前置要在它之前呼叫 GetRequiredItems（它換掉後的版本，一疊會重複回傳同一件），卡還沒銷毀，報告收走的張數才對
+        // 排第一個跑：別的 mod 可能也掛前置、自己做完成交、銷毀用掉的東西再回傳 false（Stackable Keycards（可叠钥匙卡）1.0.8 以前掛在 Accept，
+        // 1.0.9 起掛在 101 的 TryAccept，都沒設優先序）。我們的前置要在它之前看垃圾桶，那時東西還沒銷毀，收走的才記得對
         // 。Finalizer 不用排：前置回傳 false 只跳過原版，Finalizer 照樣跑。
         [HarmonyPriority(Priority.First)]
         static void Prefix(ExchangeBarter __instance)
@@ -55,7 +55,7 @@ namespace ProbablyStolenExchangePreview
     }
 
     /// <summary>
-    /// 夜間報告：遊戲 101 起交易所每晚對每筆交換叫兩輪的 TryAccept(bool)（成交才回傳 true；兩輪都叫，沒成交的要丟掉，NightReport.Exit 看次數有沒有少）。
+    /// 夜間報告：遊戲 101 起交易所每晚對每筆交換叫 TryAccept(bool)（101 兩輪、102 起一輪；成交才回傳 true，沒成交的也會叫、要丟掉，NightReport.Exit 看次數有沒有少）。
     /// 100（Rev13）沒有這個方法：不用 [HarmonyPatch] 屬性寫死目標（PatchAll 找不到目標會讓整個 mod 不能啟用），
     /// 改由 Prepare 回傳 false 讓遊戲略過這個攔截，有的話 TargetMethod 給目標（ExchangeReader.TryAcceptMethod，對遊戲自己的型別用 typeof 反射）。
     /// 參數用位置（__0）拿，不依賴參數名稱。前置排第一個、結算放在 Finalizer，理由同 AcceptPatch。
@@ -79,7 +79,7 @@ namespace ProbablyStolenExchangePreview
         }
     }
 
-    /// <summary>夜間報告：產出放進垃圾桶的前後（放之前記下垃圾桶已有的編號）。</summary>
+    /// <summary>夜間報告：產出放進垃圾桶的前後（放之前記下遊戲另外送的東西與垃圾桶已有的編號）。</summary>
     [HarmonyPatch(typeof(ExchangeManager), nameof(ExchangeManager.TransferBuffer))]
     static class TransferBufferPatch
     {
