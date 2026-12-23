@@ -110,7 +110,7 @@ namespace ProbablyStolenItemQuickInfo
         public string Hp;
         /// <summary>
         /// 老鼠的七個基因的縮寫（1.6.0 第 ③ 段，順序照 RatGene：長 仔 免 健 壽 餓 繁、G L I MH Lg Hu F）：基因那行「長1.12」緊接數字，
-        /// 設定視窗「顯示哪些基因」的七個小按鈕也是這幾個字。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// 設定視窗「顯示哪些基因」子清單每一行括號裡也是這幾個字（1.13.0 起，以前是七個小按鈕上的字）。沒有前綴、長短一樣（WithLongPrefixes 不換）。
         /// </summary>
         public string[] Genes;
         /// <summary>動物籠的耐久低：資訊框最上面一行橘字的原因，沒有前綴、長短一樣。不是機器今晚不會動的原因，不在 Reason 裡。</summary>
@@ -676,7 +676,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 液體的名稱：id＝遊戲的 Liquid.identifier，在短名表（Rules.LiquidIds）裡就回短名；認不得的（別的 mod 加的、遊戲以後加的）
-        /// 回遊戲的名稱 gameName（Liquid.displayName：遊戲啟動時取一次，換語言後停在舊語言，和遊戲自己的掃描器一樣）。都沒有時回 null（不寫名稱）。
+        /// 回遊戲的名稱 gameName（Liquid.displayName，和遊戲自己的掃描器一樣：遊戲 102 起換語言時會重填，101 停在啟動時的語言）。都沒有時回 null（不寫名稱）。
         /// 每 0.25 秒每個容器叫一次：查表不配置記憶體。
         /// </summary>
         internal string LiquidName(string id, string gameName)

@@ -141,6 +141,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             PartFirearms();
             PartLiquidName();
             Part112();
+            Part113();
+            Part113List();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -2329,9 +2331,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Icon(N, new MachineFacts { State = Working, OutputCount = 1 }, NoIcon, true, "DNA 運作中、輸出格有資料碟：✓");
             Icon(N, new MachineFacts { State = Working }, Warn, false, "DNA 運作中、缺電：⚠", insufficient: true);
 
-            // 瓶子印表機、箱子販賣機（Other）：只有 ✓
+            // 瓶子印表機（Other）：只有 ✓
             var O = MachineKind.Other;
-            Icon(O, new MachineFacts { OutputCount = 5 }, NoIcon, true, "瓶子印表機、箱子販賣機輸出區有成品：✓");
+            Icon(O, new MachineFacts { OutputCount = 5 }, NoIcon, true, "瓶子印表機輸出區有成品：✓");
             Icon(O, new MachineFacts(), NoIcon, false, "輸出區空的：不畫");
 
             // 冰箱、販賣機、酒架：⚠ 缺電；💤 空的、沒放酒。飲水機：💤 缺水
@@ -3652,7 +3654,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 輸出區在第幾格（MachineHelper.GetBodyStorage 的編號；只列有電池槽的機器）
             var slots = new (string id, int slot)[]
             {
-                ("furnace", 3), ("printer", 4), ("bottle_printer", 1), ("box_dispenser", 1), ("desequencer", 4), ("plant_dna_manipulator", 6), ("hydroponic", 4),
+                ("furnace", 3), ("printer", 4), ("bottle_printer", 1), ("desequencer", 4), ("plant_dna_manipulator", 6), ("hydroponic", 4),
                 ("chem_finisher", -1), ("auto_butcher", -1), ("water_purifier", -1), ("ras", -1), ("intake_hopper", -1), ("outlet_hopper", -1), ("alarm", -1),
             };
             foreach (var (id, slot) in slots)
@@ -4472,7 +4474,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 // 2026-11-08 使用者要的：每行開頭的字排在文字大小前面
                 // 資訊框不透明度排在 General 頁最後；長文字換行從名稱頁搬來，排在文字大小後面、資訊框不透明度前面
-                (SettingPage.General, "KeyMode,Prefix,TextSize,WrapLongNames,InfoBoxOpacity"),
+                // 1.13.0 第二段：顯示1×1物品的資訊在長文字換行正下面
+                (SettingPage.General, "KeyMode,Prefix,TextSize,WrapLongNames,OneCellInfo,InfoBoxOpacity"),
                 // 總是顯示名稱排在 Names 最前面；名稱位置未顯示時在顯示時前面；長名稱換行決定 355 搬到一般頁，名稱頁剩 7 列
                 (SettingPage.Names, "AlwaysShowNames,IdleNamePosition,NamePosition,NameTextSize,ShowContainerName,ShowMachineName,ShowItemName"),
                 // 液體頁：顯示機器裡的液體從機器頁搬來，排在單獨的容器的設定後面；顯示「沒濾材」（1.5.0）排在顯示純度後面；
@@ -4492,22 +4495,23 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 1.6.0：還剩幾個在使用次數後面；DNA 資料碟的特性、螢光莓的品質、酒的價值接在模組加成後面（TODO 定的順序）；
                 // 顯示特殊模組名稱排在模組加成正下面；1.8.0 第 ② 段：酒的價值後面依序是熱量、卡帶的曲名、卡帶的「已有」（主線定的位置；
                 // 心智重編程器原本接在最後，搬到機器頁）；決定 562：顯示報廢機器狀態在還剩幾個正下面；
-                // 1.12.0 第二段：顯示違禁品等級在顯示贓物熱度正下面、顯示密碼解序器晶片種類在顯示特殊模組名稱正下面
-                (SettingPage.Items, "ShowStolenHeat,ShowContrabandLevel,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDesequencerChipType,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
+                // 1.12.0 第二段：顯示違禁品等級在顯示贓物熱度正下面、顯示密碼解序器晶片種類在顯示特殊模組名稱正下面；
+                // 1.13.0 第二段：顯示哪些模組效果在顯示模組加成正下面
+                (SettingPage.Items, "ShowStolenHeat,ShowContrabandLevel,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ModuleEffectsShown,ShowSpecialModuleNames,ShowDesequencerChipType,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
                     + "ShowCalories,ShowCassetteTracks,ShowCassetteHaveOne"),
                 // 動物（1.6.0 第 ② 段）：物品頁後面，性別、年齡和體重、狀態、健康值；第 ④ 段在最後加顯示飼料，
                 // 測完在最上面加在箱子上顯示動物圖示；1.8.0 在顯示飼料下面加飼料那行顯示；決定 592 在年齡下面加魚的體重和肉量
                 (SettingPage.Animals, "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows"),
                 // 老鼠（1.6.0 第 ③ 段）：動物頁後面（最後一頁），生病、朊病毒病、基因、基因的值、顯示哪些基因；決定 593 在第一列加老鼠的體重
                 (SettingPage.Rats, "ShowRatWeight,ShowRatDisease,ShowRatPrion,ShowRatGenes,RatGeneValue,RatGenesShown"),
-                // 槍械（1.11.0 第二段）：掃描器頁前面，8 列
-                (SettingPage.Firearms, "ShowPrinterChipNames,ShowPrinterChipHaveOne,ShowAmmoCodes,ShowFirearmStats,ShowFirearmCondition,ShowFirearmSuppressor,ShowFirearmSize,ShowGunModEffects"),
+                // 槍械（1.11.0 第二段）：掃描器頁前面，8 列；1.13.0 在彈藥的口徑與種類下面加顯示槍械口徑，9 列
+                (SettingPage.Firearms, "ShowPrinterChipNames,ShowPrinterChipHaveOne,ShowAmmoCodes,ShowFirearmCaliber,ShowFirearmStats,ShowFirearmCondition,ShowFirearmSuppressor,ShowFirearmSize,ShowGunModEffects"),
                 // 掃描器：最後一頁，一格一台工具
                 (SettingPage.Scanners, "RequireAquaScan,RequireChemScanner,RequireGeneScanner,RequirePlantAnalyser"),
                 // 特殊：1.5.0～1.7.0 的最後一頁，只有忽略沒裝電池的冰箱；1.8.0 搬到機器頁、拿掉這頁
             };
             var all = SettingDefs.All;
-            Eq(all.Count, 82, "設定共 82 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格；1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類）");
+            Eq(all.Count, 85, "設定共 85 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格；1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 加槍械頁的顯示槍械口徑）");
             Eq(SettingDefs.PageCount, 11, "11 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器；1.11.0 第二段在掃描器前面加槍械）");
             Eq(Enum.GetNames(typeof(SettingPage)).Length, SettingDefs.PageCount, "PageCount 和 SettingPage 的個數一樣");
             Check(!Enum.GetNames(typeof(SettingPage)).Contains("Special"), "沒有特殊頁");
@@ -4517,7 +4521,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (page, keys) in expected)
                 Eq(string.Join(",", all.Where(d => d.Page == page).Select(d => d.Key)), keys, $"{page} 頁裡的順序");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的 Index");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 82, "key 不重複");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 85, "key 不重複");
 
             // 預設值：開關
             // WrapLongNames 1.4.0 起預設開；忽略沒裝電池的冰箱預設關（更新後畫面不變）；水分收集器裝滿才打勾預設關
@@ -4572,8 +4576,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("ShowLiquidName", "Off,BeforePurity,AfterPurity", "BeforePurity"),
                 // 1.12.0 第二段：顯示違禁品等級四選一，預設全部
                 ("ShowContrabandLevel", "Off,All,MidAndUp,HighAndUp", "All"),
+                // 1.13.0：顯示槍械模組的加減從開關改成三選一（key 照舊），預設全部
+                ("ShowGunModEffects", "Off,BestOnly,All", "All"),
             };
-            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 28 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一，加晶片的「已有」，加顯示液體名稱，加顯示違禁品等級）");
+            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 29 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一，加晶片的「已有」，加顯示液體名稱，加顯示違禁品等級，槍械模組的加減改成三選一）");
             foreach (var (key, names, def) in choices)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4587,8 +4593,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 百分比（滑桿）：兩個，預設 90、80，沒有選項的字
             var percents = new (string key, SettingPage page, string def)[] { ("InfoBoxOpacity", SettingPage.General, "90"), ("StatusIconOpacity", SettingPage.Icons, "80") };
             Eq(string.Join(",", all.Where(d => d.IsPercent).Select(d => d.Key)), "InfoBoxOpacity,StatusIconOpacity", "百分比的設定兩個");
-            Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "RatGenesShown", "勾選列一個（顯示哪些基因）");
-            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 82, "每個設定都是開關、下拉、百分比、勾選列其中一種");
+            Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "OneCellInfo,ModuleEffectsShown,RatGenesShown", "勾選清單三個（顯示哪些基因；1.13.0 加顯示1×1物品的資訊、顯示哪些模組效果）");
+            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 85, "每個設定都是開關、下拉、百分比、勾選清單其中一種");
             foreach (var (key, page, def) in percents)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4675,7 +4681,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(name, value.ToString(), $"{key} 的名稱就是數字");
                 }
             }
-            Eq(written.Count, 82, "寫出 82 個");
+            Eq(written.Count, 85, "寫出 85 個");
             Eq(toggles, 51, "開關 51 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重；加掃描器頁的四格、顯示液體量改成三選一，加四減一；1.11.0 第二段加槍械頁的 7 個開關；1.12.0 第二段加顯示密碼解序器晶片種類）");
             Eq(percentCount, 2, "百分比 2 個");
             Eq(written["InfoBoxOpacity"], "45", "百分比寫數字");
@@ -5884,14 +5890,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Rules.Credits(5, r15), "7.5", "德文語系：小數點照舊是 .");
             System.Globalization.CultureInfo.CurrentCulture = de;
 
-            // 白天按次用電：瓶子印表機寫已經解鎖的幾種（小一定有，一般、大瓶解鎖了才列），改造體掃描器、箱子販賣機各一個
-            List<int> Uses(string id, bool normal, bool large) => Rules.PerUseEnergies(id, normal, large, 4, 5, 9, 25, MachineLogic.BoxDispenserUse);
+            // 白天按次用電：瓶子印表機寫已經解鎖的幾種（小一定有，一般、大瓶解鎖了才列），改造體掃描器一個
+            List<int> Uses(string id, bool normal, bool large) => Rules.PerUseEnergies(id, normal, large, 4, 5, 9, 25);
             Eq(string.Join(",", Uses(MachineLogic.BottlePrinterId, false, false)), "4", "瓶子印表機只有小瓶");
             Eq(string.Join(",", Uses(MachineLogic.BottlePrinterId, true, false)), "4,5", "瓶子印表機解鎖一般");
             Eq(string.Join(",", Uses(MachineLogic.BottlePrinterId, true, true)), "4,5,9", "瓶子印表機三種都解鎖");
             Eq(string.Join(",", Uses(MachineLogic.BottlePrinterId, false, true)), "4,9", "瓶子印表機只解鎖大瓶（照理不會）：照列");
             Eq(string.Join(",", Uses(MachineLogic.AugScannerId, true, true)), "25", "改造體掃描器每次 25kJ");
-            Eq(string.Join(",", Uses(MachineLogic.BoxDispenserId, false, false)), "1", "箱子販賣機每次 1kJ");
             Eq(Uses("security_alarm", true, true).Count, 0, "其他機器：沒有按次的價錢");
             // 遊戲的 ToCredits＝CeilToInt(量 × 費率)：1.5 時 6／8／14（每次各自進位）
             int ToCredits(int kj, float rate) => (int)Math.Ceiling((float)kj * rate);
@@ -6403,7 +6408,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(reader.Contains("MachineHelper.GetBodyStorage(recharger, 0) is GameInventory inv") && reader.Contains("else if (item.IsID(RechargerId))")
                 && reader.Contains("if (ctx.D.BatteryCharge) body = Rules.RechargerLines(RechargerEnergies(item), ctx.D);"),
                 "ItemReader：充能器照 PowerReader 的讀法（儲存區 0 的 childItems），跟著顯示電池電量");
-            Check(reader.Contains("ctx.Mineral = m.Mineral;") && Regex.Matches(reader, @"ctx\.Mineral = default;").Count == 3, "ItemReader：除錯 log 的礦物質每個物品先清掉（ReadBody、ReadStatus、出門選背包的選項）");
+            Check(reader.Contains("ctx.Mineral = m.Mineral;") && Regex.Matches(reader, @"ctx\.Mineral = default;").Count == 4, "ItemReader：除錯 log 的礦物質每個物品先清掉（ReadBody、ReadStatus、出門選背包的選項、1×1 沒勾的那一類）");
         }
 
         /// <summary>
@@ -7109,7 +7114,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Water && def.Key == "ShowNoFilter", "顯示「沒濾材」：開關、預設開、液體頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowLiquidName.Index + 1, "排在顯示純度後面（1.12.0 起中間隔著顯示液體名稱）");
             Eq(SettingDefs.ShowMachineWater.Index, def.Index + 1, "排在顯示機器裡的液體前面");
-            Eq(all.Count, 82, "設定共 82 個");
+            Eq(all.Count, 85, "設定共 85 個");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只少資訊框的一行，快照存的機器狀態不用重算）");
             Check(new Display().NoFilter, "Display 的 NoFilter 預設開（更新後畫面不變）");
             Check(!Display.AllOff().NoFilter, "全關的 Display 也關「沒濾材」");
@@ -7429,7 +7434,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!src.Contains("ModHelper.GetLocalized"), $"{file} 取字都經過 Loc（最長字串模式也涵蓋設定）");
             // 設定與遊戲選項那幾列的名稱都有說明（選項、分頁、視窗的字 opt_、ui_ 沒有）
             var labels = used.Where(k => (k.StartsWith("cfg_", StringComparison.Ordinal) || k.StartsWith("key_", StringComparison.Ordinal)) && !k.EndsWith("_tip")).ToList();
-            Eq(labels.Count, 85, "設定的名稱數（82 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
+            Eq(labels.Count, 88, "設定的名稱數（85 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
             foreach (var k in labels)
             {
                 Check(used.Contains(k + "_tip"), $"Settings 的 {k} 有說明");
@@ -8679,7 +8684,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         {
             var def = SettingDefs.ShowSpecialModuleNames;
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Items && def.Key == "ShowSpecialModuleNames", "顯示特殊模組名稱：開關、預設開、物品頁、key 定了不改");
-            Eq(def.Index, SettingDefs.ShowModuleBonus.Index + 1, "排在顯示模組加成正下面");
+            Eq(def.Index, SettingDefs.ModuleEffectsShown.Index + 1, "排在顯示模組加成正下面（1.13.0 起中間夾著顯示哪些模組效果）");
             Eq(SettingDefs.ShowDesequencerChipType.Index, def.Index + 1, "後面接顯示密碼解序器晶片種類（1.12.0 第二段）");
             Eq(SettingDefs.ShowDnaTrait.Index, def.Index + 2, "再後面是 DNA 資料碟的特性");
             Check(new Display().SpecialModuleNames && !Display.AllOff().SpecialModuleNames, "Display：預設開、全關的那份是關");

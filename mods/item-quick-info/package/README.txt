@@ -6,7 +6,7 @@ Probably Stolen 物品速覽 mod（Item Quick Info） v{version}
 飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆、槍械數值、3D印表機晶片的名稱、
 彈藥的口徑，還有你取的名稱；放開就消失。
 機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
-對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383 的留言、
@@ -55,7 +55,7 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   食物和飼料的熱量（例如 1200kcal）、壓塊裡有幾份（例如 12/20）、壓塊機裡放了什麼（例如 廢金屬 25/40）、密碼解序器晶片是哪一種（例如 指揮）。
 - 音樂卡帶：曲名和狀態（完好、受損、損壞）；客人賣的卡帶，店裡（含卡帶播放器、停放的隱蔽儲物格）已經有同一首時寫灰字「已有」。
 - 報廢機器：哪一處還沒打開（例如 暗格未開）、鎖住暗格的刷卡器要哪張卡（例如 工程卡）、還有幾個零件沒拆（例如 零件 12）。
-- 槍械與彈藥（「槍械」分頁）：槍械的狀態、消音器、大小（例如 大小 14）與六項數值（比原本的值高綠字、低橘字）；
+- 槍械與彈藥（「槍械」分頁）：槍械的狀態、消音器、口徑、大小（例如 10mm 大小 14）與六項數值（比原本的值高綠字、低橘字）；
   槍械模組讓哪幾項變好、變差（例如 風格+精準+、工學-）；3D印表機晶片印的東西的短名（例如 紅點、.22槍），
   客人賣的晶片，店裡已經有同一種時寫灰字「已有」；彈藥、彈頭、彈殼的口徑與種類（例如 .22AP、12G、10mm）。
 - 魚和老鼠：性別、年齡、魚的肉量（宰殺時拿到的肉的熱量，例如 420kcal；可以改成寫體重）、老鼠的體重、偏低的 HP、最要緊的狀態（例如挨餓、懷孕 2/3）、魚卵有沒有受精、魚苗還要幾天長大；
@@ -105,7 +105,7 @@ stolen heat, contraband level, module bonuses and effects, the status and genes 
 Music Cassette tracks, the parts left in Ruined Machines, firearm stats, 3D Printer Chip names, ammo calibers,
 and the names you gave things. Release to hide.
 Machines and animals also get status icons: ⚠ needs fixing, Zz needs something, ✓ ready to collect.
-Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta)
+Supported game version: full release 1.0 (VERSION 102-REV2)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
@@ -183,8 +183,8 @@ Features
   the same track.
 - Ruined Machines: which section is still sealed (e.g. Cache sealed), which keycard opens a locked cache
   (e.g. ENG Card), and how many parts are left (e.g. Parts 12).
-- Firearms and ammo (Firearms tab): a firearm's condition, suppressor, size (e.g. Size 14) and six stats
-  (green above its base value, orange below); the stats a gun mod raises and lowers (e.g. Style+Acc+, Ergo-);
+- Firearms and ammo (Firearms tab): a firearm's condition, suppressor, caliber, size (e.g. 10mm
+  Size 14) and six stats (green above its base value, orange below); the stats a gun mod raises and lowers (e.g. Style+Acc+, Ergo-);
   a short name of what a 3D Printer Chip prints (e.g. RDS, Pistol), with a gray Have on chips a customer
   is selling when your store already has the same chip; the caliber and type of ammo, projectiles and
   casings (e.g. .22AP, 12G, 10mm).

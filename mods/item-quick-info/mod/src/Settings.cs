@@ -86,6 +86,9 @@ namespace ProbablyStolenItemQuickInfo
             IngotPurity = On(SettingDefs.ShowIngotPurity),
             DrugPurity = On(SettingDefs.ShowDrugPurity),
             ModuleBonus = (ModuleBonusMode)Get(SettingDefs.ShowModuleBonus),
+            // 1.13.0：顯示哪些模組效果、顯示1×1物品的資訊，都是位元遮罩
+            ModuleEffectsShown = Get(SettingDefs.ModuleEffectsShown),
+            OneCellShown = Get(SettingDefs.OneCellInfo),
             SpecialModuleNames = On(SettingDefs.ShowSpecialModuleNames),
             DesequencerChipType = On(SettingDefs.ShowDesequencerChipType),
             ItemsLeft = On(SettingDefs.ShowItemsLeft),
@@ -123,7 +126,9 @@ namespace ProbablyStolenItemQuickInfo
             GunCondition = On(SettingDefs.ShowFirearmCondition),
             GunSuppressor = On(SettingDefs.ShowFirearmSuppressor),
             GunSize = On(SettingDefs.ShowFirearmSize),
-            GunModEffects = On(SettingDefs.ShowGunModEffects),
+            // 1.13.0：口徑、槍械模組的加減改三選一
+            GunCaliber = On(SettingDefs.ShowFirearmCaliber),
+            GunModEffects = (GunModEffectsMode)Get(SettingDefs.ShowGunModEffects),
         };
 
         /// <summary>狀態圖示的設定：每輪重算時讀成一份（拖滑桿改的不透明度下一輪就套上）。</summary>

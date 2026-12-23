@@ -25,6 +25,9 @@ cfg_name_text_size,Name text size
 cfg_name_text_size_tip,"Size of the names: Small, Medium, Large or Extra large, the same sizes as Text size."
 cfg_wrap_names,Wrap long text
 cfg_wrap_names_tip,"When on, names and long lines in the info box (such as DNA Data Disk traits and rat genes) that are wider than the item wrap onto more lines to stay within the item's width.\nWhen off, they extend past the item."
+# Show info on 1x1 items (new in 1.13.0, right below Wrap long text; no placeholder): a button that opens a list next to the settings window, one row per kind (opt_one_cell_* below, title ui_list_one_cell). Write 1x1 with a plain x (only Chinese uses ×).
+cfg_one_cell_info,Show info on 1x1 items
+cfg_one_cell_info_tip,"Which items that take up a single square show an info box. Click to open the list. Unticked kinds show no info box at all, not even contraband level or heat. Names still show."
 cfg_water_volume,Show liquid volume
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
 cfg_water_volume_tip,"Show how much liquid a container holds, for example {0}.\nOff = don't show\nExcept empty = skip empty containers, so a line means there's liquid\nAlways = empty containers show {1} too"
@@ -116,6 +119,9 @@ cfg_drug_purity_tip,"Show the purity of drugs, for example {0}."
 # Module bonuses (new in 1.5.0; a dropdown after 1.6.1: opt_dont_show, opt_module_values, opt_module_values_effects). {0} = the info box line of a Performance Module ("Perf +16%"; info_prefix_performance below), {1} = the info box line of the Overcharged effect (info_module_effect_overvolted below)
 cfg_module_bonus,Show module bonuses
 cfg_module_bonus_tip,"Show a module's highest bonus among Performance, Efficiency and Quality, for example {0}. Values + effects also shows the effects a module comes with, such as {1}."
+# Module effects to show (new in 1.13.0, right below Show module bonuses; no placeholder): a button that opens a list of the nine effects next to the settings window (the game's effect names, title ui_list_module_effects). The tooltip names the setting above and its choice opt_module_values_effects: use the same words.
+cfg_module_effects_shown,Module effects to show
+cfg_module_effects_shown_tip,Which effects to show when Show module bonuses is set to Values + effects. Click to open the list.
 # Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
 cfg_special_module_names,Show special module names
 cfg_special_module_names_tip,"Show the names of modules made for one kind of machine, such as the DNA Manipulator's modules."
@@ -171,7 +177,7 @@ cfg_feed_line_shows_tip,What the feed line shows when Show feed is set to All.\n
 # {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
 # {1} = info_status_neutered below (the word written on the rat).
 # The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
-# Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+# Genes to show is a button that opens a list next to the settings window (since 1.13.0): one row per gene, ui_list_gene below with info_gene_* in brackets.
 # Show rat weight (new after 1.8.1, first row of the Rats tab; it used to be in Show animal age and weight). {0} in cfg_rat_weight_tip = the weight as drawn on the rat ("120g").
 cfg_rat_weight,Show rat weight
 cfg_rat_weight_tip,"Show a rat's weight, for example {0}."
@@ -184,14 +190,16 @@ cfg_rat_genes_tip,"Show the genes you pick below, for example {0}. Green when be
 cfg_rat_gene_value,Gene value
 cfg_rat_gene_value_tip,"The value shown for each gene.\nAverage = the number in the tooltip\nBest = the better of the Gene Scanner's two numbers\nWorst = the worse of the Gene Scanner's two numbers"
 cfg_rat_genes_shown,Genes to show
-cfg_rat_genes_shown_tip,"G = Growth Rate, L = Expected Litter Size, I = Immunity, MH = Max Health, Lg = Longevity, Hu = Hunger Rate, F = Fertility. Picking many won't fit on small rats."
-# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-. Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
+cfg_rat_genes_shown_tip,Which genes to show on rats. Click to open the list. The letters in brackets are what the info box shows. Picking many won't fit on small rats.
+# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-; cfg_gun_mod_effects_tip ends with one line per choice (new in 1.13.0: opt_dont_show, opt_best_only, opt_gun_mod_all); in cfg_firearm_caliber_tip (new in 1.13.0), {0} = the caliber 10mm (the same in every language). Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
 cfg_printer_chip_names,Show 3D Printer Chip names
 cfg_printer_chip_names_tip,"Show a short name of what a 3D Printer Chip prints, for example {0}. A 3D Printer also shows the chip inside it."
 cfg_printer_chip_have_one,Show "Have" on 3D Printer Chips
 cfg_printer_chip_have_one_tip,Mark a 3D Printer Chip a customer is selling with {0} when your store already has the same chip.\nOff = don't show\nChips only = only an actual chip counts\n+ Programmable = a recipe saved on a Programmable 3D Printer Chip also counts
 cfg_ammo_codes,Show ammo caliber and type
 cfg_ammo_codes_tip,"Show the caliber and type on ammunition, projectiles and casings, for example {0} or {1}.\nAP = armor-piercing, NL = non-lethal or less-than-lethal, HE = high explosive, AB = airburst, G = gauge"
+cfg_firearm_caliber,Show firearm caliber
+cfg_firearm_caliber_tip,"Show a firearm's caliber, for example {0}."
 cfg_firearm_stats,Show firearm stats
 cfg_firearm_stats_tip,"Show a firearm's Firepower, Style, Reliability, Recoil Control, Ergonomics and Accuracy. Green means higher than the firearm's base value, orange lower."
 cfg_firearm_condition,Show firearm condition
@@ -201,7 +209,7 @@ cfg_firearm_suppressor_tip,"Show the suppressor on a firearm, for example {0}."
 cfg_firearm_size,Show firearm size
 cfg_firearm_size_tip,"Show a firearm's size, for example {0}: how many squares it takes up, gun mods included."
 cfg_gun_mod_effects,Show gun mod effects
-cfg_gun_mod_effects_tip,"Show which stats a gun mod raises and lowers, for example {0} in green and {1} in orange. The words are the firearm stat prefixes."
+cfg_gun_mod_effects_tip,"Show which stats a gun mod raises and lowers, for example {0} in green and {1} in orange. The words are the firearm stat prefixes.\nOff = don't show\nBest only = the stat it raises the most. If Style ties with another stat, the other one is shown\nAll = every stat it raises or lowers"
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,Require AquaScan
 cfg_require_aquascan_tip,"When on, related info such as liquid purity and names, and "{0}" on Water Purifiers only shows if you own an AquaScan. A Composition Spectrometer also counts."
@@ -301,6 +309,18 @@ opt_with_programmable,+ Programmable
 # Show contraband level (new in 1.12.0): the first two choices reuse opt_dont_show and opt_all. Use the game's level words (mech_contraband_mid, mech_contraband_high).
 opt_mid_and_up,Mid and up
 opt_high_and_up,High and up
+# Show gun mod effects (a dropdown after 1.12.0): the Off choice reuses opt_dont_show; Best only shows just the stat the gun mod raises the most. All has its own key (not opt_all, which agrees with other nouns in some languages): use a form that reads right for the gun mod's stats and effects.
+opt_best_only,Best only
+opt_gun_mod_all,All
+# The kinds of Show info on 1x1 items (new in 1.13.0), top to bottom. Use the game's words where it has one: Ammunition (type_ammunition), Gun Mod (type_gun_mod, plural), 3D Printer Chip (plural), Food (type_food), Roe (husbandry_stage_roe).
+opt_one_cell_ammunition,Ammunition
+opt_one_cell_gun_mods,Gun mods
+opt_one_cell_printer_chips,3D Printer Chips
+opt_one_cell_drugs,Drugs
+opt_one_cell_liquid_containers,Liquid containers
+opt_one_cell_food,Food
+opt_one_cell_roe,Roe
+opt_one_cell_other,Everything else
 
 # ---- Settings window in the store (new in 1.4.0) ----
 # ui_tab_* = the 11 tabs in one row (arrows appear when they don't fit). ui_reset = bottom-right button; one click turns it into ui_reset_sure,
@@ -330,6 +350,14 @@ ui_hint_top_right,top-right
 ui_hint_top_left,top-left
 ui_hint_bottom_right,bottom-right
 ui_hint_bottom_left,bottom-left
+# The list next to the settings window (new in 1.13.0) that Module effects to show, Genes to show and Show info on 1x1 items open: ui_list_* = its titles; ui_list_count = the text on the button that opens it ({0} = how many are ticked, {1} = how many there are; an arrow follows it); ui_list_select_all / ui_list_clear_all = the two buttons at the bottom; ui_list_gene = one row of Genes to show ({0} = the game's full name, {1} = info_gene_* below; brackets as your language writes them).
+ui_list_module_effects,Module effects
+ui_list_rat_genes,Rat genes
+ui_list_one_cell,1x1 items
+ui_list_count,{0} of {1}
+ui_list_select_all,Select all
+ui_list_clear_all,Clear all
+ui_list_gene,{0} ({1})
 # ui_percent = the number right of the opacity sliders, {0} = 0 to 100. Put a space before % if your language does (French: 90 %).
 ui_percent,{0}%
 
@@ -431,7 +459,7 @@ info_prefix_feed,Feed
 
 # Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
 # (the game's husbandry_stat_* and husbandry_tooltip_fertility). Written right before the number with no space ("G1.12 L3.2 I33"), and also the text
-# of the seven buttons of Genes to show. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
+# in brackets in the Genes to show list. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
 info_gene_growth,G
 info_gene_litter,L
 info_gene_immunity,I

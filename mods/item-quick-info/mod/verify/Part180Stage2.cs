@@ -355,7 +355,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var items = all.Where(d => d.Page == SettingPage.Items).Select(d => d.Key).ToList();
             Eq(string.Join(",", items.Skip(items.Count - 4)), "ShowWineValue,ShowCalories,ShowCassetteTracks,ShowCassetteHaveOne",
                 "物品頁：酒的價值後面依序是熱量、卡帶的曲名、卡帶的「已有」（物品頁最後；心智重編程器搬到機器頁）");
-            Eq(items.Count, 17, "物品頁 17 列（加顯示報廢機器狀態，1.12.0 第二段加顯示違禁品等級、顯示密碼解序器晶片種類；頁區固定 7 列高、超過的捲動）");
+            Eq(items.Count, 18, "物品頁 18 列（加顯示報廢機器狀態，1.12.0 第二段加顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 第二段加顯示哪些模組效果；頁區固定 7 列高、超過的捲動）");
             Eq(SettingDefs.ShowMindReprogrammer.Page, SettingPage.Machines, "顯示心智重編程器在機器頁");
             var calories = SettingDefs.ShowCalories;
             var tracks = SettingDefs.ShowCassetteTracks;

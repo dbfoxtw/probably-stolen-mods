@@ -15,6 +15,13 @@ namespace ProbablyStolenItemQuickInfo
     enum ModuleBonusMode { Off, Values, ValuesAndEffects }
 
     /// <summary>
+    /// 「顯示哪些模組效果」的九項（1.13.0，設定 ModuleEffectsShown 的位元：第 i 項是 1 &lt;&lt; i）。順序照 ModuleRules.EffectIds
+    /// （優質、劣質、接收器、頂部掛載、側邊掛載、過載、退化、自學習演算法、負回饋），也是子清單由上往下的順序與設定存的名稱（逗號接），不要改。
+    /// 名稱是主線定的（過載照遊戲的 id OVERVOLTED，不照英文名稱 Overcharged）。
+    /// </summary>
+    enum ModuleEffectKind { Premium, Inferior, Receiver, TopMount, SideMount, Overvolted, Degrading, LearningAlgorithm, NegativeFeedback }
+
+    /// <summary>
     /// 自學習演算法的模組會長的那幾項與上限（1.12.0，ModuleRules.Growth 從 LEARNING_ALGO_MAX_*_INT 換過來）：
     /// 上限 &gt; 0 的那項是會長的，就算目前值是 0 也是 PickBonus 的候選（寫「性能 +0%」）。不是自學習、或那一項不會長時是 0（default＝都不長）。
     /// 會長兩項是原版就做得出來的：模組編程器能把自學習寫到優化模組（8/25/−16）上，性能、效率上限是 16、50（更正「只會長一項」）。
@@ -247,6 +254,20 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>這個效果 id 在 EffectIds 裡的位置；認不得的（別的 mod、遊戲以後加的）、null 是 -1。不配置記憶體。</summary>
         internal static int EffectIndex(string id) => id == null ? -1 : Array.IndexOf(EffectIds, id);
+
+        /// <summary>「顯示哪些模組效果」九項全勾的位元遮罩（0～511）。</summary>
+        internal const int AllEffectsShown = (1 << 9) - 1;
+
+        /// <summary>
+        /// 這個效果那一行要不要組（只在「顯示模組加成」是「數值＋效果」時問）：認得的看 shown（「顯示哪些模組效果」的位元遮罩）的那一位，
+        /// 認不得的 id（別的 mod 加的、遊戲以後加的；不在子清單裡）照舊一律顯示（Claude 定的）。null、空字串回 true：沒有效果，交給 EffectLine 回 null。
+        /// 全部不勾（0）時九種都不寫，畫出來和選「數值」一樣（自學習的 +0 那行不看這個，照舊）。不配置。
+        /// </summary>
+        internal static bool EffectShown(string id, int shown)
+        {
+            int i = EffectIndex(id);
+            return i < 0 || (shown & (1 << i)) != 0;
+        }
 
         /// <summary>
         /// 橘字的效果：劣質（×0.8）、過載（每次運作 10% 機率變成報廢模組）、退化（每次運作正的基礎值各 −1），三個都是讓模組變差或會壞的。

@@ -14,7 +14,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
     /// 動物籠（耐久那行、耐久低的 ⚠ 與原因行）、捕鼠夾（✓）、自己的圖示和箱子上的圖示合併、BoxSummary、老鼠頁的 5 個設定（開發中的舊值退回預設）與 Flags 的存法、
     /// 10 個分頁、說明（en、zh、zh-Hant 的定稿、9 種語言的例子和資訊框一樣），
     /// 和碰 Unity 那一半的原始碼（TagFloat／TagInt／TagString、擁擠等級每格一輪一次、基因快取、常駐那條路不配置、生病與朊病毒病的 ⚠ 設定三條路都拿得到、
-    /// 不看基因掃描器、設定視窗的捲動區與勾選列的提示）。
+    /// 不看基因掃描器、設定視窗的捲動區；1.13.0 起「顯示哪些基因」的子清單寫全名的那一半）。
     /// 預期值自己寫，不從被測的程式算。
     /// </summary>
     static partial class Program
@@ -534,7 +534,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         /// <summary>
-        /// 「顯示哪些基因」小按鈕的全名：遊戲字串表的 key、去掉頭尾空白與尾端的冒號（en、zh、fr 的例子；fr 的空白是不斷行空白），
+        /// 「顯示哪些基因」的全名（1.13.0 起寫在子清單的每一行）：遊戲字串表的 key、去掉頭尾空白與尾端的冒號（en、zh、fr 的例子；fr 的空白是不斷行空白），
         /// 取到空的或 key 本身時不掛；讀得到 build/game-text 時 8 種語言的全名都整理得出來。
         /// </summary>
         static void RatGeneNames()
@@ -980,9 +980,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "基因那行显示的数值。\n平均＝提示框的数字\n最佳＝基因扫描仪两个数字中较好的\n最差＝基因扫描仪两个数字中较差的",
                     "基因那行顯示的數值。\n平均＝提示框的數字\n最佳＝基因掃描器兩個數字中較好的\n最差＝基因掃描器兩個數字中較差的"),
                 ("cfg_rat_genes_shown", "Genes to show", "显示哪些基因", "顯示哪些基因"),
-                ("cfg_rat_genes_shown_tip", "G = Growth Rate, L = Expected Litter Size, I = Immunity, MH = Max Health, Lg = Longevity, Hu = Hunger Rate, F = Fertility. Picking many won't fit on small rats.",
-                    "长＝生长速度、仔＝预期产仔数、免＝免疫力、健＝最大健康值、寿＝寿命、饿＝饥饿速度、繁＝繁殖力。勾太多时小只的老鼠放不下。",
-                    "長＝生長速度、仔＝預期產仔數、免＝免疫力、健＝最大健康值、壽＝壽命、餓＝飢餓速度、繁＝繁殖力。勾太多時小隻的老鼠放不下。"),
+                // 1.13.0 起是子清單，說明換成決定 750 的定稿
+                ("cfg_rat_genes_shown_tip", "Which genes to show on rats. Click to open the list. The letters in brackets are what the info box shows. Picking many won't fit on small rats.",
+                    "要在老鼠身上显示哪些基因。点开后在旁边的清单勾选，括号里是信息框上的字。勾太多时小只的老鼠放不下。",
+                    "要在老鼠身上顯示哪些基因。點開後在旁邊的清單勾選，括號裡是資訊框上的字。勾太多時小隻的老鼠放不下。"),
                 ("opt_text_only", "Text only", "只写字", "只寫字"),
                 ("opt_text_and_warning", "Text and warning", "写字并显示警告", "寫字並顯示警告"),
                 ("opt_neutered_only", "Neutered only", "只显示绝育", "只顯示絕育"),
@@ -1301,19 +1302,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(Stmt(tips, "internal static string RatGenes(").Contains("ModStatusText(s.Neutered, NeuteredKey)") && !Stmt(tips, "internal static string RatGenes(").Contains("GameStatusText"),
                 "Tips.RatGenes：例子是 mod 自己的絕育");
             Check(Src("ItemQuickInfoMod.cs").Contains("Tips.GenderWord = RatReader.ResolveWord;"), "Init：說明的 mod 狀態字由 RatReader.ResolveWord 解性別");
-            // 設定視窗：勾選列（小按鈕滑上去顯示全名）
+            // 設定視窗：「顯示哪些基因」1.13.0 起是子清單（取代一行七個小按鈕與滑上去顯示全名）；子清單本身在 Part113List
             string ui = Src("SettingsUI.cs");
-            string buildFlags = Body(Code(ui), "static void BuildFlags(");
-            Check(buildFlags.Contains("string tip = FlagTip(row.Def, i);") && buildFlags.Contains("if (tip != null) e.SetTooltip(tip);"), "勾選列：每個小按鈕掛全名的提示（取不到時不掛）");
-            string flagTip = Body(Code(ui), "static string FlagTip(");
-            Check(flagTip.Contains("if (d != SettingDefs.RatGenesShown || bit < 0 || bit >= RatRules.GeneNameKeys.Length) return null;")
-                && flagTip.Contains("return RatRules.GeneFullName(FishReader.GameWord(key, AnimalSex.None), key);") && flagTip.Contains("catch (Exception e)"),
-                "FlagTip：遊戲字串表的全名、照中性解開、去冒號；出錯時不掛（視窗照樣打得開）");
-            Check(ui.Contains("else if (d.IsFlags) BuildFlags(b, row);") && ui.Contains("else if (r.Def.IsFlags) StyleFlags(r);") && ui.Contains("if (r.Flags != null) controlW = Mathf.Max(controlW, FlagsWidth(r));"),
-                "設定視窗：勾選列有自己的建法、寬度算進控制項那一欄、恢復預設時換樣子");
-            string flagClicked = Body(Code(ui), "static void FlagClicked(");
-            Check(flagClicked.Contains("Deselect(row.Flags[bit]);") && flagClicked.Contains("Settings.Set(row.Def, Settings.Get(row.Def) ^ (1 << bit));"), "勾選列：點一下切換那一位、存檔、清選取");
-            Check(Body(Code(ui), "static void StyleFlags(").Contains("SettingsSkin.Look.On : SettingsSkin.Look.Off"), "勾選列：勾了金色、沒勾灰（沿用開關的樣子）");
+            Check(!ui.Contains("static void BuildFlags(") && !ui.Contains("static string FlagTip(") && !ui.Contains("FlagPadding"), "一行七個小按鈕整個拿掉");
+            string geneName = Body(Code(ui), "static string GeneFullName(int i)");
+            Check(geneName.Contains("if (i < 0 || i >= RatRules.GeneNameKeys.Length) return null;")
+                && geneName.Contains("return RatRules.GeneFullName(FishReader.GameWord(key, AnimalSex.None), key);") && geneName.Contains("catch (Exception e)"),
+                "基因的全名：遊戲字串表的全名、照中性解開、去冒號；出錯時回 null（子清單只寫縮寫，視窗照樣打得開）");
+            Check(Body(Code(ui), "static string ListItemLabel(").Contains("if (ReferenceEquals(d, SettingDefs.RatGenesShown)) return SettingDefs.GeneListLabel(GeneFullName(i), label);"),
+                "子清單的基因那一行：全名（縮寫）");
             string settings = Src("Settings.cs");
             Check(settings.Contains("RatDisease = (RatAlertMode)Get(SettingDefs.ShowRatDisease),") && settings.Contains("RatGenesShown = Get(SettingDefs.RatGenesShown),")
                 && settings.Contains("RatGeneValue = (RatGeneValueMode)Get(SettingDefs.RatGeneValue),"), "Settings.ReadDisplay 讀老鼠頁的五個");

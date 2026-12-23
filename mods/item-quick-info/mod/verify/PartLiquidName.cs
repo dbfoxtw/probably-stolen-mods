@@ -68,23 +68,28 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// <summary>純度那行的組法（Rules.LiquidLine）。</summary>
         static void LiquidLineTest()
         {
-            var before = Rules.LiquidLine("水", "98.5%", LiquidNameMode.BeforePurity).Value;
+            var before = Rules.LiquidLine("水", "98.5%", LiquidNameMode.BeforePurity, true).Value;
             Check(before.Text == "水 98.5%" && before.Short == before.Text && before.Prefix == null && before.Kind == LineKind.LiquidNameBefore
                 && before.ValueHead == "水" && before.ValueTail == "98.5%" && before.Color == LineColor.White && before.IsLiquidPair && !before.Wraps && !before.RichText,
                 "純度前：「水 98.5%」，上段名稱、下段純度，沒有前綴、白字、本身不換行（拆了才換，第一段審查後改）");
-            var after = Rules.LiquidLine("水", "98.5%", LiquidNameMode.AfterPurity).Value;
+            Check(!before.NameWraps && Rules.LiquidLine("Acetone", "98.5%", LiquidNameMode.BeforePurity, false).Value.NameWraps,
+                "1.13.0 起拆開時名稱那段換不換行記在 NameWraps：短名表的不換、認不得的全名才換");
+            var after = Rules.LiquidLine("水", "98.5%", LiquidNameMode.AfterPurity, true).Value;
             Check(after.Text == "98.5% 水" && after.Kind == LineKind.LiquidNameAfter && after.ValueHead == "98.5%" && after.ValueTail == "水" && after.Prefix == null,
                 "純度後：「98.5% 水」，上段純度、下段名稱");
-            var off = Rules.LiquidLine("水", "98.5%", LiquidNameMode.Off).Value;
+            var off = Rules.LiquidLine("水", "98.5%", LiquidNameMode.Off, true).Value;
             Check(off.Text == "98.5%" && off.Kind == LineKind.Normal && !off.IsLiquidPair && !off.Wraps, "不顯示名稱：照舊只有「98.5%」");
             foreach (var mode in new[] { LiquidNameMode.BeforePurity, LiquidNameMode.AfterPurity })
             {
-                var only = Rules.LiquidLine("Water", null, mode).Value;
-                Check(only.Text == "Water" && only.Kind == LineKind.Normal && only.Wraps && only.Prefix == null, $"{mode}、純度關著：名稱單獨一行、照長文字換行");
-                Check(!Rules.LiquidLine(null, null, mode).HasValue && !Rules.LiquidLine("", null, mode).HasValue, $"{mode}：名稱、純度都沒有時沒有這行");
-                Eq(Rules.LiquidLine(null, "98.5%", mode).Value.Text, "98.5%", $"{mode}、沒有名稱（認不得又沒有遊戲名稱）：只寫純度");
+                var only = Rules.LiquidLine("Acetone", null, mode, false).Value;
+                Check(only.Text == "Acetone" && only.Kind == LineKind.Normal && only.Wraps && only.Prefix == null, $"{mode}、純度關著、認不得的液體：名稱單獨一行、照長文字換行");
+                var onlyShort = Rules.LiquidLine("Water", null, mode, true).Value;
+                Check(onlyShort.Text == "Water" && onlyShort.Kind == LineKind.Normal && !onlyShort.Wraps && onlyShort.Prefix == null,
+                    $"{mode}、純度關著、短名表的液體：名稱單獨一行、不換行（1.13.0，大字時伸出去，不切成 Wat／er）");
+                Check(!Rules.LiquidLine(null, null, mode, true).HasValue && !Rules.LiquidLine("", null, mode, false).HasValue, $"{mode}：名稱、純度都沒有時沒有這行");
+                Eq(Rules.LiquidLine(null, "98.5%", mode, false).Value.Text, "98.5%", $"{mode}、沒有名稱（認不得又沒有遊戲名稱）：只寫純度");
             }
-            Check(!Rules.LiquidLine("水", null, LiquidNameMode.Off).HasValue, "名稱、純度都不顯示：沒有這行");
+            Check(!Rules.LiquidLine("水", null, LiquidNameMode.Off, true).HasValue, "名稱、純度都不顯示：沒有這行");
             Check(Rules.HasLiquidPair(new List<Line> { new Line("x"), before }) && !Rules.HasLiquidPair(new List<Line> { new Line("x"), off }), "HasLiquidPair 只認同一行的那種");
         }
 
@@ -179,12 +184,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var lines = Rules.WaterLines(HantL, w, new Display());
             Check(ReferenceEquals(Rules.SplitLiquidNames(lines, float.PositiveInfinity, (s, r) => FakeWidth(s)), lines), "量不到物品寬：不拆、回原本那份");
             Check(ReferenceEquals(Rules.SplitLiquidNames(lines, Two, (s, r) => FakeWidth(s)), lines), "放得下：回原本那份（不配置）");
-            // 拆出來的兩段：名稱那段照長文字換行，純度那段不換；顏色白
+            // 拆出來的兩段：短名表的名稱那段不換行（1.13.0，1.12.0 是照長文字換行），純度那段不換；顏色白
             var split = Rules.SplitLiquidNames(Rules.WaterLines(HantL, w, new Display()), One, (s, r) => FakeWidth(s));
-            Check(split[0].Text == "水" && split[0].Wraps && split[0].Kind == LineKind.Normal && split[1].Text == "98.5%" && !split[1].Wraps && split.All(l => l.Color == LineColor.White),
-                "拆開：名稱那段會換行、純度那段不換、都白字");
+            Check(split[0].Text == "水" && !split[0].Wraps && split[0].Kind == LineKind.Normal && split[1].Text == "98.5%" && !split[1].Wraps && split.All(l => l.Color == LineColor.White),
+                "拆開：短名表的名稱那段不換行、純度那段不換、都白字");
             var splitAfter = Rules.SplitLiquidNames(Rules.WaterLines(HantL, w, new Display { LiquidName = LiquidNameMode.AfterPurity }), One, (s, r) => FakeWidth(s));
-            Check(splitAfter[0].Text == "98.5%" && !splitAfter[0].Wraps && splitAfter[1].Text == "水" && splitAfter[1].Wraps, "純度後拆開：純度在上不換行、名稱在下會換行");
+            Check(splitAfter[0].Text == "98.5%" && !splitAfter[0].Wraps && splitAfter[1].Text == "水" && !splitAfter[1].Wraps, "純度後拆開：純度在上、名稱在下，都不換行（短名）");
+            var splitUnknown = Rules.SplitLiquidNames(Rules.WaterLines(EnL, Bottle("modded_mix", "Acid Rain Mix"), new Display { LiquidName = LiquidNameMode.AfterPurity }), One, (s, r) => FakeWidth(s));
+            Check(splitUnknown[0].Text == "98.5%" && !splitUnknown[0].Wraps && splitUnknown[1].Text == "Acid Rain Mix" && splitUnknown[1].Wraps,
+                "純度後拆開、認不得的液體：名稱在下、照長文字換行");
             // 認不得的液體的長名稱：拆開以後名稱照長文字換行，「98.52%」（6 個字 15，比 14.65 寬）不從中間斷
             var longName = LayOut(Rules.WaterLines(EnL, Bottle("modded_mix", "Acid Rain Mix"), new Display { WaterPurity = PurityFormat.TwoDecimals }), One);
             Eq(Join(longName), "Acid Rain Mix / 98.52% / 250ml", "認不得的長名稱：拆兩行（還沒換行）");
@@ -193,7 +201,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var stolen = Rules.WithExtras(Rules.WaterLines(HantL, w, new Display()), HantL, new ItemExtras { Stolen = true, Heat = 45 }, new Display());
             Eq(Join(stolen), "熱度 45% / 水 98.5% / 250ml", "贓物的小瓶：熱度在最上面");
             Eq(Join(LayOut(stolen, One)), "熱 45% / 水 / 98.5% / 250ml", "一格寬：熱度照決定 48 換短（不拆兩行），只有液體那行拆");
-            Eq(Rules.ChooseForm(new List<Line> { Rules.LiquidLine("Synap.", "98.52%", LiquidNameMode.BeforePurity).Value }, One, FakeWidth), LabelForm.Normal,
+            Eq(Rules.ChooseForm(new List<Line> { Rules.LiquidLine("Synap.", "98.52%", LiquidNameMode.BeforePurity, true).Value }, One, FakeWidth), LabelForm.Normal,
                 "液體那行不觸發 ChooseForm（沒有前綴、長短一樣）");
             Eq(Join(Rules.Rows(Rules.WaterLines(HantL, w, new Display()), LabelForm.Split)), "水 98.5% / 250ml", "Rows 的拆兩行不拆液體那行（只拆有前綴的）");
         }
@@ -467,7 +475,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(read.Contains("for (int i = 0; i < liquids.Count; i++) pick.Add(TagInt(c, liquids[i].currentPart));"), "ReadWater：照遊戲的清單順序加（平手時前面的贏）");
             // AddWater：名稱照設定、經 Strings.LiquidName；條件和純度一樣
             string add = Body(rules, "static void AddWater(List<Line> lines, Strings s, WaterInfo w, Display d)");
-            Check(add.Contains("if (w.VolumeUl > 0 && !w.PurityHidden)") && add.Contains("s.LiquidName(w.MainId, w.MainName)") && add.Contains("LiquidLine(name, purity, d.LiquidName)"),
+            Check(add.Contains("if (w.VolumeUl > 0 && !w.PurityHidden)") && add.Contains("s.LiquidName(w.MainId, w.MainName)") && add.Contains("LiquidLine(name, purity, d.LiquidName, LiquidIndex(w.MainId) >= 0)"),
                 "AddWater：空容器、成分看不到時都不寫；名稱經 Strings.LiquidName（換語言時才建的表）");
             // LabelRenderer：選完排法以後、排行之前拆；量字的閉包在小方法裡
             string fill = Body(renderer, "static void FillInfo(");

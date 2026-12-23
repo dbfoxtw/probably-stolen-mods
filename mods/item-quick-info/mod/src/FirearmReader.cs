@@ -132,7 +132,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 一把槍的資料：開關開著的才讀。六項讀目前值與基礎值（ItemReader.TagInt：不建 tag、不配置）；狀態照 CATEGORY_EQUIPMENT_CONDITION
-        /// 特徵（ConditionOf）；消音、大小讀遊戲 UpdateCurrentGunStats 算好的 tag。
+        /// 特徵（ConditionOf）；消音、大小讀遊戲 UpdateCurrentGunStats 算好的 tag；口徑（1.13.0）讀 GUN_CALIBER_TAG（GunHelper.InitGun 設，和子彈同一個 tag）。
         /// 回傳的是重用的一份（_gun，審查後改的：每把槍每 0.25 秒不再 new 一個 GunInfo 與兩個陣列，照 ModLines 的暫存陣列）：每次全部的欄位重設再讀，
         /// 呼叫端（ItemReader.ReadBody）馬上交給 FirearmRules.GunLines 組成字串、不留著，下一把槍讀之前就用完了。只在主執行緒用。
         /// </summary>
@@ -147,6 +147,7 @@ namespace ProbablyStolenItemQuickInfo
             g.Condition = d.GunCondition ? ConditionOf(item) : -1;
             g.Suppressed = d.GunSuppressor ? ItemReader.TagInt(item, SuppressedTag) : 0;
             g.Size = d.GunSize ? ItemReader.TagInt(item, SizeTag) : 0;
+            g.Caliber = d.GunCaliber ? ItemReader.TagInt(item, CaliberTag) : 0;
             return g;
         }
 
@@ -170,15 +171,18 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>槍械模組的六項百分比與固定加成（讀進這兩個暫存陣列再交給 FirearmRules.ModLines；不留著，每次重讀）。</summary>
         static readonly int[] _percent = new int[FirearmRules.StatCount], _fixed = new int[FirearmRules.StatCount];
 
-        /// <summary>槍械模組的加減兩行：讀 GUN_*_TAG（百分比）與 MOD_BASE_*_TAG（固定加成），交給 FirearmRules.ModLines。裝在槍上的也一樣畫。</summary>
-        internal static List<Line> ModLines(GameItem item, Strings s)
+        /// <summary>
+        /// 槍械模組的加減：讀 GUN_*_TAG（百分比）與 MOD_BASE_*_TAG（固定加成），交給 FirearmRules.ModLines，mode 是「顯示槍械模組的加減」的三選一
+        /// （全部是兩行、只寫最好的是一行）。裝在槍上的也一樣畫。
+        /// </summary>
+        internal static List<Line> ModLines(GameItem item, Strings s, GunModEffectsMode mode)
         {
             for (int i = 0; i < FirearmRules.StatCount; i++)
             {
                 _percent[i] = ItemReader.TagInt(item, FirearmRules.BaseTags[i]);
                 _fixed[i] = ItemReader.TagInt(item, FirearmRules.ModBaseTags[i]);
             }
-            return FirearmRules.ModLines(s, _percent, _fixed);
+            return FirearmRules.ModLines(s, _percent, _fixed, mode);
         }
 
         // ── 照 identifier 查遊戲的資料（建一個暫時的物品，結果快取）──

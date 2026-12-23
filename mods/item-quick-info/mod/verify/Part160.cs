@@ -505,7 +505,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(wine.IsToggle && wine.Default == 1 && wine.Page == SettingPage.Items && wine.Key == "ShowWineValue", "酒的價值：開關、預設開、物品頁");
             Eq(wine.Index, berry.Index + 1, "排在螢光莓後面（物品頁最後）");
             Eq(SettingDefs.All.Last(d => d.Page == SettingPage.Items).Key, "ShowCassetteHaveOne", "物品頁最後是顯示音樂卡帶的「已有」（把心智重編程器搬到機器頁；1.6.0 時是酒的價值）");
-            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 17, "物品頁 17 個（加特殊模組名稱，1.8.0 第 ② 段加三個，加顯示報廢機器狀態，1.12.0 第二段加兩個；頁區固定 7 列高、超過的捲動）");
+            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 18, "物品頁 18 個（加特殊模組名稱，1.8.0 第 ② 段加三個，加顯示報廢機器狀態，1.12.0 第二段加兩個，1.13.0 第二段加顯示哪些模組效果；頁區固定 7 列高、超過的捲動）");
             // 分頁數與 window.tab：第 ② 段加動物頁變 9 頁、0～8（Part160Fish 的 AnimalSettings 測）
             var news = new[] { turbo, left, dna, berry, wine };
             foreach (var d in news) Check(!SettingDefs.AffectsSnapshot(d), $"{d.Key} 不影響全店快照（箱子表存原始台數，畫的時候才換算）");

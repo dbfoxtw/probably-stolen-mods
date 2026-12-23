@@ -377,7 +377,7 @@ namespace ProbablyStolenItemQuickInfo
         internal const int AllGenes = (1 << GeneCount) - 1;
 
         /// <summary>
-        /// 七個基因的全名的遊戲 key（設定視窗「顯示哪些基因」的小按鈕滑上去顯示；順序照 RatGene）：遊戲字串表（Mechanic）的 husbandry_stat_*，
+        /// 七個基因的全名的遊戲 key（決定 350：設定視窗「顯示哪些基因」的小按鈕滑上去顯示；1.13.0 起寫在子清單的每一行「全名（縮寫）」，決定 747；順序照 RatGene）：遊戲字串表（Mechanic）的 husbandry_stat_*，
         /// 繁殖力是提示框那行的 husbandry_tooltip_fertility（帶冒號與空白，GeneFullName 去掉）。
         /// </summary>
         internal static readonly string[] GeneNameKeys =

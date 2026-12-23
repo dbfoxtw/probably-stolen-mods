@@ -376,13 +376,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 + "ShowTurboReadyIcon,ShowModuleProgrammer,ShowMindReprogrammer,MineralWarning,IgnoreFridgesWithoutBattery,MoistureFarmFullOnly",
                 "機器頁：箱子圖示、共用的、反應爐、渦輪增壓器就緒圖示、顯示模組編程器、心智重編程器、只管某一種機器的三列");
             Eq(Page(SettingPage.Items),
-                "ShowStolenHeat,ShowContrabandLevel,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ShowSpecialModuleNames,ShowDesequencerChipType,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
+                "ShowStolenHeat,ShowContrabandLevel,ShowUseCount,ShowItemsLeft,ShowRuinedMachineStatus,ShowDurability,ShowIngotPurity,ShowDrugPurity,ShowModuleBonus,ModuleEffectsShown,ShowSpecialModuleNames,ShowDesequencerChipType,ShowDnaTrait,ShowBerryQuality,ShowWineValue,"
                 + "ShowCalories,ShowCassetteTracks,ShowCassetteHaveOne",
-                "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）；顯示報廢機器狀態在還剩幾個下面；違禁品等級在熱度下面、密碼解序器晶片種類在特殊模組名稱下面");
+                "物品頁：最後是酒的價值、熱量、卡帶的曲名、卡帶的「已有」（心智重編程器搬走了）；顯示報廢機器狀態在還剩幾個下面；違禁品等級在熱度下面、密碼解序器晶片種類在特殊模組名稱下面；顯示哪些模組效果在顯示模組加成下面");
             Eq(Page(SettingPage.Animals), "AnimalContainerIcons,ShowAnimalSex,ShowAnimalAge,ShowFishWeightAndMeat,ShowAnimalStatus,ShowAnimalHealth,ShowFeed,FeedLineShows",
                 "動物頁：「飼料那行顯示」在「顯示飼料」下面、魚的體重和肉量在年齡下面");
-            Eq(all.Count, 82, "設定共 82 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類）");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 82, "key 不重複");
+            Eq(all.Count, 85, "設定共 85 個（加飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 加槍械頁的顯示槍械口徑，1.13.0 第二段加一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果）");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 85, "key 不重複");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的位置");
             Check(SettingDefs.ShowTurboReadyIcon.Key == "ShowTurboReadyIcon" && SettingDefs.ShowMindReprogrammer.Key == "ShowMindReprogrammer"
                 && SettingDefs.ShowTurboReadyIcon.NameOf(SettingDefs.ShowTurboReadyIcon.Default) == "All" && SettingDefs.ShowMindReprogrammer.Default == 1,

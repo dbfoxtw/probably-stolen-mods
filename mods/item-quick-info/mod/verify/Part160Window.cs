@@ -181,7 +181,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void WrapMovedToGeneral()
         {
             var general = SettingDefs.All.Where(d => d.Page == SettingPage.General).Select(d => d.Key).ToList();
-            Eq(string.Join(",", general), "KeyMode,Prefix,TextSize,WrapLongNames,InfoBoxOpacity", "一般頁：按鍵模式、每行開頭的字、文字大小、長文字換行、資訊框不透明度");
+            Eq(string.Join(",", general), "KeyMode,Prefix,TextSize,WrapLongNames,OneCellInfo,InfoBoxOpacity", "一般頁：按鍵模式、每行開頭的字、文字大小、長文字換行、顯示1×1物品的資訊（1.13.0）、資訊框不透明度");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Names), 7, "名稱頁剩 7 列（不用捲）");
             Eq(SettingDefs.WrapLongNames.Key, "WrapLongNames", "settings.json 的 key 照舊");
             Check(SettingDefs.WrapLongNames.IsToggle && SettingDefs.WrapLongNames.Default == 1, "照舊是開關、預設開");
@@ -281,8 +281,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string Code(string raw) => Regex.Replace(Regex.Replace(Regex.Replace(raw, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", ""), @"""(?:[^""\\\n]|\\.)*""", @"""""");
             string ui = Code(Src("SettingsUI.cs"));
 
-            // 什麼時候刷新：換頁（打開、換語言重建都經過 SelectPage）、開關、下拉、勾選列、拖滑桿、恢復預設
-            foreach (var sig in new[] { "static void SelectPage(", "static void ToggleClicked(", "static void ChoiceClicked(", "static void FlagClicked(", "static void SliderMoved(", "static void ResetClicked(" })
+            // 什麼時候刷新：換頁（打開、換語言重建都經過 SelectPage）、開關、下拉、子清單的一項與全選／全取消（1.13.0）、拖滑桿、恢復預設
+            foreach (var sig in new[] { "static void SelectPage(", "static void ToggleClicked(", "static void ChoiceClicked(", "static void ListItemClicked(", "static void ListSetAll(", "static void SliderMoved(", "static void ResetClicked(" })
                 Check(Body(ui, sig).Contains("RefreshEnabled("), $"{sig.Trim('(').Replace("static void ", "")} 之後刷新變灰");
             string open = Body(ui, "static void Open(");
             Check(open.Contains("SelectPage(Settings.WindowTab, save: false);") && Body(ui, "static void Rebuild(").Contains("Open();"), "打開、換語言重建都經過 SelectPage（刷新變灰）");
@@ -297,13 +297,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && refresh.Contains("ItemQuickInfoMod.DebugLog("), "RefreshEnabled：規則在 SettingDeps、狀態變了才套、除錯 log");
             Check(!Body(ui, "internal static void Tick(").Contains("RefreshEnabled("), "每幀不刷新變灰");
 
-            // 變灰的做法：框架的 SetInteractable＋自己補的 CanvasGroup；勾選列與名稱照樣接滑鼠（提示框、ⓘ）
+            // 變灰的做法：框架的 SetInteractable＋自己補的 CanvasGroup；名稱照樣接滑鼠（ⓘ）
             string apply = Body(ui, "static void ApplyEnabled(");
-            Check(apply.Contains("r.Control.SetInteractable(on);") && apply.Contains("Fade(r.Control.root, on, on);"), "開關、下拉、滑桿：SetInteractable＋半透明、不接滑鼠");
-            // 順序要緊：框架的 SetInteractable(false) 會把同一個 CanvasGroup 的 blocksRaycasts 關掉，要靠後面的 Fade 開回來（審查提的）
-            Check(apply.Contains("f.SetInteractable(on);") && apply.Contains("Fade(f.root, on, true);")
-                && apply.IndexOf("f.SetInteractable(on);", StringComparison.Ordinal) < apply.IndexOf("Fade(f.root, on, true);", StringComparison.Ordinal),
-                "勾選列的小按鈕：先 SetInteractable 再 Fade（半透明、照樣接滑鼠，全名的提示框）");
+            // 順序要緊：框架的 SetInteractable(false) 會把同一個 CanvasGroup 的 blocksRaycasts 動到，後面的 Fade 照給的值設回來（審查提的）
+            Check(apply.Contains("r.Control.SetInteractable(on);") && apply.Contains("Fade(r.Control.root, on, on);")
+                && apply.IndexOf("r.Control.SetInteractable(on);", StringComparison.Ordinal) < apply.IndexOf("Fade(r.Control.root, on, on);", StringComparison.Ordinal),
+                "開關、下拉、滑桿、勾選清單的按鈕：先 SetInteractable 再 Fade（半透明、不接滑鼠；1.13.0 起勾選清單照其他控制項）");
+            Check(!apply.Contains("r.Flags") && apply.Contains("if (!on && _listRow == r) CloseList("), "勾選清單那一列變灰時收起它的子清單");
             Check(apply.Contains("Fade(r.Label.root, on, true);") && apply.Contains("Fade(r.Value.root, on, true);"), "名稱的字、滑桿的數字跟著變淡，名稱照樣接滑鼠（ⓘ）");
             string fade = Body(ui, "static void Fade(");
             Check(fade.Contains("cg.alpha = on ? 1f : DisabledAlpha;") && fade.Contains("cg.blocksRaycasts = on || blocksRaycasts;"), "Fade：變灰時 DisabledAlpha、能用時不透明且接滑鼠");

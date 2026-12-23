@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：按住一個鍵（預設 Tab），畫面上的物品身上直接顯示重點資訊：液體量、純度與名稱、電量、今晚的電力收支、機器今晚不會運作的原因、還要幾天完成、耐久度、使用次數、贓物熱度、違禁品等級、模組加成、魚和老鼠的狀態與基因、飼料還撐幾晚、食物的熱量、音樂卡帶的曲名、報廢機器還有幾個零件沒拆、槍械數值、3D印表機晶片的名稱、彈藥的口徑，還有你取的名稱；放開就消失。機器和動物身上另有狀態圖示：⚠ 要處理、Zz 要補東西、✓ 可以收。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383)（訂閱就好，見下面「安裝」）、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Item Quick Info 的最新版，標記 `item-quick-info-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -43,7 +43,7 @@
   - 放在隱蔽儲物格裡的充能器、能量陣列、電流轉換器、幻影投影機不算今晚會運作：不算充電、耗電，不寫電費與「缺電」。
 - **模組**：
   - 性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。
-  - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成。
+  - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成；「顯示哪些模組效果」可以挑要寫哪幾種。
   - 機器專用的模組（例如DNA編輯器的模組）寫淡藍的短名，例如 `穩定`；精準提取模組記住特性後寫 `精準 (特性)`。
   - 節點和其他模組一樣寫最高的加成（全部是負的時寫最不負的那項）；節點自己的效果不寫。
   - 自學習模組寫會長的那一項，還沒長出數值時寫 +0，例如 `性能 +0%`。
@@ -59,8 +59,8 @@
   - 密碼解序器晶片：是哪一種（指揮、治安、醫療、工程、補給、服務）。
 - **報廢機器**：由上往下寫哪一處還沒打開（淡藍字「內部未開」「暗格未開」；整台沒打開過寫「未打開」）、鎖住暗格的刷卡器要哪張卡（淡藍字，例如「工程卡」）、還有幾個零件沒拆（例如 `零件 12`：已經打開的部分裡拆解機還會拿走的東西都算，一個物品算 1 個）。報廢機器上不畫狀態圖示，裡面的東西也不算進箱子的圖示。
 - **槍械與彈藥**（「槍械」分頁）：
-  - 槍械：狀態（全新、極佳、良好、一般、較差）、裝著的消音器（「消音器」或「簡易消音器」）、大小（例如 `大小 14`，裝上槍械模組後佔幾格），下面是火力、風格、可靠性、後坐力控制、人體工學、精準度，兩項一行、第二欄對齊（長前綴 `火力 風格 可靠 後坐 工學 精準`，短的 `火 風 靠 後 工 準`）；比槍原本的值高是綠字、低是橘字。客人拿來的槍、商人賣的槍也寫。
-  - 槍械模組：讓哪幾項變好（綠字一行）、變差（橘字一行），例如 `風格+精準+`、`工學-`；裝在槍上（打開槍的改裝視窗）時也寫。共用一張圖的特殊模組只寫加減。
+  - 槍械：狀態（全新、極佳、良好、一般、較差）、裝著的消音器（「消音器」或「簡易消音器」）、口徑和大小同一行（例如 `10mm　大小 14`；口徑是淡藍字，大小是裝上槍械模組後佔幾格），下面是火力、風格、可靠性、後坐力控制、人體工學、精準度，兩項一行、第二欄對齊（長前綴 `火力 風格 可靠 後坐 工學 精準`，短的 `火 風 靠 後 工 準`）；比槍原本的值高是綠字、低是橘字。客人拿來的槍、商人賣的槍也寫。
+  - 槍械模組：讓哪幾項變好（綠字一行）、變差（橘字一行），例如 `風格+精準+`、`工學-`；裝在槍上（打開槍的改裝視窗）時也寫。共用一張圖的特殊模組只寫加減。「顯示槍械模組的加減」選「只寫最好的」時，只寫提高最多的一項。
   - 3D印表機晶片：它印的東西的短名（淡藍字），例如 `紅點`、`.22槍`（一次印 2 把的下一行寫 `×2`）；彈藥零件的晶片寫兩行，例如 `彈頭`／`.22AP`。可編程晶片寫選用中的配方。客人擺在檯面上賣的晶片，店裡（含印表機裡、停放的隱蔽儲物格）已經有同一種時，在短名上面寫灰字「已有」；可以在設定改成只算實體的晶片（不算可編程晶片存著的配方），或不顯示。
   - 彈藥：口徑與種類的代碼（淡藍字），例如 `.22AP`、`10NL`、`12G`、`25HE`（AP＝穿甲、NL＝非致命或低致命、HE＝高爆、AB＝空炸、G＝號）；彈頭寫它會做成的子彈的代碼，彈殼箱和用過的彈殼寫口徑，都在「剩餘 N」上面。
 - **魚和老鼠**：
@@ -80,6 +80,7 @@
   - 設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示，其他資訊照舊按鍵才顯示。料斗自動編的號碼（#1、#2…）照舊只在按鍵時顯示。只顯示名稱時的位置另外設定，可以放在物品上方置中、中間或左下角。
   - 「長文字換行」（一開始是開的）：比物品寬的名稱和資訊框裡的長行（例如DNA資料碟的特性、老鼠的基因）會換行，寬度不超過物品。
 - **字的大小與寫法**：文字大小、每行開頭用短的字（`成 7`）還是長的詞（`成品 7`）、資訊框的底有多不透明，都可以在設定改。一格寬的物品放不下時，那個資訊框自動改用短的字，還放不下就拆成兩行。
+- **只佔一格的物品**：「顯示1×1物品的資訊」可以挑哪幾種要顯示資訊框（彈藥、槍械模組、3D印表機晶片、藥品、液體容器、食物、魚卵、其他，一開始全部顯示）。沒勾的只剩你取的名稱和狀態圖示。
 - **行的順序**：每種物品每次都有、用來認的那行（電量、液量、加成、曲名、性別年齡體重…）放在資訊框最下面，並排的同種物品對得齊；原因、熱度、狀態這類有條件才出現的行疊在上面。
 
 名稱、資訊框和狀態圖示都是這個 mod 加的，不是遊戲本身的功能；有問題請回報給本 mod，不要回報給遊戲開發者。
@@ -100,16 +101,16 @@
 
 | 分頁 | 設定 |
 |---|---|
-| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、長文字換行、資訊框不透明度 |
+| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、長文字換行、顯示1×1物品的資訊（清單）、資訊框不透明度 |
 | 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
 | 液體 | 顯示液體量（不顯示／空容器除外／一直顯示）、顯示純度、顯示液體名稱（不顯示／純度前／純度後）、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
 | 電池 | 顯示電池電量、顯示今晚會充多少電 |
 | 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示（不顯示／高級與超科技／全部）、顯示模組編程器、顯示心智重編儀、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
 | 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
-| 物品 | 顯示贓物熱度、顯示違禁品等級（不顯示／全部／中級以上／高級以上）、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示特殊模組名稱、顯示密碼解序器晶片種類、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
+| 物品 | 顯示贓物熱度、顯示違禁品等級（不顯示／全部／中級以上／高級以上）、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示哪些模組效果（清單）、顯示特殊模組名稱、顯示密碼解序器晶片種類、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
 | 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡、顯示魚的體重和肉量（不顯示／體重／肉量／都寫）、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
-| 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（長、仔、免、健、壽、餓、繁七個按鈕） |
-| 槍械 | 顯示3D印表機晶片名稱、顯示3D印表機晶片的「已有」（不顯示／只算晶片／含可編程）、顯示彈藥的口徑與種類、顯示槍械數值、顯示槍械狀態、顯示槍械的消音器、顯示槍械大小、顯示槍械模組的加減 |
+| 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（清單） |
+| 槍械 | 顯示3D印表機晶片名稱、顯示3D印表機晶片的「已有」（不顯示／只算晶片／含可編程）、顯示彈藥的口徑與種類、顯示槍械口徑、顯示槍械數值、顯示槍械狀態、顯示槍械的消音器、顯示槍械大小、顯示槍械模組的加減（不顯示／只寫最好的／全部） |
 | 掃描器 | 要求有水質掃描器、要求有成分光譜儀、要求有基因掃描器、要求有植物分析儀 |
 
 開關一開始只有「總是顯示名稱」「忽略沒裝電池的冰箱」「水分收集器裝滿才打勾」與「掃描器」頁的四個是關的，其他都是開的。
@@ -188,7 +189,7 @@
 
 ## English
 
-A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen; release to hide. Machines also get status icons. Supported game version: full release 1.0 (VERSION 101-REV5; also the 101-REV6 beta). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Item Quick Info, tagged `item-quick-info-v…`).
+A mod for *Probably Stolen*: hold a key (Tab by default) to show key info right on the items on screen; release to hide. Machines also get status icons. Supported game version: full release 1.0 (VERSION 102-REV2). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1570) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Item Quick Info, tagged `item-quick-info-v…`).
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues), a comment on the [Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3836004383), or the Bugs tab on Nexus.
 
@@ -225,7 +226,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Rechargers, PowerBlocs, Current Converters and Mirage Projectors inside a Hidden Stash don't count as running tonight: no charging, no power use, no cost and no No power.
 - **Modules**:
   - The highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row.
-  - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus.
+  - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus; Module effects to show lets you pick which effects are listed.
   - Modules made for one kind of machine (such as the DNA Manipulator's) show a short name in light blue, e.g. `Stabilizer`; a Precision Extraction Module that has stored a trait shows `Precision (trait)`.
   - Nodes show their highest bonus like other modules (the least negative one when all are negative); a node's own effect isn't listed.
   - Learning Algorithm modules show the stat that grows, at +0 before it has grown, e.g. `Perf +0%`.
@@ -241,8 +242,8 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Cryptographic Desequencer Chips: their type (Cmd, Sec, Med, Eng, Sup or Svc).
 - **Ruined Machines**: from the top, which section is still sealed (in light blue: Internal sealed or Cache sealed; Unopened when it was never opened), which keycard opens a locked cache (in light blue, e.g. ENG Card), and how many parts are left (e.g. `Parts 12`: everything the Deconstructor would still take from the opened sections; each item counts as 1). Ruined Machines get no status icons, and what's inside them doesn't count toward a container's icons.
 - **Firearms and ammo** (Firearms tab):
-  - Firearms: condition (New, Excellent, Good, Fair, Poor), the suppressor fitted (Suppressor or Makeshift Suppressor), size (e.g. `Size 14`, the squares it takes up with its gun mods), then Firepower, Style, Reliability, Recoil Control, Ergonomics and Accuracy, two per line with the second column aligned (long prefixes `Fire Style Rel Recoil Ergo Acc`, short ones `FP ST RL RC ER AC`); green when above the firearm's base value, orange when below. Customers' and merchants' firearms show them too.
-  - Gun mods: the stats they raise (one green line) and lower (one orange line), e.g. `Style+Acc+` and `Ergo-`; also on a firearm's mod window. The special mods that share one picture show only the effects.
+  - Firearms: condition (New, Excellent, Good, Fair, Poor), the suppressor fitted (Suppressor or Makeshift Suppressor), caliber and size on one line (e.g. `10mm  Size 14`; the caliber is light blue, and the size is the squares it takes up with its gun mods), then Firepower, Style, Reliability, Recoil Control, Ergonomics and Accuracy, two per line with the second column aligned (long prefixes `Fire Style Rel Recoil Ergo Acc`, short ones `FP ST RL RC ER AC`); green when above the firearm's base value, orange when below. Customers' and merchants' firearms show them too.
+  - Gun mods: the stats they raise (one green line) and lower (one orange line), e.g. `Style+Acc+` and `Ergo-`; also on a firearm's mod window. The special mods that share one picture show only the effects. Set Show gun mod effects to Best only to show just the stat raised the most.
   - 3D Printer Chips: a short name of what they print, in light blue, e.g. `RDS` or `Pistol` (`×2` below for the chip that prints two); ammo part chips show two lines, e.g. `Proj` / `.22AP`. A Programmable 3D Printer Chip shows its active recipe. Chips a customer is selling show a gray Have above the name when your store (3D Printers and your parked Hidden Stash included) already has the same chip; in the settings you can count only actual chips (not recipes saved on Programmable 3D Printer Chips), or turn it off.
   - Ammo: a caliber and type code in light blue, e.g. `.22AP`, `10NL`, `12G` or `25HE` (AP = armor-piercing, NL = non-lethal or less-than-lethal, HE = high explosive, AB = airburst, G = gauge); projectiles show the code of the ammo they make, and casing boxes and used casings their caliber, above Uses N.
 - **Fish and rats**:
@@ -262,6 +263,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Turn on Always show names to keep names on screen without the key; the other info still needs the key. Hopper numbers the game assigns (#1, #2…) still show only with the key. Where names go when only names are shown is a separate setting: the top, the middle or the bottom-left corner of the item.
   - Wrap long text (on at first): names and long lines in the info box (such as DNA Data Disk traits and rat genes) wider than the item wrap onto more lines, within the item's width.
 - **Text size and line prefixes**: change the text size, whether each line starts with a short word (`Out 7`) or a long one (`Output 7`), and how see-through the info boxes are, in the settings. When an info box doesn't fit an item one cell wide, it switches to the short words, and splits into two lines if it still doesn't fit.
+- **Items one square in size**: with Show info on 1x1 items you pick which kinds show an info box (Ammunition, Gun mods, 3D Printer Chips, Drugs, Liquid containers, Food, Roe and Everything else; all at first). Unticked kinds only show the names you gave them and their status icons.
 - **Line order**: the line every item of a kind has (energy, volume, bonus, track, sex/age/weight…) is the last line of the info box, so items side by side line up; lines that only show up sometimes, such as the reason, stolen heat and status, stack above it.
 
 The names, info boxes and status icons come from this mod, not the base game; please report problems to this mod, not to the game developers.
@@ -274,16 +276,16 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 
 | Tab | Settings |
 |---|---|
-| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Wrap long text, Info box opacity |
+| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Wrap long text, Show info on 1x1 items (a list), Info box opacity |
 | Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Show container names; Show machine names; Show other item names |
 | Liquids | Show liquid volume (Off / Except empty / Always), Show purity, Show liquid name (Off / Before purity / After purity), Show "No filter" on liquid containers, Show liquid in machines |
 | Batteries | Show battery charge, Show tonight's charge |
 | Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon (Off / Advanced and Hypertech / All), Show Module Programmer, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
 | Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
-| Items | Show stolen heat, Show contraband level (Off / All / Mid and up / High and up), Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Show special module names, Show Desequencer chip type, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
+| Items | Show stolen heat, Show contraband level (Off / All / Mid and up / High and up), Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Module effects to show (a list), Show special module names, Show Desequencer chip type, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
 | Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age, Show fish weight and meat (Off / Weight / Meat / Both), Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
-| Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (seven buttons: G, L, I, MH, Lg, Hu, F) |
-| Firearms | Show 3D Printer Chip names, Show "Have" on 3D Printer Chips (Off / Chips only / + Programmable), Show ammo caliber and type, Show firearm stats, Show firearm condition, Show firearm suppressor, Show firearm size, Show gun mod effects |
+| Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (a list) |
+| Firearms | Show 3D Printer Chip names, Show "Have" on 3D Printer Chips (Off / Chips only / + Programmable), Show ammo caliber and type, Show firearm caliber, Show firearm stats, Show firearm condition, Show firearm suppressor, Show firearm size, Show gun mod effects (Off / Best only / All) |
 | Scanners | Require AquaScan, Require Composition Spectrometer, Require Gene Scanner, Require Plant Analyzer |
 
 Of the switches, only Always show names, Ignore Fridges without a battery and Moisture Farm check mark only when full and the four on the Scanners tab start off. The settings, keys and the button's position are kept in `ModData\dbfoxtw_item-quick-info\settings.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`). If you update from 1.3.0 or earlier, your old settings (`ModConfigs\dbfoxtw.item-quick-info.json`) are moved over the first time you start the game; the old file isn't read or written after that.

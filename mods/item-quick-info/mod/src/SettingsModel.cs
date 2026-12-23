@@ -26,8 +26,9 @@ namespace ProbablyStolenItemQuickInfo
     enum ButtonCorner { Hidden, TopRight, TopLeft, BottomRight, BottomLeft }
 
     /// <summary>
-    /// 設定的種類：開關、下拉（有選項的）、百分比（滑桿）、一行好幾個勾選（Flags，1.6.0 第 ③ 段「顯示哪些基因」，
-    /// 值是位元遮罩，第 i 項是 1 &lt;&lt; i；Choices 是每一項存的名稱，ChoiceLabels 是按鈕上的字）。
+    /// 設定的種類：開關、下拉（有選項的）、百分比（滑桿）、勾選清單（Flags，1.6.0 第 ③ 段「顯示哪些基因」起，
+    /// 值是位元遮罩，第 i 項是 1 &lt;&lt; i；Choices 是每一項存的名稱，ChoiceLabels 是每一項的字）。1.13.0 起勾選清單在設定頁上是一顆「已選 5／9」的按鈕，
+    /// 點了在設定視窗右邊打開子清單、一項一行（取代一行七個小按鈕）。
     /// </summary>
     enum SettingKind { Toggle, Choice, Percent, Flags }
 
@@ -59,7 +60,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>選項給玩家看的字（跟著遊戲語言）；開關（字是 opt_on／opt_off）、百分比是 null。</summary>
         internal readonly Func<string>[] ChoiceLabels;
         /// <summary>
-        /// 以前是開關、改成選項的設定（ShowWaterPurity，ShowModuleBonus，ShowTurboReadyIcon）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
+        /// 以前是開關、改成選項的設定（ShowWaterPurity，ShowModuleBonus，ShowTurboReadyIcon，ShowGunModEffects）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
         /// 1.3.0 以前的 ModConfig 與開發中的 settings.json（顯示模組加成是 1.6.1 以前的 settings.json）存的都是 true／false，key 照舊、值照這個轉，
         /// 玩家關掉的不會被打開。
         /// </summary>
@@ -194,11 +195,11 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 82 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 85 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
     /// 動物頁的飼料那行顯示，物品頁的顯示報廢機器狀態，機器頁的顯示模組編程器，
-    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列，1.12.0 液體頁的顯示液體名稱，物品頁的顯示違禁品等級、顯示密碼解序器晶片種類）與分頁的字。
+    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列，1.12.0 液體頁的顯示液體名稱，物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 槍械頁的顯示槍械口徑，一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -218,7 +219,8 @@ namespace ProbablyStolenItemQuickInfo
             where T : struct, Enum => MakeChoice(key, page, def, label, tip, labels, -1, -1);
 
         /// <summary>
-        /// 一行好幾個勾選（Flags）：每一項存 enum 的名稱、按鈕上的字是 labels（和 enum 一樣多個），def 是位元遮罩。
+        /// 勾選清單（Flags）：每一項存 enum 的名稱、每一項的字是 labels（和 enum 一樣多個；子清單上的字由 SettingsUI.ListItemLabel 照它組），
+        /// def 是位元遮罩。
         /// </summary>
         static SettingDef Flags<T>(string key, SettingPage page, int def, Func<string> label, Func<Strings, string> tip, params Func<string>[] labels)
             where T : struct, Enum
@@ -262,6 +264,14 @@ namespace ProbablyStolenItemQuickInfo
         // key 照舊 WrapLongNames（玩家的值留著），「恢復預設」跟著它所在的頁
         internal static readonly SettingDef WrapLongNames = Toggle("WrapLongNames", SettingPage.General, true,
             () => Loc.Get("cfg_wrap_names"), _ => Loc.Get("cfg_wrap_names_tip"));
+        // 顯示1×1物品的資訊（1.13.0）：「長文字換行」正下面（它管到槍械、動物、物品好幾頁的東西，放一般頁），勾選清單、八類、勾了＝顯示、預設全勾
+        // （更新後畫面不變）。不變灰。新的 key（舊的 settings.json 沒有，用預設、不記 log）；key 是主線定的、存的名稱（OneCellKind）是 Claude 定的。
+        // 只管資訊框的字，不在 AffectsSnapshot。說明沒有佔位符，直接寫在 csv
+        internal static readonly SettingDef OneCellInfo = Flags<OneCellKind>("OneCellInfo", SettingPage.General, OneCellRules.AllShown,
+            () => Loc.Get("cfg_one_cell_info"), _ => Loc.Get("cfg_one_cell_info_tip"),
+            () => Loc.Get("opt_one_cell_ammunition"), () => Loc.Get("opt_one_cell_gun_mods"), () => Loc.Get("opt_one_cell_printer_chips"),
+            () => Loc.Get("opt_one_cell_drugs"), () => Loc.Get("opt_one_cell_liquid_containers"), () => Loc.Get("opt_one_cell_food"),
+            () => Loc.Get("opt_one_cell_roe"), () => Loc.Get("opt_one_cell_other"));
         // 資訊框與名稱框的黑底：預設 90%（alpha 230；1.3.0 以前固定 235，約 92%，不在每格 5 的格子上）
         internal static readonly SettingDef InfoBoxOpacity = Percent("InfoBoxOpacity", SettingPage.General, 90,
             () => Loc.Get("cfg_info_box_opacity"), _ => Loc.Get("cfg_info_box_opacity_tip"));
@@ -425,6 +435,14 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowModuleBonus = ChoiceFromToggle("ShowModuleBonus", SettingPage.Items, ModuleBonusMode.ValuesAndEffects,
             ModuleBonusMode.ValuesAndEffects, ModuleBonusMode.Off, () => Loc.Get("cfg_module_bonus"), Tips.ModuleBonus,
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_module_values"), () => Loc.Get("opt_module_values_effects"));
+        // 顯示哪些模組效果（1.13.0）：「顯示模組加成」正下面，勾選清單、九項照 ModuleRules.EffectIds、預設全勾（更新後畫面不變）；
+        // 「顯示模組加成」不是「數值＋效果」時變灰（SettingDeps）。子清單上寫遊戲的全名（ItemReader.GameEffectFullName，照目前語言現查），拿不到時寫這裡的字
+        // （mod 的短名 info_module_effect_*，和資訊框同一組）。新的 key（舊的 settings.json 沒有，用預設、不記 log）；key 是主線定的。只管資訊框的字，不在 AffectsSnapshot
+        internal static readonly SettingDef ModuleEffectsShown = Flags<ModuleEffectKind>("ModuleEffectsShown", SettingPage.Items, ModuleRules.AllEffectsShown,
+            () => Loc.Get("cfg_module_effects_shown"), _ => Loc.Get("cfg_module_effects_shown_tip"),
+            () => Loc.Get("info_module_effect_premium"), () => Loc.Get("info_module_effect_inferior"), () => Loc.Get("info_module_effect_receiver"),
+            () => Loc.Get("info_module_effect_top_mount"), () => Loc.Get("info_module_effect_side_mount"), () => Loc.Get("info_module_effect_overvolted"),
+            () => Loc.Get("info_module_effect_degrading"), () => Loc.Get("info_module_effect_learning_algorithm"), () => Loc.Get("info_module_effect_negative_feedback"));
         // 顯示特殊模組名稱：模組加成正下面，預設開。說明沒有例子（{0}），直接寫在 csv。
         // 舊的 ModConfig 與 1.6.1 以前的 settings.json 沒有這個 key，用預設
         internal static readonly SettingDef ShowSpecialModuleNames = Toggle("ShowSpecialModuleNames", SettingPage.Items, true,
@@ -498,7 +516,7 @@ namespace ProbablyStolenItemQuickInfo
 
         // 老鼠（1.6.0 第 ③ 段）：顯示生病的老鼠、顯示朊病毒病（三選一，預設只寫字）、
         // 顯示老鼠的基因和絕育（三選一，預設顯示基因或絕育（344 時是只顯示絕育）；key 照舊是 ShowRatGenes，開發中存的 WithScanner、Always 讀不懂、退回預設，決定 344）、
-        // 基因顯示哪個值（三選一，預設平均）、顯示哪些基因（一行七個勾選，預設長、仔、免）。都不看基因掃描器。
+        // 基因顯示哪個值（三選一，預設平均）、顯示哪些基因（勾選清單，預設長、仔、免；1.13.0 起是子清單）。都不看基因掃描器。
         // 舊的 ModConfig 與 1.5.0 的 settings.json 沒有這五個 key，用預設。「不顯示」用 opt_dont_show（和顯示純度一樣）。
         // 生病、朊病毒病改了會改變全店快照存的箱子台數（AffectsSnapshot）
         // 顯示老鼠的體重：老鼠頁第一列（Claude 定的：體重是第一行的內容，排在狀態、基因那些上面），開關、預設開。
@@ -517,16 +535,18 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef RatGeneValue = Choice("RatGeneValue", SettingPage.Rats, RatGeneValueMode.Average,
             () => Loc.Get("cfg_rat_gene_value"), _ => Loc.Get("cfg_rat_gene_value_tip"),
             () => Loc.Get("opt_average"), () => Loc.Get("opt_best"), () => Loc.Get("opt_worst"));
-        // 按鈕上的字是資訊框的縮寫（info_gene_*，和基因那行同一組字），說明寫全名
+        // 每一項的字是資訊框的縮寫（info_gene_*，和基因那行同一組字）。1.13.0 起是子清單（取代一行七個小按鈕與滑上去顯示全名）：
+        // 每一行寫「全名（縮寫）」（SettingDefs.GeneListLabel；全名是遊戲字串表的字，拿不到時只寫縮寫），key、存的值、預設都不變
         internal static readonly SettingDef RatGenesShown = Flags<RatGene>("RatGenesShown", SettingPage.Rats, RatRules.DefaultGenesShown,
             () => Loc.Get("cfg_rat_genes_shown"), _ => Loc.Get("cfg_rat_genes_shown_tip"),
             () => Loc.Get("info_gene_growth"), () => Loc.Get("info_gene_litter"), () => Loc.Get("info_gene_immunity"), () => Loc.Get("info_gene_max_health"),
             () => Loc.Get("info_gene_longevity"), () => Loc.Get("info_gene_hunger"), () => Loc.Get("info_gene_fertility"));
 
-        // 槍械（1.11.0 第二段）：掃描器頁前面的一頁，8 列照決定 669 的順序（印表機晶片名稱、晶片的「已有」、彈藥的口徑與種類、
-        // 槍械數值、狀態、消音器、大小、槍械模組的加減），全部預設開（「已有」預設含可編程）。都只管資訊框的字（全店快照存的是原始的晶片清單，
-        // 三選一在畫的時候才套），不在 AffectsSnapshot、不變灰（名稱與「已有」各自獨立）。key 是 Claude 照現有 key 的命名風格定的。
-        // 舊的 settings.json 沒有這 8 個 key，用預設、不記 log。說明的例子由 Tips 填；槍械數值的說明沒有佔位符
+        // 槍械（1.11.0 第二段）：掃描器頁前面的一頁，照決定 669 的順序（印表機晶片名稱、晶片的「已有」、彈藥的口徑與種類、
+        // 槍械數值、狀態、消音器、大小、槍械模組的加減），全部預設開（「已有」預設含可編程）。1.13.0 在彈藥下面加顯示槍械口徑，變 9 列；
+        // 槍械模組的加減改三選一。都只管資訊框的字（全店快照存的是原始的晶片清單，
+        // 三選一在畫的時候才套），不在 AffectsSnapshot、不變灰（名稱與「已有」各自獨立）。key 是 Claude 照現有 key 的命名風格定的（口徑的是主線定的）。
+        // 1.10.0 以前的 settings.json 沒有原本的 8 個 key，用預設、不記 log。說明的例子由 Tips 填；槍械數值的說明沒有佔位符
         internal static readonly SettingDef ShowPrinterChipNames = Toggle("ShowPrinterChipNames", SettingPage.Firearms, true,
             () => Loc.Get("cfg_printer_chip_names"), Tips.PrinterChipNames);
         // 「不顯示」用 opt_dont_show（和其他下拉一樣）
@@ -535,6 +555,10 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_chips_only"), () => Loc.Get("opt_with_programmable"));
         internal static readonly SettingDef ShowAmmoCodes = Toggle("ShowAmmoCodes", SettingPage.Firearms, true,
             () => Loc.Get("cfg_ammo_codes"), Tips.AmmoCodes);
+        // 顯示槍械口徑（1.13.0）：「顯示彈藥的口徑與種類」正下面，開關、預設開。和「顯示槍械大小」都開時口徑與大小同一行兩欄。
+        // 新的 key（舊的 settings.json 沒有，用預設、不記 log）；key 是主線定的。說明的 {0} 是 CaliberText 的「10mm」（Tips.FirearmCaliber）
+        internal static readonly SettingDef ShowFirearmCaliber = Toggle("ShowFirearmCaliber", SettingPage.Firearms, true,
+            () => Loc.Get("cfg_firearm_caliber"), Tips.FirearmCaliber);
         internal static readonly SettingDef ShowFirearmStats = Toggle("ShowFirearmStats", SettingPage.Firearms, true,
             () => Loc.Get("cfg_firearm_stats"), _ => Loc.Get("cfg_firearm_stats_tip"));
         internal static readonly SettingDef ShowFirearmCondition = Toggle("ShowFirearmCondition", SettingPage.Firearms, true,
@@ -543,8 +567,12 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_firearm_suppressor"), Tips.FirearmSuppressor);
         internal static readonly SettingDef ShowFirearmSize = Toggle("ShowFirearmSize", SettingPage.Firearms, true,
             () => Loc.Get("cfg_firearm_size"), Tips.FirearmSize);
-        internal static readonly SettingDef ShowGunModEffects = Toggle("ShowGunModEffects", SettingPage.Firearms, true,
-            () => Loc.Get("cfg_gun_mod_effects"), Tips.GunModEffects);
+        // 顯示槍械模組的加減（三選一；1.11.0～1.12.0 是開關）：不顯示／只寫最好的／全部（預設）。key 照舊；舊的 true 搬成全部（更新後畫面不變）、
+        // false 搬成不顯示（照顯示模組加成的 ChoiceFromToggle）。「不顯示」用 opt_dont_show（和其他下拉一樣）；「全部」另開 opt_gun_mod_all：
+        // opt_all 在西文是 Todos、法文是 Toutes（配別的名詞的性），放在「效果」（efectos、effets，陽性）上讀不通，新字用不分性的 Todo、Tout；「只寫最好的」是新字
+        internal static readonly SettingDef ShowGunModEffects = ChoiceFromToggle("ShowGunModEffects", SettingPage.Firearms, GunModEffectsMode.All,
+            GunModEffectsMode.All, GunModEffectsMode.Off, () => Loc.Get("cfg_gun_mod_effects"), Tips.GunModEffects,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_best_only"), () => Loc.Get("opt_gun_mod_all"));
 
         // 掃描器：一格一台工具「要求有＜工具＞」，開關、預設關（勾＝多一個條件，沒勾＝和以前一樣，更新後畫面不變）。
         // 不跟其他頁的設定連動、不變灰（SettingDeps 沒有規則）。每格管哪些資訊（一樣資訊只歸一格管）：
@@ -564,18 +592,18 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_require_plant_analyser"), _ => Loc.Get("cfg_require_plant_analyser_tip"));
 
         /// <summary>
-        /// 全部 82 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 85 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
         /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
         /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
         /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重；
-        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個），
+        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個，1.13.0 在槍械頁「顯示彈藥的口徑與種類」下面加顯示槍械口徑，變 83 個，1.13.0 第二段在一般頁「長文字換行」下面加顯示1×1物品的資訊、物品頁「顯示模組加成」下面加顯示哪些模組效果，變 85 個），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
-            KeyMode, Prefix, TextSize, WrapLongNames, InfoBoxOpacity,
+            KeyMode, Prefix, TextSize, WrapLongNames, OneCellInfo, InfoBoxOpacity,
             AlwaysShowNames, IdleNamePosition, NamePosition, NameTextSize, ShowContainerName, ShowMachineName, ShowItemName,
             ShowWaterVolume, ShowWaterPurity, ShowLiquidName, ShowNoFilter, ShowMachineWater,
             ShowBatteryCharge, ShowBatteryTonightCharge,
@@ -583,11 +611,11 @@ namespace ProbablyStolenItemQuickInfo
             ShowTurboReadyIcon, ShowModuleProgrammer, ShowMindReprogrammer, MineralWarning, IgnoreFridgesWithoutBattery, MoistureFarmFullOnly,
             StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
             ShowStolenHeat, ShowContrabandLevel, ShowUseCount, ShowItemsLeft, ShowRuinedMachineStatus, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus,
-            ShowSpecialModuleNames, ShowDesequencerChipType, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
+            ModuleEffectsShown, ShowSpecialModuleNames, ShowDesequencerChipType, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
             ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
             AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowFishWeightAndMeat, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
             ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
-            ShowPrinterChipNames, ShowPrinterChipHaveOne, ShowAmmoCodes, ShowFirearmStats, ShowFirearmCondition, ShowFirearmSuppressor, ShowFirearmSize, ShowGunModEffects,
+            ShowPrinterChipNames, ShowPrinterChipHaveOne, ShowAmmoCodes, ShowFirearmCaliber, ShowFirearmStats, ShowFirearmCondition, ShowFirearmSuppressor, ShowFirearmSize, ShowGunModEffects,
             RequireAquaScan, RequireChemScanner, RequireGeneScanner, RequirePlantAnalyser);
 
         static IReadOnlyList<SettingDef> Build(params SettingDef[] defs)
@@ -680,6 +708,41 @@ namespace ProbablyStolenItemQuickInfo
             }
         }
 
+        /// <summary>
+        /// 勾選清單的子清單的標題：模組效果、老鼠基因、1×1的物品。不是勾選清單的回空字串（不會用到）。
+        /// </summary>
+        internal static string ListTitle(SettingDef d)
+        {
+            if (ReferenceEquals(d, ModuleEffectsShown)) return Loc.Get("ui_list_module_effects");
+            if (ReferenceEquals(d, RatGenesShown)) return Loc.Get("ui_list_rat_genes");
+            if (ReferenceEquals(d, OneCellInfo)) return Loc.Get("ui_list_one_cell");
+            return "";
+        }
+
+        /// <summary>勾選清單勾了幾項（value 只數 Choices 那幾位；多出來的位不算）。不是勾選清單回 0。</summary>
+        internal static int FlagCount(SettingDef d, int value)
+        {
+            if (d == null || !d.IsFlags) return 0;
+            int n = 0;
+            for (int i = 0; i < d.Choices.Length; i++)
+                if ((value & (1 << i)) != 0) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// 設定頁上勾選清單那顆按鈕的字：「已選 5／9」（英文 5 of 9）。數字用 InvariantCulture 轉好再填（照資訊框的數字）。
+        /// </summary>
+        internal static string FlagsSummary(SettingDef d, int value) =>
+            Loc.Get("ui_list_count", FlagCount(d, value).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                (d != null && d.Choices != null ? d.Choices.Length : 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        /// <summary>
+        /// 「顯示哪些基因」子清單的一行：「全名（縮寫）」（英文 Growth Rate (G)；括號全形、半形照語言，格式在 csv 的 ui_list_gene）。
+        /// 全名拿不到（null、空白）時只寫縮寫（資訊框上的字，對得起來）。
+        /// </summary>
+        internal static string GeneListLabel(string fullName, string abbreviation) =>
+            string.IsNullOrWhiteSpace(fullName) ? abbreviation : Loc.Get("ui_list_gene", fullName, abbreviation);
+
         /// <summary>開關的字（綠底「開」、灰底「關」）。</summary>
         internal static string OnOff(bool on) => on ? Loc.Get("opt_on") : Loc.Get("opt_off");
 
@@ -704,7 +767,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 82 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
+    /// 85 個設定目前的值（存 ModData 的 settings.json 的 "settings"）。讀值不配置記憶體（Runner 每幀讀幾個）。
     /// 不碰 Unity，離線測試也編這個檔：讀寫來回、缺 key 與壞值用預設、從 1.3.0 以前的 ModConfig 搬過來（含兩個舊值轉換，與顯示純度的 true／false）、恢復一頁的預設。
     /// </summary>
     sealed class SettingValues
@@ -959,6 +1022,8 @@ namespace ProbablyStolenItemQuickInfo
     /// - 機器頁（1.8.0）：「狀態圖示」選「不顯示」或「顯示完成圖示」關著時，「水分收集器裝滿才打勾」（它只管 ✓ 什麼時候畫，
     ///   ✓ 畫不出來時沒有作用）。控制的兩列在別頁（狀態圖示頁），和決定 366 搬到別頁的那 3 列一樣跨頁讀值。
     /// - 動物頁（1.8.0）：「顯示飼料」不是「全部」時，「飼料那行顯示」（不顯示、只有警告都不寫飼料那行）。控制的列就在它上面。
+    /// - 物品頁（1.13.0）：「顯示模組加成」不是「數值＋效果」時，「顯示哪些模組效果」（不寫效果時沒有作用）。控制的列就在它上面。
+    ///   「顯示1×1物品的資訊」不變灰。
     /// 不做的（使用者定）：三個名稱開關都關時名稱頁上面幾列、四個圖示開關都關時位置與底色（都是「反向」或要好幾個一起關）；
     /// 老鼠頁生病、朊病毒病的「只寫字」跟著動物頁「顯示動物的狀態」（只有一部分沒作用、又跨頁）。
     /// 只管視窗的樣子：Runner、Rules 讀值照舊（變灰的列的值本來就沒有作用）。不碰 Unity，離線測試。
@@ -993,6 +1058,8 @@ namespace ProbablyStolenItemQuickInfo
                 return get(SettingDefs.StatusIcons) != (int)StatusIconMode.Off && get(SettingDefs.ShowDoneIcon) != 0;
             if (ReferenceEquals(d, SettingDefs.FeedLineShows))
                 return get(SettingDefs.ShowFeed) == (int)FeedMode.All;
+            if (ReferenceEquals(d, SettingDefs.ModuleEffectsShown))
+                return get(SettingDefs.ShowModuleBonus) == (int)ModuleBonusMode.ValuesAndEffects;
             foreach (var dep in IconDependents)
                 if (ReferenceEquals(d, dep)) return get(SettingDefs.StatusIcons) != (int)StatusIconMode.Off;
             return true;
@@ -1156,6 +1223,40 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>第一次打開在畫面中間：範圍正中的左上角。</summary>
         internal static (float left, float top) Center(float width, float height, float minX, float minY, float maxX, float maxY) =>
             ((minX + maxX - width) / 2f, (minY + maxY + height) / 2f);
+
+        /// <summary>子清單和設定視窗之間的距離（主線定的 8）。</summary>
+        internal const float ListGap = 8f;
+
+        /// <summary>
+        /// 子清單的左上角（算法是主線定的）：上緣和設定視窗對齊，接在右邊、間距 ListGap；右邊放不下（超出範圍、留 EdgeMargin）就接左邊；
+        /// 兩邊都放不下時用空間大的那邊（一樣大用右邊），再夾在範圍裡（可以蓋到設定視窗）。下緣超出範圍就往上推（上緣不超過範圍的上緣）。
+        /// 剛好放得下（等於）算放得下。座標是設定視窗所在圖層的本地座標（y 往上）；windowLeft、windowTop 是設定視窗的左上角。
+        /// right＝接在右邊（兩邊都放不下、用右邊那邊的也算）。
+        /// </summary>
+        internal static (float left, float top, bool right) SubList(float windowLeft, float windowTop, float windowWidth, float listWidth, float listHeight,
+            float minX, float minY, float maxX, float maxY)
+        {
+            float m = EdgeMargin;
+            float rightLeft = windowLeft + windowWidth + ListGap;
+            float leftLeft = windowLeft - ListGap - listWidth;
+            float left;
+            bool right;
+            if (rightLeft + listWidth <= maxX - m) { left = rightLeft; right = true; }
+            else if (leftLeft >= minX + m) { left = leftLeft; right = false; }
+            else
+            {
+                // 兩邊都放不下：比兩邊能用的寬，用大的那邊，再夾在範圍裡（太寬時以左緣為準）
+                float roomRight = maxX - m - rightLeft, roomLeft = windowLeft - ListGap - (minX + m);
+                right = roomRight >= roomLeft;
+                left = right ? rightLeft : leftLeft;
+                if (left + listWidth > maxX - m) left = maxX - m - listWidth;
+                if (left < minX + m) left = minX + m;
+            }
+            float top = windowTop;
+            if (top - listHeight < minY + m) top = minY + m + listHeight;
+            if (top > maxY - m) top = maxY - m;
+            return (left, top, right);
+        }
 
         /// <summary>對齊螢幕像素（照遊戲 UIDragHandler.SnapToPixelGrid）；scaleFactor 不合理時不動。</summary>
         internal static float SnapToPixel(float v, float scaleFactor) =>

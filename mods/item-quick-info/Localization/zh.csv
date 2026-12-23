@@ -24,6 +24,9 @@ cfg_name_text_size,名称文字大小
 cfg_name_text_size_tip,名称的文字大小，四级和“文字大小”一样。
 cfg_wrap_names,长文字换行
 cfg_wrap_names_tip,打开时，比物品宽的名称和信息框里的长行（例如DNA数据盘的特性、老鼠的基因）会换行，宽度不超过物品。\n关掉时照样伸出物品外。
+# 显示1×1物品的信息（1.13.0 加，长文字换行正下面；没有占位符）：一颗按钮，点开后在设置窗口旁边接一块清单，一类一行（下面的 opt_one_cell_*，标题 ui_list_one_cell）。
+cfg_one_cell_info,显示1×1物品的信息
+cfg_one_cell_info_tip,只占一格的物品，哪几种要显示信息框。点开后在旁边的清单勾选。没勾的整个信息框都不显示，包括违禁品等级和赃物热度；取的名称照旧显示。
 cfg_water_volume,显示液体量
 # {0}＝信息框上液量那行实际画的字（250ml；数字和 ml 中间夹了看不见的零宽空格），{1}＝空的容器那行的字（0ml）；选项是 opt_dont_show、opt_except_empty_containers、opt_always_show
 cfg_water_volume_tip,显示容器里装了多少液体，例如{0}。\n不显示＝不显示液体量\n空容器除外＝空的容器不写，有这行就表示有液体\n一直显示＝空的容器也写{1}
@@ -112,6 +115,9 @@ cfg_drug_purity_tip,显示药品的纯度，例如{0}。
 # 模组加成（1.5.0 加；1.6.1 之后改成下拉：opt_dont_show、opt_module_values、opt_module_values_effects）。{0}＝性能模组信息框那行（性能 +16%；下面的 info_prefix_performance），{1}＝信息框上过载那行（下面的 info_module_effect_overvolted）
 cfg_module_bonus,显示模组加成
 cfg_module_bonus_tip,显示模组在性能、效率、质量三项里最高的加成，例如{0}。选“数值+效果”时也显示模组附带的效果，例如{1}。
+# 显示哪些模组效果（1.13.0 加，显示模组加成正下面；没有占位符）：一颗按钮，点开后在设置窗口旁边接一块九种效果的清单（游戏的效果名称，标题 ui_list_module_effects）。说明里的设置名称与选项和上面的 cfg_module_bonus、opt_module_values_effects 一样。
+cfg_module_effects_shown,显示哪些模组效果
+cfg_module_effects_shown_tip,“显示模组加成”选“数值+效果”时，要显示哪些效果。点开后在旁边的清单勾选。
 # 特殊模组名称（没有占位符）：在机器专用模组上写短名（下面的 info_special_module_*）
 cfg_special_module_names,显示特殊模组名称
 cfg_special_module_names_tip,显示机器专用模组的名称（例如DNA编辑器的模组）。
@@ -163,7 +169,7 @@ cfg_show_feed_tip,在牲畜饲料分配器、循环水养殖系统、动物笼�
 cfg_feed_line_shows,饲料那行显示
 cfg_feed_line_shows_tip,“显示饲料”选“全部”时，饲料那行显示什么。\n热量和天数＝例如{0}\n热量＝例如{1}\n天数＝例如{2}，没有动物吃时不显示
 # 老鼠页（1.6.0 新增）。cfg_rat_disease_tip 的 {0}＝游戏的“患病”；cfg_rat_prion_tip 的 {0}＝下面的 info_status_prion（老鼠上写的字）、{1}＝鼠肉那行（鼠肉 1340，info_prefix_rat_meat）；
-# cfg_rat_genes_tip 的 {0}＝基因那行的例子（长1.12 仔3.2 免33，info_gene_*）、{1}＝下面的 info_status_neutered（老鼠上写的字）。“显示哪些基因”是一行七个小按钮，按钮上的字是下面的 info_gene_*。
+# cfg_rat_genes_tip 的 {0}＝基因那行的例子（长1.12 仔3.2 免33，info_gene_*）、{1}＝下面的 info_status_neutered（老鼠上写的字）。“显示哪些基因”是一颗按钮，点开后在设置窗口旁边接一块清单（1.13.0 起），一行写游戏的全名、括号里是下面的 info_gene_*（ui_list_gene）。
 # 显示老鼠的体重（1.8.1 之后新增，老鼠页第一列；原本在“显示动物的年龄和体重”里）。cfg_rat_weight_tip 的 {0}＝老鼠身上实际画的体重（120g）。
 cfg_rat_weight,显示老鼠的体重
 cfg_rat_weight_tip,显示老鼠的体重，例如{0}。
@@ -176,14 +182,16 @@ cfg_rat_genes_tip,显示下面勾选的基因。比一般好时绿色，差时�
 cfg_rat_gene_value,基因显示哪个值
 cfg_rat_gene_value_tip,基因那行显示的数值。\n平均＝提示框的数字\n最佳＝基因扫描仪两个数字中较好的\n最差＝基因扫描仪两个数字中较差的
 cfg_rat_genes_shown,显示哪些基因
-cfg_rat_genes_shown_tip,长＝生长速度、仔＝预期产仔数、免＝免疫力、健＝最大健康值、寿＝寿命、饿＝饥饿速度、繁＝繁殖力。勾太多时小只的老鼠放不下。
-# 枪械页（1.11.0 新增，扫描仪页前面）。cfg_printer_chip_names_tip 的 {0}＝下面红点瞄准镜芯片的简称（info_chip_rds）；cfg_printer_chip_have_one_tip 的 {0}＝下面的 info_chip_have_one（中文和音乐磁带的 info_cassette_have_one 同一个字；英文和其他语言用一格放得下、意思是“已经有了”的短字），选项是 opt_dont_show、opt_chips_only、opt_with_programmable；cfg_ammo_codes_tip 的 {0}、{1}＝代码 .22AP、12G（各语言一样）；cfg_firearm_condition_tip 的 {0}＝info_gun_condition_good；cfg_firearm_suppressor_tip 的 {0}＝info_gun_suppressor_makeshift；cfg_firearm_size_tip 的 {0}＝info_prefix_gun_size 加 14；cfg_gun_mod_effects_tip 的 {0}、{1}＝1-8x变倍瞄准镜那两行（长前缀 info_gun_stat_*_long 加 + 或 -，例「风格+精准+」「工效-」）。用词照游戏：零件叫枪械模组（type_gun_mod），子弹叫弹药（type_ammunition）。
+cfg_rat_genes_shown_tip,要在老鼠身上显示哪些基因。点开后在旁边的清单勾选，括号里是信息框上的字。勾太多时小只的老鼠放不下。
+# 枪械页（1.11.0 新增，扫描仪页前面）。cfg_printer_chip_names_tip 的 {0}＝下面红点瞄准镜芯片的简称（info_chip_rds）；cfg_printer_chip_have_one_tip 的 {0}＝下面的 info_chip_have_one（中文和音乐磁带的 info_cassette_have_one 同一个字；英文和其他语言用一格放得下、意思是“已经有了”的短字），选项是 opt_dont_show、opt_chips_only、opt_with_programmable；cfg_ammo_codes_tip 的 {0}、{1}＝代码 .22AP、12G（各语言一样）；cfg_firearm_condition_tip 的 {0}＝info_gun_condition_good；cfg_firearm_suppressor_tip 的 {0}＝info_gun_suppressor_makeshift；cfg_firearm_size_tip 的 {0}＝info_prefix_gun_size 加 14；cfg_gun_mod_effects_tip 的 {0}、{1}＝1-8x变倍瞄准镜那两行（长前缀 info_gun_stat_*_long 加 + 或 -，例「风格+精准+」「工效-」），1.13.0 起最后三行是选项 opt_dont_show、opt_best_only、opt_gun_mod_all 的说明；cfg_firearm_caliber_tip（1.13.0 新增）的 {0}＝口径 10mm（各语言一样）。用词照游戏：零件叫枪械模组（type_gun_mod），子弹叫弹药（type_ammunition）。
 cfg_printer_chip_names,显示3D打印机芯片名称
 cfg_printer_chip_names_tip,在3D打印机芯片上显示它打印的东西的简称，例如{0}。3D打印机上也显示里面的芯片。
 cfg_printer_chip_have_one,显示3D打印机芯片的“已有”
 cfg_printer_chip_have_one_tip,客人卖的3D打印机芯片，店里已经有同一种时标出{0}。\n不显示＝不标\n只算芯片＝店里要有那枚芯片\n含可编程＝可编程3D打印机芯片存着的配方也算
 cfg_ammo_codes,显示弹药的口径与种类
 cfg_ammo_codes_tip,在弹药、弹头与弹壳上显示口径与种类，例如{0}、{1}。\nAP＝穿甲、NL＝非致命或低致命、HE＝高爆、AB＝空炸、G＝号（霰弹）
+cfg_firearm_caliber,显示枪械口径
+cfg_firearm_caliber_tip,在枪械上显示口径，例如{0}。
 cfg_firearm_stats,显示枪械数值
 cfg_firearm_stats_tip,在枪械上显示火力、风格、可靠性、后坐力控制、人机工效、精准度。比枪械原本的值高是绿字，低是橙字。
 cfg_firearm_condition,显示枪械状态
@@ -193,7 +201,7 @@ cfg_firearm_suppressor_tip,在枪械上显示装着的消音器，例如{0}。
 cfg_firearm_size,显示枪械大小
 cfg_firearm_size_tip,在枪械上显示大小，例如{0}：占几格，包含装上的枪械模组。
 cfg_gun_mod_effects,显示枪械模组的加减
-cfg_gun_mod_effects_tip,显示枪械模组让哪几项数值变好、变差，例如绿字{0}、橙字{1}。字是枪械数值的前缀。
+cfg_gun_mod_effects_tip,显示枪械模组让哪几项数值变好、变差，例如绿字{0}、橙字{1}。字是枪械数值的前缀。\n不显示＝不显示\n只写最好的＝提高最多的一项，一样高时风格排最后\n全部＝变好、变差的每一项
 # 扫描仪页（新的，最后一页）：一格一台工具「要求有＜工具＞」。cfg_require_aquascan_tip 的 {0}＝下面的净水器原因 info_reason_max_purity；cfg_require_gene_scanner_tip 的 {0}、{1}、{2}＝选项 opt_best、opt_worst、opt_average；cfg_require_plant_analyser_tip 里引用第一格的名称（cfg_require_aquascan），两边要一样
 cfg_require_aquascan,要求有水质扫描仪
 cfg_require_aquascan_tip,勾选时，要拥有水质扫描仪才显示相关信息，例如液体纯度与名称、净水器的“{0}”等等。有成分光谱仪也算。
@@ -288,6 +296,18 @@ opt_with_programmable,含可编程
 # 显示违禁品等级（1.12.0 新增）：前两个选项沿用 opt_dont_show、opt_all。等级照游戏的 mech_contraband_*。
 opt_mid_and_up,中级以上
 opt_high_and_up,高级以上
+# 显示枪械模组的加减（1.12.0 以后改成下拉）：“不显示”沿用 opt_dont_show；“只写最好的”只写提高最多的一项；“全部”另开 opt_gun_mod_all（opt_all 在有些语言配别的名词的性，放在枪械模组的数值、效果上读不通）。
+opt_best_only,只写最好的
+opt_gun_mod_all,全部
+# 显示1×1物品的信息的种类（1.13.0 加），由上往下。游戏有的字照游戏：弹药（type_ammunition）、枪械模组（type_gun_mod）、3D打印机芯片、食物（type_food）、鱼卵（husbandry_stage_roe）。
+opt_one_cell_ammunition,弹药
+opt_one_cell_gun_mods,枪械模组
+opt_one_cell_printer_chips,3D打印机芯片
+opt_one_cell_drugs,药品
+opt_one_cell_liquid_containers,液体容器
+opt_one_cell_food,食物
+opt_one_cell_roe,鱼卵
+opt_one_cell_other,其他
 
 # ---- 店里的设置窗口（1.4.0 加的）。ui_hint 的 {0}＝“显示物品信息”现在的键（游戏的键名），{1}＝设置按钮在哪个角（ui_hint_top_right 这些） ----
 ui_title,物品速览设置
@@ -313,6 +333,14 @@ ui_hint_top_right,右上角
 ui_hint_top_left,左上角
 ui_hint_bottom_right,右下角
 ui_hint_bottom_left,左下角
+# 设置窗口旁边的清单（1.13.0 加；显示哪些模组效果、显示哪些基因、显示1×1物品的信息点开的）：ui_list_* 是标题；ui_list_count 是打开它的那颗按钮上的字（{0}＝勾了几项、{1}＝一共几项；后面接箭头）；ui_list_select_all／ui_list_clear_all 是最下面的两颗按钮；ui_list_gene 是显示哪些基因的一行（{0}＝游戏的全名、{1}＝下面的 info_gene_*）。
+ui_list_module_effects,模组效果
+ui_list_rat_genes,老鼠基因
+ui_list_one_cell,1×1的物品
+ui_list_count,已选 {0}／{1}
+ui_list_select_all,全选
+ui_list_clear_all,全取消
+ui_list_gene,{0}（{1}）
 ui_percent,{0}%
 
 # ---- 信息框：按住按键时画在物品上的字 ----
@@ -407,7 +435,7 @@ info_prefix_meat,肉
 info_prefix_feed,饲料
 
 # 老鼠的基因（1.6.0 新增），顺序：生长速度、预期产仔数、免疫力、最大健康值、寿命、饥饿速度、繁殖力。紧接数字（长1.12 仔3.2 免33），
-# 也是“显示哪些基因”七个按钮上的字。一个字（“长”避开“患病”的病）。
+# 也是“显示哪些基因”清单里括号中的字。一个字（“长”避开“患病”的病）。
 info_gene_growth,长
 info_gene_litter,仔
 info_gene_immunity,免

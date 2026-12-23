@@ -26,6 +26,9 @@ cfg_name_text_size,名前の文字サイズ
 cfg_name_text_size_tip,名前の大きさ：小、中、大、特大（「文字サイズ」と同じ4段階）。
 cfg_wrap_names,長いテキストを折り返す
 cfg_wrap_names_tip,"オンにすると、アイテムより幅の広い名前や、情報ボックスの長い行（DNAデータディスクの特性、ネズミの遺伝子など）は複数行に折り返され、アイテムの幅に収まる。\nオフにすると、アイテムからはみ出す。"
+# Show info on 1x1 items (new in 1.13.0, right below Wrap long text; no placeholder): a button that opens a list next to the settings window, one row per kind (opt_one_cell_* below, title ui_list_one_cell). Write 1x1 with a plain x (only Chinese uses ×).
+cfg_one_cell_info,1x1のアイテムの情報を表示
+cfg_one_cell_info_tip,1マスだけのアイテムのうち、どの種類に情報ボックスを表示するか。クリックするとリストが開く。チェックを外した種類は、禁制品の等級やヒート値も含めて情報ボックスを一切表示しない。付けた名前は表示される。
 cfg_water_volume,液体の量を表示
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
 cfg_water_volume_tip,容器に入っている液体の量を表示する（例：{0}）。\n表示しない＝液体の量を表示しない\n空の容器以外＝空の容器には表示しない。表示があれば液体が入っている\n常に表示＝空の容器にも「{1}」と表示する
@@ -114,6 +117,9 @@ cfg_drug_purity_tip,薬品の純度を表示する（例：{0}）。
 # Module bonuses (new in 1.5.0; a dropdown after 1.6.1: opt_dont_show, opt_module_values, opt_module_values_effects). {0} = the info box line of a Performance Module ("性能 +16%"; info_prefix_performance below), {1} = the info box line of the Overcharged effect (info_module_effect_overvolted below)
 cfg_module_bonus,モジュールのボーナスを表示
 cfg_module_bonus_tip,モジュールの性能・効率・品質のうち、いちばん高いボーナスを表示する（例：{0}）。「数値＋効果」では、モジュールに付いている効果も表示する（例：「{1}」）。
+# Module effects to show (new in 1.13.0, right below Show module bonuses; no placeholder): a button that opens a list of the nine effects next to the settings window (the game's effect names, title ui_list_module_effects). The tooltip names the setting above and its choice opt_module_values_effects: use the same words.
+cfg_module_effects_shown,表示するモジュールの効果
+cfg_module_effects_shown_tip,「モジュールのボーナスを表示」が「数値＋効果」のとき、どの効果を表示するか。クリックするとリストが開く。
 # Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
 cfg_special_module_names,特殊なモジュールの名前を表示
 cfg_special_module_names_tip,特定の機械専用のモジュールの名前を表示する（例：DNAマニピュレーターのモジュール）。
@@ -169,7 +175,7 @@ cfg_feed_line_shows_tip,「エサを表示」が「すべて」のとき、エ�
 # {1} = the rat meat line ("Rat meat 1340", info_prefix_rat_meat); {0} in cfg_rat_genes_tip = an example gene line ("G1.12 L3.2 I33", info_gene_*),
 # {1} = info_status_neutered below (the word written on the rat).
 # The choices are opt_dont_show, opt_text_only, opt_text_and_warning; opt_dont_show, opt_neutered_only, opt_genes_or_neutered; opt_average, opt_best, opt_worst.
-# Genes to show is one row of seven small buttons whose text is info_gene_* below; cfg_rat_genes_shown_tip spells out what each one means.
+# Genes to show is a button that opens a list next to the settings window (since 1.13.0): one row per gene, ui_list_gene below with info_gene_* in brackets.
 # Show rat weight (new after 1.8.1, first row of the Rats tab; it used to be in Show animal age and weight). {0} in cfg_rat_weight_tip = the weight as drawn on the rat ("120g").
 cfg_rat_weight,ネズミの体重を表示
 cfg_rat_weight_tip,"ネズミの体重を表示する（例：{0}）。"
@@ -182,14 +188,16 @@ cfg_rat_genes_tip,"下で選んだ遺伝子を表示する（例：{0}）。普�
 cfg_rat_gene_value,遺伝子の値
 cfg_rat_gene_value_tip,"遺伝子ごとに表示する値。\n平均＝ツールチップの数値\n最良＝遺伝子スキャナーの2つの数値のうち良いほう\n最悪＝遺伝子スキャナーの2つの数値のうち悪いほう"
 cfg_rat_genes_shown,表示する遺伝子
-cfg_rat_genes_shown_tip,"成＝成長速度、産＝予想出産数、免＝免疫力、体＝最大HP、寿＝寿命、腹＝空腹速度、繁＝繁殖力。たくさん選ぶと、小さいネズミには収まらない。"
-# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-. Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
+cfg_rat_genes_shown_tip,ネズミにどの遺伝子を表示するか。クリックするとリストが開く。かっこ内は情報ボックスに表示される文字。たくさん選ぶと、小さいネズミには収まらない。
+# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-; cfg_gun_mod_effects_tip ends with one line per choice (new in 1.13.0: opt_dont_show, opt_best_only, opt_gun_mod_all); in cfg_firearm_caliber_tip (new in 1.13.0), {0} = the caliber 10mm (the same in every language). Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
 cfg_printer_chip_names,3Dプリンターチップの名前を表示
 cfg_printer_chip_names_tip,3Dプリンターチップが作るものの略称を表示する（例：「{0}」）。3Dプリンターにも中のチップを表示する。
 cfg_printer_chip_have_one,3Dプリンターチップの「同種有」を表示
 cfg_printer_chip_have_one_tip,客が売っている3Dプリンターチップに、店に同じ種類のチップがもうあるとき「{0}」と表示する。\n表示しない＝何も表示しない\nチップのみ＝実物のチップだけ数える\n+ レシピ＝プログラミング可能な3Dプリンターチップに保存されたレシピも数える
 cfg_ammo_codes,弾薬の口径と種類を表示
 cfg_ammo_codes_tip,弾薬、弾丸、薬莢に口径と種類を表示する（例：{0}、{1}）。\nAP＝徹甲、NL＝非致死性・致死性未満、HE＝高火力、AB＝空中爆発、G＝ゲージ
+cfg_firearm_caliber,銃器の口径を表示
+cfg_firearm_caliber_tip,銃器の口径を表示する（例：{0}）。
 cfg_firearm_stats,銃器の数値を表示
 cfg_firearm_stats_tip,銃器の火力、スタイル、信頼性、反動の制御、人間工学、精度を表示する。銃器の基本の値より高いときは緑色、低いときはオレンジ色。
 cfg_firearm_condition,銃器の状態を表示
@@ -199,7 +207,7 @@ cfg_firearm_suppressor_tip,銃器に付いているサプレッサーを表示�
 cfg_firearm_size,銃器の大きさを表示
 cfg_firearm_size_tip,銃器の大きさを表示する（例：「{0}」）。改造パーツを含めて何マス占めるか。
 cfg_gun_mod_effects,改造パーツの増減を表示
-cfg_gun_mod_effects_tip,改造パーツがどの数値を上げ、どの数値を下げるかを表示する（例：緑色の{0}、オレンジ色の{1}）。文字は銃器の数値の行頭の言葉。
+cfg_gun_mod_effects_tip,改造パーツがどの数値を上げ、どの数値を下げるかを表示する（例：緑色の{0}、オレンジ色の{1}）。文字は銃器の数値の行頭の言葉。\n表示しない＝何も表示しない\n最良のみ＝いちばん大きく上がる数値。スタイルとほかの数値の上がり幅が同じときは、ほかの数値を表示\nすべて＝上がる数値と下がる数値すべて
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,アクアスキャンを必須にする
 cfg_require_aquascan_tip,オンにすると、液体の純度や名前、浄水器の「{0}」などの関連情報は、アクアスキャンを持っているときだけ表示する。組成スペクトロメーターでもよい。
@@ -295,6 +303,18 @@ opt_with_programmable,+ レシピ
 # Show contraband level (new in 1.12.0): the first two choices reuse opt_dont_show and opt_all. Use the game's level words (mech_contraband_mid, mech_contraband_high).
 opt_mid_and_up,中級以上
 opt_high_and_up,上級以上
+# Show gun mod effects (a dropdown after 1.12.0): the Off choice reuses opt_dont_show; Best only shows just the stat the gun mod raises the most. All has its own key (not opt_all, which agrees with other nouns in some languages): use a form that reads right for the gun mod's stats and effects.
+opt_best_only,最良のみ
+opt_gun_mod_all,すべて
+# The kinds of Show info on 1x1 items (new in 1.13.0), top to bottom. Use the game's words where it has one: Ammunition (type_ammunition), Gun Mod (type_gun_mod, plural), 3D Printer Chip (plural), Food (type_food), Roe (husbandry_stage_roe).
+opt_one_cell_ammunition,弾薬
+opt_one_cell_gun_mods,改造パーツ
+opt_one_cell_printer_chips,3Dプリンターチップ
+opt_one_cell_drugs,薬品
+opt_one_cell_liquid_containers,液体容器
+opt_one_cell_food,食品
+opt_one_cell_roe,卵
+opt_one_cell_other,その他
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,アイテム早見の設定
@@ -320,6 +340,14 @@ ui_hint_top_right,右上
 ui_hint_top_left,左上
 ui_hint_bottom_right,右下
 ui_hint_bottom_left,左下
+# The list next to the settings window (new in 1.13.0) that Module effects to show, Genes to show and Show info on 1x1 items open: ui_list_* = its titles; ui_list_count = the text on the button that opens it ({0} = how many are ticked, {1} = how many there are; an arrow follows it); ui_list_select_all / ui_list_clear_all = the two buttons at the bottom; ui_list_gene = one row of Genes to show ({0} = the game's full name, {1} = info_gene_* below; brackets as your language writes them).
+ui_list_module_effects,モジュールの効果
+ui_list_rat_genes,ネズミの遺伝子
+ui_list_one_cell,1x1のアイテム
+ui_list_count,選択中 {0}／{1}
+ui_list_select_all,すべて選択
+ui_list_clear_all,すべて解除
+ui_list_gene,{0}（{1}）
 ui_percent,{0}%
 
 # ---- Info box: the text drawn on the items while the key is held ----
@@ -417,7 +445,7 @@ info_prefix_feed,エサ
 
 # Rat genes (new in 1.6.0), in this order: Growth Rate, Expected Litter Size, Immunity, Max Health, Longevity, Hunger Rate, Fertility
 # (the game's husbandry_stat_* and husbandry_tooltip_fertility). Written right before the number with no space ("G1.12 L3.2 I33"), and also the text
-# of the seven buttons of Genes to show. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
+# in brackets in the Genes to show list. 1 or 2 letters each (Japanese and Chinese: one character); avoid H (heat) and HP.
 info_gene_growth,成
 info_gene_litter,産
 info_gene_immunity,免

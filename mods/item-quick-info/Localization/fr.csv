@@ -26,6 +26,9 @@ cfg_name_text_size,Taille du texte des noms
 cfg_name_text_size_tip,"Taille des noms : Petit, Moyen, Grand ou Très grand, les mêmes tailles que pour « Taille du texte »."
 cfg_wrap_names,Retour à la ligne des textes longs
 cfg_wrap_names_tip,"Activé : les noms et les longues lignes de l'encadré d'infos (comme les traits des disquettes de données ADN et les gènes des rats) plus larges que l'objet passent sur plusieurs lignes pour rester dans la largeur de l'objet.\nDésactivé : ils dépassent de l'objet."
+# Afficher les infos des objets 1x1 (nouveau en 1.13.0, juste sous le retour à la ligne ; pas d'espace réservé) : un bouton qui ouvre une liste à côté de la fenêtre des réglages, une ligne par type (opt_one_cell_* ci-dessous, titre ui_list_one_cell). Écrire 1x1 avec un x simple.
+cfg_one_cell_info,Afficher les infos des objets 1x1
+cfg_one_cell_info_tip,"Quels objets occupant une seule case affichent un encadré d'infos. Cliquez pour ouvrir la liste. Les types décochés n'affichent aucun encadré, pas même le niveau de contrebande ni le danger. Les noms restent affichés."
 cfg_water_volume,Afficher le volume de liquide
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
 cfg_water_volume_tip,"Affiche la quantité de liquide d'un récipient, par exemple {0}.\nNe pas afficher = pas de ligne de volume\nSauf vides = ignore les récipients vides : une ligne veut dire qu'il y a du liquide\nToujours = les récipients vides affichent aussi {1}"
@@ -115,6 +118,9 @@ cfg_drug_purity_tip,"Affiche la pureté des médicaments, par exemple {0}."
 # Bonus des modules (nouveau en 1.5.0 ; liste déroulante après 1.6.1 : opt_dont_show, opt_module_values, opt_module_values_effects). {0} = la ligne de l'encadré d'un module de performance (« Perf +16% » ; info_prefix_performance plus bas), {1} = la ligne de l'effet Surcharge (info_module_effect_overvolted plus bas)
 cfg_module_bonus,Afficher les bonus des modules
 cfg_module_bonus_tip,"Affiche le plus élevé des bonus d'un module (performance, efficacité ou qualité), par exemple {0}. Avec « Valeurs + effets », affiche aussi les effets dont le module est doté, comme « {1} »."
+# Effets de module à afficher (nouveau en 1.13.0, juste sous « Afficher les bonus des modules » ; pas d'espace réservé) : un bouton qui ouvre la liste des neuf effets à côté de la fenêtre des réglages (noms d'effets du jeu, titre ui_list_module_effects). L'infobulle reprend les mots de cfg_module_bonus et opt_module_values_effects.
+cfg_module_effects_shown,Effets de module à afficher
+cfg_module_effects_shown_tip,Les effets à afficher quand « Afficher les bonus des modules » est réglé sur « Valeurs + effets ». Cliquez pour ouvrir la liste.
 # Nom des modules spéciaux (sans espace réservé) : un nom court (info_special_module_* plus bas) affiché sur les modules conçus pour un seul type de machine
 cfg_special_module_names,Afficher le nom des modules spéciaux
 cfg_special_module_names_tip,"Affiche le nom des modules conçus pour un seul type de machine, comme ceux du manipulateur d'ADN."
@@ -170,7 +176,7 @@ cfg_feed_line_shows_tip,Ce qu'affiche la ligne de nourriture quand « Afficher l
 # {1} = la ligne de la viande de rat (« Viande de rat 1340 », info_prefix_rat_meat) ; {0} dans cfg_rat_genes_tip = un exemple de ligne de gènes (« C1.12 P3.2 I33 », info_gene_*),
 # {1} = info_status_neutered ci-dessous (le mot écrit sur le rat).
 # Les choix sont opt_dont_show, opt_text_only, opt_text_and_warning ; opt_dont_show, opt_neutered_only, opt_genes_or_neutered ; opt_average, opt_best, opt_worst.
-# « Gènes à afficher » est une ligne de sept petits boutons dont le texte est info_gene_* ci-dessous ; cfg_rat_genes_shown_tip explique chacun.
+# « Gènes à afficher » est un bouton qui ouvre une liste à côté de la fenêtre des réglages (depuis 1.13.0) : une ligne par gène, ui_list_gene ci-dessous avec info_gene_* entre parenthèses.
 # Afficher le poids des rats (nouveau après 1.8.1, première ligne de l'onglet Rats ; il était dans Afficher l'âge et le poids). {0} dans cfg_rat_weight_tip = le poids écrit sur le rat (« 120g »).
 cfg_rat_weight,Afficher le poids des rats
 cfg_rat_weight_tip,"Affiche le poids d'un rat, par exemple {0}."
@@ -183,14 +189,16 @@ cfg_rat_genes_tip,"Affiche les gènes choisis ci-dessous, par exemple {0}. En ve
 cfg_rat_gene_value,Valeur des gènes
 cfg_rat_gene_value_tip,"La valeur affichée pour chaque gène.\nMoyenne = le nombre de l'infobulle\nMeilleure = le meilleur des deux nombres du scanner génétique\nPire = le moins bon des deux nombres du scanner génétique"
 cfg_rat_genes_shown,Gènes à afficher
-cfg_rat_genes_shown_tip,"C = Taux de croissance, P = Petits par portée (estimation), I = Système immunitaire, S = Santé max, L = Longévité, A = Taux d'appétit, F = Fertilité. Si vous en choisissez beaucoup, ils ne tiendront pas tous sur les petits rats."
-# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-. Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
+cfg_rat_genes_shown_tip,"Les gènes à afficher sur les rats. Cliquez pour ouvrir la liste. Les lettres entre parenthèses sont celles de l'encadré d'infos. Si vous en choisissez beaucoup, ils ne tiendront pas tous sur les petits rats."
+# Firearms tab (new in 1.11.0, the tab before Scanners). In cfg_printer_chip_names_tip, {0} = the Red Dot Sight chip's short name below (info_chip_rds); in cfg_printer_chip_have_one_tip, {0} = info_chip_have_one below (in Chinese the same word as on Music Cassettes, info_cassette_have_one; in English and the other languages a short word that fits one square and means "you already have one") and the choices are opt_dont_show, opt_chips_only, opt_with_programmable; in cfg_ammo_codes_tip, {0} and {1} = the codes .22AP and 12G (the same in every language); in cfg_firearm_condition_tip, {0} = info_gun_condition_good; in cfg_firearm_suppressor_tip, {0} = info_gun_suppressor_makeshift; in cfg_firearm_size_tip, {0} = info_prefix_gun_size and 14; in cfg_gun_mod_effects_tip, {0} and {1} = the 1-8x Variable Scope's lines made of the long stat prefixes (info_gun_stat_*_long) and + or -, for example Style+Acc+ and Ergo-; cfg_gun_mod_effects_tip ends with one line per choice (new in 1.13.0: opt_dont_show, opt_best_only, opt_gun_mod_all); in cfg_firearm_caliber_tip (new in 1.13.0), {0} = the caliber 10mm (the same in every language). Use the game's words: Gun Mod (type_gun_mod) for the parts, Ammunition (type_ammunition) for the bullets.
 cfg_printer_chip_names,Afficher le nom des puces 3D
 cfg_printer_chip_names_tip,"Affiche un nom court de ce qu'imprime une puce 3D, par exemple « {0} ». Une imprimante 3D affiche aussi la puce qu'elle contient."
 cfg_printer_chip_have_one,Afficher « Déjà » sur les puces 3D
 cfg_printer_chip_have_one_tip,Marque avec « {0} » une puce 3D qu'un client vend quand votre boutique a déjà la même puce.\nNe pas afficher = pas de marque\nPuces seules = seule une vraie puce compte\n+ Programmables = une recette enregistrée sur une puce 3D programmable compte aussi
 cfg_ammo_codes,Afficher le calibre et le type des munitions
 cfg_ammo_codes_tip,"Affiche le calibre et le type sur les munitions, les projectiles et les douilles, par exemple {0} ou {1}.\nAP = perforant, NL = non létal ou à létalité réduite, HE = explosif, AB = explosion aérienne, G = calibre (gauge)"
+cfg_firearm_caliber,Afficher le calibre des armes à feu
+cfg_firearm_caliber_tip,"Affiche le calibre d'une arme à feu, par exemple {0}."
 cfg_firearm_stats,Afficher les statistiques des armes à feu
 cfg_firearm_stats_tip,"Affiche la puissance de feu, le style, la fiabilité, la stabilité du tir, l'ergonomie et la précision d'une arme à feu. En vert quand c'est plus que la valeur de base de l'arme, en orange quand c'est moins."
 cfg_firearm_condition,Afficher l'état des armes à feu
@@ -200,7 +208,7 @@ cfg_firearm_suppressor_tip,"Affiche le silencieux monté sur une arme à feu, pa
 cfg_firearm_size,Afficher la taille des armes à feu
 cfg_firearm_size_tip,"Affiche la taille d'une arme à feu, par exemple « {0} » : le nombre de cases qu'elle occupe, mods pour arme compris."
 cfg_gun_mod_effects,Afficher les effets des mods pour arme
-cfg_gun_mod_effects_tip,"Affiche les statistiques qu'un mod pour arme augmente et diminue, par exemple {0} en vert et {1} en orange. Les mots sont les préfixes des statistiques des armes."
+cfg_gun_mod_effects_tip,"Affiche les statistiques qu'un mod pour arme augmente et diminue, par exemple {0} en vert et {1} en orange. Les mots sont les préfixes des statistiques des armes.\nNe pas afficher = n'affiche rien\nMeilleur effet seul = la statistique que le mod augmente le plus. Si le style est à égalité avec une autre statistique, c'est l'autre qui s'affiche\nTout = chaque statistique que le mod augmente ou diminue"
 # Scanners tab (new, the last tab): one row per tool, "Require <tool>". When on, the info that tool covers only shows if you own it (anywhere in your store, even in a box). In cfg_require_aquascan_tip, {0} = the Water Purifier reason info_reason_max_purity below; in cfg_require_gene_scanner_tip, {0}, {1}, {2} = the choices opt_best, opt_worst, opt_average; cfg_require_plant_analyser_tip quotes the first row's name (cfg_require_aquascan), so keep the two the same.
 cfg_require_aquascan,AquaScan requis
 cfg_require_aquascan_tip,"Activé : les infos liées, comme la pureté et le nom des liquides, et « {0} » sur les purificateurs d'eau, ne s'affichent que si vous possédez un AquaScan. Un spectromètre compte aussi."
@@ -296,6 +304,18 @@ opt_with_programmable,+ Programmables
 # Show contraband level (new in 1.12.0): the first two choices reuse opt_dont_show and opt_all. Use the game's level words (mech_contraband_mid, mech_contraband_high).
 opt_mid_and_up,Moyen et plus
 opt_high_and_up,Supérieur et plus
+# Show gun mod effects (a dropdown after 1.12.0): the Off choice reuses opt_dont_show; Best only shows just the stat the gun mod raises the most. All has its own key (not opt_all, which agrees with other nouns in some languages): use a form that reads right for the gun mod's stats and effects.
+opt_best_only,Meilleur effet seul
+opt_gun_mod_all,Tout
+# Les types de « Afficher les infos des objets 1x1 » (nouveau en 1.13.0), de haut en bas. Mots du jeu quand il en a : Munitions (type_ammunition), Mod pour arme (type_gun_mod, au pluriel), puce 3D (au pluriel), Nourriture (type_food), Œuf (husbandry_stage_roe, au pluriel).
+opt_one_cell_ammunition,Munitions
+opt_one_cell_gun_mods,Mods pour arme
+opt_one_cell_printer_chips,Puces 3D
+opt_one_cell_drugs,Médicaments
+opt_one_cell_liquid_containers,Récipients de liquide
+opt_one_cell_food,Nourriture
+opt_one_cell_roe,Œufs
+opt_one_cell_other,Tout le reste
 
 # ---- Settings window in the store (new in 1.4.0; see en.csv for {0} and {1} in ui_hint) ----
 ui_title,Infos rapides sur les objets : réglages
@@ -321,6 +341,14 @@ ui_hint_top_right,en haut à droite
 ui_hint_top_left,en haut à gauche
 ui_hint_bottom_right,en bas à droite
 ui_hint_bottom_left,en bas à gauche
+# La liste à côté de la fenêtre des réglages (nouveau en 1.13.0), ouverte par « Effets de module à afficher », « Gènes à afficher » et « Afficher les infos des objets 1x1 » : ui_list_* = ses titres ; ui_list_count = le texte du bouton qui l'ouvre ({0} = combien sont cochés, {1} = combien il y en a ; une flèche suit) ; ui_list_select_all / ui_list_clear_all = les deux boutons du bas ; ui_list_gene = une ligne de « Gènes à afficher » ({0} = le nom complet du jeu, {1} = info_gene_* ci-dessous).
+ui_list_module_effects,Effets de module
+ui_list_rat_genes,Gènes des rats
+ui_list_one_cell,Objets 1x1
+ui_list_count,{0} sur {1}
+ui_list_select_all,Tout cocher
+ui_list_clear_all,Tout décocher
+ui_list_gene,{0} ({1})
 ui_percent,{0} %
 
 # ---- Encadrés d'infos : le texte dessiné sur les objets pendant que la touche est maintenue ----
@@ -418,7 +446,7 @@ info_prefix_feed,Aliments
 
 # Gènes des rats (nouveau en 1.6.0), dans cet ordre : Taux de croissance, Petits par portée (estimation), Système immunitaire, Santé max, Longévité, Taux d'appétit, Fertilité
 # (husbandry_stat_* et husbandry_tooltip_fertility du jeu). Écrits juste avant le nombre, sans espace (« C1.12 P3.2 I33 »), et aussi le texte
-# des sept boutons de « Gènes à afficher ». Une lettre chacun, l'initiale du mot principal du nom du jeu ; à éviter : R (danger, info_prefix_heat_short) et HP.
+# entre parenthèses dans la liste « Gènes à afficher ». Une lettre chacun, l'initiale du mot principal du nom du jeu ; à éviter : R (danger, info_prefix_heat_short) et HP.
 info_gene_growth,C
 info_gene_litter,P
 info_gene_immunity,I

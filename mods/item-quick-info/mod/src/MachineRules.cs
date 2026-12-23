@@ -357,10 +357,10 @@ namespace ProbablyStolenItemQuickInfo
         ///   （ReadContext.ConverterServiceTonight，照打烊時的 UpdateServiceCost 預測；剛買第一顆的那天也算有電）。有電時寫今晚的電費＝耗電 × 遊戲的費率
         ///   （GetRate：含電子元件升級、王爾德的電力劫持；Rules.Credits 捨去到兩位小數）。今晚不會跑也照寫（遊戲照收）；不扣反應爐的存電
         ///   （照遊戲轉換器提示框的原價：扣了不好算，存電夠時還會變成 0）。
-        /// - 白天按次用電（瓶子印表機、改造體掃描器、箱子販賣機，沒有每晚耗電）：白天遊戲的 CanSupply 不看服務（只看開著、沒停電、付得起），
+        /// - 白天按次用電（瓶子印表機、改造體掃描器，沒有每晚耗電）：白天遊戲的 CanSupply 不看服務（只看開著、沒停電、付得起），
         ///   每晚又不用電，所以服務沒啟用照樣寫用一次的價錢（遊戲的 ToCredits，每次各自進位；瓶子印表機寫已經解鎖的幾種）；關著或停電時不寫電那行、
         ///   不紅（和這類機器電池槽空著一樣，今晚沒有東西會因為沒電而停）。白天的也不扣反應爐的存電（和每晚的同一個原則）。
-        /// 其他沒有每晚耗電、也不是上面三台的（別的 mod 的機器）沒有能寫的價錢，不寫電那行。
+        /// 其他沒有每晚耗電、也不是上面兩台的（別的 mod 的機器）沒有能寫的價錢，不寫電那行。
         /// 每晚耗電的機器今晚沒電時也不寫（PowerCost 是 null），紅字的條件照舊成立（缺電、⚠）。
         /// 放在垃圾場藏匿處裡的轉換器（機器整台放在藏匿處裡）當作沒電：遊戲 CurrentConverterHelper.CanSupply 在藏匿處裡回 false
         /// （白天、晚上都是），所以每晚耗電的機器照上面的沒電處理，白天按次用電的照「關著或停電」不寫電那行。不另外寫原因。
@@ -404,7 +404,7 @@ namespace ProbablyStolenItemQuickInfo
             return Rules.PerUseEnergies(m.identifier,
                 printer && MachineBottlePrinter.IsNormalUnlocked(m), printer && MachineBottlePrinter.IsLargeUnlocked(m),
                 MachineBottlePrinter.SMALL_PRINT_COST, MachineBottlePrinter.NORMAL_PRINT_COST, MachineBottlePrinter.LARGE_PRINT_COST,
-                AugScanner.ACTIVATION_COST, MachineLogic.BoxDispenserUse);
+                AugScanner.ACTIVATION_COST);
         }
 
         /// <summary>照機器種類填判斷要的資料（各機器的儲存區編號照遊戲的機器視窗，判斷照各機器每晚的處理）。</summary>

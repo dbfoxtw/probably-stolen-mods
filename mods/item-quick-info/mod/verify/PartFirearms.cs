@@ -15,7 +15,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
     /// - 槍：六項的顏色、行序與各自的開關、兩欄的對齊（&lt;pos&gt;）、長前綴放不下時整框換短。
     /// - 槍械模組的加減：只有加、只有減、都有、都沒有、正負不同的、短前綴、項目之間的換行。
     /// - 3D 印表機的行序：原因 → 晶片名 → 剩幾天；沒有晶片名時不寫；開關。
-    /// - 槍械頁：第 9 頁、8 列的順序與預設、9 份 csv 都有新 key、en／zh／zh-Hant 逐字照定稿、說明的例子、遊戲的字（build/game-text 讀得到時）。
+    /// - 槍械頁：第 9 頁、列的順序與預設（1.13.0 加口徑變 9 列、槍械模組的加減改三選一，新的行為在 Part113）、9 份 csv 都有新 key、
+    ///   en／zh／zh-Hant 逐字照定稿、說明的例子、遊戲的字（build/game-text 讀得到時）。
     /// - 碰 Unity 那一半的原始碼：ItemReader 的分支、MachineRules 填晶片名、StoreScan.HasChip、FirearmReader 的快取與 DirectoryMaster 只在 Temp、LabelRenderer 對齊。
     /// 預期值自己寫，不從被測的程式算。
     /// </summary>
@@ -423,10 +424,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var heat = Rules.WithExtras(Rules.MachineLines(HantL, m, All), HantL, new ItemExtras { Stolen = true, Heat = 45 }, All);
             Eq(Join(heat), "熱度 45% / .22槍×2 / 剩2天 / 50kJ", "熱度在最上面（晶片名不是原因行，熱度不會插到它下面）");
             Check(Display.AllOff().ChipNames == false && Display.AllOff().ChipHave == ChipHaveMode.Off && !Display.AllOff().AmmoCodes && !Display.AllOff().GunStats
-                && !Display.AllOff().GunCondition && !Display.AllOff().GunSuppressor && !Display.AllOff().GunSize && !Display.AllOff().GunModEffects, "全關的一份：槍械頁都關");
+                && !Display.AllOff().GunCondition && !Display.AllOff().GunSuppressor && !Display.AllOff().GunSize && !Display.AllOff().GunCaliber && Display.AllOff().GunModEffects == GunModEffectsMode.Off, "全關的一份：槍械頁都關（1.13.0 加口徑、加減改三選一）");
             var d = new Display();
-            Check(d.ChipNames && d.ChipHave == ChipHaveMode.WithProgrammable && d.AmmoCodes && d.GunStats && d.GunCondition && d.GunSuppressor && d.GunSize && d.GunModEffects,
-                "Display 的預設：槍械頁全開、「已有」含可編程");
+            Check(d.ChipNames && d.ChipHave == ChipHaveMode.WithProgrammable && d.AmmoCodes && d.GunStats && d.GunCondition && d.GunSuppressor && d.GunSize && d.GunCaliber
+                && d.GunModEffects == GunModEffectsMode.All, "Display 的預設：槍械頁全開、「已有」含可編程、加減是全部");
         }
 
         /// <summary>槍械頁：第 9 頁、8 列、預設、讀寫、恢復預設、不影響快照、不變灰。</summary>
@@ -436,16 +437,22 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq((int)SettingPage.Scanners, 10, "掃描器頁變第 10 頁");
             var page = SettingDefs.All.Where(d => d.Page == SettingPage.Firearms).ToList();
             Eq(string.Join(",", page.Select(d => d.Key)),
-                "ShowPrinterChipNames,ShowPrinterChipHaveOne,ShowAmmoCodes,ShowFirearmStats,ShowFirearmCondition,ShowFirearmSuppressor,ShowFirearmSize,ShowGunModEffects",
-                "8 列的順序");
+                "ShowPrinterChipNames,ShowPrinterChipHaveOne,ShowAmmoCodes,ShowFirearmCaliber,ShowFirearmStats,ShowFirearmCondition,ShowFirearmSuppressor,ShowFirearmSize,ShowGunModEffects",
+                "9 列的順序（1.13.0 在彈藥下面加口徑）");
             Eq(page[0].Index, SettingDefs.RatGenesShown.Index + 1, "接在老鼠頁後面");
-            Eq(page[7].Index + 1, SettingDefs.RequireAquaScan.Index, "掃描器頁接在後面");
+            Eq(page[page.Count - 1].Index + 1, SettingDefs.RequireAquaScan.Index, "掃描器頁接在後面");
             foreach (var d in page)
             {
                 if (d.Key == "ShowPrinterChipHaveOne")
                 {
                     Check(d.IsChoice && d.NameOf(d.Default) == "WithProgrammable", "「已有」三選一、預設含可編程");
                     Eq(string.Join(",", d.Choices), "Off,ChipsOnly,WithProgrammable", "「已有」存的名稱");
+                }
+                else if (d.Key == "ShowGunModEffects")
+                {
+                    // 1.13.0：開關改成三選一，預設全部（等於以前的開）
+                    Check(d.IsChoice && d.NameOf(d.Default) == "All", "槍械模組的加減：三選一、預設全部");
+                    Eq(string.Join(",", d.Choices), "Off,BestOnly,All", "槍械模組的加減存的名稱");
                 }
                 else Check(d.IsToggle && d.Default == 1, $"{d.Key}：開關、預設開");
                 Check(!SettingDefs.AffectsSnapshot(d), $"{d.Key}：只管資訊框的字，不丟快照");
@@ -523,8 +530,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ["cfg_firearm_size_tip"] = ("Show a firearm's size, for example {0}: how many squares it takes up, gun mods included.", "在枪械上显示大小，例如{0}：占几格，包含装上的枪械模组。",
                     "在槍械上顯示大小，例如{0}：佔幾格，包含裝上的槍械模組。"),
                 ["cfg_gun_mod_effects"] = ("Show gun mod effects", "显示枪械模组的加减", "顯示槍械模組的加減"),
-                ["cfg_gun_mod_effects_tip"] = ("Show which stats a gun mod raises and lowers, for example {0} in green and {1} in orange. The words are the firearm stat prefixes.",
-                    "显示枪械模组让哪几项数值变好、变差，例如绿字{0}、橙字{1}。字是枪械数值的前缀。", "顯示槍械模組讓哪幾項數值變好、變差，例如綠字{0}、橘字{1}。字是槍械數值的前綴。"),
+                // 1.13.0 改三選一，說明後面加三個選項各一行
+                ["cfg_gun_mod_effects_tip"] = ("Show which stats a gun mod raises and lowers, for example {0} in green and {1} in orange. The words are the firearm stat prefixes.\nOff = don't show\nBest only = the stat it raises the most. If Style ties with another stat, the other one is shown\nAll = every stat it raises or lowers",
+                    "显示枪械模组让哪几项数值变好、变差，例如绿字{0}、橙字{1}。字是枪械数值的前缀。\n不显示＝不显示\n只写最好的＝提高最多的一项，一样高时风格排最后\n全部＝变好、变差的每一项", "顯示槍械模組讓哪幾項數值變好、變差，例如綠字{0}、橘字{1}。字是槍械數值的前綴。\n不顯示＝不顯示\n只寫最好的＝提高最多的一項，一樣高時風格排最後\n全部＝變好、變差的每一項"),
                 ["ui_tab_firearms"] = ("Firearms", "枪械", "槍械"),
             };
             // 晶片的「已有」（審查後另開的 key）：英文、中文和卡帶同一個字，日文、法文晶片自己的字；卡帶的字不動
@@ -580,9 +588,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(s.Chips.Skip(1).Distinct().Count(), 35, $"{l} 35 個短名不重複（.22 手槍兩種共用一個）");
                 }
                 Eq(Tips.PrinterChipNames(LangStrings.For(Lang.ZhHant)), "在3D印表機晶片上顯示它印的東西的簡稱，例如紅點。3D印表機上也顯示裡面的晶片。", "zh-Hant 晶片名稱填好");
-                Eq(Tips.GunModEffects(LangStrings.For(Lang.ZhHant)), "顯示槍械模組讓哪幾項數值變好、變差，例如綠字風格+精準+、橘字工學-。字是槍械數值的前綴。", "zh-Hant 槍械模組填好");
+                Eq(Tips.GunModEffects(LangStrings.For(Lang.ZhHant)), "顯示槍械模組讓哪幾項數值變好、變差，例如綠字風格+精準+、橘字工學-。字是槍械數值的前綴。\n不顯示＝不顯示\n只寫最好的＝提高最多的一項，一樣高時風格排最後\n全部＝變好、變差的每一項",
+                    "zh-Hant 槍械模組填好（1.13.0 加三個選項）");
                 Eq(Tips.GunModEffects(LangStrings.For(Lang.En)),
-                    "Show which stats a gun mod raises and lowers, for example Style+Acc+ in green and Ergo- in orange. The words are the firearm stat prefixes.", "en 槍械模組填好");
+                    "Show which stats a gun mod raises and lowers, for example Style+Acc+ in green and Ergo- in orange. The words are the firearm stat prefixes.\nOff = don't show\nBest only = the stat it raises the most. If Style ties with another stat, the other one is shown\nAll = every stat it raises or lowers", "en 槍械模組填好");
                 Eq(Tips.FirearmSize(LangStrings.For(Lang.ZhHant)), "在槍械上顯示大小，例如大小 14：佔幾格，包含裝上的槍械模組。", "zh-Hant 大小填好");
                 Eq(Tips.FirearmSuppressor(LangStrings.For(Lang.ZhHant)), "在槍械上顯示裝著的消音器，例如簡易消音器。", "zh-Hant 消音器填好");
                 Eq(Tips.FirearmCondition(LangStrings.For(Lang.ZhHant)), "在槍械上顯示狀態，例如良好。", "zh-Hant 狀態填好");
@@ -696,8 +705,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(fr.Contains("FirearmRules.AsksHaveOne(GeneralHelper.IsItemOwned(item), IsProgrammable(item), d.ChipHave)"), "ChipLines：可編程晶片本身不問");
             Check(reader.Contains("else if (ctx.D.AmmoCodes && FirearmReader.IsAmmo(item))") && reader.Contains("else if (ctx.D.AmmoCodes && FirearmReader.IsProjectile(item))"),
                 "ItemReader：子彈、彈頭跟「顯示彈藥的口徑與種類」");
-            Check(reader.Contains("FirearmRules.GunLines(ctx.S, ctx.D, FirearmReader.ReadGun(item, ctx.D))") && reader.Contains("else if (ctx.D.GunModEffects && FirearmReader.IsGunMod(item))"),
-                "ItemReader：槍與槍械模組");
+            Check(reader.Contains("FirearmRules.GunLines(ctx.S, ctx.D, FirearmReader.ReadGun(item, ctx.D))")
+                && reader.Contains("else if (ctx.D.GunModEffects != GunModEffectsMode.Off && FirearmReader.IsGunMod(item))")
+                && reader.Contains("body = FirearmReader.ModLines(item, ctx.S, ctx.D.GunModEffects);"),
+                "ItemReader：槍與槍械模組（1.13.0 起加減是三選一，不顯示時連判斷都不做）");
             Check(reader.IndexOf("FirearmReader.IsChip(item)", StringComparison.Ordinal) < reader.IndexOf("CassetteReader.TryRead(item", StringComparison.Ordinal), "槍械的分支在卡帶前面（照特殊模組那幾種的位置）");
             Check(reader.Contains("internal bool HaveChip(string identifier, ChipHaveMode mode) => Snapshot().HasChip(identifier, mode);"), "ReadContext.HaveChip 經過這一輪的快照");
             // 晶片：自己的不問店裡
@@ -743,7 +754,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // Settings：槍械頁的值給 Display；1.10.0 以前的 window.tab 9 導到掃描器頁
             foreach (var (field, def) in new[] { ("ChipNames", "On(SettingDefs.ShowPrinterChipNames)"), ("ChipHave", "(ChipHaveMode)Get(SettingDefs.ShowPrinterChipHaveOne)"),
                 ("AmmoCodes", "On(SettingDefs.ShowAmmoCodes)"), ("GunStats", "On(SettingDefs.ShowFirearmStats)"), ("GunCondition", "On(SettingDefs.ShowFirearmCondition)"),
-                ("GunSuppressor", "On(SettingDefs.ShowFirearmSuppressor)"), ("GunSize", "On(SettingDefs.ShowFirearmSize)"), ("GunModEffects", "On(SettingDefs.ShowGunModEffects)") })
+                ("GunSuppressor", "On(SettingDefs.ShowFirearmSuppressor)"), ("GunSize", "On(SettingDefs.ShowFirearmSize)"), ("GunCaliber", "On(SettingDefs.ShowFirearmCaliber)"), ("GunModEffects", "(GunModEffectsMode)Get(SettingDefs.ShowGunModEffects)") })
                 Check(settings.Contains(field + " = " + def + ","), $"ReadDisplay：{field}");
             Check(settings.Contains("static bool BeforeFirearms(JObject saved) => saved == null || saved[SettingDefs.ShowPrinterChipNames.Key] == null;")
                 && settings.Contains("ReadWindow(_json[WindowField] as JObject, BeforeFirearms(_json[SettingsField] as JObject));"), "Settings：沒有槍械頁的 key 是 1.10.0 以前寫的");

@@ -14,10 +14,14 @@ namespace ProbablyStolenItemQuickInfo
     ///   畫在箱子視窗與紙張面板上面、框架替它加 StoreUI 與 PaperPanelFocusStamp）。不擋畫面、照常玩；標題列可以拖（自己的 SettingsDragHandle，
     ///   框架的 UIDragHandler 會停靠到黑邊，關掉），× 或 Esc 關。10 個分頁一排（TabStrip：放不下時 ◀ ▶，中文也會有），頁區固定 7 列高、
     ///   超過的頁在頁裡捲動（框架的捲動區），每列是設定名稱＋遊戲的 ⓘ＋開關、下拉或滑桿
-    ///   （兩個不透明度，右邊寫數字），或一行好幾個勾選（1.6.0 第 ③ 段「顯示哪些基因」，滑上去顯示全名），滑鼠指著 ⓘ 顯示遊戲的提示框（說明）；改了馬上生效、每改一次就存檔（Settings.Set）；
+    ///   （兩個不透明度，右邊寫數字），或勾選清單（「已選 5／9」的按鈕，點了打開子清單，1.13.0 以前是一行七個小按鈕），
+    ///   滑鼠指著 ⓘ 顯示遊戲的提示框（說明）；改了馬上生效、每改一次就存檔（Settings.Set）；
     ///   滑桿拖的時候生效、放開才存檔（Settings.SetLive、CommitLive）。右下角「恢復預設」兩段確認（ConfirmArm）。
     ///   有依賴的列在條件不成立時變灰、點不動（SettingDeps；RefreshEnabled）。
     ///   記住位置與分頁（Settings 存 ModData），第一次打開在畫面中間；離開店鋪畫面（讀檔、回主選單）、外出、讀完存檔時關掉。
+    /// - 子清單（1.13.0）：勾選清單的那一列點了，在設定視窗右邊接一塊（右邊放不下接左邊，WindowPlace.SubList），一項一行、最下面「全選」「全取消」。
+    ///   外框和設定視窗同一套、掛在設定視窗的根物件底下（不登記成框架的視窗）：拖動、關閉、擋滑鼠（HitNow 算在視窗上）、清選取、Esc 都跟著設定視窗。
+    ///   同時只有一塊；×、再點一次那顆按鈕、換分頁、關視窗、換語言重建、那一列變灰時收起來。
     /// - 設定鈕：資訊框顯示時（Runner.ShowingFull）畫在畫面的角落（Settings.Corner），自己畫的齒輪＋mod 名稱；放在框架的 overlay 層
     ///   （CustomUIManager 自己的 Canvas，sortingOrder 900 起，在遊戲的視窗上面；遊戲共用的提示框也在這層、出現時排到最後，蓋得住設定鈕）。
     /// - 第一次進店的提示：沒按過「知道了」而且設定鈕不是「不顯示」時，在遊戲畫面正中間畫一個和設定視窗同一套外框的小視窗
@@ -65,11 +69,10 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         const float ScrollSensitivity = RowHeight + Spacing;
         /// <summary>
-        /// 一行好幾個勾選的小按鈕（「顯示哪些基因」）：沿用開關的樣子（勾了金色底深色字、沒勾灰底白字），內距與間距比開關小，
-        /// 七個加起來大約一個下拉選單寬（中文一個字約 16：7×(16＋10)＋6×3＝200）。按鈕的字之外左右各 FlagPadding（框架的按鈕是 12），
-        /// 再多 2 免得剛好被切到；最窄 FlagMinWidth（一個窄字母「I」的按鈕不會窄成一條）。實際寬不寬回本機實機看（最長字串模式也看）。
+        /// 子清單：一項一行、行距 ListSpacing（主線定的 4：九項加一排按鈕，整塊的高和設定視窗差不多；最下面「全選」「全取消」兩顆之間也是這個）。
+        /// 設定頁那顆「已選 5／9」按鈕裡，字和右邊箭頭之間 ListArrowGap。
         /// </summary>
-        const float FlagPadding = 4f, FlagSpacing = 3f, FlagMinWidth = 22f;
+        const float ListSpacing = 4f, ListArrowGap = 6f;
         /// <summary>
         /// 視窗外框（CustomUIMachineryStyle.CreateFrame）：內容左右各留 16；上面 58（框架的標題列 40＋分隔線 2＋16；米色外觀把標題列縮進來、
         /// 內容的位置不變）、下面 16。標題左右各讓出 40 給 ×，米色外觀的標題列左右又各縮進 8（SettingsSkin.Frame），所以標題要多留 96，
@@ -94,14 +97,13 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 一列：設定、名稱（後面接遊戲的 ⓘ）、控制項（開關是按鈕，有選項的是下拉，百分比是滑桿＋右邊的數字 Value；
-        /// 勾選列沒有 Control，是 FlagHost 那一排裡的 Flags 幾個小按鈕）。
+        /// 勾選清單是「已選 5／9」的按鈕，右邊的箭頭是 ListArrow：子清單關著 ▶、開著 ◀）。
         /// </summary>
         sealed class Row
         {
             public SettingDef Def;
             public CustomUIElement Label, Control, Value;
-            public List<CustomUIElement> Flags;
-            public RectTransform FlagHost;
+            public Image ListArrow;
             /// <summary>變灰的狀態：套過了沒、目前能不能用（RefreshEnabled 只在變了時才動控制項、記 log）。</summary>
             public bool StateKnown, Enabled;
         }
@@ -138,6 +140,14 @@ namespace ProbablyStolenItemQuickInfo
         static string _closeReason;
         /// <summary>視窗是用哪個語言建的：換了語言（店裡開選項換）就重建。</summary>
         static string _windowLocale;
+
+        // ---------------- 子清單 ----------------
+        /// <summary>子清單的外框（設定視窗根物件的子物件；沒打開是 null）與它是哪一列的。</summary>
+        static GameObject _list;
+        static Row _listRow;
+        /// <summary>子清單每一項的按鈕（照 Choices 的順序）、最下面的「全選」「全取消」。</summary>
+        static readonly List<CustomUIElement> _listItems = new List<CustomUIElement>();
+        static CustomUIElement _listAll, _listNone;
 
         // ---------------- 設定鈕、提示 ----------------
         static GameObject _button, _hint;
@@ -379,6 +389,8 @@ namespace ProbablyStolenItemQuickInfo
             _scroll = null;
             _scrollRoot = null;
             _arm.Cancel();
+            // 子清單在視窗的根物件底下，視窗銷毀時一起銷毀；這裡只清參照（列的按鈕也跟著銷毀了，不換箭頭）
+            CloseList(null);
             _closeReason = null;
             _escSuspended = false;
             _hitFrame = -1;
@@ -555,7 +567,7 @@ namespace ProbablyStolenItemQuickInfo
                 StyleToggle(row);
             }
             else if (d.IsPercent) BuildSlider(b, row);
-            else if (d.IsFlags) BuildFlags(b, row);
+            else if (d.IsFlags) BuildListButton(b, row);
             else
             {
                 var options = new List<string>();
@@ -608,48 +620,322 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 一行好幾個勾選（「顯示哪些基因」）：控制項那欄放一排小按鈕，字是資訊框的縮寫（SettingDef.ChoiceLabels），說明寫全名。
-        /// 樣子沿用開關（勾了金色底深色字、沒勾灰底白字，SettingsSkin.Button 的 On／Off），按鈕的內距縮小（FlagPadding）、按鈕之間 FlagSpacing；
-        /// 寬度在 Layout 照字量（和開關、下拉一樣算進控制項那一欄）。點一下切換那一位、馬上存檔（FlagClicked）。
-        /// 滑鼠移上去用遊戲共用的提示框顯示那一項的全名（FlagTip；和「恢復預設」一樣是框架的 SetTooltip）。
+        /// 勾選清單那一列的按鈕（取代一行七個小按鈕）：寬和同一欄的下拉、開關一樣（Layout），米色（Look.Normal），
+        /// 左邊靠左寫「已選 5／9」（SettingDefs.FlagsSummary），右邊一個箭頭（子清單關著 ▶、開著 ◀，現成的 _arrowRight、_arrowLeft）。
+        /// 字撐開（flexibleWidth）、箭頭固定寬，按鈕的排版（框架的 HorizontalLayoutGroup，左右內距 12）把箭頭推到右邊。點了打開或收起子清單（ListButtonClicked）。
         /// </summary>
-        static void BuildFlags(CustomUIBuilder b, Row row)
+        static void BuildListButton(CustomUIBuilder b, Row row)
         {
-            row.Flags = new List<CustomUIElement>();
-            b.BeginRow(FlagSpacing, TextAnchor.MiddleLeft);
-            row.FlagHost = b.CurrentContainer;
-            row.FlagHost.gameObject.AddComponent<LayoutElement>();
-            for (int i = 0; i < row.Def.ChoiceLabels.Length; i++)
+            b.AddButton(SettingDefs.FlagsSummary(row.Def, Settings.Get(row.Def)), () => ListButtonClicked(row));
+            row.Control = b.Last;
+            var e = row.Control;
+            Plain(e);
+            if (e.text != null)
             {
-                int bit = i;
-                b.AddButton(row.Def.ChoiceLabels[i](), () => FlagClicked(row, bit));
-                var e = b.Last;
-                Plain(e);
-                var hlg = e.root != null ? e.root.GetComponent<HorizontalLayoutGroup>() : null;
-                if (hlg != null)
-                {
-                    int pad = Mathf.RoundToInt(FlagPadding);
-                    hlg.padding = new RectOffset(pad, pad, 0, 0);
-                }
-                string tip = FlagTip(row.Def, i);
-                if (tip != null) e.SetTooltip(tip);
-                row.Flags.Add(e);
+                e.text.horizontalAlignment = HorizontalAlignmentOptions.Left;
+                var tle = e.text.GetComponent<LayoutElement>();
+                if (tle == null) tle = e.text.gameObject.AddComponent<LayoutElement>();
+                tle.flexibleWidth = 1f;
             }
-            b.End();
-            StyleFlags(row);
+            var hlg = e.root != null ? e.root.GetComponent<HorizontalLayoutGroup>() : null;
+            if (hlg != null) hlg.spacing = ListArrowGap;
+            row.ListArrow = AddArrow(e, _arrowRight);
+            StyleListButton(row);
+        }
+
+        /// <summary>按鈕裡加一張箭頭（IconArt 的像素圖，和 ◀ ▶ 同一個大小），字照樣留著；不接滑鼠。按鈕沒有根物件時回 null。</summary>
+        static Image AddArrow(CustomUIElement e, Sprite sprite)
+        {
+            if (e == null || e.root == null) return null;
+            var go = new GameObject("list_arrow", typeof(RectTransform));
+            go.transform.SetParent(e.root.transform, false);
+            var img = go.AddComponent<Image>();
+            img.sprite = sprite;
+            img.raycastTarget = false;
+            var le = go.AddComponent<LayoutElement>();
+            le.minWidth = le.preferredWidth = ListArrowWidth;
+            le.minHeight = le.preferredHeight = IconArt.ArrowLeft.Length * IconArt.GearUnitsPerPixel;
+            return img;
+        }
+
+        /// <summary>箭頭的寬（IconArt.ArrowLeft 的像素 × 每像素幾單位）。</summary>
+        static float ListArrowWidth => IconArt.ArrowLeft[0].Length * IconArt.GearUnitsPerPixel;
+
+        /// <summary>勾選清單那顆按鈕的樣子：字是目前勾了幾項，米色；箭頭照子清單開著沒有（開著 ◀、關著 ▶）。</summary>
+        static void StyleListButton(Row row)
+        {
+            if (row == null || row.Control == null) return;
+            row.Control.SetText(SettingDefs.FlagsSummary(row.Def, Settings.Get(row.Def)));
+            SettingsSkin.Button(row.Control, SettingsSkin.Look.Normal);
+            if (row.ListArrow != null) row.ListArrow.sprite = _list != null && _listRow == row ? _arrowLeft : _arrowRight;
+        }
+
+        /// <summary>點了勾選清單那顆按鈕：子清單開著的是這一列就收起，不然打開這一列的（另一列的先收起：同時只有一塊）。按鈕不留在選取狀態（Submit）。</summary>
+        static void ListButtonClicked(Row row)
+        {
+            try
+            {
+                Deselect(row.Control);
+                if (_list != null && _listRow == row) CloseList("再點一次那一列的按鈕");
+                else OpenList(row);
+            }
+            catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗打開或收起 {row.Def.Key} 的子清單出錯：{e}"); }
+        }
+
+        // ================= 子清單 =================
+
+        /// <summary>
+        /// 打開一列的子清單（BuildList 建、LayoutList 定大小、PlaceList 擺）。另一列的先收起。建到一半出錯不能弄壞設定視窗：
+        /// 接住、記一次 log、拆掉建了一半的，當作沒打開。除錯模式記一行：哪一個、大小、接在哪一邊。
+        /// </summary>
+        static void OpenList(Row row)
+        {
+            if (!IsOpen || row == null) return;
+            CloseList(_list != null ? "打開另一列的子清單" : null);
+            try
+            {
+                BuildList(row);
+                LayoutList();
+                bool right = PlaceList();
+                StyleListButton(row);
+                _hitFrame = -1;
+                var size = ((RectTransform)_list.transform).sizeDelta;
+                ItemQuickInfoMod.DebugLog($"打開子清單 {row.Def.Key}：大小 {size.x:0}×{size.y:0}，接在設定視窗{(right ? "右邊" : "左邊")}");
+            }
+            catch (Exception e)
+            {
+                ItemQuickInfoMod.LogOnce("建設定視窗的子清單", e);
+                CloseList(null);
+                StyleListButton(row);
+            }
         }
 
         /// <summary>
-        /// 勾選列一個按鈕的提示：「顯示哪些基因」的第 bit 項的全名，用遊戲字串表的字（RatRules.GeneNameKeys：husbandry_stat_*、
-        /// 繁殖力是 husbandry_tooltip_fertility），照中性解開 [g:…|…]（FishReader.GameWord，和狀態字同一個取法），去掉頭尾空白與尾端的冒號
-        /// （RatRules.GeneFullName）。取到空的、key 本身或出錯時回 null（不掛提示，視窗照樣打得開）。換語言時視窗整個重建，提示跟著換。
+        /// 建子清單：外框和設定視窗同一套（CustomUIMachineryStyle.CreateFrame＋SettingsSkin.Frame，照第一次進店的提示 EnsureHint），父物件是設定視窗的根物件
+        /// （框架的視窗根物件只有 Image、StoreUI、PaperPanelFocusStamp 與關掉的 UIDragHandler，沒有排版元件、沒有遮罩，不會去排它、也不會把它裁掉），
+        /// 排在最後（畫在設定視窗內容的上面）。不登記成框架的視窗。外框自帶的 UIDragHandler 關掉；標題列掛 SettingsDragHandle（拖子清單的標題就是拖整個設定視窗，
+        /// 主線定的）；× 收起子清單。
+        /// 內容由上往下：每一項一顆按鈕（字置中、不換行，勾了金色底深色字、沒勾灰底白字），模組效果的項目滑上去用遊戲共用的提示框顯示遊戲的效果說明
+        /// （ListItemTip；基因、1×1 的物品不掛）；最下面一排兩顆各半寬的米色按鈕「全選」「全取消」。行距 ListSpacing。
         /// </summary>
-        static string FlagTip(SettingDef d, int bit)
+        static void BuildList(Row row)
         {
-            if (d != SettingDefs.RatGenesShown || bit < 0 || bit >= RatRules.GeneNameKeys.Length) return null;
+            _list = CustomUIMachineryStyle.CreateFrame(_window.root.transform);
+            _list.name = "ItemQuickInfo_SubList";
+            _listRow = row;
+            var d = row.Def;
+            var frame = _list.GetComponent<CustomUIWindowFrame>();
+            if (frame != null)
+            {
+                if (frame.dragHandle != null) frame.dragHandle.enabled = false; // 和框架的 SetDraggable(false) 一樣
+                if (frame.titleText != null) frame.titleText.text = SettingDefs.ListTitle(d);
+                if (frame.closeButton != null) frame.closeButton.onClick.AddListener(ListCloseClicked);
+            }
+            SettingsSkin.Try("子清單的外框", () => SettingsSkin.Frame(_list));
+            var header = frame != null && frame.titleText != null ? frame.titleText.transform.parent : null;
+            if (header != null && header.GetComponent<SettingsDragHandle>() == null) header.gameObject.AddComponent<SettingsDragHandle>();
+            Transform content = frame != null && frame.contentRoot != null ? (Transform)frame.contentRoot : _list.transform;
+            var vlg = content.GetComponent<VerticalLayoutGroup>();
+            if (vlg != null) vlg.spacing = ListSpacing;
+            for (int i = 0; i < d.Choices.Length; i++)
+            {
+                int bit = i;
+                var e = CustomUIElement.Bind(CustomUIMachineryStyle.Create(CustomUIManager.ElementKind.Button, content), null);
+                Plain(e);
+                e.SetText(ListItemLabel(d, i));
+                e.OnClick(() => ListItemClicked(bit));
+                string tip = ListItemTip(d, i);
+                if (tip != null) e.SetTooltip(tip);
+                _listItems.Add(e);
+            }
+            // 最下面一排：兩顆各半寬（LayoutList 定寬），按了馬上生效、不用再確認
+            var buttons = new GameObject("list_buttons", typeof(RectTransform));
+            buttons.transform.SetParent(content, false);
+            var hlg = buttons.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = ListSpacing;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+            buttons.AddComponent<LayoutElement>();
+            _listAll = CustomUIElement.Bind(CustomUIMachineryStyle.Create(CustomUIManager.ElementKind.Button, buttons.transform), null);
+            Plain(_listAll);
+            _listAll.SetText(Loc.Get("ui_list_select_all"));
+            SettingsSkin.Button(_listAll, SettingsSkin.Look.Normal);
+            _listAll.OnClick(() => ListSetAll(true));
+            _listNone = CustomUIElement.Bind(CustomUIMachineryStyle.Create(CustomUIManager.ElementKind.Button, buttons.transform), null);
+            Plain(_listNone);
+            _listNone.SetText(Loc.Get("ui_list_clear_all"));
+            SettingsSkin.Button(_listNone, SettingsSkin.Look.Normal);
+            _listNone.OnClick(() => ListSetAll(false));
+            StyleList();
+        }
+
+        /// <summary>
+        /// 子清單的大小（照 LayoutHint：機器樣式的外框沒有自動大小）：內容寬照最寬的字量（每一項、「全選」「全取消」各半寬加中間的距離），不換行；
+        /// 標題（加 TitleRoom）比較寬時照標題。每一項和那一排按鈕都是內容寬、RowHeight 高（框架按鈕本來就是 32）。高＝內容排版後的高＋外框上下。
+        /// </summary>
+        static void LayoutList()
+        {
+            var rt = (RectTransform)_list.transform;
+            float itemW = 0f;
+            foreach (var e in _listItems) itemW = Mathf.Max(itemW, TextWidth(e) + ButtonPadding);
+            float buttonW = Mathf.Max(TextWidth(_listAll), TextWidth(_listNone)) + ButtonPadding;
+            float contentW = Mathf.Max(itemW, buttonW * 2f + ListSpacing);
+            float width = contentW + ChromeX;
+            var frame = _list.GetComponent<CustomUIWindowFrame>();
+            var title = frame != null ? frame.titleText : null;
+            if (title != null) width = Mathf.Max(width, Mathf.Ceil(title.GetPreferredValues().x) + TitleRoom);
+            width = Mathf.Ceil(width);
+            contentW = width - ChromeX;
+            foreach (var e in _listItems) FixButton(e, contentW);
+            float half = Mathf.Floor((contentW - ListSpacing) / 2f);
+            FixButton(_listAll, half);
+            FixButton(_listNone, contentW - ListSpacing - half);
+            var rowLe = _listAll.root.transform.parent.GetComponent<LayoutElement>();
+            if (rowLe != null) rowLe.minWidth = rowLe.preferredWidth = contentW;
+            // 先定寬再量高；重排從內容那層開始
+            var content = frame != null && frame.contentRoot != null ? frame.contentRoot : rt;
+            rt.sizeDelta = new Vector2(width, Mathf.Max(rt.sizeDelta.y, 100f));
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float height = Mathf.Ceil(LayoutUtility.GetPreferredHeight(content)) + ChromeY;
+            rt.sizeDelta = new Vector2(width, height);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+        }
+
+        /// <summary>按鈕定寬、RowHeight 高。</summary>
+        static void FixButton(CustomUIElement e, float width)
+        {
+            if (e == null) return;
+            e.SetFixedWidth(width);
+            var le = e.root != null ? e.root.GetComponent<LayoutElement>() : null;
+            if (le != null) { le.minHeight = RowHeight; le.preferredHeight = RowHeight; }
+        }
+
+        /// <summary>
+        /// 擺子清單（WindowPlace.SubList：上緣和設定視窗對齊、接右邊、放不下接左邊、兩邊都不夠用空間大的那邊、下緣超出往上推）：範圍是設定視窗所在圖層
+        /// （和設定視窗的 ClampTopLeft 同一個），算出來的左上角換成相對於設定視窗左上角的位置（子清單的錨點與 pivot 都在左上角），對齊螢幕像素。
+        /// 打開時與拖動時每一步都重算（會換邊）。回傳接在右邊（除錯 log）。
+        /// </summary>
+        static bool PlaceList()
+        {
+            if (_list == null || !IsOpen) return true;
+            var wrt = _window.Rect;
+            var parent = wrt != null ? wrt.parent as RectTransform : null;
+            if (parent == null) return true;
+            var lrt = (RectTransform)_list.transform;
+            lrt.anchorMin = lrt.anchorMax = new Vector2(0f, 1f);
+            lrt.pivot = new Vector2(0f, 1f);
+            var pr = parent.rect;
+            float wl = pr.center.x + wrt.anchoredPosition.x, wt = pr.center.y + wrt.anchoredPosition.y;
+            var (left, top, right) = WindowPlace.SubList(wl, wt, wrt.sizeDelta.x, lrt.sizeDelta.x, lrt.sizeDelta.y, pr.xMin, pr.yMin, pr.xMax, pr.yMax);
+            var canvas = lrt.GetComponentInParent<Canvas>();
+            float scale = canvas != null ? canvas.scaleFactor : 1f;
+            lrt.anchoredPosition = new Vector2(WindowPlace.SnapToPixel(left - wl, scale), WindowPlace.SnapToPixel(top - wt, scale));
+            return right;
+        }
+
+        /// <summary>
+        /// 收起子清單（×、再點一次那顆按鈕、換分頁、關視窗、換語言重建、那一列變灰、打開另一列的）。reason 是 null 時不記 log、不換那顆按鈕的箭頭
+        /// （關視窗時列的按鈕已經跟著銷毀）。沒打開時什麼都不做。
+        /// </summary>
+        static void CloseList(string reason)
+        {
+            var row = _listRow;
+            bool had = _list != null;
+            if (had)
+            {
+                _list.SetActive(false);
+                UnityEngine.Object.Destroy(_list);
+            }
+            _list = null;
+            _listRow = null;
+            _listItems.Clear();
+            _listAll = _listNone = null;
+            _hitFrame = -1;
+            if (reason == null || row == null) return;
+            StyleListButton(row);
+            if (had) ItemQuickInfoMod.DebugLog($"收起子清單 {row.Def.Key}：{reason}");
+        }
+
+        static void ListCloseClicked()
+        {
+            try { CloseList("子清單的 ×"); }
+            catch (Exception e) { ItemQuickInfoMod.Log.Error($"收起子清單出錯：{e}"); }
+        }
+
+        /// <summary>子清單的一項：切換那一位，馬上存檔、生效（Settings.Set），子清單與那顆按鈕的「已選 N／M」跟著換。按鈕不留在選取狀態。</summary>
+        static void ListItemClicked(int bit)
+        {
+            var row = _listRow;
+            if (row == null) return;
             try
             {
-                string key = RatRules.GeneNameKeys[bit];
+                if (bit >= 0 && bit < _listItems.Count) Deselect(_listItems[bit]);
+                Settings.Set(row.Def, Settings.Get(row.Def) ^ (1 << bit));
+                StyleList();
+                StyleListButton(row);
+                RefreshEnabled($"改了 {row.Def.Key}");
+            }
+            catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗改 {row.Def.Key} 出錯：{e}"); }
+        }
+
+        /// <summary>「全選」「全取消」：全部勾或全部不勾，馬上生效、不用再確認；只存一次檔（值沒變時不存）。</summary>
+        static void ListSetAll(bool all)
+        {
+            var row = _listRow;
+            if (row == null) return;
+            try
+            {
+                Deselect(all ? _listAll : _listNone);
+                Settings.Set(row.Def, all ? (1 << row.Def.Choices.Length) - 1 : 0);
+                StyleList();
+                StyleListButton(row);
+                RefreshEnabled($"改了 {row.Def.Key}");
+            }
+            catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗改 {row.Def.Key} 出錯：{e}"); }
+        }
+
+        /// <summary>子清單每一項的樣子：勾了的金色底深色字、沒勾的灰底白字（和開關的開、關一樣）。</summary>
+        static void StyleList()
+        {
+            if (_listRow == null) return;
+            int value = Settings.Get(_listRow.Def);
+            for (int i = 0; i < _listItems.Count; i++)
+                SettingsSkin.Button(_listItems[i], (value & (1 << i)) != 0 ? SettingsSkin.Look.On : SettingsSkin.Look.Off);
+        }
+
+        /// <summary>
+        /// 子清單一項的字：
+        /// - 顯示哪些模組效果：遊戲的全名（照目前語言現查字串表，例如「自學習演算法」；ItemReader.GameEffectFullName），拿不到時退回 mod 的短名（ChoiceLabels，info_module_effect_*）。
+        /// - 顯示哪些基因：「全名（縮寫）」（SettingDefs.GeneListLabel；全名照 GeneFullName，拿不到時只寫縮寫）。
+        /// - 顯示1×1物品的資訊：那一類的字（ChoiceLabels）。
+        /// </summary>
+        static string ListItemLabel(SettingDef d, int i)
+        {
+            string label = d.ChoiceLabels[i]();
+            if (ReferenceEquals(d, SettingDefs.RatGenesShown)) return SettingDefs.GeneListLabel(GeneFullName(i), label);
+            if (ReferenceEquals(d, SettingDefs.ModuleEffectsShown) && i < ModuleRules.EffectIds.Length)
+                return Rules.CleanName(ItemReader.GameEffectFullName(ModuleRules.EffectIds[i])) ?? label;
+            return label;
+        }
+
+        /// <summary>子清單一項的提示：只有模組效果掛遊戲的效果說明（ItemReader.GameEffectDescription；空的或出錯回 null，不掛）。</summary>
+        static string ListItemTip(SettingDef d, int i) =>
+            ReferenceEquals(d, SettingDefs.ModuleEffectsShown) && i < ModuleRules.EffectIds.Length ? ItemReader.GameEffectDescription(ModuleRules.EffectIds[i]) : null;
+
+        /// <summary>
+        /// 第 i 個基因的全名（1.6.0 起滑上去顯示的那個）：遊戲字串表的字（RatRules.GeneNameKeys：husbandry_stat_*、
+        /// 繁殖力是 husbandry_tooltip_fertility），照中性解開 [g:…|…]（FishReader.GameWord，和狀態字同一個取法），去掉頭尾空白與尾端的冒號
+        /// （RatRules.GeneFullName）。取到空的、key 本身或出錯時回 null（子清單只寫縮寫，視窗照樣打得開）。換語言時視窗整個重建，跟著換。
+        /// </summary>
+        static string GeneFullName(int i)
+        {
+            if (i < 0 || i >= RatRules.GeneNameKeys.Length) return null;
+            try
+            {
+                string key = RatRules.GeneNameKeys[i];
                 return RatRules.GeneFullName(FishReader.GameWord(key, AnimalSex.None), key);
             }
             catch (Exception e)
@@ -657,39 +943,6 @@ namespace ProbablyStolenItemQuickInfo
                 ItemQuickInfoMod.LogOnce("設定視窗的基因全名", e);
                 return null;
             }
-        }
-
-        /// <summary>勾選列的一個按鈕：切換那一位，馬上存檔、生效。按鈕不留在選取狀態（照開關：不然按 Enter／空白會再切一次）。</summary>
-        static void FlagClicked(Row row, int bit)
-        {
-            try
-            {
-                if (row.Flags != null && bit >= 0 && bit < row.Flags.Count) Deselect(row.Flags[bit]);
-                Settings.Set(row.Def, Settings.Get(row.Def) ^ (1 << bit));
-                StyleFlags(row);
-                RefreshEnabled($"改了 {row.Def.Key}");
-            }
-            catch (Exception e) { ItemQuickInfoMod.Log.Error($"設定視窗改 {row.Def.Key} 出錯：{e}"); }
-        }
-
-        /// <summary>勾選列的樣子：勾了的金色底深色字、沒勾的灰底白字（和開關的開、關一樣）。</summary>
-        static void StyleFlags(Row row)
-        {
-            if (row.Flags == null) return;
-            int value = Settings.Get(row.Def);
-            for (int i = 0; i < row.Flags.Count; i++)
-                SettingsSkin.Button(row.Flags[i], (value & (1 << i)) != 0 ? SettingsSkin.Look.On : SettingsSkin.Look.Off);
-        }
-
-        /// <summary>勾選列一個按鈕的寬（字寬＋左右 FlagPadding＋2，最窄 FlagMinWidth）。</summary>
-        static float FlagWidth(CustomUIElement e) => Mathf.Ceil(Mathf.Max(FlagMinWidth, TextWidth(e) + FlagPadding * 2f + 2f));
-
-        /// <summary>勾選列整排的寬（按鈕加間距）。</summary>
-        static float FlagsWidth(Row row)
-        {
-            float w = 0f;
-            for (int i = 0; i < row.Flags.Count; i++) w += FlagWidth(row.Flags[i]) + (i > 0 ? FlagSpacing : 0f);
-            return w;
         }
 
         /// <summary>右邊的數字（ui_percent：英文 90%，法文、德文這類 % 前面空一格）。數字先用 InvariantCulture 轉好（照資訊框的數字）。</summary>
@@ -788,8 +1041,8 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 量字定大小（照視窗群組的 GroupList.Layout：機器樣式的視窗沒有自動大小，先設字再量元件自己的字，繁中 mod 的轉換已經做完）：
         /// - 每個分頁按鈕照字寬；◀ ▶ 照圖。
-        /// - 設定名稱一欄同寬（最長的名稱連同後面的 ⓘ，最多 LabelMaxWidth，再長換行）；控制項一欄同寬（「開」「關」、每個下拉選項最寬的、勾選列整排，
-        ///   取最寬的）。
+        /// - 設定名稱一欄同寬（最長的名稱連同後面的 ⓘ，最多 LabelMaxWidth，再長換行）；控制項一欄同寬（「開」「關」、每個下拉選項最寬的、
+        ///   勾選清單的「已選 N／M」加箭頭，取最寬的）。
         /// - 滑桿列（取代「數字接在後面」）：滑桿＋間距＋數字合起來＝控制項那一欄，數字固定寬（最寬的「100%」）、靠右，
         ///   右緣和其他列的控制項對齊；滑桿最短 104，不夠時把控制項那一欄撐寬（SettingsLayout.SliderColumn）。
         /// - 內容寬＝名稱＋控制項＋捲軸的空間（_scrollbarRoom：先排一次版、量捲軸實際佔的寬＋16），照內容算、不另外設最窄
@@ -844,8 +1097,9 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 else if (r.Def.IsFlags)
                 {
-                    // 勾選列：整排的寬算進控制項那一欄（最長字串模式換成最寬的字時照樣量得到）
-                    if (r.Flags != null) controlW = Mathf.Max(controlW, FlagsWidth(r));
+                    // 勾選清單的按鈕：「已選 0／9」「已選 9／9」裡寬的那個＋箭頭＋內距，算進控制項那一欄（最長字串模式換成最寬的字時照樣量得到）
+                    float sw = Mathf.Max(TextWidth(r.Control, SettingDefs.FlagsSummary(r.Def, 0)), TextWidth(r.Control, SettingDefs.FlagsSummary(r.Def, (1 << r.Def.Choices.Length) - 1)));
+                    controlW = Mathf.Max(controlW, sw + ListArrowGap + ListArrowWidth + ButtonPadding);
                 }
                 else
                 {
@@ -873,20 +1127,6 @@ namespace ProbablyStolenItemQuickInfo
                     // 滑桿照框架的高（16），一列照樣 RowHeight 高、上下置中
                     r.Control.SetFixedWidth(sliderW);
                     r.Value.SetFixedWidth(valueW);
-                    continue;
-                }
-                if (r.Def.IsFlags)
-                {
-                    // 每個按鈕照字寬、和開關一樣高；整排佔控制項那一欄的寬（按鈕靠左），和其他列的控制項對齊
-                    if (r.Flags == null) continue;
-                    foreach (var f in r.Flags)
-                    {
-                        f.SetFixedWidth(FlagWidth(f));
-                        var fle = f.root != null ? f.root.GetComponent<LayoutElement>() : null;
-                        if (fle != null) { fle.minHeight = RowHeight; fle.preferredHeight = RowHeight; }
-                    }
-                    var hostLe0 = r.FlagHost != null ? r.FlagHost.GetComponent<LayoutElement>() : null;
-                    if (hostLe0 != null) hostLe0.minWidth = hostLe0.preferredWidth = controlW;
                     continue;
                 }
                 r.Control.SetFixedWidth(controlW);
@@ -1049,10 +1289,12 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 換分頁：只開那一頁、分頁的樣子（選中的金色底深色字、其他米色）、分頁列捲到選中的那頁（TabStrip.Fit）、
         /// ◀ ▶ 在頭尾時變灰（框架的 SetInteractable 把按鈕調成半透明）；頁區捲回最上面（打開、換語言重建時也是這裡）；
-        /// 恢復預設的確認取消。save＝記下分頁（打開時照記住的那頁開，不用再寫）。
+        /// 恢復預設的確認取消；子清單收起。save＝記下分頁（打開時照記住的那頁開，不用再寫）。
         /// </summary>
         static void SelectPage(int page, bool save)
         {
+            // 換分頁時收起子清單；打開、換語言重建時本來就沒有
+            CloseList("換分頁");
             if (page < 0) page = 0;
             if (page >= _pages.Count) page = _pages.Count - 1;
             _page = page;
@@ -1147,7 +1389,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 有依賴的列變灰、點不動（規則在 SettingDeps.IsEnabled，值保留不改）。打開視窗、換分頁、換語言重建（都經過 SelectPage）、
-        /// 任何設定改了（開關、下拉、勾選列、拖滑桿）、恢復預設之後叫。每次全部的列都看一遍（10 頁的列打開視窗時一起建好，71 列、只比一個值），
+        /// 任何設定改了（開關、下拉、子清單、拖滑桿）、恢復預設之後叫。每次全部的列都看一遍（10 頁的列打開視窗時一起建好，71 列、只比一個值），
         /// 只有狀態變了的才動控制項。決定 366 起「狀態圖示」控制的列有 3 列在別頁（機器頁、動物頁）：別頁的列也在 _rows 裡、IsEnabled 讀的是設定的值，
         /// 所以在狀態圖示頁改了，換到那頁時已經是灰的。why 給除錯 log：狀態變了時記一行哪幾個 key 變灰、恢復（打開時本來就能用的不記）。
         /// </summary>
@@ -1176,28 +1418,20 @@ namespace ProbablyStolenItemQuickInfo
         /// 一列變灰或恢復。控制項用框架的 CustomUIElement.SetInteractable（關掉 Button、Toggle、Slider、TMP_Dropdown 的 interactable；
         /// 它只替用 SpriteSwap、沒有 disabledSprite 的「按鈕」加 CanvasGroup 調成 0.45、不接滑鼠，下拉與滑桿沒有變淡），所以每一個控制項另外由 Fade 補同樣的
         /// CanvasGroup（框架加過的照用）：
-        /// - 開關、下拉、滑桿：半透明、不接滑鼠（點下去落到後面的頁區，照樣算點在視窗上、不點到物品）。
-        /// - 勾選列的小按鈕：半透明，但照樣接滑鼠（blocksRaycasts 開著），全名的提示框（掛在按鈕上的 CustomUITooltipTrigger）照樣出現；
-        ///   Button 的 interactable 關著，點了不切換、也不進選取。
+        /// - 開關、下拉、滑桿、勾選清單的按鈕：半透明、不接滑鼠（點下去落到後面的頁區，照樣算點在視窗上、不點到物品）。
+        ///   勾選清單的子清單開著時一起收起。
         /// - 名稱的字、滑桿的數字：只調半透明，名稱照樣接滑鼠，後面的 ⓘ 說明照樣滑得到（ⓘ 是名稱字裡的圖，跟著一起變淡）。
         /// </summary>
         static void ApplyEnabled(Row r, bool on)
         {
             if (r.Label != null) Fade(r.Label.root, on, true);
-            if (r.Flags != null)
-            {
-                foreach (var f in r.Flags)
-                {
-                    f.SetInteractable(on);
-                    Fade(f.root, on, true);
-                }
-            }
-            else if (r.Control != null)
+            if (r.Control != null)
             {
                 r.Control.SetInteractable(on);
                 Fade(r.Control.root, on, on);
             }
             if (r.Value != null) Fade(r.Value.root, on, true);
+            if (!on && _listRow == r) CloseList("那一列變灰");
         }
 
         /// <summary>
@@ -1233,7 +1467,12 @@ namespace ProbablyStolenItemQuickInfo
                     {
                         if ((int)r.Def.Page != _page) continue;
                         if (r.Def.IsToggle) StyleToggle(r);
-                        else if (r.Def.IsFlags) StyleFlags(r);
+                        else if (r.Def.IsFlags)
+                        {
+                            // 子清單開著時不收起，樣子跟著換
+                            StyleListButton(r);
+                            if (_listRow == r) StyleList();
+                        }
                         else if (r.Def.IsPercent)
                         {
                             // SetFloat 不通知（不會再叫 SliderMoved）；ResetPage 已經存檔
@@ -1339,7 +1578,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 拖動中（SettingsDragHandle.OnDrag）：照遊戲 UIDragHandler 的算法，螢幕上移動的距離除以 Canvas 的 scaleFactor 加到位置上，
-        /// 再夾在所在圖層的範圍裡、對齊像素（照視窗群組的 GroupList.DragBy）。不停靠。
+        /// 再夾在所在圖層的範圍裡、對齊像素（照視窗群組的 GroupList.DragBy）。不停靠。子清單的標題列也掛 SettingsDragHandle，拖它就是拖整個視窗。
         /// </summary>
         internal static void DragBy(Vector2 screenDelta)
         {
@@ -1352,6 +1591,8 @@ namespace ProbablyStolenItemQuickInfo
             var pr = parent.rect;
             var cur = rt.anchoredPosition + screenDelta / scale + pr.center;
             SetTopLeft(rt, cur.x, cur.y, pr.center, pr);
+            // 子清單跟著設定視窗移動（子物件），每一步重算接哪一邊
+            PlaceList();
             _hitFrame = -1;
         }
 

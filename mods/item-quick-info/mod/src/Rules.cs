@@ -39,8 +39,8 @@ namespace ProbablyStolenItemQuickInfo
     /// Items（1.11.0 第二段）＝一串項目的行（槍械模組的加減「風+準+」）：項目之間夾 Rules.ItemSeparator（零寬空格，畫出來看不到），
     /// 比物品寬時照「長文字換行」只在項目之間斷（Rules.WrapItems；照名稱的規則會把「風」「+」或「ST+A」「C+」斷開）。加在最後：排版快取的 Key 用的是列舉的數字。
     /// LiquidNameBefore、LiquidNameAfter（1.12.0）＝液體名稱和純度寫在同一行（Line.LiquidPair）：Before 是「水 98.5%」、After 是「98.5% 水」。
-    /// 比物品寬時（不看「長文字換行」）拆成兩行（Rules.SplitLiquidNames），名稱那段再照「長文字換行」換行（認不得的液體寫遊戲的全名，
-    /// 這行本身不標 Wraps，拆了才換）。
+    /// 比物品寬時（不看「長文字換行」）拆成兩行（Rules.SplitLiquidNames），名稱那段再照「長文字換行」換行（只有認不得的液體：寫遊戲的全名，
+    /// 短名表的不換，Line.NameWraps；這行本身不標 Wraps，拆了才換）。
     /// 沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（同一框的熱度、濾材這些有前綴的行不會被牽連）。加在最後：排版快取的 Key 用的是列舉的數字。
     /// </summary>
     enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect, Columns, Items, LiquidNameBefore, LiquidNameAfter }
@@ -87,8 +87,16 @@ namespace ProbablyStolenItemQuickInfo
         /// 數值拆成兩段的寫法：熱度那行有綠字（再包裝機今晚降的「-32」）時，ValueHead＝「100%」、ValueTail＝綠字那段
         /// （含 &lt;color&gt;）。拆兩行以後數值還放不下時（Rules.ChooseForm 回 LabelForm.SplitTail），Rules.Rows 把數值再拆成這兩行：「熱」「100%」「-32」。
         /// 其他行都是 null（伸出物品的字照舊）。
+        /// 借用這兩個欄位的（都沒有前綴，SplitTail 碰不到）：液體名稱和純度同一行（LiquidPair，由上往下的兩段）；槍的口徑和大小同一行
+        /// （ColumnsOrTwo，1.13.0：放不下時拆成兩行，口徑的字與「大小 Rules.ColumnSeparator 14」）。
         /// </summary>
         public readonly string ValueHead, ValueTail;
+        /// <summary>
+        /// 液體名稱和純度同一行（LiquidPair）拆兩行時，名稱那段照「長文字換行」換（1.13.0）：認不得的液體（遊戲的全名）是 true；
+        /// 短名表認得的是 false，名稱那段和純度一樣不換、伸出去（大字時一格寬的瓶子不會切成「Wat」「er」）。其他行都是 false、用不到。
+        /// 進排版快取的 Key（LabelRenderer.Key）：同一個字可能是短名也可能是別的 mod 的液體的全名，兩種排法不同。
+        /// </summary>
+        public readonly bool NameWraps;
 
         public Line(string text, LineColor color = LineColor.White) : this(text, text, null, null, color, LineKind.Normal, false, false, false) { }
 
@@ -96,8 +104,9 @@ namespace ProbablyStolenItemQuickInfo
         public Line(string text, string shortText, LineColor color = LineColor.White) : this(text, shortText, null, null, color, LineKind.Normal, false, false, false) { }
 
         Line(string text, string shortText, string prefix, string value, LineColor color, LineKind kind, bool wraps, bool rich, bool reason,
-            string valueHead = null, string valueTail = null)
+            string valueHead = null, string valueTail = null, bool nameWraps = false)
         {
+            NameWraps = nameWraps;
             Text = text;
             Short = shortText;
             Prefix = prefix;
@@ -115,7 +124,7 @@ namespace ProbablyStolenItemQuickInfo
         public static Line Reason(string text, LineColor color = LineColor.Orange) => new Line(text, text, null, null, color, LineKind.Normal, false, false, true);
 
         /// <summary>同一行標成原因（IsReason）：濾材 ⚠ 那行這種本來就有前綴、另外組好的行。</summary>
-        public Line AsReason() => new Line(Text, Short, Prefix, Value, Color, Kind, Wraps, RichText, true, ValueHead, ValueTail);
+        public Line AsReason() => new Line(Text, Short, Prefix, Value, Color, Kind, Wraps, RichText, true, ValueHead, ValueTail, NameWraps);
 
         /// <summary>
         /// 有前綴的行：「前綴 數值」。prefix 照設定的長短，shortPrefix 是短的那個（也是拆兩行時的第一行）。
@@ -159,6 +168,13 @@ namespace ProbablyStolenItemQuickInfo
         public static Line Columns(string text, string shortText) => new Line(text, shortText, null, null, LineColor.White, LineKind.Columns, false, true, false);
 
         /// <summary>
+        /// 兩欄的行，比物品寬時可以拆成兩行（1.13.0，槍的口徑和大小；Rules.SplitWideColumns）：head＝第一欄單獨一行時的字（NameBlue、不換行），
+        /// prefix、value＝第二欄單獨一行時的前綴與數值（長短一樣，Prefixed）。後面三個只在真的拆的時候才組成行（平常不多配置行）。
+        /// </summary>
+        public static Line ColumnsOrTwo(string text, string shortText, string head, string prefix, string value) =>
+            new Line(text, shortText, null, null, LineColor.White, LineKind.Columns, false, true, false, head, prefix + Rules.ColumnSeparator + value);
+
+        /// <summary>
         /// 一串項目的行（LineKind.Items，槍械模組的加減）：項目之間夾 Rules.ItemSeparator，沒有前綴；text 是長前綴的寫法、shortText 是短的
         /// （跟著「前綴長短」：長的放不下時整框換短，Rules.ChooseForm）；選好的那一份比物品寬時照「長文字換行」在項目之間換行
         /// （Wraps；Rules.WithWrappedLines 認種類改用 WrapItems）。
@@ -172,13 +188,14 @@ namespace ProbablyStolenItemQuickInfo
         /// Wraps＝false（1.12.0 第一段審查後改）：這行本身不換行（放得下就整行，放不下一定先拆兩行，Rules.SplitLiquidNames）；拆出來的名稱那段是 Line.Wrapping，
         /// 才照「長文字換行」換。第一段標成 true 只為了讓排版知道可能要換行，副作用是長文字換行開著時沒拆的那行在 WithWrappedLines 又被多量一次；
         /// 改成 LabelRenderer.FillInfo 看 SplitLiquidNames 有沒有真的拆（回傳的不是原本的清單），拆了才叫換行。白字。
+        /// nameWraps（1.13.0，Line.NameWraps）：拆出來的名稱那段要不要照「長文字換行」換，認不得的液體（遊戲的全名）才換，短名表的不換。
         /// </summary>
-        public static Line LiquidPair(string name, string purity, bool nameFirst)
+        public static Line LiquidPair(string name, string purity, bool nameFirst, bool nameWraps)
         {
             string upper = nameFirst ? name : purity, lower = nameFirst ? purity : name;
             string text = upper + " " + lower; // 長短一樣：同一個字串（每 0.25 秒每個容器組一次，不組兩份）
             return new Line(text, text, null, null, LineColor.White, nameFirst ? LineKind.LiquidNameBefore : LineKind.LiquidNameAfter,
-                false, false, false, upper, lower);
+                false, false, false, upper, lower, nameWraps);
         }
 
         /// <summary>液體名稱和純度同一行的那種行（LiquidPair）。</summary>
@@ -318,7 +335,7 @@ namespace ProbablyStolenItemQuickInfo
         public bool PurityHidden;
         /// <summary>
         /// 主成分（純度算的那一種，MainLiquidPick.MainIndex）是哪種液體（1.12.0）：遊戲的 Liquid.identifier（SetIdentifier 的值，例如 water、microbe）
-        /// 與遊戲的名稱 Liquid.displayName（遊戲啟動時取一次，換語言後停在舊語言；認不得的液體才用）。都是遊戲那份字串本身，不另外配置。
+        /// 與遊戲的名稱 Liquid.displayName（認不得的液體才用，遊戲 102 起換語言時會重填，101 停在啟動時的語言）。都是遊戲那份字串本身，不另外配置。
         /// 容器是空的時候是 null。
         /// </summary>
         public string MainId, MainName;
@@ -707,6 +724,16 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public ModuleBonusMode ModuleBonus = ModuleBonusMode.ValuesAndEffects;
         /// <summary>
+        /// 「顯示哪些模組效果」（1.13.0）：ModuleBonus 是 ValuesAndEffects 時，認得的九種效果各自寫不寫（位元遮罩，第 i 項是 ModuleEffectKind 的 1 &lt;&lt; i；
+        /// ModuleRules.EffectShown）。認不得的 id 不看這個，一律寫。預設全勾；全關的一份是 0。
+        /// </summary>
+        public int ModuleEffectsShown = ModuleRules.AllEffectsShown;
+        /// <summary>
+        /// 「顯示1×1物品的資訊」（1.13.0）：只佔一格的物品哪幾類畫資訊框（位元遮罩，第 i 項是 OneCellKind 的 1 &lt;&lt; i；OneCellRules）。
+        /// 沒勾的那一類只剩玩家取的名稱與狀態圖示（ItemReader.Read）。預設全勾（OneCellRules.AllShown，只比一次就跳過）；全關的一份是 0（常駐那條路不叫 Read，用不到）。
+        /// </summary>
+        public int OneCellShown = OneCellRules.AllShown;
+        /// <summary>
         /// 特殊模組（機器專用模組）的遊戲名稱：和「顯示模組加成」分開，模組格擺很密時可以只關名稱。
         /// 只在按住鍵的完整資訊畫，不跟著「總是顯示名稱」常駐。
         /// </summary>
@@ -767,9 +794,11 @@ namespace ProbablyStolenItemQuickInfo
         /// 槍械頁（1.11.0 第二段，全部預設開）：印表機晶片的短名（晶片本身與 3D 印表機上插著的，同一個開關）、
         /// 晶片的「已有」（三選一，預設含可編程）、彈藥的口徑與種類（子彈與彈藥復裝機的彈頭）、槍的六項、狀態、消音器、大小（分三個）、槍械模組的加減。
         /// 晶片的名稱與「已有」各自獨立（名稱關著、已有開著時只畫「已有」）。都只管資訊框的字，常駐那條路的全關的一份都關。
+        /// 1.13.0：槍的口徑（GunCaliber，和大小都開時同一行兩欄）；槍械模組的加減從開關改成三選一（GunModEffects）。
         /// </summary>
-        public bool ChipNames = true, AmmoCodes = true, GunStats = true, GunCondition = true, GunSuppressor = true, GunSize = true, GunModEffects = true;
+        public bool ChipNames = true, AmmoCodes = true, GunStats = true, GunCondition = true, GunSuppressor = true, GunSize = true, GunCaliber = true;
         public ChipHaveMode ChipHave = ChipHaveMode.WithProgrammable;
+        public GunModEffectsMode GunModEffects = GunModEffectsMode.All;
 
         /// <summary>
         /// 每一行都關掉的一份：只讀狀態圖示的時候用（Always、沒按鍵）。MachineRules 看到這份只讀圖示要的事實（判斷原因的資料、
@@ -781,12 +810,14 @@ namespace ProbablyStolenItemQuickInfo
             LiquidName = LiquidNameMode.Off, BatteryCharge = false, BatteryTonightCharge = false,
             MachinePower = false, MachineTonightNet = false, MachineReason = false, MachineProgress = false, MachineOutput = false, MachineWater = false,
             StolenHeat = false, UseCount = false, Durability = false, IngotPurity = false, DrugPurity = false, ModuleBonus = ModuleBonusMode.Off, SpecialModuleNames = false,
+            ModuleEffectsShown = 0, OneCellShown = 0,
             Contraband = ContrabandMode.Off, DesequencerChipType = false,
             NoFilter = false, ItemsLeft = false, RuinedStatus = false, DnaTrait = false, WineValue = false, BerryQuality = BerryQualityMode.Off,
             AnimalSex = false, AnimalAge = false, AnimalStatus = false, AnimalHealth = false, RatWeight = false, FishWeight = FishWeightMode.Off,
             RatDisease = RatAlertMode.Off, RatPrion = RatAlertMode.Off, RatGenes = RatGenesMode.Off, RatGenesShown = 0, Feed = FeedMode.Off,
             Calories = false, CassetteTracks = false, CassetteHave = CassetteHaveMode.Off, ModuleProgrammer = false,
-            ChipNames = false, ChipHave = ChipHaveMode.Off, AmmoCodes = false, GunStats = false, GunCondition = false, GunSuppressor = false, GunSize = false, GunModEffects = false,
+            ChipNames = false, ChipHave = ChipHaveMode.Off, AmmoCodes = false, GunStats = false, GunCondition = false, GunSuppressor = false, GunSize = false, GunCaliber = false,
+            GunModEffects = GunModEffectsMode.Off,
         };
     }
 
@@ -1579,6 +1610,40 @@ namespace ProbablyStolenItemQuickInfo
 
         static bool IsUnaligned(Line l) => l.Kind == LineKind.Columns && l.Text != null && l.Text.IndexOf(ColumnSeparator) >= 0;
 
+        /// <summary>有沒有放不下時可以拆成兩行的兩欄行（Line.ColumnsOrTwo：槍的口徑和大小）：LabelRenderer 只在有的時候才建量字的閉包。</summary>
+        internal static bool HasSplittableColumns(IReadOnlyList<Line> lines)
+        {
+            foreach (var l in lines)
+                if (IsUnaligned(l) && l.ValueTail != null) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 槍的口徑和大小同一行比物品寬時拆成兩行：口徑一行（淡藍）、大小一行（和只開大小時一樣的「大小 14」）。Claude 定的（只讀審查抓到的）：
+        /// 口徑那行的第二欄是前綴加數值，常比六項的都寬；不拆的話直放的槍上，俄文、波蘭文的六項會被它拖成短前綴（1.12.0 放得下長的），
+        /// 日、德、法、西文會伸出 2 格寬的槍。
+        /// 做法：先照它在的樣子對齊（AlignColumns；它可能是第一欄最寬的），排法只讓其他行決定（ChooseForm 不看它），那個排法下它自己放得下就留著
+        /// （之後整框的 ChooseForm 照舊算它，結果一樣），放不下才換成兩行。在 AlignColumns 前面叫；沒有這種行、或不用拆時直接回 lines。
+        /// available、gap、measure 和 ChooseForm、AlignColumns 的一樣。
+        /// </summary>
+        internal static List<Line> SplitWideColumns(List<Line> lines, float available, float gap, Func<string, bool, float> measure)
+        {
+            int at = lines.FindIndex(l => IsUnaligned(l) && l.ValueTail != null);
+            if (at < 0) return lines;
+            var others = new List<Line>(AlignColumns(lines, gap, measure));
+            var row = others[at];
+            others.RemoveAt(at);
+            string shown = ChooseForm(others, available, measure) == LabelForm.Normal ? row.Text : row.Short;
+            if (measure(shown, true) <= available + FitTolerance) return lines;
+            string tail = lines[at].ValueTail;
+            int cut = tail.IndexOf(ColumnSeparator);
+            string prefix = tail.Substring(0, cut);
+            var result = new List<Line>(lines);
+            result[at] = new Line(lines[at].ValueHead, LineColor.NameBlue);
+            result.Insert(at + 1, Line.Prefixed(prefix, prefix, tail.Substring(cut + 1)));
+            return result;
+        }
+
         /// <summary>分隔前面那段（沒有分隔時整行）。</summary>
         static string FirstColumn(string text)
         {
@@ -1848,10 +1913,10 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 白天按次用電的機器用一次要多少電（kJ），照按鈕的順序：瓶子印表機寫已經解鎖的幾種（小瓶一定有，一般、大瓶解鎖了才列：
-        /// MachineBottlePrinter.IsNormalUnlocked／IsLargeUnlocked），改造體掃描器、箱子販賣機各一個；其他機器是空的。
-        /// 量由呼叫端從遊戲的常數給（MachineBottlePrinter.SMALL_PRINT_COST 這些；箱子販賣機遊戲寫死 1，MachineLogic.BoxDispenserUse）。
+        /// MachineBottlePrinter.IsNormalUnlocked／IsLargeUnlocked），改造體掃描器一個；其他機器是空的。
+        /// 量由呼叫端從遊戲的常數給（MachineBottlePrinter.SMALL_PRINT_COST 這些）。
         /// </summary>
-        internal static List<int> PerUseEnergies(string identifier, bool normalUnlocked, bool largeUnlocked, int small, int normal, int large, int scan, int box)
+        internal static List<int> PerUseEnergies(string identifier, bool normalUnlocked, bool largeUnlocked, int small, int normal, int large, int scan)
         {
             var list = new List<int>(3);
             switch (identifier)
@@ -1862,7 +1927,6 @@ namespace ProbablyStolenItemQuickInfo
                     if (largeUnlocked) list.Add(large);
                     break;
                 case MachineLogic.AugScannerId: list.Add(scan); break;
-                case MachineLogic.BoxDispenserId: list.Add(box); break;
             }
             return list;
         }
@@ -2224,7 +2288,8 @@ namespace ProbablyStolenItemQuickInfo
             {
                 string purity = PurityText(w.Purity, d.WaterPurity);
                 string name = d.LiquidName != LiquidNameMode.Off ? s.LiquidName(w.MainId, w.MainName) : null;
-                var line = LiquidLine(name, purity, d.LiquidName);
+                // 短名表認得的液體：名稱那段不換行、伸出去；認不得的寫遊戲的全名，照「長文字換行」
+                var line = LiquidLine(name, purity, d.LiquidName, LiquidIndex(w.MainId) >= 0);
                 if (line.HasValue) lines.Add(line.Value);
             }
             if (WritesVolume(d.WaterVolume, w.VolumeUl))
@@ -2235,15 +2300,17 @@ namespace ProbablyStolenItemQuickInfo
         /// 純度那行：name＝液體名稱（「顯示液體名稱」不顯示、或認不得又沒有遊戲名稱時是 null），purity＝純度的字（「顯示純度」不顯示時是 null）。
         /// - 兩個都有：同一行（Line.LiquidPair），純度前「水 98.5%」、純度後「98.5% 水」；比物品寬時排的時候拆兩行（SplitLiquidNames）。
         /// - 只有純度：照 1.11.1 以前一樣，沒有前綴的一行「98.5%」。
-        /// - 只有名稱（純度關著）：名稱單獨一行，比物品寬時照「長文字換行」換行（認不得的液體寫遊戲的全名）。
+        /// - 只有名稱（純度關著）：名稱單獨一行；認不得的液體（遊戲的全名）比物品寬時照「長文字換行」換行，
+        ///   短名表認得的（shortName）不換、伸出去（1.13.0，大字時一格寬的瓶子不會切成「Wat」「er」，和數字一樣伸出去）。
         /// - 都沒有：沒有這行（回 null）。設定的說明（Tips.LiquidName）用同一個組法，說明的例子和資訊框畫的字一樣。
+        /// shortName＝名稱是短名表的字（Rules.LiquidIndex 認得那個識別值）；拆兩行時的名稱那段也照它（Line.NameWraps，SplitLiquidNames）。
         /// </summary>
-        internal static Line? LiquidLine(string name, string purity, LiquidNameMode mode)
+        internal static Line? LiquidLine(string name, string purity, LiquidNameMode mode, bool shortName)
         {
             bool hasName = mode != LiquidNameMode.Off && !string.IsNullOrEmpty(name);
-            if (purity == null) return hasName ? Line.Wrapping(name, LineColor.White) : (Line?)null;
+            if (purity == null) return !hasName ? (Line?)null : shortName ? new Line(name) : Line.Wrapping(name, LineColor.White);
             if (!hasName) return new Line(purity);
-            return Line.LiquidPair(name, purity, mode == LiquidNameMode.BeforePurity);
+            return Line.LiquidPair(name, purity, mode == LiquidNameMode.BeforePurity, !shortName);
         }
 
         /// <summary>有沒有液體名稱和純度同一行的行（Line.IsLiquidPair）：LabelRenderer 只在有的時候才建量字的閉包、叫 SplitLiquidNames。</summary>
@@ -2259,7 +2326,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 由上往下照 Line.LiquidPair 記的兩段（純度前：名稱、純度；純度後：純度、名稱），放在原本那行的位置；其他行不動。
         /// 只看這一行自己放不放得下，不經過 ChooseForm：決定 48 的拆兩行是整個框一起換短、有前綴的行全部拆開，
         /// 用它的話一格寬的瓶子上贓物的熱度、兩格寬機器上的成品數也會被連帶拆開。不看「長文字換行」（同一行放不下才獨立一行）。
-        /// 拆出來的名稱那段照「長文字換行」換行（Line.Wrapping：認不得的液體寫遊戲的全名），純度那段不換（「70.00%」從中間斷開就看不懂了）。
+        /// 拆出來的名稱那段：認不得的液體（Line.NameWraps，遊戲的全名）照「長文字換行」換行（Line.Wrapping）；短名表認得的不換（1.13.0，
+        /// 短名是照中字級量到放得進一格寬的，大字時伸出去，和純度、液量一樣，不從字母中間切開）。純度那段不換（「70.00%」從中間斷開就看不懂了）。
         /// 一格寬的瓶子（小瓶 1x2）中字級時名稱、純度一定拆成兩行（加上液量是三行）：一格寬可用 14.65，「水 98.5%」就放不下。
         /// measure＝量一行字的寬（資訊框的字級，第二個參數是「這行有格式標籤」，這種行一律沒有）。剛好等寬算放得下。沒有要拆的行時直接回 lines（不配置）：
         /// 呼叫端（LabelRenderer.FillInfo）用「回傳的是不是同一個清單」判斷拆了沒，拆了才讓拆出來的名稱那段跟著「長文字換行」（LiquidPair 本身不標 Wraps）。
@@ -2282,11 +2350,14 @@ namespace ProbablyStolenItemQuickInfo
                     for (int j = 0; j < i; j++) result.Add(lines[j]);
                 }
                 bool nameFirst = l.Kind == LineKind.LiquidNameBefore;
-                result.Add(nameFirst ? Line.Wrapping(l.ValueHead, l.Color) : new Line(l.ValueHead, l.Color));
-                result.Add(nameFirst ? new Line(l.ValueTail, l.Color) : Line.Wrapping(l.ValueTail, l.Color));
+                result.Add(nameFirst ? NamePiece(l.ValueHead, l) : new Line(l.ValueHead, l.Color));
+                result.Add(nameFirst ? new Line(l.ValueTail, l.Color) : NamePiece(l.ValueTail, l));
             }
             return result ?? lines;
         }
+
+        /// <summary>拆出來的名稱那段（SplitLiquidNames）：認不得的液體照「長文字換行」（Line.Wrapping），短名表的一般一行、不換。</summary>
+        static Line NamePiece(string name, Line pair) => pair.NameWraps ? Line.Wrapping(name, pair.Color) : new Line(name, pair.Color);
 
         /// <summary>
         /// 遊戲的 41 種液體的識別值（Liquid.SetIdentifier 的值，101-Rev5 反編譯 Liquid.cs，順序照 Liquid.Liquids）：短名表（Strings.Liquids，csv 的 info_liquid_&lt;識別值&gt;）

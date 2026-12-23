@@ -974,7 +974,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 輸出區在第幾格（照 MachineHelper.GetBodyStorage 與各機器視窗建構時的面板順序，0 都是電池）。只列有電池槽的機器
-        /// （機器標籤只畫在有電池槽的，化學製劑成型機、自動屠宰機沒有電池槽）：熔爐 3、印表機 4、瓶子印表機 1、箱子販賣機 1、
+        /// （機器標籤只畫在有電池槽的，化學製劑成型機、自動屠宰機沒有電池槽）：熔爐 3、印表機 4、瓶子印表機 1、
         /// 解序器 4、DNA 編輯器 6（「輸出」那格，做完的資料碟退到這裡；4 是放空白資料碟的格）、水耕機 4。
         /// 決定 541：回收機 3、拆解機 3（MachineRecycler、MachineDeconstructor 的 CreateMachineInventoryWindow：0 電池、1 模組、2 輸入、3 產出、4 說明）、
         /// 彈藥復裝機 5（子彈的產出，MachineAmmoPress.OUTPUT_STORAGE_INDEX；清洗產出的 7 另外看 ExtraOutputSlot，兩格合計一個數）。沒有輸出區回 -1。
@@ -984,7 +984,6 @@ namespace ProbablyStolenItemQuickInfo
             "furnace" => 3,
             "printer" => 4,
             "bottle_printer" => 1,
-            "box_dispenser" => 1,
             "desequencer" => 4,
             "plant_dna_manipulator" => 6,
             "hydroponic" => 4,
@@ -1028,12 +1027,9 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 白天按次用電的機器（沒有 machinery_drawn_power，每晚不收錢；接電流轉換器時電那行寫用一次的價錢，Rules.PerUseEnergies）：
-        /// 瓶子印表機、改造體掃描器、箱子販賣機。
+        /// 瓶子印表機、改造體掃描器。
         /// </summary>
-        internal const string BottlePrinterId = "bottle_printer", AugScannerId = "aug_scanner", BoxDispenserId = "box_dispenser";
-
-        /// <summary>箱子販賣機按一次用多少電（kJ）：遊戲在按鈕的處理裡寫死 1（MachineBoxDispenser，沒有常數），照抄。</summary>
-        internal const int BoxDispenserUse = 1;
+        internal const string BottlePrinterId = "bottle_printer", AugScannerId = "aug_scanner";
 
         /// <summary>高級渦輪增壓器儲能到多少就不再充（MachineTurboBoosterAdv.POWER_TARGET，照抄遊戲寫死的數字）。</summary>
         internal const int TurboPowerTarget = 15;
@@ -1045,7 +1041,7 @@ namespace ProbablyStolenItemQuickInfo
         /// - 高級渦輪增壓器（turbo_booster_adv）：儲能 ≥ 15 時 0（每晚處理只把它設成準備好，不扣電），不然是 drawnPower
         ///   （遊戲寫死扣 5，和 tag 一樣）。
         /// - 其他：drawnPower。認得的機器、超科技渦輪增壓器（充能速度就是 tag）、警報系統、幻影投影機、別的 mod 的機器（和紅字、
-        ///   遊戲提示框的假設一樣，當作每晚都扣）。沒有這個 tag 的（瓶子印表機、箱子販賣機、改造體掃描器）自然是 0。
+        ///   遊戲提示框的假設一樣，當作每晚都扣）。沒有這個 tag 的（瓶子印表機、改造體掃描器）自然是 0。
         /// 今晚會不會真的運作另外看（Rules.TonightDraw）。負數當 0。
         /// </summary>
         internal static int NightlyPowerUse(string identifier, int drawnPower, int turboCharge)

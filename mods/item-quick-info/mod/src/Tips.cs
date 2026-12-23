@@ -12,7 +12,7 @@ namespace ProbablyStolenItemQuickInfo
     /// 決定 637 加掃描器頁的要求有水質掃描器 RequireAquaScan、要求有基因掃描器 RequireGeneScanner（39 條），決定 633 液量 WaterVolume 多一個空容器的例子；
     /// 1.11.0 第二段加槍械頁的 7 條（晶片名稱 PrinterChipNames、「已有」PrinterChipHaveOne、彈藥 AmmoCodes、狀態 FirearmCondition、消音器 FirearmSuppressor、
     /// 大小 FirearmSize、槍械模組的加減 GunModEffects；槍械數值的說明沒有例子，46 條）；1.12.0 加液體頁的液體名稱 LiquidName（47 條，例子跟著目前的「顯示純度」位數）、
-    /// 第二段加物品頁的違禁品等級 ContrabandLevel、密碼解序器晶片種類 DesequencerChipType（49 條）；
+    /// 第二段加物品頁的違禁品等級 ContrabandLevel、密碼解序器晶片種類 DesequencerChipType（49 條）；1.13.0 加槍械頁的口徑 FirearmCaliber（50 條）；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -95,7 +95,7 @@ namespace ProbablyStolenItemQuickInfo
             if (format == PurityFormat.Off) format = PurityFormat.OneDecimal;
             string purity = Rules.PurityText(ExamplePurity, format), water = s.LiquidName(Rules.LiquidIds[0], null);
             return Loc.Get("cfg_liquid_name_tip",
-                Rules.LiquidLine(water, purity, LiquidNameMode.BeforePurity).Value.Text, Rules.LiquidLine(water, purity, LiquidNameMode.AfterPurity).Value.Text);
+                Rules.LiquidLine(water, purity, LiquidNameMode.BeforePurity, true).Value.Text, Rules.LiquidLine(water, purity, LiquidNameMode.AfterPurity, true).Value.Text);
         }
 
         /// <summary>純度的例子（同一瓶 9852 照三種位數寫；液體名稱的例子也用它）。</summary>
@@ -467,13 +467,17 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>「顯示槍械大小」：{0}＝資訊框那行「大小 14」（FirearmRules.SizeLine，和資訊框同一個組法）。</summary>
         internal static string FirearmSize(Strings s) => Loc.Get("cfg_firearm_size_tip", FirearmRules.SizeLine(s, FirearmRules.ExampleSize).Text);
 
+        /// <summary>「顯示槍械口徑」（1.13.0）：{0}＝「10mm」（FirearmRules.CaliberText，和資訊框同一個寫法；8 種語言一樣）。</summary>
+        internal static string FirearmCaliber(Strings s) => Loc.Get("cfg_firearm_caliber_tip", FirearmRules.CaliberText(FirearmRules.ExampleCaliber));
+
         /// <summary>
         /// 「顯示槍械模組的加減」：{0}＝變倍瞄準鏡加的那行（長前綴：「風格+精準+」「Style+Acc+」）、{1}＝減的那行（「工學-」「Ergo-」），
-        /// 和資訊框同一個組法（FirearmRules.ModLines）；項目之間的零寬空格（換行用的，Rules.ItemSeparator）拿掉，說明裡照字面一串。
+        /// 和資訊框同一個組法（FirearmRules.ModLines，選「全部」的兩行）；項目之間的零寬空格（換行用的，Rules.ItemSeparator）拿掉，說明裡照字面一串。
+        /// 1.13.0 改三選一：說明後面加三個選項各一行，直接寫在 csv，沒有佔位符。
         /// </summary>
         internal static string GunModEffects(Strings s)
         {
-            var lines = FirearmRules.ModLines(s, FirearmRules.ExampleModPercent, FirearmRules.ExampleModFixed);
+            var lines = FirearmRules.ModLines(s, FirearmRules.ExampleModPercent, FirearmRules.ExampleModFixed, GunModEffectsMode.All);
             string plus = lines != null && lines.Count > 0 ? NoSeparator(lines[0].Text) : "";
             string minus = lines != null && lines.Count > 1 ? NoSeparator(lines[1].Text) : "";
             return Loc.Get("cfg_gun_mod_effects_tip", plus, minus);

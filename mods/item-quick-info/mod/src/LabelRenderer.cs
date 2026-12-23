@@ -1245,6 +1245,9 @@ namespace ProbablyStolenItemQuickInfo
             // 只有真的有這種行才叫（建量字的閉包）；換好的行沒有分隔，Key 照舊用換之前的內容比
             if (Rules.HasColumnsLine(lines))
             {
+                // 槍的口徑和大小同一行比物品寬時先拆成兩行，免得它害六項整框換短前綴（Rules.SplitWideColumns）
+                if (!float.IsInfinity(itemWidth) && Rules.HasSplittableColumns(lines))
+                    lines = SplitColumnsFor(layer, lines, itemWidth - 2f * Rules.Padding(lines, style.InfoSize, style.NameSize), style);
                 lines = AlignColumnsFor(layer, lines, style);
                 if (layer.Measure != null) layer.Measure.text = ""; // 量完清掉，不畫出東西
             }
@@ -1262,7 +1265,8 @@ namespace ProbablyStolenItemQuickInfo
                 {
                     var split = SplitLiquidFor(layer, lines, available, style);
                     // 真的拆了（回傳新的清單）：拆出來的名稱那段（Line.Wrapping）跟著「長文字換行」，下面才叫 WrapInfoLines。
-                    // 液體那行本身不標 Wraps（沒拆時整行放得下，不用再量一次）；拆不拆只看那一行、物品寬與字級，這些都在 Key 裡，快取照舊對
+                    // 液體那行本身不標 Wraps（沒拆時整行放得下，不用再量一次）；拆不拆只看那一行、物品寬與字級，這些都在 Key 裡，快取照舊對。
+                    // 短名表的液體拆出來的名稱那段不換行（Line.NameWraps）：WrapInfoLines 走一遍找不到要換的行，照原樣回來
                     if (!ReferenceEquals(split, lines)) wraps = true;
                     lines = split;
                 }
@@ -1314,6 +1318,12 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         static List<Line> AlignColumnsFor(Layer layer, List<Line> lines, LabelStyle style) =>
             Rules.AlignColumns(lines, style.InfoSize * Rules.ColumnGapRatio, (s, rich) => MeasureWidth(layer, s, style.Font, style.InfoSize, rich));
+
+        /// <summary>
+        /// 口徑和大小同一行放不下時拆兩行（Rules.SplitWideColumns）的量法：和 ChooseFormFor、AlignColumnsFor 一樣。不寫在呼叫端本體的原因見 ChooseFormFor。
+        /// </summary>
+        static List<Line> SplitColumnsFor(Layer layer, List<Line> lines, float available, LabelStyle style) =>
+            Rules.SplitWideColumns(lines, available, style.InfoSize * Rules.ColumnGapRatio, (s, rich) => MeasureWidth(layer, s, style.Font, style.InfoSize, rich));
 
         /// <summary>
         /// 液體名稱和純度同一行放不下時拆兩行（Rules.SplitLiquidNames）的量法：用資訊框的字級量。不寫在呼叫端本體的原因見 ChooseFormFor。
@@ -1741,6 +1751,8 @@ namespace ProbablyStolenItemQuickInfo
                 if (l.Kind != LineKind.Normal) sb.Append('\u0003').Append((int)l.Kind);
                 // 數值分兩段的行（熱度接綠字）：拆兩行以後數值還放不下時再拆的兩段也進快取（分隔用控制字元 6）
                 if (l.ValueTail != null) sb.Append((char)6).Append(l.ValueHead).Append((char)6).Append(l.ValueTail);
+                // 液體名稱和純度同一行拆開時名稱那段換不換行（短名不換、認不得的全名照「長文字換行」）：同一個字兩種排法不同，也進快取（控制字元 7）
+                if (l.NameWraps) sb.Append((char)7);
                 // 有格式標籤但種類不是 Rich 的行（行首 ♂ ♀＋兩種顏色）：打不打開格式標籤也進快取（分隔用控制字元 5）
                 if (l.RichText && l.Kind != LineKind.Rich) sb.Append((char)5);
                 if (l.Kind == LineKind.RechargerBattery) recharger = true;

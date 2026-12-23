@@ -12,6 +12,13 @@ namespace ProbablyStolenItemQuickInfo
     enum ChipHaveMode { Off, ChipsOnly, WithProgrammable }
 
     /// <summary>
+    /// 「顯示槍械模組的加減」的三選一（1.13.0，設定 ShowGunModEffects；1.12.0 以前是開關）：Off＝不寫；BestOnly＝只寫提高最多的一項（FirearmRules.BestStat，
+    /// 減的那行不寫）；All（預設）＝加、減兩行照決定 656、685。舊的 true 搬成 All、false 搬成 Off（SettingDefs.ChoiceFromToggle），更新後畫面不變。
+    /// 存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum GunModEffectsMode { Off, BestOnly, All }
+
+    /// <summary>
     /// 槍的六項（遊戲 GunHelper.CreateTooltip 的順序：火力、風格、可靠性、後坐力控制、人體工學、精準度）。數字也是 Strings.GunStats 與
     /// FirearmRules.StatTags、ModPercentTags、ModBaseTags 的位置；決定 664 的兩欄是 0／1、2／3、4／5 各一行。
     /// </summary>
@@ -106,7 +113,7 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 一把槍讀到的資料（FirearmReader.ReadGun 從遊戲讀）：六項的目前值與基礎值（GUN_CURRENT_*_TAG、GUN_*_TAG）、狀態、消音、大小。
+    /// 一把槍讀到的資料（FirearmReader.ReadGun 從遊戲讀）：六項的目前值與基礎值（GUN_CURRENT_*_TAG、GUN_*_TAG）、狀態、消音、大小、口徑（1.13.0）。
     /// </summary>
     sealed class GunInfo
     {
@@ -118,11 +125,14 @@ namespace ProbablyStolenItemQuickInfo
         public int Suppressed;
         /// <summary>GUN_SIZE_TAG：裝上零件後佔的格數（遊戲 GetModifiedItemSize）；0 以下不寫。</summary>
         public int Size;
+        /// <summary>GUN_CALIBER_TAG（1.13.0，遊戲 GunHelper.InitGun 設，子彈也是這個 tag）：FirearmRules.CaliberText 認得的才寫；「顯示槍械口徑」關著時是 0。</summary>
+        public int Caliber;
     }
 
     /// <summary>
     /// 印表機晶片、彈藥、槍、槍械模組（1.11.0 第二段）。不碰 Unity、不碰遊戲的型別（離線測試也編這個檔）：
-    /// 子彈代碼的組法、晶片的短名表與資訊框的行、「已有」的記憶解析、槍的六項與兩欄的行、槍械模組的加減兩行。
+    /// 子彈代碼的組法、晶片的短名表與資訊框的行、「已有」的記憶解析、槍的六項與兩欄的行、槍械模組的加減兩行；
+    /// 1.13.0 加槍的口徑與大小同一行、槍械模組「只寫最好的」挑哪一項。
     /// 從遊戲讀 tag、建暫時的物品查產品的那一半在 FirearmReader；兩欄的對齊（TextMeshPro 的 &lt;pos&gt;）在 Rules.AlignColumns（要量字寬，LabelRenderer 叫）。
     /// </summary>
     static class FirearmRules
@@ -431,12 +441,15 @@ namespace ProbablyStolenItemQuickInfo
             FishRules.Colored(prefix + " " + current.ToString(CultureInfo.InvariantCulture), StatColor(current, baseValue));
 
         /// <summary>
-        /// 槍的資訊框，由上往下：狀態、消音器、大小（各自一行、各自一個開關），然後六項三行（各自跟「顯示槍械數值」）：
+        /// 槍的資訊框，由上往下：狀態、消音器、口徑與大小（各自一個開關），然後六項三行（各自跟「顯示槍械數值」）：
         /// - 狀態：遊戲的字（Strings.GunConditions），白字（Claude 定的：遊戲提示框的狀態不另外上色）；比槍寬時照「長文字換行」換行（俄文、法文的字長）。
         /// - 消音器：1 簡易消音器、2 消音器（遊戲的物品名稱 item_silencer_makeshift_name、item_silencer_name），0 不寫；白字、照「長文字換行」換行（Claude 定的）。
-        /// - 大小：「大小 14」（前綴是遊戲的 mech_gun_size，長短一樣，Claude 定的；Line.Prefixed，一格寬放不下時拆兩行，槍都很寬、照理用不到）。0 以下不寫。
+        /// - 口徑與大小（1.13.0）：兩個都有時同一行兩欄（CaliberSizeRow：淡藍的口徑、白的「大小 14」，第二欄和六項的第二欄對齊）；
+        ///   只有口徑時口徑自己一行（淡藍、沒有前綴、長短一樣、不換行），只有大小時照 1.12.0 的大小那行（SizeLine）。
+        ///   口徑照 CaliberText（.22、10mm、12G、.45），認不得的當作沒有；大小 0 以下當作沒有。
+        /// - 大小：「大小 14」（前綴是遊戲的 mech_gun_size，長短一樣，Claude 定的；Line.Prefixed，一格寬放不下時拆兩行，槍都很寬、照理用不到）。
         /// - 六項：兩項一行（火力／風格、可靠性／後坐力控制、人體工學／精準度），LineKind.Columns：第一欄與第二欄用 Rules.ColumnSeparator 隔開，
-        ///   LabelRenderer 量好三行第一欄最寬的寬，換成 TextMeshPro 的 &lt;pos&gt;（Rules.AlignColumns）。前綴照「前綴長短」（長的是兩個字的短詞，短的一個字），
+        ///   LabelRenderer 量好同一框所有兩欄的行第一欄最寬的寬，換成 TextMeshPro 的 &lt;pos&gt;（Rules.AlignColumns）。前綴照「前綴長短」（長的是兩個字的短詞，短的一個字），
         ///   長的放不下時整框換短（那套：Text 與 Short 不同，Rules.ChooseForm 照對齊後的寬判斷）。每一項自己的顏色（StatColor）。
         /// 都沒有時回 null。
         /// </summary>
@@ -448,10 +461,28 @@ namespace ProbablyStolenItemQuickInfo
                 lines.Add(Line.Wrapping(s.GunConditions[g.Condition], LineColor.White));
             var suppressor = d.GunSuppressor ? SuppressorText(s, g.Suppressed) : null;
             if (suppressor != null) lines.Add(Line.Wrapping(suppressor, LineColor.White));
-            if (d.GunSize && g.Size > 0) lines.Add(SizeLine(s, g.Size));
+            string caliber = d.GunCaliber ? CaliberText(g.Caliber) : null;
+            bool size = d.GunSize && g.Size > 0;
+            if (caliber != null && size) lines.Add(CaliberSizeRow(s, caliber, g.Size));
+            else if (caliber != null) lines.Add(new Line(caliber, LineColor.NameBlue));
+            else if (size) lines.Add(SizeLine(s, g.Size));
             if (d.GunStats)
                 for (int i = 0; i < StatCount; i += 2) lines.Add(StatRow(s, g, i));
             return lines.Count > 0 ? lines : null;
+        }
+
+        /// <summary>
+        /// 口徑和大小同一行（1.13.0，示意圖 caliber-options-zh.png 的 B）：Line.Columns，第一欄口徑（淡藍 LineColor.NameBlue，和子彈的代碼同一個顏色）、
+        /// 第二欄大小（白，字和 SizeLine 一樣「大小 14」），每一欄自己包 &lt;color&gt;。長短兩份都組（大小的前綴長短一樣，但 Rules.AlignColumns 對長、短各自對齊，
+        /// 和六項的兩欄放在同一框時要跟著同一份）。六項關著時照樣兩欄（只對齊這一行）。
+        /// 比槍寬時拆成口徑、大小兩行（Rules.SplitWideColumns，Claude 定的），不會害六項換成短前綴。
+        /// </summary>
+        internal static Line CaliberSizeRow(Strings s, string caliber, int size)
+        {
+            string value = size.ToString(CultureInfo.InvariantCulture);
+            string first = FishRules.Colored(caliber, LineColor.NameBlue) + Rules.ColumnSeparator;
+            return Line.ColumnsOrTwo(first + FishRules.Colored(s.GunSize + " " + value, LineColor.White),
+                first + FishRules.Colored(s.Short.GunSize + " " + value, LineColor.White), caliber, s.GunSize, value);
         }
 
         /// <summary>消音那行的字：1 簡易消音器、2（以上）消音器，0 以下 null。</summary>
@@ -499,12 +530,19 @@ namespace ProbablyStolenItemQuickInfo
         /// 短的還放不下才照「長文字換行」換行（LineKind.Items：項目之間夾 Rules.ItemSeparator（零寬空格），換行只在項目之間斷，Rules.WrapItems；
         /// 換行在 ChooseForm、Rules.Rows 之後，換的是選好的那一份）。
         /// 特殊零件（special_mod 那 7 個）也一樣只寫加減、不寫名稱。percent、fixedBonus 是六項的百分比與固定加成（順序照 GunStat）。
+        /// mode（1.13.0）：All 是上面這樣；BestOnly 只寫提高最多的那一項一行（BestStat；綠、長短兩份前綴，例如「精準+」「準+」），減的那行不寫，
+        /// 沒有任何一項提高時回 null；Off 回 null（呼叫端本來就不叫）。
         /// </summary>
-        internal static List<Line> ModLines(Strings s, int[] percent, int[] fixedBonus)
+        internal static List<Line> ModLines(Strings s, int[] percent, int[] fixedBonus, GunModEffectsMode mode = GunModEffectsMode.All)
         {
-            if (percent == null || fixedBonus == null) return null;
-            string plus = null, minus = null, plusShort = null, minusShort = null;
+            if (percent == null || fixedBonus == null || mode == GunModEffectsMode.Off) return null;
             string[] prefixes = s.GunStats, shorts = s.Short.GunStats;
+            if (mode == GunModEffectsMode.BestOnly)
+            {
+                int best = BestStat(percent, fixedBonus);
+                return best < 0 ? null : new List<Line>(1) { Line.Items(prefixes[best] + "+", shorts[best] + "+", LineColor.Green) };
+            }
+            string plus = null, minus = null, plusShort = null, minusShort = null;
             for (int i = 0; i < StatCount; i++)
             {
                 Direction(i < percent.Length ? percent[i] : 0, i < fixedBonus.Length ? fixedBonus[i] : 0, out bool raises, out bool lowers);
@@ -526,6 +564,35 @@ namespace ProbablyStolenItemQuickInfo
             return lines;
         }
 
+        /// <summary>
+        /// 「只寫最好的」寫哪一項（1.13.0）：固定加成（MOD_BASE_*_TAG）裡最大的正值那項；遊戲的 37 種查過，百分比排出來的名次和固定加成一樣（離線測試讀得到反編譯時也核對），
+        /// 所以比固定加成就好。平手時：同分的裡面有風格以外的，就不選風格（風格和別項一樣高時讓位）；其他平手照遊戲提示框的順序（GunStat 的宣告順序）
+        /// 取前面那項（前握把的後坐力控制與人體工學一樣高，寫後坐力控制）。固定加成沒有任何一項是正的、但百分比有正的（遊戲沒有這種，別的 mod 可能有）時，
+        /// 改用百分比照同一套規則比（主線定的）。都沒有正的回 -1。不配置。
+        /// </summary>
+        internal static int BestStat(int[] percent, int[] fixedBonus)
+        {
+            int best = BestOf(fixedBonus);
+            return best >= 0 ? best : BestOf(percent);
+        }
+
+        /// <summary>
+        /// 一組六項裡最大的正值的位置（BestStat 用）：照 GunStat 的順序走，比目前的大就換；一樣大時只有目前選的是風格才換成這一項（風格讓位），
+        /// 所以平手時風格以外的取前面那項。沒有正的回 -1。
+        /// </summary>
+        static int BestOf(int[] values)
+        {
+            if (values == null) return -1;
+            int best = -1;
+            int n = Math.Min(StatCount, values.Length);
+            for (int i = 0; i < n; i++)
+            {
+                if (values[i] <= 0) continue;
+                if (best < 0 || values[i] > values[best] || (values[i] == values[best] && best == (int)GunStat.Style)) best = i;
+            }
+            return best;
+        }
+
         /// <summary>接一項（中間夾 Rules.ItemSeparator，畫出來看不到，換行時從這裡斷）。</summary>
         static string AppendItem(string line, string item) => line == null ? item : line + Rules.ItemSeparator + item;
 
@@ -537,5 +604,8 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>「顯示槍械大小」說明的例子。</summary>
         internal const int ExampleSize = 14;
+
+        /// <summary>「顯示槍械口徑」說明的例子（1.13.0，{0}＝CaliberText 的「10mm」）。</summary>
+        internal const int ExampleCaliber = Caliber10;
     }
 }

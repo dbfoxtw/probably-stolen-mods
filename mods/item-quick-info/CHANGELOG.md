@@ -1,5 +1,27 @@
 # 版本紀錄（Changelog）
 
+## v1.13.0（2026-12-23）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 槍械寫口徑：淡藍字，和大小同一行，例如 `10mm　大小 12`；同一行放不下時（例如大字、直放的窄槍）口徑和大小各自一行。新設定「顯示槍械口徑」（槍械頁，「顯示彈藥的口徑與種類」下面），預設開。
+- 「顯示槍械模組的加減」從開關改成三選一：不顯示／只寫最好的／全部（預設）。「只寫最好的」只寫提高最多的一項；風格和別項一樣高時寫別項。更新前開著的是「全部」、關著的是「不顯示」。
+- 新設定「顯示哪些模組效果」（物品頁，「顯示模組加成」下面）：九種效果各自勾，預設全勾。「顯示模組加成」選「數值＋效果」時才有作用。
+- 新設定「顯示1×1物品的資訊」（一般頁，「長文字換行」下面）：只佔一格的物品分成彈藥、槍械模組、3D印表機晶片、藥品、液體容器、食物、魚卵、其他八種，預設全勾。沒勾的整個資訊框都不顯示，包括違禁品等級和贓物熱度；取的名稱和狀態圖示照舊。
+- 上面兩個新設定和「顯示哪些基因」：按設定上的按鈕，會在設定視窗旁邊打開清單，在裡面勾選，也有「全選」「全取消」。「顯示哪些基因」以前是一排小按鈕。
+- 修正：「文字大小」選「大」或「特大」時，一格寬的瓶子上液體名稱會從中間切成兩行。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- Firearms show their caliber, in light blue on the same line as the size, e.g. `10mm  Size 12`; when they don't fit on one line (e.g. large text, or a narrow firearm turned upright), each gets its own line. New setting Show firearm caliber (Firearms tab, below Show ammo caliber and type), on by default.
+- Show gun mod effects is now a choice of three instead of a switch: Off / Best only / All (default). Best only shows just the stat the gun mod raises the most; if Style ties with another stat, it shows the other one. If it was on before updating, it's All now; if it was off, it's Off.
+- New setting Module effects to show (Items tab, below Show module bonuses): tick each of the nine effects; all are ticked by default. It only matters when Show module bonuses is set to Values + effects.
+- New setting Show info on 1x1 items (General tab, below Wrap long text): items that take up a single square come in eight kinds (Ammunition, Gun mods, 3D Printer Chips, Drugs, Liquid containers, Food, Roe and Everything else), all ticked by default. Unticked kinds show no info box at all, not even contraband level or stolen heat; the names you gave items and the status icons still show.
+- The two new settings above and Genes to show: click the button in the settings to open a list next to the settings window, where you tick what you want; there are Select all and Clear all buttons too. Genes to show used to be a row of small buttons.
+- Fixed: with Text size set to Large or Extra large, liquid names on bottles one square wide were cut in the middle into two lines.
+
 ## v1.12.0（2026-12-22）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）

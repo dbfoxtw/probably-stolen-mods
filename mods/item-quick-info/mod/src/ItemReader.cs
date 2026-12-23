@@ -433,7 +433,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 熱度移到資訊框最上面（名稱與原因行下面，Rules.WithExtras），違禁品等級接在熱度下面（1.12.0）。
         /// - 自製反應爐：今晚爆炸、完好度、存的電（Rules.ReactorLines，跟著「顯示反應爐」），取過名的前面照「顯示其他物品名稱」加名稱。
         /// - 模組：泛用模組與神經核心三項加成裡最高的那項（ModuleRules.Lines，跟著「顯示模組加成」的三選一），
-        ///   「數值＋效果」時上面再接隨機效果一個一行，取過名的前面照「顯示其他物品名稱」加名稱；資訊框貼在形狀最長的那一橫排（LabelRenderer）。
+        ///   「數值＋效果」時上面再接隨機效果一個一行（1.13.0 起只寫「顯示哪些模組效果」勾著的），取過名的前面照「顯示其他物品名稱」加名稱；資訊框貼在形狀最長的那一橫排（LabelRenderer）。
         /// - 節點：模組加成那一行（ModuleRules.NodeLines，跟著「顯示模組加成」），效果永遠不寫；名稱照「顯示其他物品名稱」。
         /// - 機器電池槽裡的電流轉換器：和那台機器電那行一樣的電費（Rules.SlotConverterLines，跟著「顯示電量」）。
         /// - 特殊模組（機器專用模組）：短名一行（ModuleRules.SpecialLines，跟著「顯示特殊模組名稱」）；
@@ -444,6 +444,7 @@ namespace ProbablyStolenItemQuickInfo
         /// - 心智重編程器：充能、冷卻還剩幾天（Rules.MindLines，跟著「顯示心智重編程器」），用得上時 ✓。
         /// - 有熱量的物品：本來的行後面加熱量那行（FeedRules.CalorieLine，跟著「顯示熱量」；走魚那條路的不加），在 Read 裡、耐久這些前面。
         /// - 出門選背包視窗裡背包的選項（BackpackChoices）：選項是遊戲另外建的空物品，只畫真正背包取的名稱（照「顯示箱子名稱」），其他都不讀、沒有圖示。
+        /// - 只佔一格的物品（1.13.0）：「顯示1×1物品的資訊」沒勾的那一類只畫玩家取的名稱，狀態圖示照舊（OneCellNameOnly）；預設全勾時照下面這些畫。
         /// - 印表機晶片、子彈、彈藥復裝機的彈頭、槍、槍械模組（1.11.0 第二段，FirearmReader、FirearmRules）：晶片的「已有」與短名、子彈代碼、
         ///   槍的狀態、消音器、大小與六項、槍械模組的加減，各自跟槍械頁的開關。3D 印表機上插著的晶片在機器那條（MachineRules 填 MachineInfo.ChipName）。
         /// status：狀態圖示（ctx.Icons 時才算，不然是什麼都沒有）：機器照 MachineLogic.Status，水罐看濾材，
@@ -462,6 +463,10 @@ namespace ProbablyStolenItemQuickInfo
                 return Rules.ShowsName(NameKind.Container, ctx.D) && GeneralHelper.HasCustomName(backpack)
                     ? Rules.WithName(GeneralHelper.GetCustomName(backpack), true, null) : null;
             }
+            // 「顯示1×1物品的資訊」：預設全勾時只比這一個遮罩就過去（每 0.25 秒對畫面上每個物品都會走到）；
+            // 有取消勾的才看格數、只佔一格的才分類。沒勾的那一類不組資訊框（不先組好再丟），只剩名稱與狀態圖示（OneCellNameOnly）
+            if (ctx.D.OneCellShown != OneCellRules.AllShown && OneCellHidden(item, ctx.D.OneCellShown))
+                return OneCellNameOnly(item, ctx, out status);
             var body = ReadBody(item, ctx, out status, out var cage);
             // 熱量（1.8.0 第 ② 段）：有 CALORIE_VALUE_TAG 的都畫（不看物品種類 FOOD：飼料粒、工業魚飼料、夢帽菇、魚類邊角料也畫），
             // 接在那個物品本來的資訊後面（螢光莓的品質、取過的名稱這些），耐久這些（ReadExtras）前面；熱度照決定 490 在最上面。讀當下的 tag（收成的特性、分包的飼料會變）。
@@ -476,6 +481,52 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>食物的熱量（FoodItemHelper.CALORIE_VALUE_TAG，int、kcal；遊戲提示框有這個 tag 就寫熱量那行）。</summary>
         const string CalorieTag = "CALORIE_VALUE_TAG";
+
+        /// <summary>遊戲的物品種類（GameItem.IsGameItemType；itemTypes 是清單，線性找）：藥品、食物（「顯示1×1物品的資訊」的分類）。</summary>
+        const string MedicalItemType = "MEDICAL", FoodItemType = "FOOD";
+
+        /// <summary>
+        /// 這個物品是只佔一格、而且那一類沒勾：形狀是 modifiedShape（已經照旋轉、翻轉換過；屬性，不配置），null 時當作不是；
+        /// 寬高都是 1 才分類（OneCellKindOf）。只在「顯示1×1物品的資訊」有取消勾時叫（Read 先比遮罩）。
+        /// </summary>
+        static bool OneCellHidden(GameItem item, int shown)
+        {
+            var shape = item.modifiedShape;
+            if (shape == null || !OneCellRules.IsOneCell(shape.globalWidth, shape.globalHeight)) return false;
+            return !OneCellRules.Shows(shown, OneCellKindOf(item));
+        }
+
+        /// <summary>
+        /// 1×1 的物品是哪一類（先後在 OneCellRules.Classify，不碰 Unity、離線測試）：這裡只讀事實。七個都讀（IsTag、物品種類、FishReader.SpeciesOf 的查表，
+        /// 都不配置）：只有玩家取消勾了某一類、而且物品只佔一格時才走到，讀滿也便宜；判斷的先後才能整個放在不碰 Unity 的那一半。
+        /// 條件和各自那種物品的分支一樣：彈藥是子彈、彈頭、彈殼（FirearmReader），液體容器和 ReadWater 一樣（液體容器、不是酒瓶），
+        /// 藥品是有藥品純度的 tag 或種類是 MEDICAL，食物是有熱量的 tag 或種類是 FOOD（小顆的夢帽菇除外：OneCellRules.IsFood）。
+        /// </summary>
+        internal static OneCellKind OneCellKindOf(GameItem item) => OneCellRules.Classify(new OneCellFacts
+        {
+            Ammo = FirearmReader.IsAmmo(item) || FirearmReader.IsProjectile(item) || FirearmReader.IsCasing(item),
+            GunMod = FirearmReader.IsGunMod(item),
+            Chip = FirearmReader.IsChip(item),
+            Roe = FishReader.SpeciesOf(item) != null,
+            Liquid = item.IsTag(LiquidTag) && !item.IsTag(WineTag),
+            Drug = item.IsTag(DrugPurityTag) || item.IsGameItemType(MedicalItemType),
+            Food = OneCellRules.IsFood(item.identifier, item.IsGameItemType(FoodItemType), item.IsTag(CalorieTag)),
+        });
+
+        /// <summary>
+        /// 那一類沒勾的 1×1 物品：整個資訊框都不畫（違禁品等級、贓物熱度、使用次數這些任何物品都有的行也不寫），只剩玩家取的名稱
+        /// （照名稱的三個開關，和 ReadBody 最後接名稱的寫法一樣；只有名稱的標籤就只有那一行）。
+        /// 狀態圖示照舊、和勾著時一樣（魚卵可能有）：照常駐那條路的 ReadStatus 算（Claude 定的：和 ReadBody 同一套判斷，不組任何一行；
+        /// 1×1 的物品沒有機器、箱子），狀態圖示這一輪不畫（ctx.Icons 關著）時是空的，和 ReadBody 一樣。
+        /// </summary>
+        static List<Line> OneCellNameOnly(GameItem item, ReadContext ctx, out ItemStatus status)
+        {
+            ctx.BoxMachines = ctx.BoxAnimals = 0;
+            ctx.Mineral = default;
+            status = ctx.Icons ? ReadStatus(item, ctx) : default;
+            if (!Rules.ShowsName(NameKindOf(item), ctx.D) || !GeneralHelper.HasCustomName(item)) return null;
+            return Rules.WithName(GeneralHelper.GetCustomName(item), true, null);
+        }
 
         /// <summary>
         /// 本來的那幾種（機器、水容器、電池、箱子的名稱）的行；不是這幾種回 null。說明見 Read。
@@ -564,8 +615,10 @@ namespace ProbablyStolenItemQuickInfo
                     Line? effect1 = null, effect2 = null;
                     if (ctx.D.ModuleBonus == ModuleBonusMode.ValuesAndEffects)
                     {
-                        effect1 = ReadEffect(id1, ctx.S);
-                        effect2 = ReadEffect(id2, ctx.S);
+                        // 「顯示哪些模組效果」：沒勾的效果不組那一行（認不得的 id 照舊寫）；全部不勾時畫出來和選「數值」一樣
+                        int shown = ctx.D.ModuleEffectsShown;
+                        if (ModuleRules.EffectShown(id1, shown)) effect1 = ReadEffect(id1, ctx.S);
+                        if (ModuleRules.EffectShown(id2, shown)) effect2 = ReadEffect(id2, ctx.S);
                     }
                     body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag),
                         effect1, effect2, LearningGrowth(item, id1, id2));
@@ -653,15 +706,16 @@ namespace ProbablyStolenItemQuickInfo
                 // 彈藥復裝機的彈殼箱、用過的彈殼：不帶種類的口徑一行（.22、10mm、12G、25mm），也在「剩餘 N」上面
                 body = OneLine(FirearmReader.CasingLine(item));
             }
-            else if ((ctx.D.GunStats || ctx.D.GunCondition || ctx.D.GunSuppressor || ctx.D.GunSize) && FirearmReader.IsGun(item))
+            else if ((ctx.D.GunStats || ctx.D.GunCondition || ctx.D.GunSuppressor || ctx.D.GunSize || ctx.D.GunCaliber) && FirearmReader.IsGun(item))
             {
-                // 槍：狀態、消音器、大小，然後六項兩項一行（LabelRenderer 對齊第二欄）
+                // 槍：狀態、消音器、口徑與大小（兩個都開時同一行兩欄），然後六項兩項一行（LabelRenderer 對齊第二欄）
                 body = FirearmRules.GunLines(ctx.S, ctx.D, FirearmReader.ReadGun(item, ctx.D));
             }
-            else if (ctx.D.GunModEffects && FirearmReader.IsGunMod(item))
+            else if (ctx.D.GunModEffects != GunModEffectsMode.Off && FirearmReader.IsGunMod(item))
             {
-                // 槍械模組：加的一行、減的一行（槍的前綴＋正負號，跟著「前綴長短」）；裝在槍上（改裝視窗裡）的也畫
-                body = FirearmReader.ModLines(item, ctx.S);
+                // 槍械模組：全部＝加的一行、減的一行，只寫最好的＝提高最多的一項一行（槍的前綴＋正負號，跟著「前綴長短」）；
+                // 裝在槍上（改裝視窗裡）的也畫
+                body = FirearmReader.ModLines(item, ctx.S, ctx.D.GunModEffects);
             }
             else if (CassetteReader.TryRead(item, out int cassetteTrack, out var cassetteCondition))
             {
@@ -1046,7 +1100,8 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 認不得的效果 id 的名稱：遊戲的 ModuleEffectHelper.moduleEffects[id].displayName（public static 的字典；遊戲的提示框
         /// CreateModuleEffectTooltip 也是這樣拿名稱，但它直接用索引子，id 不在字典裡會丟例外，這裡用 TryGetValue）。
-        /// displayName 是字典建的時候就取好的字（遊戲的 static 欄位初始化），之後換語言不會跟著換，和遊戲提示框一樣。
+        /// 每次都讀現在的 displayName、不自己存：遊戲 102 起換語言時會重填（ModuleEffectHelper.RefreshLocalizedText），名稱跟著換；
+        /// 101 只在字典建好時取一次，換語言後停在舊語言。和遊戲提示框一樣。
         /// 字典裡沒有、或讀的時候出錯（別的 mod 換掉了字典）回 null：不畫那一行（出錯記一次 log）。
         /// </summary>
         static string GameEffectName(string id)
@@ -1059,6 +1114,53 @@ namespace ProbablyStolenItemQuickInfo
             catch (System.Exception ex)
             {
                 ItemQuickInfoMod.LogOnce("取遊戲的模組效果名稱", ex);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 模組效果的全名（設定視窗「顯示哪些模組效果」的子清單）：照目前的語言現查遊戲的字串表（Mechanic 的 mech_module_effect_*_name，
+        /// key 是效果 id 的小寫前後加字，九種在 101、102 都對得上），不用 displayName（只讀審查抓到的）：101 的 displayName 在字典建好時取一次，
+        /// 遊戲裡換語言後停在舊語言，子清單的字型卻照新語言挑，從中文換成西方語言時會整片空白。102 起遊戲會重填，照 key 現查一樣對，留著。
+        /// 只在打開子清單時叫。
+        /// 取到空白、key 本身（字串表沒有）或出錯（記一次 log）回 null：呼叫端寫 mod 的短名。
+        /// </summary>
+        internal static string GameEffectFullName(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            try
+            {
+                string key = "mech_" + id.ToLowerInvariant() + "_name";
+                string text = LocHelper.GetLocalizedMechanic(key);
+                return string.IsNullOrWhiteSpace(text) || string.Equals(text, key, System.StringComparison.Ordinal) ? null : text;
+            }
+            catch (System.Exception ex)
+            {
+                ItemQuickInfoMod.LogOnce("取遊戲的模組效果全名", ex);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 模組效果的說明（設定視窗「顯示哪些模組效果」的子清單，滑鼠停在一項上時用遊戲共用的提示框顯示）：遊戲的
+        /// ModuleEffectHelper.moduleEffects[id].description（和遊戲的提示框 CreateModuleEffectTooltip 同一個字；101 與 102 都有這個欄位，
+        /// 102 才有的 localizedDescription 不用）。字典裡沒有、空白、出錯（記一次 log）回 null：不掛提示。
+        /// 字典的語言和現在的不同時（101 換過語言會停在舊語言；102 起遊戲會重填、不會發生：字典的名稱和現查的全名不同）也不掛，
+        /// 免得說明和清單的字不同語言。說明裡有數字要填，不照 key 現查：
+        /// 數字寫死在 mod 裡，遊戲改了就不對。
+        /// </summary>
+        internal static string GameEffectDescription(string id)
+        {
+            try
+            {
+                var effects = ModuleEffectHelper.moduleEffects;
+                string text = effects != null && id != null && effects.TryGetValue(id, out var e) && e != null ? e.description : null;
+                if (string.IsNullOrWhiteSpace(text)) return null;
+                return string.Equals(GameEffectName(id), GameEffectFullName(id), System.StringComparison.Ordinal) ? text : null;
+            }
+            catch (System.Exception ex)
+            {
+                ItemQuickInfoMod.LogOnce("取遊戲的模組效果說明", ex);
                 return null;
             }
         }
