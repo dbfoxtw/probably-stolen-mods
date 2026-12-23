@@ -6,6 +6,7 @@ r"""打包發布用的壓縮檔（Nexus Mods 與 Steam Workshop 用同一包）�
   dbfoxtw.zh-hant\data\           翻譯資料、opencc\（OpenCC 字典，Apache-2.0）、
                                   handwritten.ttf 與 handwritten-font-LICENSE.txt（手寫字型與它的授權）
   dbfoxtw.zh-hant\README.txt、LICENSE.txt（MIT）
+  dbfoxtw.zh-hant\preview.png     主選單的模組畫面顯示的圖（這個資料夾最上層有才放；公開 repo 不放圖）
 
 用法：python tools/package.py [--game 遊戲資料夾] [--font 字型檔] [--font-license 字型授權檔] [--out 輸出資料夾]
   字型預設 fonts/handwritten.ttf（或 .otf），授權預設 fonts/handwritten.LICENSE.txt。

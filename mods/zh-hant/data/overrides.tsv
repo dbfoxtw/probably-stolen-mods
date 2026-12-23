@@ -450,6 +450,8 @@ Dialogue	dialog_minor_conspiracy_3	f9824d7ee1296fa2	0	1	整	5	7		10	11	場
 Dialogue	dialog_story_scrap_seller_2	31e4b6f142b0d80b	5	8		10	10	的話
 Dialogue	dialog_georgio_assist_2	378a9262e8c4876f	5	17		20	21	可是最厲害的拾荒者！
 Dialogue	dialog_georgio_assist_3	b5b306a7affeb566	6	11	同行
+Dialogue	dialog_georgio_santa_1	996627a6f710a738	0	3	齁齁齁
+Dialogue	dialog_georgio_santa_done	d13ea3d4f9854133	0	3	齁齁齁
 Item	item_trigger_group_desc	634749a731ff88f7	19	20	扣
 Item	item_compensator_desc	7d3f342d856e866a	7	8	透
 Item	item_stock_desc	27994f0175cb17f0	1	2	用於
@@ -583,7 +585,6 @@ Item	item_sign_out_of_stock_desc	7272a46f2aa61a64	19	20	得	21	22		23	27	店	28	
 Item	item_stinger_smg_desc	b23eb2b0bc475b90	26	26	亂掃	28	30		67	70	會多想
 Item	item_decker_smg_desc	5a5e67d5ea0ce436	2	5	還算不錯	41	42	重
 Item	item_grenade_ammo_s_flavor	d0edffce27c0a999	2	9		16	16	人員殺傷	28	29	追	49	51	就算	67	68	他頭頂	69	70	
-Item	item_makeshift_reactor_desc_points	cc30d86e9d961237	160	160	偶爾會產生放射性廢料。
 MainMenu	credit_ack	6897086dc7b23030	2	3	感
 MainMenu	option_note	8f6c31c270ec6465	5	7	不	9	11	支援	13	16	螢幕	20	23		26	30		31	32	遊戲	34	37	會有
 MainMenu	option_apply	95514e5a7ff65783	0	1	套
@@ -1022,6 +1023,11 @@ UI	ui_storage_coordinator_capture_start	079f5bf7aafffe44	21	23
 UI	ui_storage_coordinator_key_refused	eaed879135dd4bcb	24	26	
 UI	intel_rev_codeword_body	d837bc3f951f1711	14	22		28	28	 = 即將展開的行動	29	29	「茶點」 = 	36	41		42	45		49	49	 = 突襲	50	54		58	58	 = 安全屋	59	59	「喬遷之禮」 = 	65	72		73	76		80	80	 = 撤離	81	85		91	91	 = 已暴露	92	92	「臨時」 = 	98	103	
 UI	ui_out_of_stock_sign_bulk_food_seller	c2d584d79e7dd116	0	1	大
+UI	ui_mods_note_build_refused	ca0468b999f1b6a9	3	5	對應
+UI	ui_mods_note_build_undeclared	430082536166734a	3	5	對應	18	20	宣告
+UI	ui_mods_note_build_new_capabilities	66fa282c10835ecd	3	5	對應
+UI	esc_leave_unsaved_confirm	b207d769b4b5ccf4	0	1		5	8	是	13	13	前	17	19	現在離開
+UI	esc_save_game_tooltip	3a39de58384f75c4	2	4		6	9	裡、	11	12		16	17		18	19	沒有
 RepPerkTable	rep_perk_UL_TOURISTTRAP_desc	e56baee2601821a8	6	6	較不會	12	18	
 RepPerkTable	rep_perk_SEC_ALARM_IGNORED_flavor	f2208254c0dbda01	13	14	抑
 RepPerkTable	rep_perk_BM_UNINSURABLE_name	2d3df1340205f431	2	3	投

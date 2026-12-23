@@ -1,14 +1,14 @@
 # Probably Stolen 繁體中文化 mod
 
-*Probably Stolen* 的繁體中文（台灣用語）顯示 mod，遊戲官方的 mod 格式（不需要 MelonLoader）。
+*Probably Stolen* 的繁體中文（台灣用語）顯示 mod。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3828909380)（訂閱就好，見下面「安裝」）、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/280)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Traditional Chinese Translation 的最新版，標記 `zh-hant-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。遊戲裡的名稱怎麼翻，見[術語表](GLOSSARY.md)（繁中、英文、簡中對照，含劇透）。
 
 簡繁轉換用 OpenCC；台灣用語的潤稿、缺翻補譯和程式由 Claude 製作，程式另由 GPT 審查。如果有翻不順的地方歡迎回報。這個 mod 還沒有做詳細測試，如果有任何 bug 也歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/280?tab=bugs)的 Bugs 分頁）。
 
-> Traditional Chinese (Taiwan) display mod for *Probably Stolen*, in the game's official mod format (no MelonLoader needed). See [English](#english) below.
+> Traditional Chinese (Taiwan) display mod for *Probably Stolen*. See [English](#english) below.
 
 ## 這是什麼
 
@@ -17,8 +17,6 @@
 - 簽名、紙條等手寫文字，改用書法家片岡佑之的毛筆字型「佑字 肅」（Yuji Syuku），並補上它缺的繁體字，風格接近原版。
 
 ## 安裝
-
-這是遊戲官方格式的 mod（裝在遊戲資料夾的 `Mods` 裡），不需要 MelonLoader。
 
 **從 Steam 工作坊**：在 [工作坊頁面](https://steamcommunity.com/sharedfiles/filedetails/?id=3828909380) 訂閱，開遊戲後在主選單的「模組」畫面啟用「Traditional Chinese Translation」、照提示重開遊戲，再做下面第 4 步。更新由 Steam 自動處理。
 
@@ -30,7 +28,6 @@
 2. 關閉遊戲，把壓縮檔裡的 `dbfoxtw.zh-hant` 資料夾**解壓縮到遊戲資料夾的 `Mods` 資料夾裡**（解壓後是 `Mods\dbfoxtw.zh-hant\manifest.xml`）。
 3. 開遊戲，在主選單的「Mods」（模組）畫面啟用「Traditional Chinese Translation」，再重開遊戲。
 4. 在主選單右上角的語言選單選「Simplified Chinese」。裝了 mod 後，選單上會顯示「Traditional Chinese」。
-5. 切換語言後建議關掉遊戲重開，因為遊戲本身切換語言有時會出 bug（例如賣不掉水）。
 
 更新 mod 時：關閉遊戲，刪掉舊的 `Mods\dbfoxtw.zh-hant` 資料夾，再重做第 2 步（舊版留下的檔可能讓遊戲不能啟用 mod）。設定會保留。
 
@@ -124,7 +121,7 @@ OpenCC 字典在建置時由 Python 套件產生（見 `tools/build_mod_data.py`
 
 ## English
 
-A mod that shows *Probably Stolen*'s Simplified Chinese text in Traditional Chinese (Taiwan). Supported game version: full release 1.0 (VERSION 101-REV5; the 102-REV1 beta branch is also supported). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3828909380), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/280) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Traditional Chinese Translation, tagged `zh-hant-v…`).
+A mod that shows *Probably Stolen*'s Simplified Chinese text in Traditional Chinese (Taiwan). Supported game version: full release 1.0 (VERSION 102-REV2). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3828909380), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/280) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Traditional Chinese Translation, tagged `zh-hant-v…`).
 
 The Simplified-to-Traditional conversion uses OpenCC; the Taiwan-usage proofreading, the translations for lines missing from the Simplified Chinese table, and the code were made by Claude, and the code was reviewed by GPT. If any line reads awkwardly, please report it. This mod has not been thoroughly tested yet, so bug reports are welcome too, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/280?tab=bugs).
 
@@ -136,13 +133,10 @@ Manual install (archive from Nexus or GitHub):
 
 Find the game folder: in your Steam library, right-click Probably Stolen → Manage → Browse local files. It contains `Probably Stolen.exe`.
 
-This mod uses the game's official mod format; MelonLoader is not needed.
-
 1. Download `ProbablyStolen-ZhHant-<version>.zip` from the latest release titled Traditional Chinese Translation (tagged `zh-hant-v…`) on [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (under Assets) or from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/280).
 2. Close the game and extract the `dbfoxtw.zh-hant` folder from the archive **into the `Mods` folder in the game folder** (you should get `Mods\dbfoxtw.zh-hant\manifest.xml`).
 3. Start the game, enable "Traditional Chinese Translation" on the Mods screen of the main menu, and restart the game.
 4. Choose "Simplified Chinese" in the language menu at the top right of the main menu. With the mod installed, it is shown as "Traditional Chinese".
-5. It's best to close and restart the game after switching languages, since the game itself can have bugs after a language switch (for example, water that won't sell).
 
 To update, close the game, delete the old `Mods\dbfoxtw.zh-hant` folder and repeat step 2. Your settings are kept.
 

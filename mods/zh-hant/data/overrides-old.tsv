@@ -1,3 +1,0 @@
-# 給舊版遊戲（另一條 Steam 分支）的逐條修正，雜湊對不上 overrides.tsv 時才比這裡：表<Tab>key<Tab>自動轉換結果的 SHA-256 前 16 碼<Tab>(起點<Tab>終點<Tab>替換文字)…（位置以 UTF-16 計）
-Mechanic	mech_rm_anti_tamper_double_feed	9298e4de9b1bc5db	4	5	顆	13	14	顆
-Mechanic	mech_compacted_tooltip_add	d6fba5961d4d18be	1	2	它	9	10		11	11	入

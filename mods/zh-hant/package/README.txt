@@ -2,7 +2,7 @@ Probably Stolen 繁體中文化 mod v{version}
 ==================================================
 
 把遊戲內建的簡體中文，在顯示時轉成繁體中文（台灣用語）。
-對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 簡繁轉換用 OpenCC；台灣用語的潤稿、缺翻補譯和程式由 Claude 製作，程式另由 GPT 審查。如果有翻不順的地方歡迎回報。
 這個 mod 還沒有做詳細測試，如果有任何 bug 也歡迎回報
@@ -10,14 +10,12 @@ Probably Stolen 繁體中文化 mod v{version}
  或 https://github.com/dbfoxtw/probably-stolen-mods/issues）。
 
 【安裝】
-這是遊戲官方格式的 mod，不需要 MelonLoader。
 找遊戲資料夾：Steam 遊戲庫 → 在遊戲上按右鍵 → 管理 → 瀏覽本機檔案（裡面有 Probably Stolen.exe）。
 
 1. 關閉遊戲，把這個壓縮檔裡的 dbfoxtw.zh-hant 資料夾，解壓縮到遊戲資料夾的 Mods 資料夾裡
    （解壓後是 Mods\dbfoxtw.zh-hant\manifest.xml）。
 2. 開遊戲，在主選單的「Mods」（模組）畫面啟用「Traditional Chinese Translation」，再重開遊戲。
 3. 在主選單右上角的語言選單選「Simplified Chinese」。裝了 mod 後，選單上會顯示「Traditional Chinese」。
-4. 切換語言後建議關掉遊戲重開，因為遊戲本身切換語言有時會出 bug（例如賣不掉水）。
 更新 mod 時：關閉遊戲，刪掉舊的 Mods\dbfoxtw.zh-hant 資料夾，再重做第 1 步（舊版留下的檔可能讓遊戲不能啟用 mod）。設定會保留。
 
 【單位用英文】
@@ -52,7 +50,7 @@ Probably Stolen Traditional Chinese mod v{version}
 --------------------------------------------------------------
 
 Shows the game's Simplified Chinese text in Traditional Chinese (Taiwan).
-Supported game version: full release 1.0 (VERSION 101-REV5; the 102-REV1 beta branch is also supported)
+Supported game version: full release 1.0 (VERSION 102-REV2)
 
 The Simplified-to-Traditional conversion uses OpenCC; the Taiwan-usage proofreading, the translations for lines missing from the Simplified Chinese table, and the code were made by Claude, and the code was reviewed by GPT. If any line reads awkwardly, please report it.
 This mod has not been thoroughly tested yet. Bug reports are welcome too
@@ -60,7 +58,6 @@ This mod has not been thoroughly tested yet. Bug reports are welcome too
  or https://github.com/dbfoxtw/probably-stolen-mods/issues).
 
 Install
-This mod uses the game's official mod format; MelonLoader is not needed.
 Find the game folder: Steam library → right-click the game → Manage → Browse local files
 (it contains Probably Stolen.exe).
 
@@ -70,8 +67,6 @@ Find the game folder: Steam library → right-click the game → Manage → Brow
    and restart the game.
 3. Choose "Simplified Chinese" in the language menu at the top right of the main menu.
    With the mod installed, the menu shows it as "Traditional Chinese".
-4. It's best to close and restart the game after switching languages, since the game itself
-   can have bugs after a language switch (for example, water that won't sell).
 To update the mod: close the game, delete the old Mods\dbfoxtw.zh-hant folder, and repeat step 1
 (files left over from an old version can stop the game from enabling the mod). Your settings are kept.
 

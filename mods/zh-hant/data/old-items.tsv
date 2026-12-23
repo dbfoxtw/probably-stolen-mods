@@ -88,3 +88,10 @@ Item	item_hypertech_power_cell_desc	一种实验性的能源单元，本身不�
 Item	item_turbo_booster_hypertech_desc	一种由能量电池供能的涡轮增压器。它每个周期都会充能，并储存多余的电量。充满后，可立即完成机器当前的周期。
 Item	item_mind_reprogrammer_name	心智重编程器
 Item	item_mind_reprogrammer_desc	可以移除或添加某些特性。消耗电子元件（超科技）为它充能。每次使用后都需要一段时间来重置。
+Item	item_makeshift_reactor_desc_points	完好度高于{0}时，可为店铺供电。每晚都会损失完好度，降至0时会爆炸。废金属可恢复{1}点完好度。垃圾可恢复{2}点完好度，但会使完好度上限降低{3}点。每使用一个普通电子元件，升级点数就会增加1点。激活反应堆即可分配点数。反应堆每晚都会蓄电。电流转换器会优先使用反应堆储存的电能。对反应堆使用能量电池可提高储电量上限。
+Item	item_scrap_compactor_desc	对{0}或{1}使用，可将材料压成块，每个压块最多容纳{2}份。对压块使用，可将其并入机内的同类压块。
+Item	item_parts_organizer_desc	对{0}或{1}使用，可分别装入托盘或盒子，每盘或每盒最多装{2}份。对托盘或盒子使用，可将其中的材料并入整理器内的同类容器。
+Item	item_wire_spooler_desc	对{0}或{1}使用，可将材料绕上卷轴，每个卷轴最多容纳{2}份。对卷轴使用，可将上面的材料转移到绕线器内的同类卷轴上。
+Item	item_ruined_machine_small_desc	一台小型报废机器。打开后，请小心拆出零件。
+Item	item_ruined_machine_medium_desc	一台中型报废机器。能拆的零件更多，防护装置也更多。
+Item	item_ruined_machine_large_desc	一台大型报废机器。里面有两条带电回路，拆的时候慢点。

@@ -32,8 +32,28 @@ DATA_OUT = ROOT / "build" / "mod-data"
 # mod 資料夾裡放翻譯資料與手寫字型的子資料夾（和 mod/src/ZhHantMod.cs 的 DataDir 一致）。
 # 不用 Textures、Sounds 這類名稱：遊戲的 mod 載入器會自己載入那些資料夾
 DATA_DIR = "data"
+# 主選單的模組畫面選到這個 mod 時顯示的圖，放在 mod 資料夾最上層。遊戲對不是從 Workshop 裝的 mod（Nexus、手動解壓、這支安裝的）
+# 只讀這張；從 Workshop 裝的會先抓 Workshop 頁面的預覽圖，抓不到才讀它。沒有這張（公開 repo 不放圖）時照樣能建置、安裝與打包
+PREVIEW = "preview.png"
 
-MOD = modkit.OfficialMod(
+
+class ZhHantMod(modkit.OfficialMod):
+    """OfficialMod 加上預覽圖：安裝、打包與官方掃描組資料夾都經過 fill，三邊放進去的檔一樣。
+    圖從 self.root 找（用的時候才組路徑）：私人 repo 的工具會把 root 換成自己的資料夾。"""
+
+    def fill(self, dest: Path, version: str, extra=None) -> None:
+        def add_all(d: Path) -> None:
+            src = self.root / PREVIEW
+            if src.is_file():
+                shutil.copy2(src, d / PREVIEW)
+            else:
+                print(f"提醒：沒有 {PREVIEW}（主選單的模組畫面選到這個 mod 時顯示的圖），模組畫面不顯示預覽。")
+            if extra:
+                extra(d)
+        super().fill(dest, version, add_all)
+
+
+MOD = ZhHantMod(
     root=ROOT,
     mod_id="dbfoxtw.zh-hant",  # 和 mod/src/ZhHantMod.cs 的 ModId 一致
     name="Traditional Chinese Translation",

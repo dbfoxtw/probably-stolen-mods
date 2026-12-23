@@ -6,10 +6,10 @@
 
 - ★：繁中和簡中不只差在字形（台灣用語，或特意改過的譯名）。
 - 說明：只有特意選過的名稱才寫為什麼這樣譯；說明是 AI（Claude）整理、作者審過的。
-- 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）；mod 版本 2.18.0。
-- 共 1071 條，★ 159 條。
+- 對應遊戲版本：正式版 1.0（VERSION 102-REV2）；mod 版本 2.18.1。
+- 共 1087 條，★ 159 條。
 
-分類：[水的種類](#水的種類)（6）、[貨幣與數值](#貨幣與數值)（8）、[違禁品](#違禁品)（5）、[組織](#組織)（2）、[玩法用語](#玩法用語)（15）、[地區](#地區)（4）、[物品](#物品)（545）、[顧客與角色](#顧客與角色)（158）、[派系](#派系)（6）、[公司](#公司)（23）、[難度](#難度)（6）、[初始專精](#初始專精)（15）、[初始特性](#初始特性)（55）、[聲望特性](#聲望特性)（46）、[王爾德的人脈網路](#王爾德的人脈網路)（60）、[作物特性](#作物特性)（23）、[機器模組](#機器模組)（10）、[委託](#委託)（27）、[夜間事件](#夜間事件)（7）、[書與手冊](#書與手冊)（11）、[導師筆記](#導師筆記)（18）、[介面](#介面)（14）、[其他](#其他)（7）
+分類：[水的種類](#水的種類)（6）、[貨幣與數值](#貨幣與數值)（8）、[違禁品](#違禁品)（5）、[組織](#組織)（2）、[玩法用語](#玩法用語)（15）、[地區](#地區)（4）、[物品](#物品)（558）、[顧客與角色](#顧客與角色)（159）、[派系](#派系)（6）、[公司](#公司)（24）、[難度](#難度)（6）、[初始專精](#初始專精)（15）、[初始特性](#初始特性)（55）、[聲望特性](#聲望特性)（46）、[王爾德的人脈網路](#王爾德的人脈網路)（61）、[作物特性](#作物特性)（23）、[機器模組](#機器模組)（10）、[委託](#委託)（27）、[夜間事件](#夜間事件)（7）、[書與手冊](#書與手冊)（11）、[導師筆記](#導師筆記)（18）、[介面](#介面)（14）、[其他](#其他)（7）
 
 ## 水的種類
 
@@ -162,6 +162,7 @@
 | 鑑定委員會大師認證證書 | Appraiser Board Master Certificate | 鉴定委员会大师认证证书 |  |
 | 鑑定委員會高級認證證書 | Appraiser Board Senior Certificate | 鉴定委员会高级认证证书 |  |
 | 水質掃描器 ★ | AquaScan | 水质扫描仪 |  |
+| Armada EDC防彈背心 | Armada EDC Armor Vest | Armada EDC防弹背心 |  |
 | 塑性炸藥（已啟動） ★ | Armed Plastic Explosive | 塑性炸药（已激活） |  |
 | 外接式加長槍管 | Attachable Extended Barrel | 外接式加长枪管 |  |
 | 改造體掃描器 ★ | Aug Scanner | 改造体扫描仪 |  |
@@ -323,6 +324,10 @@
 | 賭徒硬幣 | Gambler's Coin | 赌徒硬币 |  |
 | 基因掃描器 ★ | Gene Scanner | 基因扫描仪 |  |
 | 基因穩定模組 | Genetic Stabilizer Module | 基因稳定模组 |  |
+| 禮物 | Gift | 礼物 |  |
+| 禮物（超大） | Gift (Huge) | 礼物（超大） |  |
+| 禮物（大） | Gift (Large) | 礼物（大） |  |
+| 禮物（小） | Gift (Small) | 礼物（小） |  |
 | 碎玻璃料 | Glass Cullet | 碎玻璃料 |  |
 | 碎玻璃 | Glass Shard | 碎玻璃 |  |
 | 玻璃刀 | Glass Shiv | 玻璃刀 |  |
@@ -467,6 +472,8 @@
 | 努特加 | Nudka | 努特加 |  |
 | 營養果 | Nutrifruit | 营养果 |  |
 | 營養果水培模組 | Nutrifruit Hydroponic Module | 营养果水培模组 |  |
+| 營養果海報 | Nutrifruit Poster | 营养果海报 |  |
+| 營養果海報（受損） | Nutrifruit Poster (Damaged) | 营养果海报（受损） |  |
 | 營養果種子 | Nutrifruit Seed | 营养果种子 |  |
 | 動物下水 | Offal | 动物下水 |  |
 | 舊彩券 ★ | Old Lottery Ticket | 旧彩票 |  |
@@ -589,6 +596,11 @@
 | 羅非魚卵（受精） | Tilapia Roe (Fertilized) | 罗非鱼卵（受精） |  |
 | 羅非魚植皮片 | Tilapia Skin Graft | 罗非鱼植皮片 |  |
 | 魚肉片（極小） | Tiny Fish Fillet | 鱼肉片（极小） |  |
+| 鈦晶IX系列防彈插板 | Titanite Serie IX Armor Plate | 钛晶IX系列防弹插板 |  |
+| 鈦晶X系列（H）防彈插板 | Titanite Serie X (H) Armor Plate | 钛晶X系列（H）防弹插板 |  |
+| 鈦晶X系列（L）防彈插板 | Titanite Serie X (L) Armor Plate | 钛晶X系列（L）防弹插板 |  |
+| 鈦晶X系列（S）防彈插板 | Titanite Serie X (S) Armor Plate | 钛晶X系列（S）防弹插板 |  |
+| 鈦晶X系列防彈插板 | Titanite Serie X Armor Plate | 钛晶X系列防弹插板 |  |
 | 工具箱 | Toolbox | 工具箱 |  |
 | 外用藥膏繃帶 | Topical Medication Bandage | 外用药膏绷带 |  |
 | 玩具雷射筆 ★ | Toy Laser Pointer | 玩具激光笔 |  |
@@ -626,6 +638,7 @@
 | 剪線鉗 | Wire Cutter | 剪线钳 |  |
 | 線纜捲軸 ★ | Wire Spool | 线缆卷轴 |  |
 | 繞線器 | Wire Spooler | 绕线器 |  |
+| 聖誕海報 | XMAS Poster | 圣诞海报 |  |
 | 酵母 | Yeast | 酵母 |  |
 | 酵母生物反應器 | Yeast Bioreactor | 酵母生物反应器 |  |
 | 零嚼錠 ★ | ZeroChew Tab | 一板零嚼 | 英文 Tab 是一錠；簡中「一板零嚼」是一整板，寫成「零嚼錠」。 |
@@ -739,6 +752,7 @@
 | 革命軍游擊隊 | Revolution Raider | 革命军游击队 | 英文 Raider 指一個人，維持簡中的「游擊隊」。 |
 | 革命軍戰士 | Revolutionary Fighter | 革命军战士 |  |
 | 打撈船飛行員 | Salvage Ship Pilot | 打捞船飞行员 |  |
+| 聖誕老人 | Santa | 圣诞老人 |  |
 | 索耶 | Sawyer | 索耶 |  |
 | 黃牛 ★ | Scalper | 黄牛贩子 |  |
 | 拾荒者 ★ | Scav | 拾荒客 |  |
@@ -810,6 +824,7 @@
 | 繁中 | 英文 | 簡中 | 說明 |
 |---|---|---|---|
 | A.L.I.S.O.N | A.L.I.S.O.N | A.L.I.S.O.N |  |
+| Armada | Armada | Armada |  |
 | 阿什文醫療 | Ashvin Medical | 阿什文医疗 |  |
 | 藍盾軍工 | Blue Shield Munitions | 蓝盾军工 |  |
 | 卡邁克爾製藥 | Carmicheal Pharmaceutical | 卡迈克尔制药 | Carmichael 台灣常譯「卡麥可」，維持簡中的譯名。 |
@@ -1039,6 +1054,7 @@
 | 王爾德的善後人 | Wild's Fixers | 王尔德的善后人 |  |
 | 王爾德的善後人 II | Wild's Fixers II | 王尔德的善后人 II |  |
 | 王爾德的善後人 III | Wild's Fixers III | 王尔德的善后人 III |  |
+| 聖誕裝飾 | XMAS Decoration | 圣诞装饰 |  |
 
 ## 作物特性
 
