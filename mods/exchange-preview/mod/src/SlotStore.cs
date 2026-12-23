@@ -37,6 +37,11 @@ namespace ProbablyStolenExchangePreview
         [JsonProperty("takenOutAt")] public double? TakenOutAt { get; set; }
         /// <summary>DropFuture 拿掉過東西：記憶體裡這份比資料檔少，白天存檔時不能整份寫回去（SlotStore.SaveTakenOut）。不寫進檔案。</summary>
         [JsonIgnore] public bool FutureDropped { get; private set; }
+        /// <summary>
+        /// 夜間服務跑完了、這晚的結果（報告、追蹤）還只在記憶體裡，等遊戲的存檔寫成才整份寫（SlotStore.OnGameSaved）。
+        /// 遊戲那次沒寫成就留著，當天之後哪一次存檔寫成就寫；讀檔、回主選單時記憶體這份整個丟掉，資料檔還是前一份、和讀回來的存檔對得上。不寫進檔案。
+        /// </summary>
+        [JsonIgnore] public bool NightPending { get; set; }
         /// <summary>不認得的欄位（新版 mod 加的）原樣保留，用舊版時不會丟掉。</summary>
         [JsonExtensionData] public IDictionary<string, JToken> Extra { get; set; }
 
@@ -82,8 +87,36 @@ namespace ProbablyStolenExchangePreview
                 : new List<int>();
 
         /// <summary>
-        /// 夜間服務跑完：被清掉的（不在 inTrash 裡）和拿出來過的（takenOut）不再追蹤，白天存檔時記的也清掉
-        /// （那是昨天的存檔，已經從 Tracked 拿掉了）。這晚新換到的由呼叫的人另外加。
+        /// 第 day 天早上的報告要加的那一行的內容（NightReport.TodayLine）：設定開著（enabled，Settings.NightReport）、
+        /// 報告是這天的、內容不是空的才有，不然是 null（這晚沒換到東西、報告是別天的、讀了較早的存檔）。
+        /// </summary>
+        public string ReportTextFor(int day, bool enabled) =>
+            enabled && ReportDay == day && !string.IsNullOrEmpty(ReportText) ? ReportText : null;
+
+        /// <summary>
+        /// 夜間服務跑完時對紀錄做的全部事情（NightReport.OnNightLate 都算好了才一次叫，中途出錯的話紀錄整份不動）：
+        /// - EndNight：被清掉的（不在 inTrash 裡）和白天拿出來過的（takenOut）不再追蹤。
+        /// - 這晚新換到的（fresh：放完之後新出現在垃圾桶裡的編號與名稱）加進追蹤，Day 是隔天；編號 0 與已經在追蹤的跳過。
+        /// - 報告換成隔天早上的（reportText 是 null＝這晚沒換到東西，清掉上一晚的）。
+        /// - waitForSave：接上了遊戲的存檔通知，等遊戲這晚的存檔寫成才寫資料檔（NightPending）；
+        ///   false 時由 SlotStore.SaveAfterNight 馬上寫。
+        /// </summary>
+        public void FinishNight(int day, ICollection<int> inTrash, ICollection<int> takenOut, IEnumerable<(int id, string name)> fresh,
+            string reportText, bool waitForSave)
+        {
+            EndNight(inTrash, takenOut);
+            foreach (var (id, name) in fresh)
+                if (id != 0 && Tracked.All(t => t.Id != id))
+                    Tracked.Add(new TrackedItem { Id = id, Day = day + 1, Name = name });
+            // 早上（天數加 1 之後）的報告才出現
+            ReportDay = day + 1;
+            ReportText = reportText;
+            NightPending = waitForSave;
+        }
+
+        /// <summary>
+        /// 被清掉的（不在 inTrash 裡）和拿出來過的（takenOut）不再追蹤，白天存檔時記的也清掉
+        /// （那是昨天的存檔，已經從 Tracked 拿掉了）。夜間服務跑完時由 FinishNight 叫，這晚新換到的在那裡加。
         /// </summary>
         public void EndNight(ICollection<int> inTrash, ICollection<int> takenOut)
         {
@@ -91,7 +124,7 @@ namespace ProbablyStolenExchangePreview
             Tracked.RemoveAll(t => takenOut.Contains(t.Id));
             TakenOut = null;
             TakenOutAt = null;
-            FutureDropped = false; // 接下來整份寫回去：從這天玩下去了
+            FutureDropped = false; // 從這天玩下去了：遊戲這晚的存檔寫成時整份寫回去（NightPending）
         }
 
         /// <summary>拿掉已經不在垃圾桶裡的（拿出來過就不再追蹤）。回傳有沒有改。</summary>
@@ -126,42 +159,85 @@ namespace ProbablyStolenExchangePreview
 
         public static string FileName(int slot) => $"slot_{slot}.json";
 
-        /// <summary>讀第 slot 槽；沒有檔案、壞掉（內容另存成 .bad 保留）或是別場遊戲的，回傳一份新的。</summary>
-        public SlotRecord Load(int slot, string runId)
+        /// <summary>Read 的結果：讀到了這場遊戲的資料，或為什麼沒有。</summary>
+        enum ReadResult { Ok, Missing, ReadFailed, Bad, OtherRun }
+
+        /// <summary>
+        /// 讀第 slot 槽的檔，只讀、不寫（壞檔的 .bad 由 Load 另外寫）。Ok 時 r 是讀到的那份（tracked 裡的 null 拿掉了），其他時候是 null；
+        /// text 是讀到的原內容（壞檔時 Load 拿去備份），error 是讀不了、壞檔時的錯誤訊息。
+        /// </summary>
+        ReadResult Read(int slot, string runId, out SlotRecord r, out string text, out string error)
         {
             var name = FileName(slot);
-            var fresh = new SlotRecord { Slot = slot, RunId = runId ?? "" };
-            string text;
+            r = null;
+            text = null;
+            error = null;
             try { text = _read(name); }
             catch (Exception e)
             {
-                try { _warn($"{name} 讀不了（{e.Message}），改用新的一份"); } catch { /* 記 log 出錯照樣用新的一份 */ }
-                return fresh;
+                error = e.Message;
+                return ReadResult.ReadFailed;
             }
-            if (text == null) return fresh;
+            if (text == null) return ReadResult.Missing;
+            SlotRecord x;
             try
             {
-                var r = JsonConvert.DeserializeObject<SlotRecord>(text, Json);
-                if (r == null) throw new JsonException("內容是 null");
-                if (r.Tracked == null) r.Tracked = new List<TrackedItem>();
-                if (r.RunId != (runId ?? "")) return fresh; // 同一槽開了新遊戲
+                x = JsonConvert.DeserializeObject<SlotRecord>(text, Json);
+                if (x == null) throw new JsonException("內容是 null");
+                if (x.Tracked == null) x.Tracked = new List<TrackedItem>();
+                if (x.RunId != (runId ?? "")) return ReadResult.OtherRun; // 同一槽開了新遊戲
                 // tracked 裡有 null 項目（手改過、或寫壞的檔）：DropFuture、KeepOnly 讀 t.Day、t.Id 會丟例外，
                 // 這個存檔槽的報告、紙條、提醒就一直不動。拿掉那幾項、其他照用
-                int nulls = r.Tracked.RemoveAll(t => t == null);
+                int nulls = x.Tracked.RemoveAll(t => t == null);
                 // 記 log 出錯不能被下面的 catch 當成壞檔（那會把好好的資料整份重來）
                 if (nulls > 0)
                     try { _warn($"{name} 的 tracked 有 {nulls} 項是 null，拿掉了、其他照用"); }
                     catch { }
-                r.Slot = slot;
-                return r;
+                x.Slot = slot;
             }
             catch (Exception e)
             {
-                var bad = name + ".bad";
-                try { _write(bad, text); } catch { /* 備份失敗也照樣重來 */ }
-                try { _warn($"{name} 讀不了（{e.Message}），改用新的一份；原內容備份成 {bad}"); } catch { /* 記 log 出錯照樣用新的一份 */ }
-                return fresh;
+                error = e.Message;
+                return ReadResult.Bad;
             }
+            r = x;
+            return ReadResult.Ok;
+        }
+
+        /// <summary>
+        /// 讀第 slot 槽，讀得出成不成功（SaveTakenOut 重讀用）：讀到這場遊戲的資料才回傳 true；讀不了、壞檔、沒有檔案、是別場遊戲的
+        /// 都回傳 false，r 是 null、why 寫原因。只讀、不寫（壞檔不備份成 .bad：下次正常的 Load 會處理）。
+        /// </summary>
+        public bool TryLoad(int slot, string runId, out SlotRecord r, out string why)
+        {
+            switch (Read(slot, runId, out r, out _, out var error))
+            {
+                case ReadResult.Ok: why = null; return true;
+                case ReadResult.Missing: why = "沒有檔案"; return false;
+                case ReadResult.ReadFailed: why = $"讀不了：{error}"; return false;
+                case ReadResult.Bad: why = $"內容壞了：{error}"; return false;
+                default: why = "是別場遊戲的"; return false;
+            }
+        }
+
+        /// <summary>讀第 slot 槽；沒有檔案、壞掉（內容另存成 .bad 保留）或是別場遊戲的，回傳一份新的。</summary>
+        public SlotRecord Load(int slot, string runId)
+        {
+            var name = FileName(slot);
+            switch (Read(slot, runId, out var r, out var text, out var error))
+            {
+                case ReadResult.Ok:
+                    return r;
+                case ReadResult.ReadFailed:
+                    try { _warn($"{name} 讀不了（{error}），改用新的一份"); } catch { /* 記 log 出錯照樣用新的一份 */ }
+                    break;
+                case ReadResult.Bad:
+                    var bad = name + ".bad";
+                    try { _write(bad, text); } catch { /* 備份失敗也照樣重來 */ }
+                    try { _warn($"{name} 讀不了（{error}），改用新的一份；原內容備份成 {bad}"); } catch { /* 記 log 出錯照樣用新的一份 */ }
+                    break;
+            }
+            return new SlotRecord { Slot = slot, RunId = runId ?? "" };
         }
 
         /// <summary>
@@ -171,20 +247,55 @@ namespace ProbablyStolenExchangePreview
         public void Save(SlotRecord r) => _write(FileName(r.Slot), JsonConvert.SerializeObject(r, Json));
 
         /// <summary>
-        /// 遊戲白天存檔時寫回 TakenOut（SlotRecord.SetTakenOut 之後）。讀的是較早一天的備份時（FutureDropped），記憶體裡那份已經沒有
+        /// 遊戲白天存檔時寫回 TakenOut（SlotRecord.SetTakenOut 之後），回傳有沒有寫。讀的是較早一天的備份時（FutureDropped），記憶體裡那份已經沒有
         /// 之後那幾天的報告與追蹤，整份寫回的話，再讀回最新那天的存檔就不提醒了（2026-12-22 審查發現）：重讀資料檔、只換這兩欄。
+        /// 重讀不到原本的內容（讀不了、壞檔、檔案不見了、是別場遊戲的）就不寫、記一行：Load 這時回傳空白的一份，
+        /// 換兩欄寫回去會把原本的報告與追蹤蓋掉。這次的拿出來過的沒記到，只是讀這份存檔時多提醒一次。
         /// </summary>
-        public void SaveTakenOut(SlotRecord r)
+        public bool SaveTakenOut(SlotRecord r)
         {
             if (!r.FutureDropped)
             {
                 Save(r);
-                return;
+                return true;
             }
-            var file = Load(r.Slot, r.RunId);
+            if (!TryLoad(r.Slot, r.RunId, out var file, out var why))
+            {
+                try { _warn($"{FileName(r.Slot)} 重讀不到原本的內容（{why}），這次不記拿出垃圾桶過的，資料檔不動"); } catch { /* 記 log 出錯照樣不寫 */ }
+                return false;
+            }
             file.TakenOut = r.TakenOut;
             file.TakenOutAt = r.TakenOutAt;
             Save(file);
+            return true;
+        }
+
+        /// <summary>
+        /// 夜間服務跑完、SlotRecord.FinishNight 之後（ExchangePreviewMod.SaveAfterNight），回傳有沒有寫：等遊戲存檔的（NightPending）不寫，
+        /// 留給 OnGameSaved；沒接上存檔通知的（101-Rev5 以前）馬上整份寫。寫的時候丟例外照樣丟給呼叫的人記 log。
+        /// </summary>
+        public bool SaveAfterNight(SlotRecord r)
+        {
+            if (r.NightPending) return false;
+            Save(r);
+            return true;
+        }
+
+        /// <summary>
+        /// 遊戲的存檔寫成了（ExchangePreviewMod.OnGameSaved；takenOut 是拿出垃圾桶過的、savedAt 是那份存檔的識別），回傳有沒有寫檔。
+        /// 先記下拿出垃圾桶過的（SetTakenOut）；昨晚的結果還沒寫（NightPending）就整份寫，寫成功才清掉旗標（寫的時候丟例外就留著，
+        /// 下一次存檔再寫；例外照樣丟給呼叫的人記 log）。不然只在 SetTakenOut 說要寫時寫拿出來過的（SaveTakenOut）。
+        /// </summary>
+        public bool OnGameSaved(SlotRecord r, ICollection<int> takenOut, double savedAt)
+        {
+            bool changed = r.SetTakenOut(takenOut, savedAt);
+            if (r.NightPending)
+            {
+                Save(r);
+                r.NightPending = false;
+                return true;
+            }
+            return changed && SaveTakenOut(r);
         }
 
         /// <summary>給除錯 log 用的摘要。</summary>

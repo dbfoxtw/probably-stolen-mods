@@ -2,7 +2,7 @@ Probably Stolen 交易所預覽 mod（Exchange Preview） v{version}
 ==========================================================
 
 滑鼠移到店裡的垃圾桶，就看得到今晚地下交易所會換成什麼、哪些東西會被清掉。
-對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/509?tab=bugs
@@ -52,7 +52,7 @@ ModConfigs\dbfoxtw.exchange-preview.json 與 ModData\dbfoxtw_exchange-preview �
 垃圾桶的燈（蓋子上的燈）預設關，可以和紙條同時開。
 
 【說明】
-- 不讀寫遊戲的存檔檔案。夜間報告那一行是在遊戲存檔之後才加上去的，不會寫進存檔。
+- 不讀寫遊戲的存檔檔案。夜間報告那一行只在顯示報告時才加上去，顯示完就拿掉，不會寫進存檔。
   mod 自己的小紀錄存在存檔資料夾的 ModData\dbfoxtw_exchange-preview\slot_<N>.json
   （讀檔重看報告時補回那一行、記下交易所換來的東西），不會跟著 Steam 雲端同步。
 - 不需要任何權限，啟用時不會跳出權限確認。
@@ -75,7 +75,7 @@ Probably Stolen Exchange Preview mod v{version}
 
 Hover over the trash can in your shop to see what the Underground Exchange will take and leave tonight,
 and what the Janitorial Service will clear.
-Supported game version: full release 1.0 (VERSION 101-REV5)
+Supported game version: full release 1.0 (VERSION 102-REV2)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
@@ -137,8 +137,8 @@ if another mod sticks something on the front of the trash can, choose Lid or Cou
 the trash can light (on the lid) is off by default and can be on together with the note.
 
 Notes
-- Your save files are never read or written. The night report line is added after the game has saved,
-  so it never goes into your save. The mod keeps a small record in ModData\dbfoxtw_exchange-preview\slot_<N>.json
+- Your save files are never read or written. The night report line is only added while the report is being shown
+  and is removed right after, so it never goes into your save. The mod keeps a small record in ModData\dbfoxtw_exchange-preview\slot_<N>.json
   in the save folder (to show that line again when you reload, and to know which items came from the Exchange);
   it is not synced by Steam Cloud.
 - No permissions are needed, so the game shows no permission prompt when you enable it.

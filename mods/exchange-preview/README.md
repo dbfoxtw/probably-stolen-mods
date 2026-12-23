@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：讓「地下交易所」不再是黑箱。滑鼠移到店裡的垃圾桶，就看得到今晚會換成什麼、哪些東西會被清掉。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829028450)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/509)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Exchange Preview 的最新版，標記 `exchange-preview-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -76,7 +76,7 @@ Demo 版（v1.0.2 以前，MelonLoader）在正式版不能用。
 
 ## 存檔
 
-**不讀寫遊戲的存檔檔案**。夜間報告那一行是在遊戲存檔之後、報告顯示前一刻才加上去的，不會寫進存檔。mod 自己的小紀錄存在存檔資料夾的 `ModData\dbfoxtw_exchange-preview\`：
+**不讀寫遊戲的存檔檔案**。夜間報告那一行只在顯示報告時才加上去，顯示完就拿掉，不會寫進存檔。mod 自己的小紀錄存在存檔資料夾的 `ModData\dbfoxtw_exchange-preview\`：
 
 | 檔案 | 內容 |
 |---|---|
@@ -119,7 +119,7 @@ Demo 版（v1.0.2 以前，MelonLoader）在正式版不能用。
 
 ## English
 
-A mod for *Probably Stolen* that takes the guesswork out of the Underground Exchange: hover over the trash can in your shop to see what the Exchange will take and leave tonight, and what the Janitorial Service will clear. Supported game version: full release 1.0 (VERSION 101-REV5; the 102-REV1 beta branch is also supported). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829028450), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/509) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Exchange Preview, tagged `exchange-preview-v…`).
+A mod for *Probably Stolen* that takes the guesswork out of the Underground Exchange: hover over the trash can in your shop to see what the Exchange will take and leave tonight, and what the Janitorial Service will clear. Supported game version: full release 1.0 (VERSION 102-REV2). Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829028450), or download from [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/509) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Exchange Preview, tagged `exchange-preview-v…`).
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/509?tab=bugs).
 
@@ -174,7 +174,7 @@ To update: close the game, delete the old `Mods\dbfoxtw.exchange-preview` folder
 
 **Uninstall:** close the game and delete the `Mods\dbfoxtw.exchange-preview` folder (or disable it on the Mods screen; unsubscribe if you got it from the Workshop). To remove everything, also delete `ModConfigs\dbfoxtw.exchange-preview.json` and the `ModData\dbfoxtw_exchange-preview` folder in `%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`.
 
-**Your save files are never read or written.** The night report line is added after the game has saved, right before the report is shown, so it never goes into your save. The mod keeps a small record per save slot in `ModData\dbfoxtw_exchange-preview\slot_<N>.json` in the save folder, to show that line again when you reload and to know which items came from the Exchange. It is not synced by Steam Cloud; without it (e.g. on another PC) a reloaded report just lacks that line and earlier Exchange items are no longer reminded about. Nothing in the game is affected. Records from the Demo (`UserData\ExchangePreview\`) are not carried over.
+**Your save files are never read or written.** The night report line is only added while the report is being shown and is removed right after, so it never goes into your save. The mod keeps a small record per save slot in `ModData\dbfoxtw_exchange-preview\slot_<N>.json` in the save folder, to show that line again when you reload and to know which items came from the Exchange. It is not synced by Steam Cloud; without it (e.g. on another PC) a reloaded report just lacks that line and earlier Exchange items are no longer reminded about. Nothing in the game is affected. Records from the Demo (`UserData\ExchangePreview\`) are not carried over.
 
 **Known limitations**
 

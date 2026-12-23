@@ -86,6 +86,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Rules102();
             BayWarningTest();
             Store();
+            ReportLogTest();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
             return _fail == 0 ? 0 : 1;
         }
@@ -3126,10 +3127,12 @@ namespace ProbablyStolenExchangePreview.Verify
             Check(kept.Tracked.Count == 1 && kept.ReportDay == 40 && !files.ContainsKey("slot_8.json.bad"), "tracked 有 null、記 log 出錯：照樣只拿掉 null，不當成壞檔");
 
             DaySaves();
+            RereadFails();
+            NightSaves();
         }
 
         /// <summary>
-        /// 遊戲白天的存檔（SlotRecord.SetTakenOut、TakenOutAfterLoad、EndNight）：照遊戲裡的順序存檔、讀檔，每次讀檔都從資料檔重讀一份
+        /// 遊戲白天的存檔（SlotRecord.SetTakenOut、TakenOutAfterLoad、FinishNight）：照遊戲裡的順序存檔、讀檔，每次讀檔都從資料檔重讀一份
         /// （ExchangePreviewMod.OnGameSaved、OnGameLoaded，NightReport.OnNightLate）。每份存檔的識別是那時玩了幾秒，讀備份時是 null（DaySave.LoadedAt）。
         /// </summary>
         static void DaySaves()
@@ -3146,21 +3149,19 @@ namespace ProbablyStolenExchangePreview.Verify
                 x.DropFuture(day);
                 return (x, new HashSet<int>(x.TakenOutAfterLoad(at)));
             }
+            // 遊戲的存檔寫成了：和遊戲裡一樣走 SlotStore.OnGameSaved（ExchangePreviewMod.OnGameSaved）
             void GameSaves(SlotRecord x, HashSet<int> taken, double at)
             {
-                if (!x.SetTakenOut(taken, at)) return;
-                try { store.SaveTakenOut(x); } catch (InvalidOperationException) { /* 遊戲裡 ExchangePreviewMod.Write 接住、記一行 */ }
+                try { store.OnGameSaved(x, taken, at); } catch (InvalidOperationException) { /* 遊戲裡 ExchangePreviewMod.Write 接住、記一行 */ }
             }
 
-            // 第 5 天換來 10；第 5 天晚上又換來 11、12、13，第 6 天早上的存檔玩了 1000 秒
+            // 第 5 天換來 10；第 5 天晚上又換來 11、12、13，第 6 天早上的存檔玩了 1000 秒（晚上的結果等這份存檔寫成才寫，NightPending）
             var r = store.Load(9, "r");
             r.Tracked.Add(new TrackedItem { Id = 10, Day = 5, Name = "物10" });
-            r.EndNight(new HashSet<int> { 10, 11, 12, 13 }, new HashSet<int>());
-            foreach (var id in new[] { 11, 12, 13 }) r.Tracked.Add(new TrackedItem { Id = id, Day = 6, Name = "物" + id });
-            r.ReportDay = 6;
-            r.ReportText = "x";
-            store.Save(r);
+            r.FinishNight(5, new HashSet<int> { 10, 11, 12, 13 }, new HashSet<int>(), new[] { 11, 12, 13 }.Select(id => (id, "物" + id)), "x", true);
+            Check(!store.SaveAfterNight(r) && !files.ContainsKey("slot_9.json"), "夜間服務跑完、等遊戲存檔：還不寫");
             GameSaves(r, new HashSet<int>(), 1000);
+            Check(files.ContainsKey("slot_9.json") && !r.NightPending, "晚上的存檔寫成：昨晚的結果整份寫進去");
             Check(!files["slot_9.json"].Contains("takenOut"), "白天存檔：沒有拿出來過的時不多寫欄位");
             Check(!r.SetTakenOut(new HashSet<int>(), 1000), "白天存檔：沒有拿出來過、上次也沒記，不用寫檔");
 
@@ -3228,7 +3229,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(Ids(LoadSave(700, day: 5).taken), "10", "讀回第 5 天剛存的那份：拿出來過的接得上");
             Check(!files["slot_9.json"].Contains("utureDropped"), "FutureDropped 不寫進檔案");
             // 從第 5 天睡一晚：從這天玩下去了，整份換掉
-            five.EndNight(new HashSet<int> { 10 }, takenFive);
+            five.FinishNight(5, new HashSet<int> { 10 }, takenFive, new (int, string)[0], null, true);
             Check(!five.FutureDropped && five.Tracked.Count == 0, "從第 5 天睡一晚：之後整份寫回去");
             files["slot_9.json"] = sixth; // 下面接著用第 6 天的
 
@@ -3236,8 +3237,8 @@ namespace ProbablyStolenExchangePreview.Verify
             var (night, takenNight) = LoadSave(1700);
             takenNight.Add(12);
             GameSaves(night, takenNight, 1800);
-            night.EndNight(new HashSet<int> { 10, 11, 12 }, takenNight);
-            store.Save(night);
+            night.FinishNight(6, new HashSet<int> { 10, 11, 12 }, takenNight, new (int, string)[0], null, true);
+            GameSaves(night, new HashSet<int>(), 1900);
             Eq(Ids(night.Tracked.Select(t => t.Id)), "10,11", "睡一晚：拿出來過的 12、被清掉的 13 不再追蹤");
             Check(!files["slot_9.json"].Contains("takenOut"), "睡一晚：白天存檔時記的清掉");
             Eq(LoadSave(1800).taken.Count, 0, "睡一晚之後再讀昨天那份：不接");
@@ -3248,6 +3249,341 @@ namespace ProbablyStolenExchangePreview.Verify
             Check(legacy.TakenOut == null && legacy.TakenOutAfterLoad(0).Count == 0 && legacy.Tracked.Count == 1, "舊版寫的檔：沒有這兩個欄位照樣讀");
             legacy.TakenOut = new List<int> { 5 };
             Eq(legacy.TakenOutAfterLoad(0).Count, 0, "只有編號、沒有識別：不接");
+        }
+
+        /// <summary>
+        /// 讀較早一天的備份、白天存檔時重讀資料檔失敗（SlotStore.SaveTakenOut）：讀不了、壞檔、檔案不見了、是別場遊戲的，
+        /// 都不寫、記一行，原本的報告與追蹤不能被空白的一份蓋掉；之後讀得到了照樣寫得進去。
+        /// </summary>
+        static void RereadFails()
+        {
+            var files = new Dictionary<string, string>();
+            var warns = new List<string>();
+            bool readThrows = false;
+            var store = new SlotStore(n =>
+                {
+                    if (readThrows) throw new InvalidOperationException("鎖住");
+                    return files.TryGetValue(n, out var t) ? t : null;
+                },
+                (n, t) => files[n] = t, warns.Add);
+            const string F = "slot_9.json";
+
+            // 第 6 天的資料檔：第 6 天的報告，追蹤 10（第 5 天換的）、11（第 5 天晚上換的）
+            var six = new SlotRecord { Slot = 9, RunId = "r", ReportDay = 6, ReportText = "第六天" };
+            six.Tracked.Add(new TrackedItem { Id = 10, Day = 5, Name = "物10" });
+            six.Tracked.Add(new TrackedItem { Id = 11, Day = 6, Name = "物11" });
+            store.Save(six);
+            var orig = files[F];
+
+            // 讀第 5 天的備份、拿出 10 之後遊戲白天存檔
+            var five = store.Load(9, "r");
+            five.DropFuture(5);
+            Check(five.FutureDropped, "重讀失敗：讀的是第 5 天的備份");
+            var taken = new HashSet<int> { 10 };
+
+            void Fails(string what, string content)
+            {
+                int w = warns.Count;
+                bool wrote = true, threw = false;
+                try { wrote = store.OnGameSaved(five, taken, 600); }
+                catch (Exception) { threw = true; }
+                readThrows = false;
+                Check(!threw && !wrote, $"重讀失敗（{what}）：不寫、不丟例外");
+                Check(content == null ? !files.ContainsKey(F) : files.TryGetValue(F, out var now) && now == content, $"重讀失敗（{what}）：資料檔一個字都不變");
+                Check(!files.ContainsKey(F + ".bad"), $"重讀失敗（{what}）：不寫 .bad");
+                Check(warns.Count == w + 1 && warns[w].Contains(F), $"重讀失敗（{what}）：記一行");
+            }
+
+            readThrows = true;
+            Fails("讀不了", orig);
+            files[F] = "{ 這不是 JSON";
+            Fails("壞檔", "{ 這不是 JSON");
+            files.Remove(F);
+            Fails("檔案不見了", null);
+            var otherRun = orig.Replace("\"runId\": \"r\"", "\"runId\": \"r2\"");
+            Check(otherRun != orig, "重讀失敗：別場遊戲的檔換得到 runId");
+            files[F] = otherRun;
+            Fails("別場遊戲的", otherRun);
+
+            // 記 log 出錯：照樣不寫、不丟例外
+            files[F] = orig;
+            var badLog = new SlotStore(_ => throw new InvalidOperationException("鎖住"), (n, t) => files[n] = t, _ => throw new InvalidOperationException("log 壞了"));
+            bool logThrew = false, logWrote = true;
+            try { logWrote = badLog.SaveTakenOut(five); } catch (Exception) { logThrew = true; }
+            Check(!logThrew && !logWrote && files[F] == orig, "重讀失敗、記 log 出錯：照樣不寫、不丟例外");
+
+            // 之後讀得到了：照樣寫得進去，第 6 天的報告與追蹤還在
+            Check(store.OnGameSaved(five, taken, 700), "重讀失敗之後讀得到了：寫得進去");
+            var latest = store.Load(9, "r");
+            Check(latest.ReportDay == 6 && latest.ReportText == "第六天" && string.Join(",", latest.Tracked.Select(t => t.Id)) == "10,11",
+                "重讀失敗之後讀得到了：第 6 天的報告與追蹤還在");
+            Check(latest.TakenOut != null && string.Join(",", latest.TakenOut) == "10" && latest.TakenOutAt == 700, "重讀失敗之後讀得到了：記下這次拿出來過的");
+
+            // TryLoad 本身：成功時給讀到的那份，失敗時 r 是 null
+            Check(store.TryLoad(9, "r", out var ok, out var okWhy) && ok != null && ok.ReportDay == 6 && okWhy == null, "TryLoad：讀得到");
+            Check(!store.TryLoad(9, "r2", out var none, out var why) && none == null && why != null, "TryLoad：別場遊戲的讀不到、說得出原因");
+        }
+
+        /// <summary>
+        /// 晚上的資料等遊戲的存檔寫成才寫（SlotRecord.FinishNight、NightPending，SlotStore.SaveAfterNight、OnGameSaved）：
+        /// 照遊戲裡的順序 夜間服務跑完（NightReport.OnNightLate 叫 FinishNight、SaveAfterNight）→ 遊戲存檔（寫成了才叫 OnGameSaved，DaySave）
+        /// → 讀檔（記憶體那份丟掉、從資料檔重讀）。
+        /// 測不到、靠實機測試的：DaySave 接不接得上存檔通知（Connected）、OnGameSaved 有沒有在遊戲的存檔寫成時被叫到、
+        /// OnNightLate 從遊戲讀到的垃圾桶與產出對不對。
+        /// </summary>
+        static void NightSaves()
+        {
+            var files = new Dictionary<string, string>();
+            bool writeFails = false;
+            int writes = 0;
+            var store = new SlotStore(n => files.TryGetValue(n, out var t) ? t : null,
+                (n, t) => { if (writeFails) throw new InvalidOperationException("鎖住"); writes++; files[n] = t; }, _ => { });
+            const string F = "slot_9.json";
+            string Ids(IEnumerable<int> ids) => string.Join(",", ids);
+            string Tracked(SlotRecord x) => Ids(x.Tracked.Select(t => t.Id));
+            // 夜間服務跑完（和 OnNightLate 一樣叫 FinishNight、SaveAfterNight）：垃圾桶裡有 inTrash 與這晚換來的 fresh；
+            // wait＝接上了存檔通知（DaySave.Connected）。回傳 SaveAfterNight 有沒有馬上寫
+            bool NightW(SlotRecord x, int day, bool wait, int[] inTrash, int[] taken, params int[] fresh)
+            {
+                x.FinishNight(day, new HashSet<int>(inTrash.Concat(fresh)), new HashSet<int>(taken), fresh.Select(id => (id, "物" + id)),
+                    "第" + (day + 1) + "天", wait);
+                try { return store.SaveAfterNight(x); }
+                catch (InvalidOperationException) { return false; /* 遊戲裡 ExchangePreviewMod.Write 接住、記一行 */ }
+            }
+            void Night(SlotRecord x, int day, int[] inTrash, int[] taken, params int[] fresh)
+            {
+                int before = writes;
+                Check(!NightW(x, day, true, inTrash, taken, fresh) && writes == before && x.NightPending, $"第 {day} 天晚上、等遊戲存檔：不寫、旗標設上");
+            }
+            bool Saves(SlotRecord x, int[] taken, double at)
+            {
+                try { return store.OnGameSaved(x, new HashSet<int>(taken), at); }
+                catch (InvalidOperationException) { return false; /* 遊戲裡 ExchangePreviewMod.Write 接住、記一行 */ }
+            }
+
+            // 第 5 天早上的資料檔：第 5 天的報告，追蹤 10
+            var r = store.Load(9, "r");
+            r.Tracked.Add(new TrackedItem { Id = 10, Day = 5, Name = "物10" });
+            r.ReportDay = 5;
+            r.ReportText = "第5天";
+            store.Save(r);
+            var day5 = files[F];
+
+            // 第 5 天晚上：10 被清掉，換來 11、12
+            Night(r, 5, new int[0], new int[0], 11, 12);
+            Eq(files[F], day5, "晚上：遊戲存檔之前資料檔不變");
+            var reread = store.Load(9, "r");
+            Check(reread.ReportDay == 5 && Tracked(reread) == "10" && !reread.NightPending, "晚上：遊戲存檔之前重讀，拿到的是前一份（追蹤還在）");
+            Check(Saves(r, new int[0], 1000) && !r.NightPending, "晚上的存檔寫成：整份寫、旗標清掉");
+            var back = store.Load(9, "r");
+            Check(back.ReportDay == 6 && back.ReportText == "第6天" && Tracked(back) == "11,12", "晚上的存檔寫成：第 6 天的報告與追蹤");
+            Check(!files[F].Contains("ightPending"), "NightPending 不寫進檔案");
+            int w = writes;
+            Check(!Saves(r, new int[0], 1100) && writes == w, "白天存檔、沒有要記的東西：照舊不寫檔");
+
+            // 第 6 天晚上：換來 13，資料檔寫失敗 → 旗標留著，下一次存檔補上
+            Night(r, 6, new[] { 11, 12 }, new int[0], 13);
+            writeFails = true;
+            Check(!Saves(r, new int[0], 1200) && r.NightPending, "資料檔寫失敗：旗標留著");
+            writeFails = false;
+            Eq(store.Load(9, "r").ReportDay, (int?)6, "資料檔寫失敗：檔案還是前一份");
+            Check(Saves(r, new int[0], 1300) && !r.NightPending, "資料檔寫失敗之後，下一次存檔補上");
+            back = store.Load(9, "r");
+            Check(back.ReportDay == 7 && Tracked(back) == "11,12,13", "資料檔寫失敗之後補上：第 7 天的報告與追蹤");
+
+            // 第 7 天晚上：換來 14，遊戲那次存檔沒寫成（不叫 OnGameSaved）；白天拿出 12，白天的存檔寫成
+            Night(r, 7, new[] { 11, 12, 13 }, new int[0], 14);
+            Eq(store.Load(9, "r").ReportDay, (int?)7, "晚上的存檔沒寫成：資料檔還是前一份");
+            Check(Saves(r, new[] { 12, 99 }, 1500) && !r.NightPending, "晚上沒寫成、白天的存檔寫成：整份寫");
+            back = store.Load(9, "r");
+            Check(back.ReportDay == 8 && back.ReportText == "第8天" && Tracked(back) == "11,12,13,14", "晚上沒寫成、白天才寫成：報告與追蹤都對");
+            Check(back.TakenOut != null && Ids(back.TakenOut) == "12" && back.TakenOutAt == 1500, "晚上沒寫成、白天才寫成：拿出來過的也對");
+            Eq(Ids(back.TakenOutAfterLoad(1500)), "12", "晚上沒寫成、白天才寫成：讀回那份接得上");
+
+            // 讀較早一天的備份（第 6 天），從那天睡一晚再存檔：整份換掉
+            var old = store.Load(9, "r");
+            old.DropFuture(6);
+            Check(old.FutureDropped && Tracked(old) == "11,12", "讀第 6 天的備份：之後才換到的不算");
+            Night(old, 6, new[] { 11 }, new int[0], 20);
+            Check(!old.FutureDropped, "從較早一天睡一晚：之後整份寫回去");
+            Check(Saves(old, new int[0], 2000), "從較早一天睡一晚、存檔寫成：寫");
+            back = store.Load(9, "r");
+            Check(back.ReportDay == 7 && Tracked(back) == "11,20" && back.TakenOut == null, "從較早一天睡一晚、存檔寫成：整份換掉");
+
+            // 睡一晚、還沒存檔就讀檔（或回主選單）：記憶體那份丟掉，資料檔還是前一份、和讀回來的存檔對得上
+            var cur = store.Load(9, "r");
+            Night(cur, 7, new[] { 11, 20 }, new[] { 20 }, 21);
+            var fresh = store.Load(9, "r");
+            Check(!fresh.NightPending && fresh.ReportDay == 7 && Tracked(fresh) == "11,20", "睡一晚、沒存檔就讀檔：資料檔還是前一份");
+
+            // 沒接上存檔通知（101-Rev5 以前）：夜間服務跑完就整份寫，不留旗標；接著的存檔沒有要記的東西就不再寫
+            var noHook = store.Load(9, "r");
+            int w2 = writes;
+            Check(NightW(noHook, 7, false, new[] { 11, 20 }, new int[0], 22) && writes == w2 + 1 && !noHook.NightPending, "沒接上存檔通知：夜間服務跑完就寫");
+            back = store.Load(9, "r");
+            Check(back.ReportDay == 8 && back.ReportText == "第8天" && Tracked(back) == "11,20,22", "沒接上存檔通知：寫進去的是這晚的報告與追蹤");
+            // 寫失敗：只記一行（Write），也不留旗標（和以前一樣，等下一晚整份寫）
+            var noHook2 = store.Load(9, "r");
+            writeFails = true;
+            Check(!NightW(noHook2, 8, false, new[] { 11, 20, 22 }, new int[0], 23) && !noHook2.NightPending, "沒接上存檔通知、寫失敗：不留旗標");
+            writeFails = false;
+            Eq(store.Load(9, "r").ReportDay, (int?)8, "沒接上存檔通知、寫失敗：檔案還是前一份");
+
+            // FinishNight 本身：編號 0、已經在追蹤的、同一晚重複的跳過；已經在追蹤的照舊（名稱、天數不換）
+            var dup = new SlotRecord { Slot = 1, RunId = "r" };
+            dup.Tracked.Add(new TrackedItem { Id = 5, Day = 3, Name = "舊" });
+            dup.FinishNight(4, new HashSet<int> { 5, 6 }, new HashSet<int>(), new[] { (0, "零"), (5, "新名"), (6, "甲"), (6, "甲") }, "報告", true);
+            Eq(Tracked(dup), "5,6", "FinishNight：編號 0 與已經在追蹤的跳過");
+            Check(dup.Tracked[0].Name == "舊" && dup.Tracked[0].Day == 3 && dup.Tracked[1].Day == 5, "FinishNight：已經在追蹤的不換，新的是隔天");
+            Check(dup.ReportDay == 5 && dup.ReportText == "報告" && dup.NightPending, "FinishNight：報告是隔天的，等遊戲存檔");
+            dup.FinishNight(5, new HashSet<int> { 5, 6 }, new HashSet<int> { 6 }, new (int, string)[0], null, false);
+            Check(Tracked(dup) == "5" && dup.ReportDay == 6 && dup.ReportText == null && !dup.NightPending,
+                "FinishNight：拿出來過的不再追蹤，這晚沒換到東西清掉上一晚的報告，不等存檔");
+        }
+
+        /// <summary>
+        /// 早上報告那一行在遊戲報告清單裡的進出（ReportLog）。NightReport 的攔截叫的是同樣的函式：
+        /// 早上 InitPanel（前置 ReportLog.Before 進 nightLogs → 遊戲抄進 shownNightLogs、畫、Clear → Finalizer ReportLog.After 兩份），
+        /// 讀白天的存檔 RestoreShownReport（前置 Before 進 shownNightLogs → 畫 → Finalizer After）；要不要加那一行看 SlotRecord.ReportTextFor。
+        /// 測不到、靠實機測試的：Harmony 有沒有掛上（Prepare、TargetMethod）、反射拿不拿得到 shownNightLogs 與 RestoreShownReport、
+        /// 遊戲畫報告與存檔的時機和這裡模擬的一樣。
+        /// </summary>
+        static void ReportLogTest()
+        {
+            const string P = ReportLog.Purple, G = ReportLog.TagGray;
+            string J(IEnumerable<string> xs) => xs == null ? "null" : string.Join("|", xs);
+
+            // 每種語言的那一行都認得（只看格式、不看文字）
+            Check(Tables.Count > 0, "那一行：有語系檔可以測");
+            foreach (var lang in Tables.Keys)
+            {
+                var s = L(lang);
+                var text = PreviewText.Report(s, new[] { new NightDeal { BarterId = "x", Outputs = { "甲", "甲" }, RepDelta = 5 } }, "rep");
+                Check(ReportLog.IsOurs(PreviewText.ReportLine(s, text, P, G)), $"那一行（{lang}）：認得");
+                Check(ReportLog.IsOurs(PreviewText.ReportLine(s, "", P, G)), $"那一行（{lang}，內容是空的）：認得");
+            }
+            // 遊戲的行不認
+            foreach (var g in new[] { "店面已被打掃乾淨。", "<color=#cc7755>甲</color>", "<color=#9c3738>乙</color>", "<color=#6E3F78>同一個紫色、沒有標示</color>",
+                "<color=#6E3F78>別的灰色</color><size=80%><color=#000000>（標示）</color></size>", "<color=#88948A>灰色開頭</color></size>", "", null })
+                Check(!ReportLog.IsOurs(g), $"遊戲的行不認：{g ?? "null"}");
+            // ReportLine 的輸出照舊（2.7.2 存的行和現在的一樣認得）
+            Eq(PreviewText.ReportLine(L("en"), "x", P, G), "<color=#6E3F78>x</color><size=80%><color=#88948A> (Exchange Preview mod)</color></size>", "那一行：格式不變");
+
+            var clean = "店面已被打掃乾淨。";
+            var cleanEn = "Storefront has been cleaned.";
+            var game0 = "<color=#cc7755>甲</color>";
+            var game2 = "<color=#9c3738>乙</color>";
+            var game = new List<string> { game0, clean, game2 };
+            var zh = PreviewText.ReportLine(L("zh-Hant"), "地下交易所在垃圾桶裡留下了：甲。", P, G);
+            var en = PreviewText.ReportLine(L("en"), "The Underground Exchange left in the trash can: A.", P, G);
+
+            // Put 的三種位置
+            var logs = new List<string>(game);
+            Eq(ReportLog.Put(logs, zh, clean), 2, "Put：接在「店面已被打掃乾淨」後面");
+            Eq(J(logs), J(new[] { game0, clean, zh, game2 }), "Put：接在後面、其他順序不變");
+            Eq(ReportLog.Put(logs, zh, clean), 2, "Put：重複叫，位置一樣");
+            Eq(logs.Count(ReportLog.IsOurs), 1, "Put：重複叫也只有一行");
+            var switched = new List<string> { game0, cleanEn, en, game2 };
+            Eq(ReportLog.Put(switched, zh, clean), 2, "Put：換過語言（找不到「店面已被打掃乾淨」），放回原本的位置");
+            Eq(J(switched), J(new[] { game0, cleanEn, zh, game2 }), "Put：換過語言，舊的換成新的");
+            var first = new List<string> { en, game0, game2 };
+            Eq(ReportLog.Put(first, zh, clean), 0, "Put：換過語言、原本在最前面，照樣放回最前面");
+            var plain = new List<string> { game0, game2 };
+            Eq(ReportLog.Put(plain, zh, clean), 2, "Put：都沒有，加在最後");
+            Eq(J(plain), J(new[] { game0, game2, zh }), "Put：都沒有，加在最後、其他順序不變");
+            var noClean = new List<string> { game0, game2 };
+            Eq(ReportLog.Put(noClean, zh, null), 2, "Put：讀不到「店面已被打掃乾淨」的字，加在最後");
+            var twice = new List<string> { game0, en, clean, zh, game2 };
+            Eq(ReportLog.Put(twice, zh, clean), 2, "Put：原本有兩行，接在後面");
+            Eq(J(twice), J(new[] { game0, clean, zh, game2 }), "Put：原本有兩行，只剩一行");
+            bool threw = false;
+            try
+            {
+                Eq(ReportLog.Put(null, zh, clean), -1, "Put：清單是 null");
+                Eq(ReportLog.Remove(null), 0, "Remove：清單是 null");
+            }
+            catch (Exception) { threw = true; }
+            Check(!threw, "清單是 null：不丟例外");
+            var rm = new List<string> { en, game0, zh, clean, en };
+            Eq(ReportLog.Remove(rm), 3, "Remove：拿掉所有我們的行");
+            Eq(J(rm), J(new[] { game0, clean }), "Remove：遊戲的行照留、順序不變");
+
+            // 要不要加那一行（SlotRecord.ReportTextFor；NightReport.TodayLine 再用 ReportLine 包起來）
+            var rec = new SlotRecord { ReportDay = 6, ReportText = "地下交易所在垃圾桶裡留下了：甲。" };
+            Eq(rec.ReportTextFor(6, true), rec.ReportText, "要加的行：報告是今天的");
+            Eq(rec.ReportTextFor(5, true), null, "要加的行：報告是明天的（讀了較早的存檔）不加");
+            Eq(rec.ReportTextFor(7, true), null, "要加的行：報告是昨天的不加");
+            Eq(rec.ReportTextFor(6, false), null, "要加的行：設定關著不加");
+            Eq(new SlotRecord { ReportDay = 6, ReportText = "" }.ReportTextFor(6, true), null, "要加的行：內容是空的不加");
+            Eq(new SlotRecord { ReportDay = 6 }.ReportTextFor(6, true), null, "要加的行：這晚沒換到東西不加");
+            Eq(new SlotRecord { ReportText = "x" }.ReportTextFor(6, true), null, "要加的行：沒有天數不加");
+            // 和 NightReport.TodayLine 一樣：有內容才包成那一行
+            string Line(SlotRecord x, int today, bool on)
+            {
+                var t = x.ReportTextFor(today, on);
+                return t == null ? null : PreviewText.ReportLine(L("zh-Hant"), t, P, G);
+            }
+            Eq(Line(rec, 6, true), zh, "要加的行：包成的那一行和早上的一樣");
+
+            // 早上：前置插進 nightLogs → 遊戲抄一份、畫、Clear → Finalizer 兩份都拿掉
+            var night = new List<string>(game);
+            Eq(ReportLog.Before(ref night, Line(rec, 6, true), clean, out int oldMorning), 2, "早上：接在「店面已被打掃乾淨」後面");
+            Eq(oldMorning, 0, "早上：原本沒有我們的行");
+            var shown = new List<string>(night);
+            var drawn = new List<string>(night);
+            night.Clear();
+            var (rmShown, rmNight) = ReportLog.After(shown, night);
+            Check(rmShown == 1 && rmNight == 0, "早上：排好後從 shownNightLogs 拿掉一行");
+            Eq(J(shown), J(game), "早上：遊戲要存的那份和原本一樣、順序不變");
+            Eq(J(drawn), J(new[] { game0, clean, zh, game2 }), "早上：畫的時候有那一行");
+            // 中途丟例外（還沒抄、還沒 Clear）：Finalizer 照樣跑，nightLogs 也乾淨
+            var thrown = new List<string>(game);
+            ReportLog.Before(ref thrown, zh, clean, out _);
+            var (_, rmThrown) = ReportLog.After(null, thrown); // 101 沒有 shownNightLogs
+            Check(rmThrown == 1 && J(thrown) == J(game), "早上丟例外：nightLogs 也乾淨");
+            // 不用加（設定關著等）：只清不加，清單參考不換
+            var off = new List<string> { game0, clean, zh, game2 };
+            var offRef = off;
+            Eq(ReportLog.Before(ref off, Line(rec, 6, false), clean, out int oldOff), -1, "早上不用加：沒放");
+            Check(oldOff == 1 && J(off) == J(game) && ReferenceEquals(off, offRef), "早上不用加：清單裡我們的行拿掉、清單參考不換");
+
+            // 讀白天的存檔：前置 Before（line 是今天該有的那一行，不用補是 null）→ 畫 → Finalizer After。回傳畫完後要存的那份；
+            // created：Before 換了清單（NightReport.RestorePrefix 這時才指派回遊戲）
+            List<string> Restore(List<string> saved, string line, out List<string> painted, out bool created)
+            {
+                var list = saved == null ? null : new List<string>(saved);
+                var before = list;
+                ReportLog.Before(ref list, line, clean, out _);
+                created = !ReferenceEquals(list, before);
+                painted = list == null ? new List<string>() : new List<string>(list);
+                ReportLog.After(list, null);
+                return list;
+            }
+            List<string> Restore2(List<string> saved, string line, out List<string> painted) => Restore(saved, line, out painted, out _);
+            var want = J(new[] { game0, clean, zh, game2 });
+            var after = Restore(game, Line(rec, 6, true), out var p1, out var created1);
+            Check(!created1, "讀 2.7.3 存的：清單不換");
+            Eq(J(p1), want, "讀 2.7.3 存的（沒有我們的行）：補回一行，位置和早上一樣");
+            Eq(J(after), J(game), "讀 2.7.3 存的：畫完一行都不剩");
+            after = Restore2(new List<string> { game0, clean, zh, game2 }, zh, out var p2);
+            Eq(J(p2), want, "讀 2.7.2 存的（同語言）：只有一行、位置一樣");
+            Eq(J(after), J(game), "讀 2.7.2 存的（同語言）：畫完一行都不剩");
+            var savedEn = new List<string> { game0, cleanEn, en, game2 };
+            after = Restore2(savedEn, zh, out var p3);
+            Eq(J(p3), J(new[] { game0, cleanEn, zh, game2 }), "讀 2.7.2 存的（別種語言）：換成現在的那一行，放回原本的位置");
+            Eq(J(after), J(new[] { game0, cleanEn, game2 }), "讀 2.7.2 存的（別種語言）：畫完一行都不剩");
+            foreach (var (what, line) in new[] { ("報告不是今天的", Line(rec, 7, true)), ("讀了較早的存檔", Line(rec, 5, true)), ("設定關著", Line(rec, 6, false)),
+                ("內容是空的", Line(new SlotRecord { ReportDay = 6, ReportText = "" }, 6, true)) })
+            {
+                after = Restore2(new List<string> { game0, clean, zh, game2 }, line, out var p4);
+                Eq(p4.Count(ReportLog.IsOurs), 0, $"讀檔、{what}：畫的時候沒有我們的行");
+                Eq(J(after), J(game), $"讀檔、{what}：只清不加");
+            }
+            after = Restore(null, zh, out var p5, out var created5);
+            Eq(J(p5), J(new[] { zh }), "存檔裡的清單是 null：建一個新的放那一行");
+            Check(created5 && after.Count == 0, "存檔裡的清單是 null：換成新的（要指派回遊戲），畫完一行都不剩");
+            Eq(J(Restore(null, null, out _, out var created6)), "null", "存檔裡的清單是 null、不用補：不丟例外");
+            Check(!created6, "存檔裡的清單是 null、不用補：不建新的");
         }
 
         /// <summary>讀 Localization\*.csv（照檔名，不分大小寫，和遊戲的 LoadedMod.Localization 一樣）；找不到資料夾時記一項失敗、回傳空的。</summary>

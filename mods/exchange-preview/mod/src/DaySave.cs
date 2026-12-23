@@ -4,9 +4,12 @@ using System.Reflection;
 namespace ProbablyStolenExchangePreview
 {
     /// <summary>
-    /// 遊戲白天的存檔（VERSION 101-Rev6 起的自動存檔、102 起暫停選單的「儲存遊戲」）：
-    /// 白天拿出垃圾桶過的（ExchangePreviewMod.TakenOut）本來只記在記憶體，晚上才寫進資料檔。白天存檔時垃圾桶的內容也存進去了，
-    /// 讀那種存檔時記憶體歸零，拿出來又放回去的會重新算待收貨，所以遊戲存完就把它一起寫進資料檔，讀回同一份存檔時再接上。
+    /// 遊戲的存檔寫成時才寫 mod 的資料檔，兩邊才對得上：
+    /// - 晚上：夜間服務跑完時那晚的報告與追蹤先留在記憶體（SlotRecord.NightPending），遊戲接著存檔、寫成了才寫。
+    ///   那次沒寫成、當掉、當晚遊戲結束時，重讀的是前一份存檔，資料檔也還是前一份。
+    /// - 白天（VERSION 101-Rev6 起的自動存檔、102 起暫停選單的「儲存遊戲」）：白天拿出垃圾桶過的（ExchangePreviewMod.TakenOut）
+    ///   平常只記在記憶體。白天存檔時垃圾桶的內容也存進去了，讀那種存檔時記憶體歸零，拿出來又放回去的會重新算待收貨，
+    ///   所以遊戲存完就把它一起寫進資料檔，讀回同一份存檔時再接上。
     ///
     /// 怎麼認是同一份存檔（LoadedAt）：
     /// - PlayerStore.runPlayTimeSeconds（這場玩了幾秒，會寫進存檔）要完全相等：遊戲只在 SaveGame 寫檔之前把它加上去，
@@ -18,13 +21,16 @@ namespace ProbablyStolenExchangePreview
     /// 存檔的通知用官方的 ModHook.OnGameSaved（PlayerStore.SaveGame 的最後；白天、晚上、開新遊戲都會觸發），
     /// 有沒有真的寫成看 PlayerStore.LastSaveWritten（檔案被鎖住時會跳過）。這兩個 101-Rev5（1.0.1.5）以前沒有，
     /// 程式裡直接引用的話，Rev5 上 Mono 編譯到就丟例外、對 Rev5 的遊戲檔也編不過，所以用反射拿（typeof 指向遊戲自己的型別，官方掃描直接放行）。
-    /// 拿不到就整個不用：沒有白天存檔的遊戲本來就不需要。
+    /// 拿不到就整個不用（Connected 是 false）：沒有白天存檔的遊戲本來就不需要，晚上的資料照舊在夜間服務跑完時馬上寫。
     /// </summary>
     static class DaySave
     {
         static EventInfo _saved;
         static Action _handler;
         static PropertyInfo _written;
+
+        /// <summary>接上了遊戲的存檔通知：晚上的資料等遊戲的存檔寫成才寫（NightReport.OnNightLate）；false 時馬上寫。</summary>
+        internal static bool Connected;
 
         /// <summary>找遊戲的成員、訂閱存檔的事件（Init 時）。log 記一行有沒有接上，實機測試看 Player.log 就知道。不丟例外。</summary>
         internal static void Subscribe()
@@ -33,21 +39,25 @@ namespace ProbablyStolenExchangePreview
             try
             {
                 var saved = typeof(ModHook).GetEvent("OnGameSaved");
-                _written = typeof(PlayerStore).GetProperty("LastSaveWritten");
-                if (saved == null || _written == null)
+                var written = typeof(PlayerStore).GetProperty("LastSaveWritten");
+                // 型別也要對：晚上的資料也靠它判斷存檔寫成了沒，接上了卻每次都判斷不出來的話，晚上的資料永遠不寫
+                if (saved == null || written == null || written.PropertyType != typeof(bool))
                 {
-                    ExchangePreviewMod.Log.Msg("白天的存檔：這版遊戲沒有（101-Rev5 以前），拿出垃圾桶過的照舊晚上才記");
+                    ExchangePreviewMod.Log.Msg("存檔通知：這版遊戲沒有（101-Rev5 以前），拿出垃圾桶過的照舊晚上才記、晚上的報告與追蹤照舊夜間服務跑完就寫進資料檔");
                     return;
                 }
+                _written = written;
                 Action handler = OnGameSaved;
                 saved.AddEventHandler(null, handler);
                 _saved = saved;
                 _handler = handler;
-                ExchangePreviewMod.Log.Msg("白天的存檔：遊戲存完時一起記下拿出垃圾桶過的（ModHook.OnGameSaved）");
+                Connected = true;
+                ExchangePreviewMod.Log.Msg("存檔通知：遊戲的存檔寫成時才寫資料檔（晚上的報告與追蹤、白天拿出垃圾桶過的；ModHook.OnGameSaved）");
             }
             catch (Exception e)
             {
-                ExchangePreviewMod.Log.Warning($"接不上遊戲的存檔通知，讀白天的存檔時，拿出來又放回垃圾桶的會重新算待收貨：{e.GetType().Name}：{e.Message}");
+                Connected = false;
+                ExchangePreviewMod.Log.Warning($"接不上遊戲的存檔通知，晚上的報告與追蹤改成夜間服務跑完就寫；讀白天的存檔時，拿出來又放回垃圾桶的會重新算待收貨：{e.GetType().Name}：{e.Message}");
             }
         }
 
@@ -58,6 +68,7 @@ namespace ProbablyStolenExchangePreview
             try { _saved.RemoveEventHandler(null, _handler); }
             catch (Exception e) { ExchangePreviewMod.Log.Warning($"取消訂閱遊戲的存檔通知出錯：{e.GetType().Name}：{e.Message}"); }
             _handler = null;
+            Connected = false;
         }
 
         /// <summary>
@@ -85,8 +96,13 @@ namespace ProbablyStolenExchangePreview
             if (!ExchangePreviewMod.Ready) return;
             try
             {
-                // 沒寫成的話，存檔還是上一次的內容，資料檔也留在上一次
-                if (!(SavedAt is double at) || !(_written.GetValue(PlayerStore.Instance, null) is bool written) || !written) return;
+                // 沒寫成的話，存檔還是上一次的內容，資料檔也留在上一次（昨晚的資料還沒寫的話留著，等下一次寫成的存檔）
+                if (!(SavedAt is double at)) return;
+                if (!(_written.GetValue(PlayerStore.Instance, null) is bool written) || !written)
+                {
+                    if (ExchangePreviewMod.Debug) ExchangePreviewMod.Log.Msg("遊戲這次存檔沒寫成：資料檔不動");
+                    return;
+                }
                 ExchangePreviewMod.OnGameSaved(at);
             }
             catch (Exception e) { ExchangePreviewMod.Log.Error($"遊戲存檔後的處理出錯：{e}"); }

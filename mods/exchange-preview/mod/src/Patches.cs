@@ -105,8 +105,9 @@ namespace ProbablyStolenExchangePreview
     }
 
     /// <summary>
-    /// 夜間報告（顯示）：早上的報告（StartOfDayUIManager.ShowMorningReport，睡醒與讀檔都會呼叫）把 nightLogs 排成畫面之前，
-    /// 插進交易所那一行。
+    /// 夜間報告（顯示）：早上的報告（StartOfDayUIManager.ShowMorningReport，睡醒、與讀到早上還沒看過報告的存檔時呼叫）把 nightLogs 排成畫面之前，
+    /// 插進交易所那一行；排好之後拿掉：遊戲 102-Rev2 起把 nightLogs 抄進 shownNightLogs、白天存檔時寫進存檔。
+    /// 拿掉放在 Finalizer：原方法丟例外時也要拿，不然那一行留在 nightLogs 裡跟著進存檔。Finalizer 回傳 void，例外照原樣丟回遊戲。
     /// </summary>
     [HarmonyPatch(typeof(StartOfDayUIManager), nameof(StartOfDayUIManager.InitPanel))]
     static class InitPanelPatch
@@ -114,6 +115,36 @@ namespace ProbablyStolenExchangePreview
         static void Prefix()
         {
             if (ExchangePreviewMod.Ready) NightReport.InitPanelPrefix();
+        }
+
+        static void Finalizer()
+        {
+            if (ExchangePreviewMod.Ready) NightReport.InitPanelFinalizer();
+        }
+    }
+
+    /// <summary>
+    /// 夜間報告（讀白天的存檔）：遊戲 102-Rev2 起讀完檔照存檔裡的 shownNightLogs 再畫一次早上的報告（StartOfDayUIManager.RestoreShownReport），
+    /// 畫之前從資料檔補回交易所那一行、畫完拿掉。
+    /// 102-Rev1 以前沒有這個方法與 shownNightLogs：不用 [HarmonyPatch] 屬性寫死目標，Prepare 回傳 false 讓遊戲略過這個攔截，
+    /// 有的話 TargetMethod 給目標（NightReport.RestoreMethod，對遊戲自己的型別用 typeof 反射）。寫法與理由同 TryAcceptPatch；
+    /// 拿掉放在 Finalizer，理由同 InitPanelPatch。
+    /// </summary>
+    [HarmonyPatch]
+    static class RestoreShownReportPatch
+    {
+        static bool Prepare() => NightReport.RestoreMethod != null;
+
+        static MethodBase TargetMethod() => NightReport.RestoreMethod;
+
+        static void Prefix()
+        {
+            if (ExchangePreviewMod.Ready) NightReport.RestorePrefix();
+        }
+
+        static void Finalizer()
+        {
+            if (ExchangePreviewMod.Ready) NightReport.RestoreFinalizer();
         }
     }
 

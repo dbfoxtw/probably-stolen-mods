@@ -1,5 +1,21 @@
 # 版本紀錄（Changelog）
 
+## v2.7.3（2026-12-23）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 修正：遊戲 VERSION 102-REV2 起，早上的報告會跟著白天的存檔存起來，這個 mod 加的那一行也被存了進去（過一晚就會清掉）。現在那一行不會進存檔，讀白天的存檔時照樣看得到；已經存進去的，讀檔時會清掉。
+- 修正：睡覺時遊戲的存檔沒寫成（例如檔案被鎖住、遊戲當掉），重新讀檔後，待收貨的提醒會不見。
+- 修正：讀較早一天的存檔、白天又存檔時，如果剛好讀不到 mod 的資料檔，夜間報告的交易所那行和待收貨會不見。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- Fixed: from game VERSION 102-REV2 the morning report is stored in saves made during the day, and the line this mod adds was stored with it (until the next night). The line no longer goes into your save, and it still shows when you load a save made during the day. Lines already stored are removed when the save is loaded.
+- Fixed: if the game failed to save when you went to sleep (for example, the file was locked or the game crashed), the pick up reminder was gone after loading again.
+- Fixed: if the mod's data file could not be read while saving during the day on a save loaded from an earlier day, the night report's Exchange line and the pick up reminder disappeared.
+
 ## v2.7.2（2026-12-22）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 102-REV1）

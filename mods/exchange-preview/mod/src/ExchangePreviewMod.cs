@@ -32,8 +32,9 @@ namespace ProbablyStolenExchangePreview
         static SlotStore _store;
         static SlotRecord _rec;
         /// <summary>
-        /// 白天拿出垃圾桶過的追蹤編號（拿出來過就不再追蹤）。平常只記在記憶體，到夜間服務跑完才寫進資料檔：
-        /// 沒存檔就寫的話，讀檔時東西回到垃圾桶、卻已經不追蹤了（2026-10-09 審查發現）。
+        /// 白天拿出垃圾桶過的追蹤編號（拿出來過就不再追蹤）。平常只記在記憶體，夜間服務跑完時才從追蹤拿掉：
+        /// 沒存檔就寫的話，讀檔時東西回到垃圾桶、卻已經不追蹤了（2026-10-09 審查發現）。拿掉的結果和那晚的報告一起，
+        /// 等遊戲那晚的存檔寫成才寫進資料檔（遊戲沒有存檔通知時夜間服務跑完就寫）。
         /// 101-Rev6 起白天也會存檔：遊戲存完時另外記進資料檔（OnGameSaved），讀回那份存檔時接上（OnGameLoaded），見 DaySave。
         /// </summary>
         internal static readonly HashSet<int> TakenOut = new HashSet<int>();
@@ -86,8 +87,9 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
-        /// PatchAll 是遊戲做的，這裡只把結果寫進 log（預期 101 起 8 個方法、100 是 7 個：ExchangeBarter.TryAccept 只有 101 有，
-        /// 沒有時 TryAcceptPatch 的 Prepare 讓遊戲略過；少了別的就是遊戲改了簽名）。
+        /// PatchAll 是遊戲做的，這裡只把結果寫進 log（預期 102-Rev2 起 9 個方法、101 到 102-Rev1 是 8 個、100 是 7 個：
+        /// ExchangeBarter.TryAccept 101 起才有、StartOfDayUIManager.RestoreShownReport 102-Rev2 起才有，沒有時各自的 Prepare 讓遊戲略過；
+        /// 少了別的就是遊戲改了簽名）。
         /// </summary>
         static void LogPatches()
         {
@@ -152,8 +154,10 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
-        /// 遊戲的存檔寫成了（DaySave；savedAt 是那份存檔的識別）：把拿出垃圾桶過的記進資料檔，和這份存檔對得上。
-        /// 晚上的存檔也會到這裡：夜間服務跑完時 TakenOut 剛清空（NightReport.OnNightLate），沒有東西要記，不寫檔；開新遊戲的也是。
+        /// 遊戲的存檔寫成了（DaySave；savedAt 是那份存檔的識別）：和這份存檔對得上的寫進資料檔（SlotStore.OnGameSaved）。
+        /// 晚上的存檔：昨晚的報告與追蹤還沒寫（SlotRecord.NightPending，NightReport.OnNightLate 設的）就整份寫；
+        /// 那次沒寫成的話 DaySave 不會叫到這裡，留到當天之後哪一次存檔寫成再寫。
+        /// 白天的存檔：把拿出垃圾桶過的記進資料檔；沒有要記的東西（開新遊戲的也是）不寫檔。
         /// </summary>
         internal static void OnGameSaved(double savedAt)
         {
@@ -161,9 +165,16 @@ namespace ProbablyStolenExchangePreview
             if (rec == null) return;
             // 每秒才比對一次：剛拿出來、還沒輪到的，存檔這一刻補比一次。剛讀檔的 1 秒內不比（垃圾桶可能還沒載入，同 PollTracked）
             if (_inStore && _loadedAt >= 0 && Time.unscaledTime >= _loadedAt + 1f) MarkTakenOut(rec);
-            if (!rec.SetTakenOut(TakenOut, savedAt)) return;
-            Write(rec, _store.SaveTakenOut);
-            if (Debug) Log.Msg($"遊戲存檔（玩了 {savedAt:0.0} 秒）：記下拿出垃圾桶過的 {rec.TakenOut?.Count ?? 0} 件（追蹤 {rec.Tracked.Count} 件）");
+            bool night = rec.NightPending;
+            bool wrote = false;
+            Write(rec, r => wrote = _store.OnGameSaved(r, TakenOut, savedAt));
+            if (!Debug) return;
+            if (night)
+                Log.Msg(wrote
+                    ? $"遊戲存檔（玩了 {savedAt:0.0} 秒）：昨晚的報告與追蹤寫進資料檔（{SlotStore.Describe(rec)}；拿出垃圾桶過的 {rec.TakenOut?.Count ?? 0} 件）"
+                    : $"遊戲存檔（玩了 {savedAt:0.0} 秒）：昨晚的報告與追蹤沒寫成，留到下一次存檔再寫");
+            else if (wrote)
+                Log.Msg($"遊戲存檔（玩了 {savedAt:0.0} 秒）：記下拿出垃圾桶過的 {rec.TakenOut?.Count ?? 0} 件（追蹤 {rec.Tracked.Count} 件）");
         }
 
         internal static void MarkLoaded()
@@ -182,7 +193,7 @@ namespace ProbablyStolenExchangePreview
             _rec = _store.Load(slot, runId);
             TakenOut.Clear();
             // 只改記憶體、不寫檔：玩家可能只是讀較早一天的備份看一下，再讀回最新的存檔時報告與追蹤要還在（2026-12-22 審查發現，
-            // 原本在這裡就寫檔，看一眼舊的備份，最新那份的提醒就全沒了）。真的從這天玩下去的話，晚上整份寫回時就換掉了
+            // 原本在這裡就寫檔，看一眼舊的備份，最新那份的提醒就全沒了）。真的從這天玩下去的話，睡一晚之後整份寫回時就換掉了
             if (GameState.TryGetDay(out int day) && _rec.DropFuture(day) && Debug)
                 Log.Msg($"第 {slot} 槽回到第 {day} 天：之後才發生的報告與追蹤先不算（資料檔不動）");
             return _rec;
@@ -202,9 +213,13 @@ namespace ProbablyStolenExchangePreview
             return trash.Where(it => ids.Contains(it.uniqueId) && !ExchangeReader.NotCleared(it)).ToList();
         }
 
-        internal static void SaveRecord()
+        /// <summary>
+        /// 夜間服務跑完、紀錄改好之後（NightReport.OnNightLate）：沒接上存檔通知的馬上寫，等遊戲存檔的不寫（SlotStore.SaveAfterNight）。
+        /// 失敗照 Write 只記一行。
+        /// </summary>
+        internal static void SaveAfterNight()
         {
-            if (_rec != null && _store != null) Write(_rec, _store.Save);
+            if (_rec != null && _store != null) Write(_rec, r => _store.SaveAfterNight(r));
         }
 
         /// <summary>寫資料檔：失敗只記一行，不丟例外。</summary>
