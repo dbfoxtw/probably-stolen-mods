@@ -1,5 +1,25 @@
 # 版本紀錄（Changelog）
 
+## v1.2.0（2026-12-25）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 拿著三種工具指著報廢機器上拆得下來的零件時，提示下面也多一行，寫拆到的材料下一個會放進去的那塊，例如「金屬螺絲：7/20」；沒有空位時寫「金屬螺絲：沒有空位」。
+  - 零件整理器：螺絲組、防拆裝置。
+  - 繞線器：線纜組。
+  - 廢料壓塊機：金屬板、檢修蓋板。
+- 手動安裝的，主選單的模組畫面選到這個 mod 時會顯示預覽圖（之前沒有圖）。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- When you hold one of the three tools over a Ruined Machine part it can remove, the hint also gets one more line showing the block the salvaged material goes into, such as "Metal Screws: 7/20", or "Metal Screws: no room" when there's no room for more.
+  - Parts Organizer: Screw (Set) and Anti-Tamper Device.
+  - Wire Spooler: Wire (Set).
+  - Scrap Compactor: Structural Panel and Access Panel.
+- For manual installs, the Mods screen of the main menu now shows a preview image when this mod is selected (it used to show none).
+
 ## v1.1.0（2026-12-16）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）

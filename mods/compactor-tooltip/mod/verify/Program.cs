@@ -135,16 +135,16 @@ namespace ProbablyStolenCompactorTooltip.Verify
         }
 
         /// <summary>
-        /// 拖曳時的補提示：遊戲沒組提示、目標是四種情況之一、而且遊戲說不能用才補；畫面上是我們補的、這次又不該補就收掉；
+        /// 拖曳時的補提示：遊戲沒組提示、目標是五種情況之一、而且遊戲說不能用才補；畫面上是我們補的、這次又不該補就收掉；
         /// 遊戲自己組了提示或拖曳結束只清記號（不動畫面，遊戲留著的舊字照原版）。
         /// </summary>
         static void DragRulesTest()
         {
             // 參數：dragging, gameBuilt, situation, ownShown
-            Eq(DragRules.Decide(true, false, true, false), DragAction.ShowOwn, "遊戲沒組、四種情況：自己補");
-            Eq(DragRules.Decide(true, false, true, true), DragAction.ShowOwn, "已經是我們的、又是四種情況：重補（數字可能變了）");
-            Eq(DragRules.Decide(true, false, false, true), DragAction.HideOwn, "遊戲沒組、不是四種情況、畫面上是我們的：收掉");
-            Eq(DragRules.Decide(true, false, false, false), DragAction.Nothing, "遊戲沒組、不是四種情況、畫面上不是我們的：照原版");
+            Eq(DragRules.Decide(true, false, true, false), DragAction.ShowOwn, "遊戲沒組、五種情況：自己補");
+            Eq(DragRules.Decide(true, false, true, true), DragAction.ShowOwn, "已經是我們的、又是五種情況：重補（數字可能變了）");
+            Eq(DragRules.Decide(true, false, false, true), DragAction.HideOwn, "遊戲沒組、不是五種情況、畫面上是我們的：收掉");
+            Eq(DragRules.Decide(true, false, false, false), DragAction.Nothing, "遊戲沒組、不是五種情況、畫面上不是我們的：照原版");
             Eq(DragRules.Decide(true, true, true, true), DragAction.ClearMark, "遊戲組了提示：只清記號（綠字那條另外加行）");
             Eq(DragRules.Decide(true, true, false, false), DragAction.Nothing, "遊戲組了提示、沒有記號：什麼都不做");
             Eq(DragRules.Decide(false, false, true, true), DragAction.ClearMark, "拖曳結束：只清記號（遊戲自己收提示框）");

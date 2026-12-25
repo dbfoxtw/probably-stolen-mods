@@ -77,11 +77,14 @@ namespace ProbablyStolenCompactorTooltip
         }
     }
 
-    /// <summary>判斷四種情況、組字、加進遊戲的 builder；使用／裝備那條路的篩選。</summary>
+    /// <summary>判斷五種情況、組字、加進遊戲的 builder；使用／裝備那條路的篩選。</summary>
     static class CompactorTooltip
     {
-        /// <summary>壓、併入（工具併壓塊）、手動加（散材料加進壓塊）、併壓塊（壓塊併壓塊，遊戲 1.0.1.6 起）。</summary>
-        enum Situation { None, Pack, Merge, AddByHand, MergeBlock }
+        /// <summary>
+        /// 壓、併入（工具併壓塊）、手動加（散材料加進壓塊）、併壓塊（壓塊併壓塊，遊戲 1.0.1.6 起）、
+        /// 拆零件（工具拆報廢機器的零件，拆下來的材料進工具的壓塊）。
+        /// </summary>
+        enum Situation { None, Pack, Merge, AddByHand, MergeBlock, Salvage }
 
         /// <summary>
         /// 遊戲有沒有「壓塊併壓塊」（1.0.1.6 起）：第一次遇到拿壓塊指著同種壓塊時才算（MergeBlockSupported），之後用存著的結果。
@@ -120,7 +123,7 @@ namespace ProbablyStolenCompactorTooltip
         static int _lastFrame = -1;
         static RichTextBuilder _lastBuilder;
 
-        /// <summary>除錯模式：上一次記進 log 的摘要（不是四種情況時清掉，下次指回來會再記）。</summary>
+        /// <summary>除錯模式：上一次記進 log 的摘要（不是五種情況時清掉，下次指回來會再記）。</summary>
         static string _lastSummary;
 
         /// <summary>組好的那一行：字與顏色（一律只加一行）。</summary>
@@ -199,7 +202,7 @@ namespace ProbablyStolenCompactorTooltip
         }
 
         /// <summary>
-        /// 判斷情況、讀格子、組好那一行的字；不是四種情況（或讀不到格子）時回傳 null。
+        /// 判斷情況、讀格子、組好那一行的字；不是五種情況（或讀不到格子）時回傳 null。
         /// 字組好才交給呼叫的人加進 builder：中途出錯時一行都不加，提示照原版。source 只給除錯 log 用。
         /// 只從 NoInlining 的方法叫（AppendLine、DragTooltip 的第二段），用到的遊戲成員的 JIT 失敗不會跑到篩選段。
         /// </summary>
@@ -234,13 +237,15 @@ namespace ProbablyStolenCompactorTooltip
                     return null;
                 }
                 // 併入時排除被指的那塊：遊戲的 TakeIn／CanTakeIn（GetPackedWithRoom）也排除它，
-                // 拿工具指著它自己格子裡的壓塊時才有差。壓的時候目標是散材料，不會在清單裡。
+                // 拿工具指著它自己格子裡的壓塊時才有差。壓、拆零件的時候目標是散材料或報廢機器的零件，不會在清單裡。
                 // 併入時這份清單就是 MergeHasRoom 的「別塊」
                 GameItem exclude = sit == Situation.Merge ? target : null;
                 // 照遊戲私有的 GetCompactedItems：同一個呼叫，順序就是遊戲壓的順序（找第一塊沒滿的那個順序）
                 foreach (var block in GraphUtils.FindChildrenType<GameItem>(grid, item => !ReferenceEquals(item, exclude) && kind.compactedId.Equals(item.identifier)))
                     counts.Add(MaterialCompactorHelper.GetCount(block));
                 // 壓：和遊戲 CanToolTarget 同一個呼叫（HasRoom）；格子被別的 mod 加大時也照實際大小找空的 3×3。
+                // 拆零件：拆下來的材料和壓散材料走同一條（遊戲的 TryAbsorb），所以同一個判斷。零件不在工具格子裡，
+                // leaving 傳 target 和傳 null 一樣。沒空位時零件照樣拆得掉、材料掉到工具外面，照樣寫「沒有空位」。
                 // 併入：只讀、只看位置的判斷（TooltipLines.MergeHasRoom，不呼叫會排序格子、還看所有權的 CanTakeIn）。
                 // 被指的那塊在不在格子裡照遊戲 CanTakeIn 的 packed.parentInventory != grid 比；在外面、同種又都滿了時才找空的 3×3：
                 // 這時 HasRoom 的同種那段都不成立（被指的不在格子裡，leaving 傳 null 也一樣），只剩 HasFreeBlock
@@ -268,12 +273,16 @@ namespace ProbablyStolenCompactorTooltip
         }
 
         /// <summary>
-        /// 四種情況：都只看 id，不看能不能壓、加或併（偷來的、有特性的、不是自己的出紅字時照樣顯示數量）。
+        /// 五種情況：都只看 id 或標籤，不看能不能壓、加、併或拆（偷來的、有特性的、不是自己的出紅字時照樣顯示數量）。
         /// - 壓：手上是壓塊工具、指著它收的材料（KindOfToolFor 自己檢查工具標籤與 id）。
         /// - 併入：手上是壓塊工具、指著它的壓塊（就是遊戲私有的 KindOfPackedTarget）。
+        /// - 拆零件：手上是壓塊工具、指著報廢機器裡它拆得下來的零件。拆下來的材料直接進工具的壓塊，所以看那種材料：
+        ///   零件不是散材料，用零件的標籤認是哪種材料（SalvageMaterialId），再交給 KindOfToolFor（別的工具的零件，
+        ///   例如繞線器指著螺絲組，它回 null）。不看拆不拆得掉：檢修蓋板被螺絲固定、遊戲出紅字時照樣寫。
+        ///   拆整台機器不顯示：整台機器沒有零件的標籤。
         /// - 併壓塊：手上是壓塊、指著同種的另一塊（比 compactedId），只在遊戲 1.0.1.6 以後（MergeBlockSupported）。
         ///   不呼叫遊戲的 MayMergeInto／CanMergeInto：只有 1.0.1.6 起才有，用了在 1.0.1.5 一 JIT 就丟 MissingMethodException，
-        ///   而且決定 6 本來就不看遊戲讓不讓併。1.0.1.5 沒有這種併法，當成不是任何一種情況。
+        ///   而且本來就只看 id、不看遊戲讓不讓併。1.0.1.5 沒有這種併法，當成不是任何一種情況。
         /// - 手動加：手上是可以手動加的散材料（照遊戲的 CanAddByHand：101-Rev5 廢料壓塊機的兩種不行，Rev6 起六種都可以）、
         ///   指著同一種的壓塊。KindOfMaterial 只認散材料的 id，手上是壓塊時不會走到這裡。
         /// </summary>
@@ -286,6 +295,9 @@ namespace ProbablyStolenCompactorTooltip
             {
                 kind = MaterialCompactorHelper.KindOfCompacted(target);
                 if (kind != null && kind.toolId == tool.identifier) return Situation.Merge;
+                string salvaged = SalvageMaterialId(target);
+                kind = salvaged == null ? null : MaterialCompactorHelper.KindOfToolFor(tool, salvaged);
+                if (kind != null) return Situation.Salvage;
                 kind = null;
                 return Situation.None;
             }
@@ -311,6 +323,26 @@ namespace ProbablyStolenCompactorTooltip
         }
 
         /// <summary>
+        /// 報廢機器的零件拆下來是哪種材料（拆零件）；不是能拆出材料的零件時回傳 null。
+        /// 照遊戲用標籤認，不用 id（檢修蓋板有大小兩種 id）。五種零件都有 RUINED_COMPONENT_TAG，整台機器沒有，所以拆整台不會走到這裡；
+        /// 已經拆掉、留在格子裡的螺絲組與檢修蓋板底座有 RUINED_REMOVED_TAG，拆不出東西了，也不算。
+        /// 標籤與材料 id 都是遊戲的 public const，編譯時代入：遊戲之後改了名字也不會 JIT 失敗，只是對不到、不顯示。
+        /// 只看標籤，不呼叫 RuinedMachineHelper 的方法，也不看拆不拆得掉。
+        /// </summary>
+        static string SalvageMaterialId(GameItem target)
+        {
+            if (!target.IsTag(RuinedMachineHelper.RUINED_COMPONENT_TAG) || target.IsTag(RuinedMachineHelper.RUINED_REMOVED_TAG)) return null;
+            // 零件整理器：螺絲組 → 金屬螺絲、防拆裝置 → 電子元件；繞線器：線纜組 → 線纜；廢料壓塊機：金屬板、檢修蓋板 → 廢金屬。
+            // 是哪個工具的零件由 KindOfToolFor 擋（工具和材料對不上時回 null）
+            if (target.IsTag(RuinedMachineHelper.RUINED_SCREW_TAG)) return MaterialCompactorHelper.SCREW_ID;
+            if (target.IsTag(RuinedMachineHelper.RUINED_ANTI_TAMPER_TAG)) return MaterialCompactorHelper.ELECTRONIC_ID;
+            if (target.IsTag(RuinedMachineHelper.RUINED_WIRE_TAG)) return MaterialCompactorHelper.WIRE_ID;
+            if (target.IsTag(RuinedMachineHelper.RUINED_STRUCTURAL_PANEL_TAG) || target.IsTag(RuinedMachineHelper.RUINED_ACCESS_PANEL_TAG))
+                return MaterialCompactorHelper.SCRAP_METAL_ID;
+            return null;
+        }
+
+        /// <summary>
         /// 除錯模式：來源、情況、目標、各塊數量、有沒有空位、顯示的是哪一行，和上一次記的不同才寫一行
         /// （每壓一個會記一行，指著不動不洗版）。拖曳時只在滑鼠移動或捲動時才組提示，所以拖曳的摘要也只在那時候記。
         /// </summary>
@@ -319,7 +351,7 @@ namespace ProbablyStolenCompactorTooltip
             string shown = pick.Warning ? "顯示「沒有空位」" : $"顯示 {pick.Count}/{MaterialCompactorHelper.MAX_STACK}";
             string summary = sit == Situation.AddByHand || sit == Situation.MergeBlock
                 ? $"（{source}）{(sit == Situation.AddByHand ? "手動加" : "併壓塊")}：{tool.identifier} 指著 {target.identifier}，這塊 {counts[0]}，{shown}"
-                : $"（{source}）{(sit == Situation.Pack ? "壓" : "併入")}：{tool.identifier} 指著 {target.identifier}，壓塊 [{string.Join(", ", counts)}]，{(noRoom ? "沒有空位" : "有空位")}，{shown}";
+                : $"（{source}）{(sit == Situation.Pack ? "壓" : sit == Situation.Salvage ? "拆零件" : "併入")}：{tool.identifier} 指著 {target.identifier}，壓塊 [{string.Join(", ", counts)}]，{(noRoom ? "沒有空位" : "有空位")}，{shown}";
             if (summary == _lastSummary) return;
             _lastSummary = summary;
             CompactorTooltipMod.DebugLog(summary);
@@ -331,7 +363,7 @@ namespace ProbablyStolenCompactorTooltip
         /// 101-Rev5、Rev6 的 ModHelper 都有這兩個 API；萬一以後的版本拿掉了，Mono 是在 JIT 編譯「含有那個呼叫的方法」時
         /// 丟 MissingMethodException，那個方法就是 NoInlining 的 QueryMergeBlockVersion，例外會在這裡叫它的那一行丟出來、
         /// 被這裡的 try 接住（當成沒有、記一次）。不讓它往外傳：BuildPatch 遇到 MissingMemberException 會把整條使用／裝備
-        /// （拖曳那邊是整個拖曳）關掉，為了一個新情況賠上原本三種不划算。這個方法自己不直接碰那兩個 API，JIT 它不會失敗；
+        /// （拖曳那邊是整個拖曳）關掉，為了一個新情況賠上其他四種不划算。這個方法自己不直接碰那兩個 API，JIT 它不會失敗；
         /// 有 try/catch 的方法 Mono 也不會內聯進 Classify。
         /// </summary>
         static bool MergeBlockSupported()

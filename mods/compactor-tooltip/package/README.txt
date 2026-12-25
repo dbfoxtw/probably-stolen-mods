@@ -2,7 +2,7 @@ Probably Stolen 壓塊提示 mod（Compactor Tooltip） v{version}
 =========================================================
 
 拿著廢料壓塊機、零件整理器或繞線器指著材料時，滑鼠旁的提示多寫工具裡的壓塊裝到多少。
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/1736?tab=bugs
@@ -45,7 +45,7 @@ Probably Stolen Compactor Tooltip mod v{version}
 
 Hold a Scrap Compactor, Parts Organizer or Wire Spooler over a material, and the hint next to the cursor
 also shows how full the tool's block is.
-Supported game version: full release 1.0 (VERSION 101-REV5)
+Supported game version: full release 1.0 (VERSION 102-REV2)
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
