@@ -217,6 +217,9 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>字級（預設中）：Small／Medium／Large／ExtraLarge。</summary>
         internal static TextSize TextSize => (TextSize)Get(SettingDefs.TextSize);
 
+        /// <summary>文字粗細（預設自動）：資訊框與名稱的字都照它（TextRules.Thickness）。每輪重算時讀（Runner.Style）。</summary>
+        internal static TextWeight TextWeight => (TextWeight)Get(SettingDefs.TextWeight);
+
         /// <summary>每行開頭的字的長短（預設長）。</summary>
         internal static PrefixStyle Prefix => (PrefixStyle)Get(SettingDefs.Prefix);
 

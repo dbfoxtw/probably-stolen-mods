@@ -285,7 +285,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", page.Select(d => d.Key)), "RequireAquaScan,RequireChemScanner,RequireGeneScanner,RequirePlantAnalyser", "四格的順序與 key");
             Eq(page[0].Index, SettingDefs.ShowGunModEffects.Index + 1, "接在槍械頁最後一列後面（1.11.0 第二段）");
             Eq(page[3].Index, SettingDefs.All.Count - 1, "掃描器頁是最後一頁");
-            Eq(SettingDefs.All.Count, 85, "設定 85 個（1.12.0 加顯示液體名稱，第二段加顯示違禁品等級、顯示密碼解序器晶片種類；1.13.0 加顯示槍械口徑，第二段加顯示1×1物品的資訊、顯示哪些模組效果）");
+            Eq(SettingDefs.All.Count, 86, "設定 86 個（1.12.0 加顯示液體名稱，第二段加顯示違禁品等級、顯示密碼解序器晶片種類；1.13.0 加顯示槍械口徑，第二段加顯示1×1物品的資訊、顯示哪些模組效果；加文字粗細）");
             var snapshot = new Dictionary<string, bool> { ["RequireAquaScan"] = true, ["RequireChemScanner"] = false, ["RequireGeneScanner"] = false, ["RequirePlantAnalyser"] = true };
             foreach (var d in page)
             {
@@ -364,7 +364,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(d.IsChoice && d.Key == "ShowWaterVolume" && d.Page == SettingPage.Water, "顯示液體量：下拉、key 照舊、液體頁");
             Eq(string.Join(",", d.Choices), "Off,ExceptEmpty,Always", "選項存的名稱與順序：不顯示／空容器除外／一直顯示");
             Eq(d.NameOf(d.Default), "Always", "新裝的預設：一直顯示");
-            Eq(d.Index, 13, "液體頁第一列（1.13.0 第二段在一般頁加了一列，往後一格）");
+            Eq(d.Index, 14, "液體頁第一列（1.13.0 第二段、各在一般頁加了一列，往後兩格）");
             Eq(new Display().WaterVolume, WaterVolumeMode.Always, "Display 的預設：一直顯示");
             Eq(Display.AllOff().WaterVolume, WaterVolumeMode.Off, "全關的一份：不顯示");
             var problems = new List<string>();

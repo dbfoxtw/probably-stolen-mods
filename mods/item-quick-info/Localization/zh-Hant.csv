@@ -221,6 +221,9 @@ cfg_key_mode,按鍵方式
 cfg_key_mode_tip,選擇「顯示物品資訊」這個鍵要按住，還是按一下切換。\n按住＝按住時顯示，放開就消失\n切換＝按一下顯示，再按一下消失；讀檔、回主選單時自動關閉
 cfg_text_size,文字大小
 cfg_text_size_tip,資訊框的文字大小（名稱另外看「名稱文字大小」）。一個物品格是 16 單位，小、中、大、特大的文字高 3.5、4.5、6、8 單位。
+# 文字粗細（1.13.0 之後加，文字大小正下面；沒有佔位符）。選項是 opt_weight_auto、opt_weight_normal、opt_weight_bold，說明裡每個選項那行的開頭要和選項的字一樣，提到的大小是 opt_medium。「粗」是把字畫粗一點，不是換字型。
+cfg_text_weight,文字粗細
+cfg_text_weight_tip,資訊框和名稱的字要不要加粗。\n自動＝字小的時候才加粗，例如 1080p 的中字，字越大加得越少\n一般＝不加粗\n粗＝一律加粗
 cfg_prefix,每行開頭的字
 # {0}～{5} 是短前綴，{6}～{11} 是長前綴：剩3天、成品數、熱度、使用次數、耐久度、濾材。用「、」隔開。
 cfg_prefix_tip,每行開頭用短的字還是長的詞。選「長」放不下物品寬度時，那個資訊框改用短的。\n短：{0}、{1}、{2}、{3}、{4}、{5}\n長：{6}、{7}、{8}、{9}、{10}、{11}
@@ -238,6 +241,10 @@ opt_small,小
 opt_medium,中
 opt_large,大
 opt_extra_large,特大
+# 文字粗細的選項（1.13.0 之後加）
+opt_weight_auto,自動
+opt_weight_normal,一般
+opt_weight_bold,粗
 opt_top,上方
 opt_center,置中
 opt_bottom_left,左下角

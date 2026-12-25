@@ -100,6 +100,7 @@ namespace ProbablyStolenItemQuickInfo
             try
             {
                 LabelRenderer.Reset();
+                TextMaterials.Clear();
                 ItemReader.Reset();
             }
             catch (Exception e) { Log.Warning($"停用時收掉標籤失敗：{e.Message}"); }

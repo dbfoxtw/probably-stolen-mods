@@ -224,6 +224,9 @@ cfg_key_mode,Режим клавиши
 cfg_key_mode_tip,"Выберите, удерживать ли клавишу «Показать сведения о предметах» или переключать показ нажатием.\nУдерживать = показывать, пока клавиша зажата, и скрывать, когда она отпущена\nПереключать = нажать, чтобы показать, и ещё раз, чтобы скрыть; выключается при загрузке сохранения или выходе в главное меню"
 cfg_text_size,Размер текста
 cfg_text_size_tip,"Размер текста на плашках (для названий — «Размер текста названий»): Мелкий, Средний, Крупный или Очень крупный. Ячейка предмета — 16 единиц, высота текста — 3,5; 4,5; 6 или 8 единиц."
+# Text weight (new after 1.13.0, right below Text size; no placeholder). The choices are opt_weight_auto, opt_weight_normal, opt_weight_bold; the option lines in the tooltip start with those words, and the size it names is opt_medium. Bold = drawn thicker, not a different font.
+cfg_text_weight,Толщина текста
+cfg_text_weight_tip,"Выберите, делать ли текст плашек и названий толще.\nАвто = только мелкий текст, например «Средний» при 1080p; чем крупнее текст, тем слабее утолщение\nОбычный = никогда\nЖирный = всегда"
 cfg_prefix,Подписи строк
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. Separated with " / ".
@@ -242,6 +245,10 @@ opt_small,Мелкий
 opt_medium,Средний
 opt_large,Крупный
 opt_extra_large,Очень крупный
+# Text weight choices (new after 1.13.0).
+opt_weight_auto,Авто
+opt_weight_normal,Обычный
+opt_weight_bold,Жирный
 opt_top,Сверху
 opt_center,По центру
 opt_bottom_left,Слева внизу

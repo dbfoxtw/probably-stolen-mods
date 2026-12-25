@@ -181,7 +181,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void WrapMovedToGeneral()
         {
             var general = SettingDefs.All.Where(d => d.Page == SettingPage.General).Select(d => d.Key).ToList();
-            Eq(string.Join(",", general), "KeyMode,Prefix,TextSize,WrapLongNames,OneCellInfo,InfoBoxOpacity", "一般頁：按鍵模式、每行開頭的字、文字大小、長文字換行、顯示1×1物品的資訊（1.13.0）、資訊框不透明度");
+            Eq(string.Join(",", general), "KeyMode,Prefix,TextSize,TextWeight,WrapLongNames,OneCellInfo,InfoBoxOpacity", "一般頁：按鍵模式、每行開頭的字、文字大小、文字粗細、長文字換行、顯示1×1物品的資訊（1.13.0）、資訊框不透明度");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Names), 7, "名稱頁剩 7 列（不用捲）");
             Eq(SettingDefs.WrapLongNames.Key, "WrapLongNames", "settings.json 的 key 照舊");
             Check(SettingDefs.WrapLongNames.IsToggle && SettingDefs.WrapLongNames.Default == 1, "照舊是開關、預設開");

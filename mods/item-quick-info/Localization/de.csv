@@ -224,6 +224,9 @@ cfg_key_mode,Tastenmodus
 cfg_key_mode_tip,"Wähle, ob die Taste „Gegenstandsinfo anzeigen“ gehalten oder zum Umschalten gedrückt wird.\nHalten = anzeigen, solange sie gehalten wird; beim Loslassen ausblenden\nUmschalten = einmal drücken zum Anzeigen, erneut zum Ausblenden; schaltet sich aus, wenn du einen Spielstand lädst oder ins Hauptmenü zurückkehrst"
 cfg_text_size,Textgröße
 cfg_text_size_tip,"Größe des Texts in der Infobox (Namen richten sich nach „Textgröße der Namen“): Klein, Mittel, Groß oder Sehr groß. Ein Inventarfeld ist 16 Einheiten groß; der Text ist 3,5, 4,5, 6 oder 8 Einheiten hoch."
+# Text weight (new after 1.13.0, right below Text size; no placeholder). The choices are opt_weight_auto, opt_weight_normal, opt_weight_bold; the option lines in the tooltip start with those words, and the size it names is opt_medium. Bold = drawn thicker, not a different font.
+cfg_text_weight,Schriftstärke
+cfg_text_weight_tip,"Ob der Text der Infoboxen und Namen dicker dargestellt wird.\nAutomatisch = nur kleiner Text, z. B. „Mittel“ bei 1080p; je größer der Text, desto schwächer der Effekt\nNormal = nie\nFett = immer"
 cfg_prefix,Zeilenpräfixe
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. The separator (", ") is yours to choose for your language.
@@ -242,6 +245,10 @@ opt_small,Klein
 opt_medium,Mittel
 opt_large,Groß
 opt_extra_large,Sehr groß
+# Text weight choices (new after 1.13.0).
+opt_weight_auto,Automatisch
+opt_weight_normal,Normal
+opt_weight_bold,Fett
 opt_top,Oben
 opt_center,Mitte
 opt_bottom_left,Unten links

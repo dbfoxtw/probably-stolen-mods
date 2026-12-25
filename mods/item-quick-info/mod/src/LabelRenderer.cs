@@ -8,7 +8,7 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 畫標籤的樣式（每輪重算時從設定讀）：資訊行與名稱的字級、這一輪名稱畫在哪（Runner 照顯示狀態
     /// 從兩個名稱位置設定換成 NamePlace，Rules.NamePlaceOf）、長名稱換行、字型、框的黑底的 alpha（資訊框不透明度）、
-    /// 這一輪是不是完整資訊（名稱放不進圖示左邊時，只有完整資訊才在左邊那段重新換行）。
+    /// 這一輪是不是完整資訊（名稱放不進圖示左邊時，只有完整資訊才在左邊那段重新換行）、文字粗細。
     /// </summary>
     readonly struct LabelStyle
     {
@@ -20,8 +20,10 @@ namespace ProbablyStolenItemQuickInfo
         public readonly byte BackAlpha;
         /// <summary>按鍵叫出的完整資訊（Runner.Recompute）；常駐只畫名稱（RecomputeNames）是 false。</summary>
         public readonly bool FullInfo;
+        /// <summary>文字粗細：資訊行與名稱都照它（TextRules.Thickness）。</summary>
+        public readonly TextWeight Weight;
 
-        public LabelStyle(float infoSize, float nameSize, NamePlace place, bool wrapNames, TMP_FontAsset font, byte backAlpha, bool fullInfo)
+        public LabelStyle(float infoSize, float nameSize, NamePlace place, bool wrapNames, TMP_FontAsset font, byte backAlpha, bool fullInfo, TextWeight weight)
         {
             InfoSize = infoSize;
             NameSize = nameSize;
@@ -30,6 +32,7 @@ namespace ProbablyStolenItemQuickInfo
             Font = font;
             BackAlpha = backAlpha;
             FullInfo = fullInfo;
+            Weight = weight;
         }
     }
 
@@ -77,6 +80,10 @@ namespace ProbablyStolenItemQuickInfo
     /// （疊到時圖示在上面；End 時確認它是圖層的最後一個子物件）。一個物品一組（IconGroup）：框（StatusIconBackground，不透明度 0 時不畫框）＋兩個圖示，
     /// 物件池、每幀擺位置、內容沒變不重設，和標籤同一套。像素與框的貼圖在 IconArt（不碰 Unity），這裡建一次 Sprite、所有圖層共用。
     /// 框的顏色（黑底、圖示底色與不透明度）和排版分開套（SetBack、TintIcons）：每輪只比一兩個值，拖滑桿時下一輪就換、不重排。
+    ///
+    /// 小的字也要清楚（算法與原因在 TextRules）：框的左下角（Place）、內距、行高、框寬、每一行的基線（SetRows）都落在整數像素，
+    /// 字用收銳、照「文字粗細」加粗過的材質（TextMaterials）。排好的內容看縮放與粗細，兩個都在快取的比對裡（Key、FillSingleName），
+    /// 改解析度、改設定後下一輪重算就重排。
     ///
     /// 效能量測（perf 標記時按下那一次重算）：Begin 給了 PutDetail 時，真的顯示、藏起來的（顯示、收尾的藏起來）、過了快取比對的排版（重排）、
     /// 快取比對就回去的（沿用）、新建的物件、Put 與 PutIcons 裡的擺位置各自計時與計數，重用的框上一輪是不是同一個物品也數。只加量測，畫法不變；
@@ -133,6 +140,12 @@ namespace ProbablyStolenItemQuickInfo
             public int BackAlpha = -1;
             public readonly List<TextMeshProUGUI> Texts = new List<TextMeshProUGUI>();
             /// <summary>
+            /// 框的高，照沒對齊像素的行高與內距算（SetRows 排的時候記；畫出來的高差不到幾像素）：充能器要不要兩顆一行看它，
+            /// 行數一樣時每種解析度的判斷就一樣。名稱寬剛好在換行的門檻時，名稱框的行數會隨解析度不同（NameLines），這裡照實際的行數算：
+            /// 名稱多一行就多佔一行的高，照少一行判斷的話名稱會蓋到第一顆電池。
+            /// </summary>
+            public float PlainHeight;
+            /// <summary>
             /// 這個框裡行首畫 ♂ ♀ 的那一張圖（1.6.0 第 ② 段，LineKind.Male／Female；用到時才建，沒有那種行時停用）。一個框最多一行有性別（魚的第一行）。
             /// </summary>
             public Image Sex;
@@ -151,6 +164,9 @@ namespace ProbablyStolenItemQuickInfo
             public TMP_FontAsset NameFont;
             public bool NameWrap;
             public int NameWidth;
+            /// <summary>只有名稱的框上次排的時候圖層的縮放（TextRules.ScaleKey）與文字粗細：對齊像素、加多粗照它們，變了要重排。</summary>
+            public int NameScale;
+            public TextWeight NameWeight;
             /// <summary>
             /// 名稱可以照圖示左邊那段重新換行時（Rules.RewrapsAroundIcons）右上角圖示框的寬（WidthKey），不行時一律 0（圖示寬不影響排法：
             /// 常駐、換行關著、沒有圖示時，圖示一個↔兩個不重排）。和 NameWidth 一起比，Key 是 SingleNameKey 時才有意義。
@@ -228,9 +244,11 @@ namespace ProbablyStolenItemQuickInfo
             public int SweptEpoch;
             /// <summary>
             /// 上次確認過的 lossyScale.y（CheckScale）：我們的 TMP 設了 isTextObjectScaleStatic、自己不再每幀看縮放，縮放變了由這裡叫它們重新算。
-            /// 新建時記下當時的值。
+            /// 新建時記下當時的值。一個單位是幾像素也看它（TextRules 的 scale：對齊像素、加多粗）。
             /// </summary>
             public float ScaleY;
+            /// <summary>圖層原點的世界座標（＝螢幕像素，TextRules）：擺框時對齊像素用。ReadPixels 更新。</summary>
+            public Vector3 Origin;
             public readonly List<Label> Labels = new List<Label>();
             public int Used;
             /// <summary>狀態圖示的容器（圖層的最後一個子物件，用到時才建）與物件池。</summary>
@@ -625,6 +643,8 @@ namespace ProbablyStolenItemQuickInfo
                 if (layer.Used < layer.Labels.Count) layer.Labels[layer.Used] = label;
                 else layer.Labels.Add(label);
             }
+            // 這一輪第一次用到這個圖層：排字、擺框要用現在的縮放與位置
+            if (layer.Used == 0) ReadPixels(layer);
             layer.Used++;
             // 畫標籤細項：照順序重用的標籤上一輪是不是給同一個物品（End 清掉沒用到的、HideAll 不清，照實數）
             if (_detail != null && reused) _detail.Reused(false, ReferenceEquals(label.Item, item));
@@ -654,7 +674,7 @@ namespace ProbablyStolenItemQuickInfo
                     SetUsed(label.Name, true);
                     FillName(layer, label.Name, name.Value, style, width, iconWidth, _info.Count > 0);
                     SetBack(label.Name, style.BackAlpha);
-                    if (style.Place == NamePlace.Top) nameHeight = label.Name.Rt.sizeDelta.y;
+                    if (style.Place == NamePlace.Top) nameHeight = label.Name.PlainHeight;
                 }
                 else SetUsed(label.Name, false);
                 if (_info.Count > 0)
@@ -969,14 +989,14 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 每幀（顯示中）：標籤與狀態圖示跟著物品的位置（視窗拖動時圖層本來就跟著動，捲動區、換位置時要重擺），
         /// 物品這一幀不該顯示了（被拿起來拖、關進箱子…）就先藏起來（透明度），下一次重算再決定。
-        /// 藏著的圖層跳過（看自己記的狀態，透明度藏的 activeSelf 照樣是 true）；顯示中的圖層先看縮放變了沒有（CheckScale）。
+        /// 藏著的圖層跳過（看自己記的狀態，透明度藏的 activeSelf 照樣是 true）；顯示中的圖層先看縮放變了沒有、記下原點（ReadPixels）。
         /// </summary>
         internal static void UpdatePositions()
         {
             foreach (var layer in _layers.Values)
             {
                 if (layer.Go == null || !layer.Shown) continue;
-                CheckScale(layer);
+                ReadPixels(layer);
                 for (int i = 0; i < layer.Used && i < layer.Labels.Count; i++)
                 {
                     var l = layer.Labels[i];
@@ -1072,6 +1092,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 所以每幀每個顯示中的圖層比一次（改解析度、視窗停靠到黑邊時會變），門檻照 TMP 自己的（差超過 0.0001）。
         /// 變了就把每個字標成要重新排（havePropertiesChanged＝true：這一幀畫布重建時重新產生網格，SDF 的縮放照當下的 lossyScale 算）；
         /// 藏著的框、舊的藏法停用的字也標：顯示時照樣是新的縮放。
+        /// 對齊像素的位置與粗細也看縮放，那要重排：縮放在快取的比對裡，下一輪重算（最多 0.25 秒）就重排。
         /// </summary>
         static void CheckScale(Layer layer)
         {
@@ -1083,6 +1104,16 @@ namespace ProbablyStolenItemQuickInfo
                 MarkTexts(l.Info);
                 MarkTexts(l.Name);
             }
+        }
+
+        /// <summary>
+        /// 圖層現在的縮放（CheckScale）與原點，擺框時對齊像素用（TextRules.Corner）。每幀每個顯示中的圖層一次，每個框就只要算數字、不用再換算座標；
+        /// 重算時第一次用到這個圖層也叫一次（這一輪擺的框用當下的位置）。
+        /// </summary>
+        static void ReadPixels(Layer layer)
+        {
+            CheckScale(layer);
+            layer.Origin = layer.Rt.position;
         }
 
         static void MarkTexts(Box box)
@@ -1226,7 +1257,7 @@ namespace ProbablyStolenItemQuickInfo
                 FillSingleName(layer, box, lines[0], style, itemWidth, 0f, false, false);
                 return;
             }
-            string key = Key(lines, style, itemWidth, itemHeight, nameHeight, out bool recharger, out bool wraps);
+            string key = Key(lines, style, layer.ScaleY, itemWidth, itemHeight, nameHeight, out bool recharger, out bool wraps);
             if (key == box.Key)
             {
                 if (_detail != null) _detail.Kept(PutPart.Info); // 畫標籤細項的「沿用」（組 Key 的時間算在其他）
@@ -1251,6 +1282,7 @@ namespace ProbablyStolenItemQuickInfo
                 lines = AlignColumnsFor(layer, lines, style);
                 if (layer.Measure != null) layer.Measure.text = ""; // 量完清掉，不畫出東西
             }
+            // 放不放得下照沒對齊像素的內距算（SetRows 畫的時候才對齊）：每種解析度選的排法、寫的字才會一樣
             float pad = Rules.Padding(lines, style.InfoSize, style.NameSize);
             var form = LabelForm.Normal;
             List<string> nameLines = null;
@@ -1289,7 +1321,7 @@ namespace ProbablyStolenItemQuickInfo
                 if (recharger) rows = PairRechargerFor(layer, rows, style, pad, nameHeight, itemWidth, itemHeight);
                 if (layer.Measure != null) layer.Measure.text = ""; // 量完清掉，不畫出東西（只有名稱時沒有量）
             }
-            SetRows(box, rows, style, pad, false);
+            SetRows(layer, box, rows, style, pad, false);
             box.Key = key;
             if (_detail != null) _detail.Relayout(PutPart.Info, Perf.Now() - t0, mark);
         }
@@ -1338,11 +1370,15 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 名稱框的行（Rules.NameLinesAroundIcons：放不進圖示左邊時照左邊那段重新換行）的量法：用名稱的字級量。
+        /// scale＝對齊像素用的縮放：名稱框給圖層的，內距與字寬用對齊以後的（SetRows 畫的那個），這裡斷好的框寬和 Place 閃開圖示時看的框寬是同一個，
+        /// 才不會這裡算放得下、那裡又移到圖示下面。只有名稱的資訊框不閃圖示，給 0（不對齊，TextRules.Aligns）：和名稱＋資訊同一個框時（FillInfo）
+        /// 斷的行一樣，每種解析度也一樣。
         /// 不寫在呼叫端本體的原因見 ChooseFormFor。
         /// </summary>
         static List<string> NameLines(Layer layer, string text, float itemWidth, float pad, float iconWidth, bool rewrap,
-                                      TMP_FontAsset font, float size, out bool narrowed) =>
-            Rules.NameLinesAroundIcons(text, itemWidth, pad, iconWidth, rewrap, s => MeasureWidth(layer, s, font, size), out narrowed);
+                                      TMP_FontAsset font, float size, float scale, out bool narrowed) =>
+            Rules.NameLinesAroundIcons(text, itemWidth, TextRules.Pad(pad, scale), iconWidth, rewrap,
+                s => TextRules.Up(MeasureWidth(layer, s, font, size), scale), out narrowed);
 
         /// <summary>
         /// 名稱框（名稱畫在 Top、Center）：字級照名稱文字大小，內距也照它；長名稱換行開著時可能是幾行，每一行置中（框的 pivot 也是水平置中；
@@ -1352,9 +1388,9 @@ namespace ProbablyStolenItemQuickInfo
             FillSingleName(layer, box, name, style, itemWidth, iconWidth, hasInfo, true);
 
         /// <summary>
-        /// 只有名稱的框（Top、Center 的名稱框、InfoBox 時只有名稱的資訊框）。排出來只看字、顏色、名稱字級、字型，長名稱換行開著時再加物品寬度
+        /// 只有名稱的框（Top、Center 的名稱框、InfoBox 時只有名稱的資訊框）。排出來只看字、顏色、名稱字級、字型、縮放、文字粗細，長名稱換行開著時再加物品寬度
         /// （內距、框高照名稱字級），所以直接和上次的這幾個比，一樣就不重排、不量、不斷行、不組 Key、不配置：常駐的名稱不按鍵也每 0.25 秒
-        /// 對每個名稱叫一次，每次配置會累積成週期性的 GC 卡頓。換行關著時物品寬度記成 0、不看，和 1.2.0 一樣只比字、顏色、字級、字型。
+        /// 對每個名稱叫一次，每次配置會累積成週期性的 GC 卡頓。換行關著時物品寬度記成 0、不看，只比字、顏色、字級、字型、縮放、文字粗細。
         /// 換行開著、名稱比物品寬時斷成幾行（Rules.WrapName），每一行都是名稱色、名稱字級。
         /// 完整資訊、有資訊框、Top、換行開著、右上角有圖示時（Rules.RewrapsAroundIcons），照物品寬斷好的名稱放不進圖示左邊就照左邊那段重新斷
         /// （Rules.NameLinesAroundIcons）：這時圖示框的寬也影響排法，記進 NameIcons 一起比（圖示一個↔兩個↔沒有時重排；
@@ -1372,9 +1408,10 @@ namespace ProbablyStolenItemQuickInfo
             int width = wrap ? WidthKey(itemWidth) : 0;
             bool rewrap = Rules.RewrapsAroundIcons(style.FullInfo, hasInfo, style.Place, wrap, iconWidth);
             int icons = rewrap ? WidthKey(iconWidth) : 0;
+            int scale = TextRules.ScaleKey(layer.ScaleY);
             bool same = ReferenceEquals(box.Key, SingleNameKey) && box.NameText == name.Text && box.NameColor == name.Color
                 && box.NameSize == style.NameSize && ReferenceEquals(box.NameFont, style.Font)
-                && box.NameWrap == wrap && box.NameWidth == width;
+                && box.NameWrap == wrap && box.NameWidth == width && box.NameScale == scale && box.NameWeight == style.Weight;
             // 畫標籤細項：快取比對就回去的（含只記下新的圖示框寬的那條）算「沿用」，照它是名稱框還是資訊框數
             if (same && box.NameIcons == icons)
             {
@@ -1404,7 +1441,7 @@ namespace ProbablyStolenItemQuickInfo
                 float pad = Rules.Padding(_single, style.InfoSize, style.NameSize);
                 if (wrap && !float.IsInfinity(itemWidth))
                 {
-                    var parts = NameLines(layer, name.Text, itemWidth, pad, iconWidth, rewrap, style.Font, style.NameSize, out narrowed);
+                    var parts = NameLines(layer, name.Text, itemWidth, pad, iconWidth, rewrap, style.Font, style.NameSize, center ? layer.ScaleY : 0f, out narrowed);
                     if (layer.Measure != null) layer.Measure.text = ""; // 量完清掉，不畫出東西
                     if (parts.Count > 1)
                     {
@@ -1412,7 +1449,7 @@ namespace ProbablyStolenItemQuickInfo
                         foreach (var s in parts) _single.Add(new Line(s, name.Color));
                     }
                 }
-                SetRows(box, _single, style, pad, center);
+                SetRows(layer, box, _single, style, pad, center);
             }
             finally { _single.Clear(); }
             box.NameText = name.Text;
@@ -1421,6 +1458,8 @@ namespace ProbablyStolenItemQuickInfo
             box.NameFont = style.Font;
             box.NameWrap = wrap;
             box.NameWidth = width;
+            box.NameScale = scale;
+            box.NameWeight = style.Weight;
             box.NameIcons = icons;
             box.Narrowed = narrowed;
             box.Key = SingleNameKey;
@@ -1436,12 +1475,18 @@ namespace ProbablyStolenItemQuickInfo
         /// 官方格式寫法.md「和繁中 mod 共存」）。
         /// center：每一行在框裡水平置中（Top、Center 的名稱框，長名稱換行後的多行），不然靠左。每一行的寬都是框的內寬（加 1 的餘裕），
         /// 置中時往左挪半個餘裕，一行時置中和靠左畫在同一個位置。
+        /// 對齊像素（TextRules）：內距、框寬、行高都換成整數像素的長度，每一行的基線自己算（TextRules.Baseline），TMP 的垂直對齊用 Baseline
+        /// （基線放在這一行的 rect 正中間）：用垂直置中的話基線要看那一行用到的字型與圖示的上下緣，備用字型的中文名稱、錢的圖示會和別行差半個像素。
+        /// 字的材質照「文字粗細」與這一行在畫面上的大小（TextMaterials）。
         /// </summary>
-        static void SetRows(Box box, List<Line> rows, LabelStyle style, float pad, bool center)
+        static void SetRows(Layer layer, Box box, List<Line> rows, LabelStyle style, float pad, bool center)
         {
             while (box.Texts.Count < rows.Count) box.Texts.Add(NewText(box.Rt));
-            var align = center ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
+            var align = center ? TextAlignmentOptions.Baseline : TextAlignmentOptions.BaselineLeft;
             float width = 0f;
+            float scale = layer.ScaleY;
+            box.PlainHeight = Rules.BoxHeight(rows, style.InfoSize, style.NameSize, pad);
+            pad = TextRules.Pad(pad, scale);
             // 行首的性別符號（1.6.0 第 ② 段，LineKind.Male／Female）：那一行的字往右讓出 sexAdvance，框寬也算進去（只在資訊框，名稱框不會有）
             int sexRow = -1;
             float sexAdvance = 0f;
@@ -1452,8 +1497,11 @@ namespace ProbablyStolenItemQuickInfo
                 if (t.gameObject.activeSelf != used) t.gameObject.SetActive(used);
                 if (!used) continue;
                 float size = Rules.RowSize(rows[i], style.InfoSize, style.NameSize);
-                if (t.alignment != align) t.alignment = align; // 置中、靠左都是垂直置中在這一行的高度裡（NewText）
+                if (t.alignment != align) t.alignment = align;
                 if (t.font != style.Font) t.font = style.Font;
+                // 換字型時 TMP 會換回字型自己的材質，所以在換字型後面設
+                var mat = TextMaterials.For(style.Font, TextRules.Thickness(style.Weight, size, scale));
+                if (t.fontSharedMaterial != mat) t.fontSharedMaterial = mat;
                 // 格式標籤只在 mod 自己組的行打開（錢那行，動物好幾種顏色的行，Line.RichText）；
                 // 物件池重用時切回關著，玩家取的名稱照字面顯示
                 bool rich = rows[i].RichText;
@@ -1472,20 +1520,24 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 width = Mathf.Max(width, w);
             }
+            width = TextRules.Up(width, scale);
             // 最後一行在最下面：從下往上疊
             float y = pad;
             for (int i = rows.Count - 1; i >= 0; i--)
             {
-                float h = Rules.RowSize(rows[i], style.InfoSize, style.NameSize) * Rules.LineHeightRatio;
+                float size = Rules.RowSize(rows[i], style.InfoSize, style.NameSize);
+                float h = TextRules.Snap(size * Rules.LineHeightRatio, scale);
+                float baseline = y + TextRules.Baseline(size, scale, TextRules.HasCjk(rows[i].Text));
                 var rt = box.Texts[i].rectTransform;
                 float shift = i == sexRow ? sexAdvance : 0f;
                 rt.sizeDelta = new Vector2(width + 1f - shift, h);
-                rt.anchoredPosition = new Vector2((center ? pad - 0.5f : pad) + shift, y);
-                if (i == sexRow) PlaceSex(box, rows[i].Kind == LineKind.Female, style.InfoSize, pad, y, h);
+                rt.anchoredPosition = new Vector2((center ? pad - 0.5f : pad) + shift, baseline - h * 0.5f);
+                // 符號跟著這一行的字：照基線往回推行的下緣（IconArt.SexBaselineRatio），行高用沒對齊的，字被移了多少符號就移多少
+                if (i == sexRow) PlaceSex(box, rows[i].Kind == LineKind.Female, size, pad, baseline - size * IconArt.SexBaselineRatio, size * Rules.LineHeightRatio);
                 y += h;
             }
             if (sexRow < 0 && box.Sex != null && box.Sex.enabled) box.Sex.enabled = false;
-            box.Rt.sizeDelta = new Vector2(width + 2f * pad, Rules.BoxHeight(rows, style.InfoSize, style.NameSize, pad));
+            box.Rt.sizeDelta = new Vector2(width + 2f * pad, y + pad);
         }
 
         /// <summary>
@@ -1585,7 +1637,7 @@ namespace ProbablyStolenItemQuickInfo
             t.parseCtrlCharacters = false;
             t.enableWordWrapping = false;
             t.overflowMode = TextOverflowModes.Overflow;
-            t.alignment = TextAlignmentOptions.Left; // 左對齊、垂直置中在這一行的高度裡
+            t.alignment = TextAlignmentOptions.BaselineLeft; // 左對齊、基線在 rect 正中間（SetRows 照它擺）
             t.margin = Vector4.zero;
             return t;
         }
@@ -1683,6 +1735,8 @@ namespace ProbablyStolenItemQuickInfo
         /// Center 時中心對齊物品的中心（旋轉過的物品也是外接矩形的中心）。
         /// 兩個框都在時接著排前後（Stack）：名稱這一輪為了圖示被移動（Rules.NameMoved：移到左邊那段、移到下面、在左邊那段換過行）、
         /// 而且和資訊框照這一幀的位置疊到時資訊框在上（Rules.InfoAboveName），不然名稱在上（照常置中的名稱疊到也是）。
+        /// 兩個框的左下角都移到最近的整數像素（TextRules.Corner；框裡的行照整數像素排好了，SetRows）：1440p 一格不是整數像素，
+        /// 物品本來就會落在小數。
         /// 名稱框的 pivot 在 Put 時已經照位置設好。每幀叫，只讀兩個框的 sizeDelta（只有名稱框時一個）、算幾個數，不配置記憶體。
         /// </summary>
         static void Place(Layer layer, Label label)
@@ -1693,6 +1747,8 @@ namespace ProbablyStolenItemQuickInfo
             if (info)
             {
                 InfoCorner(label, minX, minY, maxX, maxY, out ix, out iy);
+                ix = TextRules.Corner(ix, layer.Origin.x, layer.ScaleY);
+                iy = TextRules.Corner(iy, layer.Origin.y, layer.ScaleY);
                 label.Info.Rt.localPosition = new Vector3(ix, iy, 0f);
             }
             if (label.Name != null && label.Name.Used)
@@ -1702,6 +1758,10 @@ namespace ProbablyStolenItemQuickInfo
                 var dodge = NameDodge.None;
                 if (label.Place == NamePlace.Center) y = (minY + maxY) * 0.5f;
                 else dodge = Rules.DodgeIcons(minX, maxX, maxY, size.x, label.IconWidth, out x, out y, label.Name.Narrowed);
+                // 對齊的是框的左下角，從 pivot（Top 是上緣中點、Center 是中心，NamePivot）換算
+                float below = label.Place == NamePlace.Center ? size.y * 0.5f : size.y;
+                x = TextRules.Corner(x - size.x * 0.5f, layer.Origin.x, layer.ScaleY) + size.x * 0.5f;
+                y = TextRules.Corner(y - below, layer.Origin.y, layer.ScaleY) + below;
                 label.Name.Rt.localPosition = new Vector3(x, y, 0f);
                 if (info)
                 {
@@ -1728,7 +1788,7 @@ namespace ProbablyStolenItemQuickInfo
         };
 
         /// <summary>
-        /// 排好的內容：字級（資訊、名稱）、字型、長名稱換行開關、物品寬度（影響長短、拆不拆、名稱怎麼斷）
+        /// 排好的內容：字級（資訊、名稱）、字型、長名稱換行開關、縮放與文字粗細（對齊像素、加多粗）、物品寬度（影響長短、拆不拆、名稱怎麼斷）
         /// 與每行的字（長、短、拆開的前綴與數值）、顏色。名稱位置不用另外記：它決定名稱行在不在這個框裡，已經在行裡了。
         /// 要另外處理的行（Kind 不是 Normal）另外記種類，有格式標籤但種類不是 Rich 的（行首 ♂ ♀＋兩種顏色）另外記一個記號：打不打開格式標籤看它們；
         /// 數值分兩段的行（熱度接綠字，拆兩行以後數值還放不下時再拆成三行，LabelForm.SplitTail）另外記兩段；
@@ -1736,11 +1796,11 @@ namespace ProbablyStolenItemQuickInfo
         /// 有充能器的電池時再記物品的高與上緣名稱框的高，其他物品的 Key 和以前一樣。
         /// 順便回傳有沒有充能器電池（recharger）的行：FillInfo 只在有的時候才做兩顆一行（不建量字的閉包）。
         /// </summary>
-        static string Key(List<Line> lines, LabelStyle style, float itemWidth, float itemHeight, float nameHeight, out bool recharger, out bool wraps)
+        static string Key(List<Line> lines, LabelStyle style, float scale, float itemWidth, float itemHeight, float nameHeight, out bool recharger, out bool wraps)
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(style.InfoSize).Append('|').Append(style.NameSize).Append('|').Append(style.Font != null ? style.Font.GetInstanceID() : 0).Append('|');
-            sb.Append(style.WrapNames ? 'w' : '-').Append('|');
+            sb.Append(style.WrapNames ? 'w' : '-').Append('|').Append(TextRules.ScaleKey(scale)).Append('|').Append((int)style.Weight).Append('|');
             if (float.IsInfinity(itemWidth)) sb.Append("inf");
             else sb.Append(Mathf.RoundToInt(itemWidth * 100f));
             recharger = false;

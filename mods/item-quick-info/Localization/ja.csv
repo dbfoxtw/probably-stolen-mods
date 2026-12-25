@@ -226,6 +226,9 @@ cfg_key_mode,キーモード
 cfg_key_mode_tip,「アイテム情報を表示」キーを押している間だけ表示するか、押すたびに切り替えるかを選ぶ。\n長押し＝押している間は表示し、離すと消える\n切り替え＝1回押すと表示、もう1回押すと消える。セーブデータをロードしたときや、メインメニューに戻ったときはオフになる
 cfg_text_size,文字サイズ
 cfg_text_size_tip,情報ボックスの文字の大きさ（名前は「名前の文字サイズ」に従う）：小、中、大、特大。アイテム1マスは16単位で、文字の高さは3.5、4.5、6、8単位。
+# Text weight (new after 1.13.0, right below Text size; no placeholder). The choices are opt_weight_auto, opt_weight_normal, opt_weight_bold; the option lines in the tooltip start with those words, and the size it names is opt_medium. Bold = drawn thicker, not a different font.
+cfg_text_weight,文字の太さ
+cfg_text_weight_tip,情報ボックスと名前の文字を太くするかどうか。\n自動＝小さい文字だけ太くする（1080pの「中」など）。文字が大きいほど控えめになる\n標準＝太くしない\n太字＝常に太くする
 cfg_prefix,行頭の言葉
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. Separated with "、".
@@ -244,6 +247,10 @@ opt_small,小
 opt_medium,中
 opt_large,大
 opt_extra_large,特大
+# Text weight choices (new after 1.13.0).
+opt_weight_auto,自動
+opt_weight_normal,標準
+opt_weight_bold,太字
 opt_top,上
 opt_center,中央
 opt_bottom_left,左下

@@ -387,7 +387,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 字級（資訊、名稱）、名稱位置、長名稱換行、框的黑底的不透明度每輪重讀（店內設定視窗改了、拖滑桿時下一輪就生效）。
+        /// 字級（資訊、名稱）、文字粗細、名稱位置、長名稱換行、框的黑底的不透明度每輪重讀（店內設定視窗改了、拖滑桿時下一輪就生效）。
         /// 完整資訊與常駐名稱的外觀一樣，只有名稱位置照狀態分（Rules.NamePlaceOf）：完整資訊照「名稱位置（資訊框顯示時）」、
         /// 只畫名稱照「名稱位置（資訊框未顯示時）」。名稱放不進圖示左邊時在左邊那段重新換行也只有完整資訊才做（LabelStyle.FullInfo；
         /// 另外要這個物品這一輪有資訊框，LabelRenderer.Put 看有沒有資訊行）。
@@ -395,7 +395,7 @@ namespace ProbablyStolenItemQuickInfo
         static LabelStyle Style(TMPro.TMP_FontAsset font, ShowState state) =>
             new LabelStyle(Rules.FontSize(Settings.TextSize), Rules.FontSize(Settings.NameTextSize),
                 Rules.NamePlaceOf(state, Settings.IdleNamePosition, Settings.NamePosition), Settings.WrapLongNames, font,
-                Rules.OpacityAlpha(Settings.InfoBoxOpacity), state == ShowState.Full);
+                Rules.OpacityAlpha(Settings.InfoBoxOpacity), state == ShowState.Full, Settings.TextWeight);
 
         /// <summary>
         /// 常駐（沒按鍵）：總是顯示名稱的名稱，和狀態圖示選 Always時的圖示；兩個各自照設定，只開一個時只畫那個。

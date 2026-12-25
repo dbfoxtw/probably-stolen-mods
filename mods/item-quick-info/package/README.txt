@@ -65,7 +65,7 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
   今晚有動物吃不到時畫 ⚠ 並寫原因。設定「飼料那行顯示」可以改成只寫熱量或只寫天數。
 - 名稱：你取過名稱的箱子、背包、機器和其他物品，用淺藍色顯示在物品上方（也可以放在資訊框的第一行）。
   出門時「選擇要攜帶的背包」的視窗裡也畫背包的名稱。設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示。「長文字換行」一開始是開的：比物品寬的名稱和資訊框裡的長行會換行。
-- 文字大小、每行開頭用短的字（成 7）還是長的詞（成品 7）、資訊框的底有多不透明，都可以在設定改。
+- 文字大小、文字粗細、每行開頭用短的字（成 7）還是長的詞（成品 7）、資訊框的底有多不透明，都可以在設定改。
 - 每種物品每次都有的那行（電量、液量、加成、曲名…）放在資訊框最下面，並排的同種物品對得齊。
 名稱、資訊框和狀態圖示都是這個 mod 加的，不是遊戲本身的功能；有問題請回報給本 mod，不要回報給遊戲開發者。
 
@@ -200,8 +200,8 @@ Features
   (or on the first line of the info box), also in the Select a Backpack To Take window. Turn on Always show
   names to keep names on screen without the key.
   Wrap long text (on at first) wraps names and long lines in the info box wider than the item.
-- Change the text size, whether each line starts with a short word (Out 7) or a long one (Output 7), and
-  how see-through the info boxes are, in the settings.
+- Change the text size and weight, whether each line starts with a short word (Out 7) or a long one
+  (Output 7), and how see-through the info boxes are, in the settings.
 - The line every item of a kind has (energy, volume, bonus, track…) is the last line of the info box,
   so items side by side line up.
 The names, info boxes and status icons come from this mod, not the base game; please report problems

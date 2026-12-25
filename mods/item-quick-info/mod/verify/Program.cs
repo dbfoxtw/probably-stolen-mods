@@ -143,6 +143,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Part112();
             Part113();
             Part113List();
+            PartText();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -3242,7 +3243,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 對齊：名稱框置中、資訊框（含只有名稱一行的資訊框）靠左
             Check(Regex.IsMatch(src, @"static void FillName\([^)]*\)\s*=>\s*FillSingleName\([^;]*,\s*true\);"), "名稱框（FillName）每一行置中");
             Check(src.Contains("FillSingleName(layer, box, lines[0], style, itemWidth, 0f, false, false);"), "資訊框裡只有名稱一行（BottomLeft）靠左、不重新換行");
-            Check(src.Contains("var rows = Rules.WithWrappedName(Rules.Rows(lines, form), nameLines);") && src.Contains("SetRows(box, rows, style, pad, false);"),
+            Check(src.Contains("var rows = Rules.WithWrappedName(Rules.Rows(lines, form), nameLines);") && src.Contains("SetRows(layer, box, rows, style, pad, false);"),
                 "資訊框（InfoBox）靠左");
             // 決定 170：充能器兩顆一行的量法包在小方法裡（FillInfo 本體沒有 lambda，上面查過）；主成分換行決定 178 拿掉了
             Check(Regex.IsMatch(src, @"static List<Line> PairRechargerFor\([^)]*\)\s*=>\s*Rules\.PairRechargerRows\("), "PairRechargerRows 的量法包在 PairRechargerFor");
@@ -3251,21 +3252,21 @@ namespace ProbablyStolenItemQuickInfo.Verify
             int rowsAt = fillInfo.IndexOf("var rows = Rules.WithWrappedName(Rules.Rows(lines, form), nameLines);", StringComparison.Ordinal);
             Check(rowsAt > 0 && pairRecharger > rowsAt, "FillInfo：先選排法（ChooseForm）與名稱換行，最後用排好的行判斷兩顆一行");
             // 量法建一個閉包：只在這一組行真的有充能器電池時才叫（Key 走行時順便記），其他物品重排時不配置
-            Check(fillInfo.Contains("string key = Key(lines, style, itemWidth, itemHeight, nameHeight, out bool recharger, out bool wraps);")
+            Check(fillInfo.Contains("string key = Key(lines, style, layer.ScaleY, itemWidth, itemHeight, nameHeight, out bool recharger, out bool wraps);")
                 && !fillInfo.Contains("WrapLiquidRows(") && fillInfo.Split("PairRechargerFor(").Length == 2,
                 "FillInfo：兩顆一行只在有那種行時才叫");
             // 兩顆一行看上緣名稱框的高：Put 先排名稱框（Top 時記它的高），再排資訊框；Key 在有充能器的電池時記物品的高與名稱框的高
             var put = Body("internal static bool Put(") ?? "";
             int putNameAt = put.IndexOf("FillName(layer, label.Name, name.Value, style, width, iconWidth, _info.Count > 0);", StringComparison.Ordinal);
             int putInfo = put.IndexOf("FillInfo(layer, label.Info, _info, style, infoWidth, height, nameHeight);", StringComparison.Ordinal);
-            Check(putNameAt > 0 && putInfo > putNameAt && put.Contains("if (style.Place == NamePlace.Top) nameHeight = label.Name.Rt.sizeDelta.y;"),
+            Check(putNameAt > 0 && putInfo > putNameAt && put.Contains("if (style.Place == NamePlace.Top) nameHeight = label.Name.PlainHeight;"),
                 "Put：名稱框先排（Top 時記下名稱框的高），資訊框照它判斷兩顆一行");
             var keySrc = Body("static string Key(") ?? "";
             Check(keySrc.Contains("if (l.Kind != LineKind.Normal) sb.Append('\\u0003').Append((int)l.Kind);")
                 && keySrc.Contains("if (recharger) sb.Append(\"|h\").Append(WidthKey(itemHeight)).Append('|').Append(Mathf.RoundToInt(nameHeight * 100f));"),
                 "Key：行的種類進快取；有充能器的電池時物品的高、名稱框的高也進快取");
             Check(keySrc.Contains("if (l.RichText && l.Kind != LineKind.Rich) sb.Append((char)5);"), "Key：有格式標籤但種類不是 Rich 的行（♂ ♀＋兩種顏色）另外記號");
-            Check(src.Contains("center ? TextAlignmentOptions.Center : TextAlignmentOptions.Left") && src.Contains("if (t.alignment != align) t.alignment = align;"),
+            Check(src.Contains("center ? TextAlignmentOptions.Baseline : TextAlignmentOptions.BaselineLeft") && src.Contains("if (t.alignment != align) t.alignment = align;"),
                 "SetRows 每次照這一輪設對齊（物件池重用的 TMP 不會留著上一輪的對齊）");
 
             // 框色和排版分開套：資訊框、名稱框排好以後各套一次黑底的 alpha；排版的快取（Key、FillSingleName 的比對）不看它，
@@ -3299,7 +3300,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(single != null && single.Contains("if (same && Rules.KeepsNameLines(box.Narrowed, rewrap, itemWidth, box.Rt.sizeDelta.x, iconWidth))\n            {\n                box.NameIcons = icons;")
                 && single.IndexOf("Rules.KeepsNameLines(", StringComparison.Ordinal) < single.IndexOf("box.Key = null;", StringComparison.Ordinal),
                 "FillSingleName：只有圖示框寬變了、排好的行能沿用時不重排（在清掉 Key 之前）");
-            Check(single != null && single.Contains("NameLines(layer, name.Text, itemWidth, pad, iconWidth, rewrap, style.Font, style.NameSize, out narrowed)")
+            Check(single != null && single.Contains("NameLines(layer, name.Text, itemWidth, pad, iconWidth, rewrap, style.Font, style.NameSize, center ? layer.ScaleY : 0f, out narrowed)")
                 && single.Contains("box.NameIcons = icons;") && single.Contains("box.Narrowed = narrowed;"), "FillSingleName：照左邊那段斷、記下圖示框寬與斷窄了沒");
             // 決定 159 C、161：兩個框的前後在 Place 照擺好的位置排（名稱這一輪被移動過才可能資訊框在上），名稱一律在上的 KeepNameAbove 拿掉。
             // 整串參數一起比：座標換錯（左右、上下、名稱框和資訊框對調）也抓得到
@@ -3324,7 +3325,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             int idlePutIcons = idleNames < 0 ? -1 : runner.IndexOf("LabelRenderer.PutIcons(", idleNames, StringComparison.Ordinal);
             Check(idleNames > 0 && idlePut > idleNames && idlePutIcons > idlePut, "常駐：名稱框先畫、圖示框後畫（RecomputeNames 裡 Put 在 PutIcons 前面）");
             Check(runner.Contains("Rules.OpacityAlpha(Settings.InfoBoxOpacity)"), "Runner.Style 每輪讀資訊框不透明度");
-            Check(runner.Contains("Rules.OpacityAlpha(Settings.InfoBoxOpacity), state == ShowState.Full);"), "Runner.Style：只有完整資訊才重新換行（LabelStyle.FullInfo）");
+            Check(runner.Contains("Rules.OpacityAlpha(Settings.InfoBoxOpacity), state == ShowState.Full, Settings.TextWeight);"), "Runner.Style：只有完整資訊才重新換行（LabelStyle.FullInfo）");
             Check(src.Contains("if (_info.Count > 0)") && src.Contains("FillName(layer, label.Name, name.Value, style, width, iconWidth, _info.Count > 0);"),
                 "Put：這一輪有資訊行（資訊框）才讓名稱重新換行");
 
@@ -4475,7 +4476,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 2026-11-08 使用者要的：每行開頭的字排在文字大小前面
                 // 資訊框不透明度排在 General 頁最後；長文字換行從名稱頁搬來，排在文字大小後面、資訊框不透明度前面
                 // 1.13.0 第二段：顯示1×1物品的資訊在長文字換行正下面
-                (SettingPage.General, "KeyMode,Prefix,TextSize,WrapLongNames,OneCellInfo,InfoBoxOpacity"),
+                (SettingPage.General, "KeyMode,Prefix,TextSize,TextWeight,WrapLongNames,OneCellInfo,InfoBoxOpacity"),
                 // 總是顯示名稱排在 Names 最前面；名稱位置未顯示時在顯示時前面；長名稱換行決定 355 搬到一般頁，名稱頁剩 7 列
                 (SettingPage.Names, "AlwaysShowNames,IdleNamePosition,NamePosition,NameTextSize,ShowContainerName,ShowMachineName,ShowItemName"),
                 // 液體頁：顯示機器裡的液體從機器頁搬來，排在單獨的容器的設定後面；顯示「沒濾材」（1.5.0）排在顯示純度後面；
@@ -4511,7 +4512,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 特殊：1.5.0～1.7.0 的最後一頁，只有忽略沒裝電池的冰箱；1.8.0 搬到機器頁、拿掉這頁
             };
             var all = SettingDefs.All;
-            Eq(all.Count, 85, "設定共 85 個（1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格；1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 加槍械頁的顯示槍械口徑）");
+            Eq(all.Count, 86, "設定共 86 個（加文字粗細；1.4.0 加 6 個狀態圖示、2 個不透明度、箱子上的圖示、礦物質、藥品純度、反應爐，拿掉 ShowRealPurity；1.5.0 加忽略沒裝電池的冰箱、顯示模組加成、顯示「沒濾材」；1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，第 ② 段加動物頁四個，第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料，測完加在箱子上顯示動物圖示；加顯示特殊模組名稱；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名與「已有」、心智重編程器，加飼料那行顯示；加顯示報廢機器狀態；加顯示模組編程器；加魚的體重和肉量、老鼠的體重；加掃描器頁的四格；1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 加槍械頁的顯示槍械口徑）");
             Eq(SettingDefs.PageCount, 11, "11 個分頁（1.5.0 加特殊，1.6.0 第 ② 段加動物，第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器；1.11.0 第二段在掃描器前面加槍械）");
             Eq(Enum.GetNames(typeof(SettingPage)).Length, SettingDefs.PageCount, "PageCount 和 SettingPage 的個數一樣");
             Check(!Enum.GetNames(typeof(SettingPage)).Contains("Special"), "沒有特殊頁");
@@ -4521,7 +4522,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var (page, keys) in expected)
                 Eq(string.Join(",", all.Where(d => d.Page == page).Select(d => d.Key)), keys, $"{page} 頁裡的順序");
             for (int i = 0; i < all.Count; i++) Eq(all[i].Index, i, $"{all[i].Key} 的 Index");
-            Eq(all.Select(d => d.Key).Distinct().Count(), 85, "key 不重複");
+            Eq(all.Select(d => d.Key).Distinct().Count(), 86, "key 不重複");
 
             // 預設值：開關
             // WrapLongNames 1.4.0 起預設開；忽略沒裝電池的冰箱預設關（更新後畫面不變）；水分收集器裝滿才打勾預設關
@@ -4536,6 +4537,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("KeyMode", "Hold,Toggle", "Hold"),
                 ("Prefix", "Short,Long", "Long"),
                 ("TextSize", "Small,Medium,Large,ExtraLarge", "Medium"),
+                ("TextWeight", "Auto,Normal,Bold", "Auto"), // 決定 779
                 ("IdleNamePosition", "Top,Center,BottomLeft", "Top"),
                 ("NamePosition", "Top,InfoBox", "Top"),
                 ("NameTextSize", "Small,Medium,Large,ExtraLarge", "Large"),
@@ -4579,7 +4581,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 1.13.0：顯示槍械模組的加減從開關改成三選一（key 照舊），預設全部
                 ("ShowGunModEffects", "Off,BestOnly,All", "All"),
             };
-            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 29 個（加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一，加晶片的「已有」，加顯示液體名稱，加顯示違禁品等級，槍械模組的加減改成三選一）");
+            Eq(all.Count(d => d.IsChoice), choices.Length, "有選項的設定 30 個（加文字粗細，加顯示模組加成，加卡帶的「已有」，加飼料那行顯示，增壓器改成三選一，加魚的體重和肉量，顯示液體量改成三選一，加晶片的「已有」，加顯示液體名稱，加顯示違禁品等級，槍械模組的加減改成三選一）");
             foreach (var (key, names, def) in choices)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4594,7 +4596,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var percents = new (string key, SettingPage page, string def)[] { ("InfoBoxOpacity", SettingPage.General, "90"), ("StatusIconOpacity", SettingPage.Icons, "80") };
             Eq(string.Join(",", all.Where(d => d.IsPercent).Select(d => d.Key)), "InfoBoxOpacity,StatusIconOpacity", "百分比的設定兩個");
             Eq(string.Join(",", all.Where(d => d.IsFlags).Select(d => d.Key)), "OneCellInfo,ModuleEffectsShown,RatGenesShown", "勾選清單三個（顯示哪些基因；1.13.0 加顯示1×1物品的資訊、顯示哪些模組效果）");
-            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 85, "每個設定都是開關、下拉、百分比、勾選清單其中一種");
+            Eq(all.Count(d => d.IsToggle) + all.Count(d => d.IsChoice) + all.Count(d => d.IsPercent) + all.Count(d => d.IsFlags), 86, "每個設定都是開關、下拉、百分比、勾選清單其中一種");
             foreach (var (key, page, def) in percents)
             {
                 var d = all.FirstOrDefault(x => x.Key == key);
@@ -4681,7 +4683,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Eq(name, value.ToString(), $"{key} 的名稱就是數字");
                 }
             }
-            Eq(written.Count, 85, "寫出 85 個");
+            Eq(written.Count, 86, "寫出 86 個");
             Eq(toggles, 51, "開關 51 個（1.6.0 加渦輪增壓器就緒圖示、還剩幾個、DNA 資料碟的特性、酒的價值，第 ② 段加動物頁四個；加顯示特殊模組名稱；顯示模組加成改成三選一；1.8.0 加水分收集器裝滿才打勾，第 ② 段加熱量、卡帶的曲名、心智重編程器；增壓器改成三選一、加顯示報廢機器狀態，一減一加；加顯示模組編程器；加顯示老鼠的體重；加掃描器頁的四格、顯示液體量改成三選一，加四減一；1.11.0 第二段加槍械頁的 7 個開關；1.12.0 第二段加顯示密碼解序器晶片種類）");
             Eq(percentCount, 2, "百分比 2 個");
             Eq(written["InfoBoxOpacity"], "45", "百分比寫數字");
@@ -7114,7 +7116,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(def.IsToggle && def.Default == 1 && def.Page == SettingPage.Water && def.Key == "ShowNoFilter", "顯示「沒濾材」：開關、預設開、液體頁、key 定了不改");
             Eq(def.Index, SettingDefs.ShowLiquidName.Index + 1, "排在顯示純度後面（1.12.0 起中間隔著顯示液體名稱）");
             Eq(SettingDefs.ShowMachineWater.Index, def.Index + 1, "排在顯示機器裡的液體前面");
-            Eq(all.Count, 85, "設定共 85 個");
+            Eq(all.Count, 86, "設定共 86 個");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只少資訊框的一行，快照存的機器狀態不用重算）");
             Check(new Display().NoFilter, "Display 的 NoFilter 預設開（更新後畫面不變）");
             Check(!Display.AllOff().NoFilter, "全關的 Display 也關「沒濾材」");
@@ -7434,7 +7436,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(!src.Contains("ModHelper.GetLocalized"), $"{file} 取字都經過 Loc（最長字串模式也涵蓋設定）");
             // 設定與遊戲選項那幾列的名稱都有說明（選項、分頁、視窗的字 opt_、ui_ 沒有）
             var labels = used.Where(k => (k.StartsWith("cfg_", StringComparison.Ordinal) || k.StartsWith("key_", StringComparison.Ordinal)) && !k.EndsWith("_tip")).ToList();
-            Eq(labels.Count, 88, "設定的名稱數（85 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
+            Eq(labels.Count, 89, "設定的名稱數（86 個設定＋遊戲選項的三列：兩個鍵、設定鈕的位置）");
             foreach (var k in labels)
             {
                 Check(used.Contains(k + "_tip"), $"Settings 的 {k} 有說明");
@@ -8397,7 +8399,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // TMP 的靜態縮放：每幀不讓 TMP 自己看縮放，縮放變了由 CheckScale 叫它們重新算
             string newText = Body(renderer, "static TextMeshProUGUI NewTextCore(");
             Check(newText.Contains("t.isTextObjectScaleStatic = true;"), "TMP：建的時候設 isTextObjectScaleStatic");
-            Check(update.IndexOf("CheckScale(layer);", StringComparison.Ordinal) > update.IndexOf("!layer.Shown) continue;", StringComparison.Ordinal),
+            Check(update.IndexOf("ReadPixels(layer);", StringComparison.Ordinal) > update.IndexOf("!layer.Shown) continue;", StringComparison.Ordinal)
+                && Body(renderer, "static void ReadPixels(Layer layer)").Contains("CheckScale(layer);"),
                 "TMP：每幀每個顯示中的圖層比一次縮放");
             string checkScale = Body(renderer, "static void CheckScale(Layer layer)");
             Check(checkScale.Contains("float y = layer.Rt.lossyScale.y;") && checkScale.Contains("if (Mathf.Abs(y - layer.ScaleY) <= 0.0001f) return;")

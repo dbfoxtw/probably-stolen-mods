@@ -227,6 +227,9 @@ cfg_key_mode,Mode de la touche
 cfg_key_mode_tip,"Choisissez s'il faut maintenir la touche « Afficher les infos des objets » ou appuyer dessus pour basculer.\nMaintenir = affiche tant qu'elle est maintenue, masque quand vous la relâchez\nBasculer = appuyez une fois pour afficher, encore une fois pour masquer ; se désactive quand vous chargez une sauvegarde ou revenez au menu principal"
 cfg_text_size,Taille du texte
 cfg_text_size_tip,"Taille du texte des encadrés d'infos (les noms suivent « Taille du texte des noms ») : Petit, Moyen, Grand ou Très grand. Une case d'objet fait 16 unités ; le texte fait 3,5 ; 4,5 ; 6 ou 8 unités de haut."
+# Text weight (new after 1.13.0, right below Text size; no placeholder). The choices are opt_weight_auto, opt_weight_normal, opt_weight_bold; the option lines in the tooltip start with those words, and the size it names is opt_medium. Bold = drawn thicker, not a different font.
+cfg_text_weight,Épaisseur du texte
+cfg_text_weight_tip,"Épaissir ou non le texte des encadrés d'infos et des noms.\nAuto = seulement les petits textes, comme « Moyen » en 1080p ; plus le texte est grand, moins il est épaissi\nNormal = jamais\nGras = toujours"
 cfg_prefix,Préfixes des lignes
 # {0} à {5} = les préfixes courts, {6} à {11} = les longs : 3 jours restants, nombre de produits,
 # danger d'un objet volé, utilisations restantes, durabilité, filtre.
@@ -245,6 +248,10 @@ opt_small,Petit
 opt_medium,Moyen
 opt_large,Grand
 opt_extra_large,Très grand
+# Text weight choices (new after 1.13.0).
+opt_weight_auto,Auto
+opt_weight_normal,Normal
+opt_weight_bold,Gras
 opt_top,En haut
 opt_center,Au centre
 opt_bottom_left,En bas à gauche

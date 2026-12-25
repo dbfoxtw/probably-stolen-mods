@@ -252,13 +252,18 @@ namespace ProbablyStolenItemQuickInfo
         static string ExtraLarge() => Loc.Get("opt_extra_large");
         static string Top() => Loc.Get("opt_top");
 
-        // General：按鍵方式、每行開頭的字、文字大小、長文字換行、資訊框不透明度
+        // General：按鍵方式、每行開頭的字、文字大小、文字粗細、長文字換行、顯示1×1物品的資訊、資訊框不透明度
         internal static readonly SettingDef KeyMode = Choice("KeyMode", SettingPage.General, ProbablyStolenItemQuickInfo.KeyMode.Hold,
             () => Loc.Get("cfg_key_mode"), _ => Loc.Get("cfg_key_mode_tip"), () => Loc.Get("opt_hold"), () => Loc.Get("opt_toggle"));
         internal static readonly SettingDef Prefix = Choice("Prefix", SettingPage.General, PrefixStyle.Long,
             () => Loc.Get("cfg_prefix"), Tips.Prefix, () => Loc.Get("opt_short"), () => Loc.Get("opt_long"));
         internal static readonly SettingDef TextSize = Choice("TextSize", SettingPage.General, ProbablyStolenItemQuickInfo.TextSize.Medium,
             () => Loc.Get("cfg_text_size"), _ => Loc.Get("cfg_text_size_tip"), Small, Medium, Large, ExtraLarge);
+        // 文字粗細：文字大小正下面，資訊框和名稱都管。預設自動：小的字才加粗，字越大加得越少（TextRules.Thickness）。新的 key（舊的 settings.json 沒有，用預設、不記 log）。
+        // 只管畫法，不在 AffectsSnapshot
+        internal static readonly SettingDef TextWeight = Choice("TextWeight", SettingPage.General, ProbablyStolenItemQuickInfo.TextWeight.Auto,
+            () => Loc.Get("cfg_text_weight"), _ => Loc.Get("cfg_text_weight_tip"),
+            () => Loc.Get("opt_weight_auto"), () => Loc.Get("opt_weight_normal"), () => Loc.Get("opt_weight_bold"));
         // 長文字換行：預設開（1.3.0 加的時候是關）。1.6.0 第 ③ 段重測後從名稱頁搬來、改名「長文字換行」：
         // 它除了名稱也管資訊框裡的長行（DNA 資料碟的特性、螢光莓的品質、老鼠的基因），所以放在整個 mod 的一般頁、文字大小下面。
         // key 照舊 WrapLongNames（玩家的值留著），「恢復預設」跟著它所在的頁
@@ -592,18 +597,18 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_require_plant_analyser"), _ => Loc.Get("cfg_require_plant_analyser_tip"));
 
         /// <summary>
-        /// 全部 85 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 86 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
         /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
         /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
         /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重；
-        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個，1.13.0 在槍械頁「顯示彈藥的口徑與種類」下面加顯示槍械口徑，變 83 個，1.13.0 第二段在一般頁「長文字換行」下面加顯示1×1物品的資訊、物品頁「顯示模組加成」下面加顯示哪些模組效果，變 85 個），
+        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個，1.13.0 在槍械頁「顯示彈藥的口徑與種類」下面加顯示槍械口徑，變 83 個，1.13.0 第二段在一般頁「長文字換行」下面加顯示1×1物品的資訊、物品頁「顯示模組加成」下面加顯示哪些模組效果，變 85 個，之後在一般頁「文字大小」下面加文字粗細，變 86 個），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
-            KeyMode, Prefix, TextSize, WrapLongNames, OneCellInfo, InfoBoxOpacity,
+            KeyMode, Prefix, TextSize, TextWeight, WrapLongNames, OneCellInfo, InfoBoxOpacity,
             AlwaysShowNames, IdleNamePosition, NamePosition, NameTextSize, ShowContainerName, ShowMachineName, ShowItemName,
             ShowWaterVolume, ShowWaterPurity, ShowLiquidName, ShowNoFilter, ShowMachineWater,
             ShowBatteryCharge, ShowBatteryTonightCharge,

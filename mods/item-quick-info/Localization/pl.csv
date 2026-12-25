@@ -224,6 +224,9 @@ cfg_key_mode,Tryb klawisza
 cfg_key_mode_tip,"Wybierz, czy klawisz „Pokaż informacje o przedmiotach” trzeba przytrzymywać, czy naciskać, aby przełączać.\nPrzytrzymaj = pokazuje, gdy jest przytrzymany, i ukrywa po puszczeniu\nPrzełącz = naciśnij raz, aby pokazać, i jeszcze raz, aby ukryć; wyłącza się po wczytaniu zapisu lub powrocie do menu głównego"
 cfg_text_size,Rozmiar tekstu
 cfg_text_size_tip,"Rozmiar tekstu w ramkach informacji (nazwy mają osobne ustawienie „Rozmiar tekstu nazw”): Mały, Średni, Duży lub Bardzo duży. Jedno pole przedmiotu ma 16 jednostek, a tekst ma 3,5 / 4,5 / 6 / 8 jednostek wysokości."
+# Text weight (new after 1.13.0, right below Text size; no placeholder). The choices are opt_weight_auto, opt_weight_normal, opt_weight_bold; the option lines in the tooltip start with those words, and the size it names is opt_medium. Bold = drawn thicker, not a different font.
+cfg_text_weight,Grubość tekstu
+cfg_text_weight_tip,"Wybierz, czy pogrubiać tekst ramek informacji i nazw.\nAutomatycznie = tylko mały tekst, np. „Średni” przy 1080p; im większy tekst, tym mniejsze pogrubienie\nNormalny = nigdy\nPogrubiony = zawsze"
 cfg_prefix,Etykiety wierszy
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. The separator (", ") is yours to choose for your language.
@@ -242,6 +245,10 @@ opt_small,Mały
 opt_medium,Średni
 opt_large,Duży
 opt_extra_large,Bardzo duży
+# Text weight choices (new after 1.13.0).
+opt_weight_auto,Automatycznie
+opt_weight_normal,Normalny
+opt_weight_bold,Pogrubiony
 opt_top,Na górze
 opt_center,Na środku
 opt_bottom_left,Lewy dolny róg

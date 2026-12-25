@@ -228,6 +228,9 @@ cfg_key_mode,Key mode
 cfg_key_mode_tip,"Choose whether to hold the Show item info key or press it to switch.\nHold = show while held, hide on release\nToggle = press once to show, press again to hide; turns off when you load a save or go back to the main menu"
 cfg_text_size,Text size
 cfg_text_size_tip,"Size of the info box text (names follow Name text size): Small, Medium, Large or Extra large. One item cell is 16 units; the text is 3.5, 4.5, 6 or 8 units tall."
+# Text weight (new after 1.13.0, right below Text size; no placeholder). The choices are opt_weight_auto, opt_weight_normal, opt_weight_bold; the option lines in the tooltip start with those words, and the size it names is opt_medium. Bold = drawn thicker, not a different font.
+cfg_text_weight,Text weight
+cfg_text_weight_tip,"Whether to thicken the text of info boxes and names.\nAuto = only small text, such as Medium at 1080p; the larger the text, the less it is thickened\nNormal = never\nBold = always"
 cfg_prefix,Line prefixes
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. The separator (", ") is yours to choose for your language.
@@ -249,6 +252,10 @@ opt_small,Small
 opt_medium,Medium
 opt_large,Large
 opt_extra_large,Extra large
+# Text weight choices (new after 1.13.0).
+opt_weight_auto,Auto
+opt_weight_normal,Normal
+opt_weight_bold,Bold
 opt_top,Top
 opt_center,Center
 opt_bottom_left,Bottom left

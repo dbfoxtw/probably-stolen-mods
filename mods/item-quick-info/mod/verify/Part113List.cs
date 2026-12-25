@@ -104,7 +104,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 1.12.0 的 settings.json（沒有 ModuleEffectsShown、OneCellInfo、ShowFirearmCaliber）：不記問題、新的用預設，基因照舊讀
             var v112 = new SettingValues();
             v112.Set(SettingDefs.RatGenesShown, (1 << 5) | (1 << 6));
-            var raw = v112.Entries().Where(e => e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "ShowFirearmCaliber")
+            var raw = v112.Entries().Where(e => e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "ShowFirearmCaliber" && e.key != "TextWeight")
                 .ToDictionary(e => e.key, e => e.kind == SettingKind.Toggle ? (e.value != 0 ? "true" : "false") : e.name);
             raw["ShowGunModEffects"] = "true";
             Eq(raw.Count, 82, "1.12.0 的設定檔：82 個 key");

@@ -225,6 +225,9 @@ cfg_key_mode,Modo de la tecla
 cfg_key_mode_tip,Elige si hay que mantener pulsada la tecla «Mostrar información de objetos» o pulsarla para alternar.\nMantener = se muestra mientras la mantienes pulsada y se oculta al soltarla\nAlternar = pulsa una vez para mostrar y otra para ocultar; se desactiva al cargar una partida o volver al menú principal
 cfg_text_size,Tamaño del texto
 cfg_text_size_tip,"Tamaño del texto de los cuadros de información (los nombres siguen «Tamaño de los nombres»): Pequeño, Mediano, Grande o Muy grande. Una casilla de objeto mide 16 unidades; el texto mide 3.5, 4.5, 6 u 8 unidades de alto."
+# Text weight (new after 1.13.0, right below Text size; no placeholder). The choices are opt_weight_auto, opt_weight_normal, opt_weight_bold; the option lines in the tooltip start with those words, and the size it names is opt_medium. Bold = drawn thicker, not a different font.
+cfg_text_weight,Grosor del texto
+cfg_text_weight_tip,"Elige si se engrosa el texto de los cuadros de información y de los nombres.\nAutomático = solo el texto pequeño, como «Mediano» a 1080p; cuanto más grande es el texto, menos se engrosa\nNormal = nunca\nNegrita = siempre"
 cfg_prefix,Prefijos de línea
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. The separator (", ") is yours to choose for your language.
@@ -243,6 +246,10 @@ opt_small,Pequeño
 opt_medium,Mediano
 opt_large,Grande
 opt_extra_large,Muy grande
+# Text weight choices (new after 1.13.0).
+opt_weight_auto,Automático
+opt_weight_normal,Normal
+opt_weight_bold,Negrita
 opt_top,Arriba
 opt_center,Centro
 opt_bottom_left,Abajo a la izquierda

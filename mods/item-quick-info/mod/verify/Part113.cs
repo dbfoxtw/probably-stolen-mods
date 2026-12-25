@@ -283,7 +283,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         }
 
         /// <summary>
-        /// 從 1.12.0 的 settings.json 讀進來：1.12.0 寫的是 82 個 key（沒有 ShowFirearmCaliber，也沒有第二段的 ModuleEffectsShown、OneCellInfo），顯示槍械模組的加減是 JSON 的 true／false
+        /// 從 1.12.0 的 settings.json 讀進來：1.12.0 寫的是 82 個 key（沒有 ShowFirearmCaliber，也沒有第二段的 ModuleEffectsShown、OneCellInfo 和之後的 TextWeight），顯示槍械模組的加減是 JSON 的 true／false
         /// （Settings.ReadSettings 先轉成字 "true"／"false"）。讀進來不記問題，口徑是預設的開，加減照搬（true → 全部、false → 不顯示），其他值照舊。
         /// </summary>
         static void OldSettingsFile112()
@@ -293,7 +293,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var v112 = new SettingValues();
                 v112.Set(SettingDefs.ShowFirearmSize, 0);
                 v112.Set(SettingDefs.TextSize, (int)TextSize.Large);
-                var raw = v112.Entries().Where(e => e.key != "ShowFirearmCaliber" && e.key != "ModuleEffectsShown" && e.key != "OneCellInfo")
+                var raw = v112.Entries().Where(e => e.key != "ShowFirearmCaliber" && e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "TextWeight")
                     .ToDictionary(e => e.key, e => e.kind == SettingKind.Toggle ? (e.value != 0 ? "true" : "false") : e.name);
                 raw["ShowGunModEffects"] = old;
                 Eq(raw.Count, 82, "1.12.0 的設定檔：82 個 key");
@@ -444,7 +444,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "ReadDisplay：口徑、加減的三選一");
             string add = Body(rules, "static void AddWater(List<Line> lines, Strings s, WaterInfo w, Display d)");
             Check(add.Contains("LiquidLine(name, purity, d.LiquidName, LiquidIndex(w.MainId) >= 0)"), "AddWater：名稱是不是短名表的照識別值查（和 Strings.LiquidName 同一張表）");
-            string key = Body(renderer, "static string Key(List<Line> lines, LabelStyle style, float itemWidth, float itemHeight, float nameHeight, out bool recharger, out bool wraps)");
+            string key = Body(renderer, "static string Key(List<Line> lines, LabelStyle style, float scale, float itemWidth, float itemHeight, float nameHeight, out bool recharger, out bool wraps)");
             Check(key.Contains("if (l.NameWraps) sb.Append((char)7);"), "排版快取的 Key 記 NameWraps（同一個字，短名與全名的排法不同）");
             Check(Regex.Matches(key, @"\(char\)7").Count == 1 && !Regex.IsMatch(key, @"\(char\)[1-6]\)[^;]*NameWraps"), "Key 的控制字元 7 只給 NameWraps 用");
         }

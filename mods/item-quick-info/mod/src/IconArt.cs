@@ -139,6 +139,12 @@ namespace ProbablyStolenItemQuickInfo
             return drop < room ? drop : room;
         }
 
+        /// <summary>
+        /// 上面的 5% 是中文介面量的，那時 TMP 垂直置中把中文字型的基線放在行的下緣上面 0.139 字級（行高的一半 0.575 − 字型上下緣的中點 0.436）。
+        /// 現在基線自己擺（TextRules.Baseline），符號照「基線往下這麼多就是行的下緣」回推，和字的相對位置才會跟量的時候一樣。
+        /// </summary>
+        internal const float SexBaselineRatio = 0.139f;
+
         /// <summary>符號和後面的字之間空多少（UI 單位；1 單位 × 倍數，約一個半形空白）。</summary>
         internal static float SexGap(float fontSize) => 1f * SexScale(fontSize);
 

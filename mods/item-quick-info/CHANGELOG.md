@@ -1,5 +1,21 @@
 # 版本紀錄（Changelog）
 
+## v1.13.1（2026-12-25）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 資訊框和名稱的字更清楚，小的字（例如 1080p 的「中」）最明顯：字對齊螢幕的像素，邊緣也比較不糊。
+- 新設定「文字粗細」（一般頁，「文字大小」下面）：自動（預設）／一般／粗，資訊框和名稱都管。「自動」只把小的字加粗，字越大加得越少：1080p 的「中」和選「粗」一樣，4K 的「中」以上不加。不想加粗就選「一般」。
+- 中文、日文的字往上移一點（4K 的「中」約 1 像素），在每一行裡上下置中。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- Clearer text in info boxes and names, most noticeable for small text (e.g. Medium at 1080p): letters line up with the screen's pixels, and their edges are less blurry.
+- New setting Text weight (General tab, below Text size): Auto (default) / Normal / Bold, for both info boxes and names. Auto thickens only small text, and less the larger it is: Medium at 1080p looks the same as Bold, while Medium and larger at 4K isn't thickened. Choose Normal to never thicken text.
+- Chinese and Japanese text sits slightly higher (about 1 pixel for Medium at 4K), so it's centered in its line.
+
 ## v1.13.0（2026-12-23）
 
 對應遊戲版本：正式版 1.0（VERSION 102-REV2）

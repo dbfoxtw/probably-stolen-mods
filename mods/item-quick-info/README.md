@@ -79,7 +79,7 @@
   - 出門時「選擇要攜帶的背包」的視窗裡，背包也畫你取的名稱。
   - 設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示，其他資訊照舊按鍵才顯示。料斗自動編的號碼（#1、#2…）照舊只在按鍵時顯示。只顯示名稱時的位置另外設定，可以放在物品上方置中、中間或左下角。
   - 「長文字換行」（一開始是開的）：比物品寬的名稱和資訊框裡的長行（例如DNA資料碟的特性、老鼠的基因）會換行，寬度不超過物品。
-- **字的大小與寫法**：文字大小、每行開頭用短的字（`成 7`）還是長的詞（`成品 7`）、資訊框的底有多不透明，都可以在設定改。一格寬的物品放不下時，那個資訊框自動改用短的字，還放不下就拆成兩行。
+- **字的大小與寫法**：文字大小、文字粗細（「自動」只把小的字加粗）、每行開頭用短的字（`成 7`）還是長的詞（`成品 7`）、資訊框的底有多不透明，都可以在設定改。一格寬的物品放不下時，那個資訊框自動改用短的字，還放不下就拆成兩行。
 - **只佔一格的物品**：「顯示1×1物品的資訊」可以挑哪幾種要顯示資訊框（彈藥、槍械模組、3D印表機晶片、藥品、液體容器、食物、魚卵、其他，一開始全部顯示）。沒勾的只剩你取的名稱和狀態圖示。
 - **行的順序**：每種物品每次都有、用來認的那行（電量、液量、加成、曲名、性別年齡體重…）放在資訊框最下面，並排的同種物品對得齊；原因、熱度、狀態這類有條件才出現的行疊在上面。
 
@@ -101,7 +101,7 @@
 
 | 分頁 | 設定 |
 |---|---|
-| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、長文字換行、顯示1×1物品的資訊（清單）、資訊框不透明度 |
+| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、文字粗細（自動／一般／粗）、長文字換行、顯示1×1物品的資訊（清單）、資訊框不透明度 |
 | 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
 | 液體 | 顯示液體量（不顯示／空容器除外／一直顯示）、顯示純度、顯示液體名稱（不顯示／純度前／純度後）、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
 | 電池 | 顯示電池電量、顯示今晚會充多少電 |
@@ -262,7 +262,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - The Select a Backpack To Take window shows the names you gave your backpacks too.
   - Turn on Always show names to keep names on screen without the key; the other info still needs the key. Hopper numbers the game assigns (#1, #2…) still show only with the key. Where names go when only names are shown is a separate setting: the top, the middle or the bottom-left corner of the item.
   - Wrap long text (on at first): names and long lines in the info box (such as DNA Data Disk traits and rat genes) wider than the item wrap onto more lines, within the item's width.
-- **Text size and line prefixes**: change the text size, whether each line starts with a short word (`Out 7`) or a long one (`Output 7`), and how see-through the info boxes are, in the settings. When an info box doesn't fit an item one cell wide, it switches to the short words, and splits into two lines if it still doesn't fit.
+- **Text size and line prefixes**: change the text size, the text weight (Auto thickens only small text), whether each line starts with a short word (`Out 7`) or a long one (`Output 7`), and how see-through the info boxes are, in the settings. When an info box doesn't fit an item one cell wide, it switches to the short words, and splits into two lines if it still doesn't fit.
 - **Items one square in size**: with Show info on 1x1 items you pick which kinds show an info box (Ammunition, Gun mods, 3D Printer Chips, Drugs, Liquid containers, Food, Roe and Everything else; all at first). Unticked kinds only show the names you gave them and their status icons.
 - **Line order**: the line every item of a kind has (energy, volume, bonus, track, sex/age/weight…) is the last line of the info box, so items side by side line up; lines that only show up sometimes, such as the reason, stolen heat and status, stack above it.
 
@@ -276,7 +276,7 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 
 | Tab | Settings |
 |---|---|
-| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Wrap long text, Show info on 1x1 items (a list), Info box opacity |
+| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Text weight (Auto / Normal / Bold), Wrap long text, Show info on 1x1 items (a list), Info box opacity |
 | Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Show container names; Show machine names; Show other item names |
 | Liquids | Show liquid volume (Off / Except empty / Always), Show purity, Show liquid name (Off / Before purity / After purity), Show "No filter" on liquid containers, Show liquid in machines |
 | Batteries | Show battery charge, Show tonight's charge |
