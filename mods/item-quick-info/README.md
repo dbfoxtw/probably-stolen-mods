@@ -21,12 +21,12 @@
   - 裝了濾材的水罐，濾材耐久用完時畫 ⚠。
   - 設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱（例如拿來當倉庫用的）不畫圖示、不寫原因。
   - 設定打開「水分收集器裝滿才打勾」時，水分收集器的容器裝滿了才畫 ✓（關著時有水就畫）。
-- **液體**：液量（ml）、純度（量最多的那種液體佔多少）與它的名稱，例如 `水 98.5%`，水和其他液體都一樣。名稱太長的用簡稱；同一行放不下時，名稱自己一行。名稱可以在設定改成寫在純度後面或不寫。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁（見下面「設定」）。
-- **電池**：剩下的電量；今晚會充電時，上面用綠字顯示會充多少，例如 `+4kJ`。充能器裡的電池每顆一行。
+- **液體**：液量（ml，也可以在設定改成滿 1 公升的寫 L，例如 `3.8L`）、純度（量最多的那種液體佔多少）與它的名稱。水寫的是等級，例如 `幽靈水 97.2%`（關掉「顯示水的等級」就寫「水」；純度不到 35% 的沒有等級，照寫「水」），其他液體寫名稱，例如 `酒精 95.0%`。名稱太長的用簡稱；同一行放不下時，名稱自己一行。名稱可以在設定改成寫在純度後面或不寫。純度是真實的值，不用水質掃描器檢測；想要擁有工具才看得到，打開設定的「掃描器」分頁（見下面「設定」）。
+- **電池**：剩下的電量（kJ，也可以在設定改成 %）；今晚會充電時，上面用綠字顯示會充多少，例如 `+4kJ`。充能器裡的電池每顆一行。
 - **機器**：
-  - 今晚不會運作的原因（橘字，排在最上面），例如缺料、缺電、產出滿了。
+  - 今晚不會運作的原因（橘字，排在最上面），例如缺料、缺電、產出滿了。一開始只寫第一個，可以在設定改成最多寫 2 個或 3 個，這時缺電一定會寫到，排在最後。
   - 還要幾天完成，例如 `剩3天`。
-  - 電量：機器的電池剩下的電，不夠今晚用時變紅。接了電流轉換器時改寫今晚的電費（白天按一下用一次的機器，寫用一次的價錢）。電池槽裡的電流轉換器也寫同樣的電費；自動販賣機、自動售水機本身不畫資訊框，它們的電費只看得到這裡。
+  - 電量：機器的電池剩下的電，不夠今晚用時變紅（電量單位選 % 時寫成 `電力 41%`）。接了電流轉換器時改寫今晚的電費（白天按一下用一次的機器，寫用一次的價錢）。電池槽裡的電流轉換器也寫同樣的電費；自動販賣機、自動售水機本身不畫資訊框，它們的電費只看得到這裡。
   - 今晚的電力收支（會充進來的減掉會用掉的），在電量上面：增加是綠字，例如 `+4kJ`；減少是橘字，括號裡是電池還撐幾天，例如 `-8kJ (10天)`。
   - 輸出區的成品數（進料斗、出料斗不算；彈藥復裝機的子彈和洗好的彈殼加在一起）。
   - 機器裡的液體的液量與純度。
@@ -43,7 +43,7 @@
   - 放在隱蔽儲物格裡的充能器、能量陣列、電流轉換器、幻影投影機不算今晚會運作：不算充電、耗電，不寫電費與「缺電」。
 - **模組**：
   - 性能、效率、品質三項裡最高的加成，例如 `性能 +16%`（負的是橘字），寫在模組最寬的那一排。
-  - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成；「顯示哪些模組效果」可以挑要寫哪幾種。
+  - 模組附帶的效果，一個一行寫在加成上面，例如 `過載`（劣質、過載、退化是橘字）。「顯示模組加成」選「數值」時只寫加成；「顯示哪些模組效果」可以挑要寫哪幾種；「模組的字」選「縮寫」會把加成和效果縮短，例如 `側掛 性 +16%`。
   - 機器專用的模組（例如DNA編輯器的模組）寫淡藍的短名，例如 `穩定`；精準提取模組記住特性後寫 `精準 (特性)`。
   - 節點和其他模組一樣寫最高的加成（全部是負的時寫最不負的那項）；節點自己的效果不寫。
   - 自學習模組寫會長的那一項，還沒長出數值時寫 +0，例如 `性能 +0%`。
@@ -75,13 +75,13 @@
   - 同時養肉食魚和其他魚的缸寫兩行，例如 `肉 300kcal (8天)`、`飼料 4700kcal (40天)`；只養肉食魚的缸寫「肉」那行。
   - 餵老鼠的分配器裡有鼠肉時，在飼料那行上面多寫一行橘字，例如 `鼠肉 1340`（朊病毒病的設定可以改成也畫 ⚠）。
   - 設定「飼料那行顯示」可以改成只寫熱量（`12000kcal`）或只寫天數（`飼料 15天`；沒有動物吃時不寫）。
-- **名稱**：你取過名稱的箱子、背包、機器和其他物品，用淺藍色顯示在物品上方置中，會讓開右上角的狀態圖示；按鍵顯示資訊時，也可以在設定改成放在資訊框的第一行。
+- **名稱**：你取過名稱的箱子、背包、機器和其他物品，用淺藍色顯示在物品上方置中，會讓開右上角的狀態圖示；按鍵顯示資訊時，也可以在設定改成放在物品下方，或資訊框的第一行。
   - 出門時「選擇要攜帶的背包」的視窗裡，背包也畫你取的名稱。
-  - 設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示，其他資訊照舊按鍵才顯示。料斗自動編的號碼（#1、#2…）照舊只在按鍵時顯示。只顯示名稱時的位置另外設定，可以放在物品上方置中、中間或左下角。
+  - 設定打開「總是顯示名稱」，名稱就不用按鍵、一直顯示，其他資訊照舊按鍵才顯示。料斗自動編的號碼（#1、#2…）照舊只在按鍵時顯示。只顯示名稱時的位置另外設定，可以放在物品上方置中、中間、下方置中、左上角或左下角。
   - 「長文字換行」（一開始是開的）：比物品寬的名稱和資訊框裡的長行（例如DNA資料碟的特性、老鼠的基因）會換行，寬度不超過物品。
 - **字的大小與寫法**：文字大小、文字粗細（「自動」只把小的字加粗）、每行開頭用短的字（`成 7`）還是長的詞（`成品 7`）、資訊框的底有多不透明，都可以在設定改。一格寬的物品放不下時，那個資訊框自動改用短的字，還放不下就拆成兩行。
 - **只佔一格的物品**：「顯示1×1物品的資訊」可以挑哪幾種要顯示資訊框（彈藥、槍械模組、3D印表機晶片、藥品、液體容器、食物、魚卵、其他，一開始全部顯示）。沒勾的只剩你取的名稱和狀態圖示。
-- **行的順序**：每種物品每次都有、用來認的那行（電量、液量、加成、曲名、性別年齡體重…）放在資訊框最下面，並排的同種物品對得齊；原因、熱度、狀態這類有條件才出現的行疊在上面。
+- **行的順序**：每種物品每次都有、用來認的那行（電量、液量、加成、曲名、性別年齡體重…）放在資訊框最下面，並排的同種物品對得齊；原因、熱度、狀態這類有條件才出現的行疊在上面。資訊框也可以在設定改放左上角，這時並排的不一定對得齊。
 
 名稱、資訊框和狀態圖示都是這個 mod 加的，不是遊戲本身的功能；有問題請回報給本 mod，不要回報給遊戲開發者。
 
@@ -97,17 +97,17 @@
 
 按鍵是點一下那列、再按想用的鍵，按套用就生效；Esc 和其他列已經用掉的鍵，遊戲會擋下來。
 
-**設定視窗**有 11 個分頁，放不下時用 ◀ ▶ 換頁；設定多的分頁可以捲動。分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的（例如「狀態圖示」選「不顯示」時，其他圖示的設定）。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
+**設定視窗**左邊有 11 個分頁，設定多的分頁可以捲動。分頁、設定名稱和選項的字都跟著遊戲語言（下表是繁中）。設定名稱後面的 ⓘ，滑鼠指著就看得到說明。沒有作用的設定是灰的（例如「狀態圖示」選「不顯示」時，其他圖示的設定）。右下角的「恢復預設」只把這一頁改回預設（按一下變成「確定？」，再按一次才算）。
 
 | 分頁 | 設定 |
 |---|---|
-| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、文字粗細（自動／一般／粗）、長文字換行、顯示1×1物品的資訊（清單）、資訊框不透明度 |
-| 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／左下角）、名稱位置（資訊框顯示時：上方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
-| 液體 | 顯示液體量（不顯示／空容器除外／一直顯示）、顯示純度、顯示液體名稱（不顯示／純度前／純度後）、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
-| 電池 | 顯示電池電量、顯示今晚會充多少電 |
-| 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示（不顯示／高級與超科技／全部）、顯示模組編程器、顯示心智重編儀、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
+| 一般 | 按鍵方式（按住／切換）、每行開頭的字（短／長）、文字大小（小／中／大／特大）、文字粗細（自動／一般／粗）、長文字換行、顯示1×1物品的資訊（清單）、資訊框位置（左下角／左上角）、資訊框不透明度 |
+| 名稱 | 總是顯示名稱、名稱位置（資訊框未顯示時：上方／置中／下方／左上角／左下角）、名稱位置（資訊框顯示時：上方／下方／資訊框）、名稱文字大小、顯示箱子名稱、顯示機器名稱、顯示其他物品名稱 |
+| 液體 | 顯示液體量（不顯示／空容器除外／一直顯示）、液體量單位（ml／L）、顯示純度、顯示液體名稱（不顯示／純度前／純度後）、顯示水的等級、顯示液體容器的「沒濾材」、顯示機器裡的液體 |
+| 電池 | 電量單位（kJ／%）、顯示電池電量、顯示今晚會充多少電 |
+| 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因（不顯示／1 個／最多 2 個／最多 3 個）、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示（不顯示／高級與超科技／全部）、顯示模組編程器、顯示心智重編儀、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
 | 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
-| 物品 | 顯示贓物熱度、顯示違禁品等級（不顯示／全部／中級以上／高級以上）、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示哪些模組效果（清單）、顯示特殊模組名稱、顯示密碼解序器晶片種類、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
+| 物品 | 顯示贓物熱度、顯示違禁品等級（不顯示／全部／中級以上／高級以上）、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示哪些模組效果（清單）、模組的字（一般／縮寫）、顯示特殊模組名稱、顯示密碼解序器晶片種類、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
 | 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡、顯示魚的體重和肉量（不顯示／體重／肉量／都寫）、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
 | 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（清單） |
 | 槍械 | 顯示3D印表機晶片名稱、顯示3D印表機晶片的「已有」（不顯示／只算晶片／含可編程）、顯示彈藥的口徑與種類、顯示槍械口徑、顯示槍械數值、顯示槍械狀態、顯示槍械的消音器、顯示槍械大小、顯示槍械模組的加減（不顯示／只寫最好的／全部） |
@@ -204,12 +204,12 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - A Water Pitcher with a filter gets ⚠ when the filter is used up.
   - With Ignore Fridges without a battery on, a Fridge with an empty battery slot (e.g. one kept as storage) gets no icon and no reason.
   - With Moisture Farm check mark only when full on, a Moisture Farm gets ✓ only when its container is full (otherwise as soon as there's water).
-- **Liquids**: volume (ml), purity (the share of the main liquid) and its name, e.g. `Water 98.5%`, for water and any other liquid. Long names are shortened; when it doesn't fit on one line, the name gets its own line. The settings can put the name after the purity or turn it off. Purity is always the real value, no AquaScan needed; to show it only once you own one, use the Scanners tab (see Settings below).
-- **Batteries**: the energy left; when a battery will be charged tonight, a green line above shows how much, e.g. `+4kJ`. Each battery in a Recharger gets its own line.
+- **Liquids**: volume (in ml, or set it to L for 1 liter and up, e.g. `3.8L`), purity (the share of the main liquid) and its name. Water shows its grade, e.g. `Ghost 97.2%` (turn off Show water grade to show `Water` instead; below 35% purity there's no grade, so it says `Water`); other liquids show their name, e.g. `Alc. 95.0%`. Long names are shortened; when it doesn't fit on one line, the name gets its own line. The settings can put the name after the purity or turn it off. Purity is always the real value, no AquaScan needed; to show it only once you own one, use the Scanners tab (see Settings below).
+- **Batteries**: the energy left (in kJ, or set it to %); when a battery will be charged tonight, a green line above shows how much, e.g. `+4kJ`. Each battery in a Recharger gets its own line.
 - **Machines**:
-  - Why it won't run tonight (in orange, at the top), e.g. No input, No power, Output full.
+  - Why it won't run tonight (in orange, at the top), e.g. No input, No power, Output full. By default it shows only the first reason; the settings can make it up to 2 or 3, and then No power always gets a spot, at the end.
   - Days left, e.g. `3 days`.
-  - Power: the energy left in the machine's battery, red when it's not enough for tonight. With a Current Converter, it shows tonight's cost instead (for machines you use during the day, the price of one use). A Current Converter in the battery slot shows the same cost; Vending Machines and Vending Fountains have no info box, so their cost shows only there.
+  - Power: the energy left in the machine's battery, red when it's not enough for tonight (with Battery charge unit set to %, it shows as `Pwr 41%`). With a Current Converter, it shows tonight's cost instead (for machines you use during the day, the price of one use). A Current Converter in the battery slot shows the same cost; Vending Machines and Vending Fountains have no info box, so their cost shows only there.
   - Tonight's net energy (charged minus used), above the power line: green when it goes up, e.g. `+4kJ`; orange when it goes down, with how many days the battery lasts in brackets, e.g. `-8kJ (10d)`.
   - How many items are in its output (Intake and Outlet Hoppers don't count; for the Ammo Reloading Press, rounds and cleaned casings are added up).
   - Volume and purity of the liquid inside the machine.
@@ -226,7 +226,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Rechargers, PowerBlocs, Current Converters and Mirage Projectors inside a Hidden Stash don't count as running tonight: no charging, no power use, no cost and no No power.
 - **Modules**:
   - The highest bonus among Performance, Efficiency and Quality, e.g. `Perf +16%` (orange when negative), on the module's widest row.
-  - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus; Module effects to show lets you pick which effects are listed.
+  - The effects a module comes with, one per line above the bonus, e.g. `Overcharged` (Inferior, Overcharged and Degrading are orange). Set Show module bonuses to Values to show only the bonus; Module effects to show lets you pick which effects are listed, and Module text set to Abbreviated shortens bonuses and effects, e.g. `SM Pe +16%`.
   - Modules made for one kind of machine (such as the DNA Manipulator's) show a short name in light blue, e.g. `Stabilizer`; a Precision Extraction Module that has stored a trait shows `Precision (trait)`.
   - Nodes show their highest bonus like other modules (the least negative one when all are negative); a node's own effect isn't listed.
   - Learning Algorithm modules show the stat that grows, at +0 before it has grown, e.g. `Perf +0%`.
@@ -258,13 +258,13 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Tanks with meat-eating and other fish show two lines, e.g. `Meat 300kcal (8d)` and `Feed 4700kcal (40d)`; tanks with only meat-eating fish show the Meat line.
   - Dispensers that feed rats show an orange line above the feed line when they hold rat meat, e.g. `Rat meat 1340` (the Prion Disease setting can make it a ⚠ too).
   - With Feed line shows, the line can show only the calories (`12000kcal`) or only the days (`Feed 15d`; hidden when no animals eat from it).
-- **Names**: the names you gave containers, backpacks, machines and other items, in light blue, centered at the top of the item and moved aside for the status icon. While the key shows the info, you can put them on the first line of the info box instead in the settings.
+- **Names**: the names you gave containers, backpacks, machines and other items, in light blue, centered at the top of the item and moved aside for the status icon. While the key shows the info, you can put them at the bottom of the item or on the first line of the info box instead in the settings.
   - The Select a Backpack To Take window shows the names you gave your backpacks too.
-  - Turn on Always show names to keep names on screen without the key; the other info still needs the key. Hopper numbers the game assigns (#1, #2…) still show only with the key. Where names go when only names are shown is a separate setting: the top, the middle or the bottom-left corner of the item.
+  - Turn on Always show names to keep names on screen without the key; the other info still needs the key. Hopper numbers the game assigns (#1, #2…) still show only with the key. Where names go when only names are shown is a separate setting: the top, the middle, the bottom, or the top-left or bottom-left corner of the item.
   - Wrap long text (on at first): names and long lines in the info box (such as DNA Data Disk traits and rat genes) wider than the item wrap onto more lines, within the item's width.
 - **Text size and line prefixes**: change the text size, the text weight (Auto thickens only small text), whether each line starts with a short word (`Out 7`) or a long one (`Output 7`), and how see-through the info boxes are, in the settings. When an info box doesn't fit an item one cell wide, it switches to the short words, and splits into two lines if it still doesn't fit.
 - **Items one square in size**: with Show info on 1x1 items you pick which kinds show an info box (Ammunition, Gun mods, 3D Printer Chips, Drugs, Liquid containers, Food, Roe and Everything else; all at first). Unticked kinds only show the names you gave them and their status icons.
-- **Line order**: the line every item of a kind has (energy, volume, bonus, track, sex/age/weight…) is the last line of the info box, so items side by side line up; lines that only show up sometimes, such as the reason, stolen heat and status, stack above it.
+- **Line order**: the line every item of a kind has (energy, volume, bonus, track, sex/age/weight…) is the last line of the info box, so items side by side line up; lines that only show up sometimes, such as the reason, stolen heat and status, stack above it. The settings can move the info box to the top left; items side by side may not line up then.
 
 The names, info boxes and status icons come from this mod, not the base game; please report problems to this mod, not to the game developers.
 
@@ -272,17 +272,17 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 
 - **Open the settings**: in your shop, hold Tab and click the Item Quick Info button at the top right of the screen (a hint shows the first time you enter the shop), or bind a key to Open Item Quick Info settings and press it to open and close the window. Changes apply right away; no Apply button, no restart. The gear on the Mods screen of the main menu is gray (from 1.4.0 the settings aren't there).
 - **Keys and the button**: in the game's Options (open it from the main menu, or press Esc in your shop), the Item Quick Info section after Key Binds: Show item info (Tab by default), Open Item Quick Info settings (not bound at first), and Settings button (Top right, Top left, Bottom right, Bottom left or Hidden). Click a key row, press the key you want, and apply. The game won't let you pick Esc or a key another row already uses.
-- **The settings window** has 11 tabs; ◀ ▶ switch tabs when they don't all fit, and tabs with many settings scroll. The tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off). Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
+- **The settings window** has 11 tabs on the left, and tabs with many settings scroll. The tab names, settings and options follow the game language. Point at the ⓘ after a setting's name to see what it does. Settings that have no effect with your other choices are grayed out (e.g. the other icon settings when Status icons is Off). Reset tab at the bottom right resets only the current tab (click it, then click Sure? to confirm).
 
 | Tab | Settings |
 |---|---|
-| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Text weight (Auto / Normal / Bold), Wrap long text, Show info on 1x1 items (a list), Info box opacity |
-| Names | Always show names; Name position (info box hidden): Top / Center / Bottom left; Name position (info box shown): Top / Info box; Name text size; Show container names; Show machine names; Show other item names |
-| Liquids | Show liquid volume (Off / Except empty / Always), Show purity, Show liquid name (Off / Before purity / After purity), Show "No filter" on liquid containers, Show liquid in machines |
-| Batteries | Show battery charge, Show tonight's charge |
-| Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight, Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon (Off / Advanced and Hypertech / All), Show Module Programmer, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
+| General | Key mode (Hold / Toggle), Line prefixes (Short / Long), Text size (Small / Medium / Large / Extra large), Text weight (Auto / Normal / Bold), Wrap long text, Show info on 1x1 items (a list), Info box position (Bottom left / Top left), Info box opacity |
+| Names | Always show names; Name position (info box hidden): Top / Center / Bottom / Top left / Bottom left; Name position (info box shown): Top / Bottom / Info box; Name text size; Show container names; Show machine names; Show other item names |
+| Liquids | Show liquid volume (Off / Except empty / Always), Liquid volume unit (ml / L), Show purity, Show liquid name (Off / Before purity / After purity), Show water grade, Show "No filter" on liquid containers, Show liquid in machines |
+| Batteries | Battery charge unit (kJ / %), Show battery charge, Show tonight's charge |
+| Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight (Off / 1 reason / Up to 2 / Up to 3), Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon (Off / Advanced and Hypertech / All), Show Module Programmer, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
 | Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
-| Items | Show stolen heat, Show contraband level (Off / All / Mid and up / High and up), Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Module effects to show (a list), Show special module names, Show Desequencer chip type, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
+| Items | Show stolen heat, Show contraband level (Off / All / Mid and up / High and up), Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Module effects to show (a list), Module text (Normal / Abbreviated), Show special module names, Show Desequencer chip type, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
 | Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age, Show fish weight and meat (Off / Weight / Meat / Both), Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
 | Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (a list) |
 | Firearms | Show 3D Printer Chip names, Show "Have" on 3D Printer Chips (Off / Chips only / + Programmable), Show ammo caliber and type, Show firearm caliber, Show firearm stats, Show firearm condition, Show firearm suppressor, Show firearm size, Show gun mod effects (Off / Best only / All) |

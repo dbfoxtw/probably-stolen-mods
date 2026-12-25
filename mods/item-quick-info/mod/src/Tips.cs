@@ -13,6 +13,7 @@ namespace ProbablyStolenItemQuickInfo
     /// 1.11.0 第二段加槍械頁的 7 條（晶片名稱 PrinterChipNames、「已有」PrinterChipHaveOne、彈藥 AmmoCodes、狀態 FirearmCondition、消音器 FirearmSuppressor、
     /// 大小 FirearmSize、槍械模組的加減 GunModEffects；槍械數值的說明沒有例子，46 條）；1.12.0 加液體頁的液體名稱 LiquidName（47 條，例子跟著目前的「顯示純度」位數）、
     /// 第二段加物品頁的違禁品等級 ContrabandLevel、密碼解序器晶片種類 DesequencerChipType（49 條）；1.13.0 加槍械頁的口徑 FirearmCaliber（50 條）；
+    /// 1.14.0 加液體頁的液體量單位 LiquidVolumeUnit、電池頁的電量單位 BatteryChargeUnit（52 條），第 4 段加水的等級 WaterGrade、模組的字 ModuleText（54 條）；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -62,6 +63,17 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>空的容器的液量：裝在 250ml 的瓶子裡、空了，Rules.VolumeText 寫「0ml」。</summary>
         static readonly string EmptyVolume = Rules.VolumeText(0, 250000);
 
+        /// <summary>液體量單位的例子：6000ml 的容器裝了 3850ml（容量照 1 ml 以上的容器寫整數，哪一個都一樣）。</summary>
+        const int ExampleLiterUl = 3850000, ExampleLiterCapacityUl = 6000000;
+
+        /// <summary>
+        /// 液體量單位（1.14.0）：{0}、{1} 是同一瓶選 ml、L 時資訊框液量那行畫的字（「3850ml」，數字和 ml 中間夾零寬空格；「3.8L」），
+        /// 和資訊框同一個組法（Rules.VolumeText）。
+        /// </summary>
+        internal static string LiquidVolumeUnit(Strings s) => Loc.Get("cfg_liquid_volume_unit_tip",
+            Rules.VolumeText(ExampleLiterUl, ExampleLiterCapacityUl, ProbablyStolenItemQuickInfo.LiquidVolumeUnit.Ml),
+            Rules.VolumeText(ExampleLiterUl, ExampleLiterCapacityUl, ProbablyStolenItemQuickInfo.LiquidVolumeUnit.Liter));
+
         /// <summary>
         /// 要求有水質掃描器：{0} 是資訊框的「已淨化完」（info_reason_max_purity，Strings.MaxPurity），
         /// 沒有掃描器時淨水器不寫的那個原因，說明裡的字和資訊框上的對得上。
@@ -93,13 +105,52 @@ namespace ProbablyStolenItemQuickInfo
         {
             var format = PurityNow != null ? PurityNow() : PurityFormat.OneDecimal;
             if (format == PurityFormat.Off) format = PurityFormat.OneDecimal;
-            string purity = Rules.PurityText(ExamplePurity, format), water = s.LiquidName(Rules.LiquidIds[0], null);
+            // 1.14.0：「顯示水的等級」開著時資訊框寫等級（9852 是基礎水），例子跟著（Rules.LiquidNameText 同一個查法）
+            string purity = Rules.PurityText(ExamplePurity, format),
+                water = Rules.LiquidNameText(s, new WaterInfo { MainId = Rules.LiquidIds[0], Purity = ExamplePurity }, WaterGradeNow != null && WaterGradeNow());
             return Loc.Get("cfg_liquid_name_tip",
                 Rules.LiquidLine(water, purity, LiquidNameMode.BeforePurity, true).Value.Text, Rules.LiquidLine(water, purity, LiquidNameMode.AfterPurity, true).Value.Text);
         }
 
         /// <summary>純度的例子（同一瓶 9852 照三種位數寫；液體名稱的例子也用它）。</summary>
         const int ExamplePurity = 9852;
+
+        /// <summary>
+        /// 目前的「顯示液體名稱」「顯示水的等級」（1.14.0）：ItemQuickInfoMod.Init 交給這裡（同 PurityNow），離線測試給假的。
+        /// 沒給時（離線測試的舊例子）照 1.13.x：純度前、不換等級。
+        /// </summary>
+        internal static Func<LiquidNameMode> LiquidNameNow;
+        internal static Func<bool> WaterGradeNow;
+
+        /// <summary>水的等級的例子：萬分比 9720。</summary>
+        const int ExampleGradePurity = 9720;
+
+        /// <summary>
+        /// 顯示水的等級（1.14.0）：{0} 是資訊框那行實際畫的字（幽靈水 97.2%、Ghost 97.2%），和資訊框同一個組法（Rules.LiquidNameText、LiquidLine）；
+        /// 純度的位數照目前的「顯示純度」、名稱在純度前或後照目前的「顯示液體名稱」（不顯示時照小數一位、純度前：例子要看得出等級）。
+        /// 英文與有縮寫的語言後面一個等級一行的對照直接寫在 csv（離線測試擋住和 info_liquid_grade_* 一致）。
+        /// </summary>
+        internal static string WaterGrade(Strings s)
+        {
+            var format = PurityNow != null ? PurityNow() : PurityFormat.OneDecimal;
+            if (format == PurityFormat.Off) format = PurityFormat.OneDecimal;
+            var mode = LiquidNameNow != null ? LiquidNameNow() : LiquidNameMode.BeforePurity;
+            if (mode == LiquidNameMode.Off) mode = LiquidNameMode.BeforePurity;
+            string grade = Rules.LiquidNameText(s, new WaterInfo { MainId = Rules.LiquidIds[0], Purity = ExampleGradePurity }, true);
+            return Loc.Get("cfg_water_grade_tip", Rules.LiquidLine(grade, Rules.PurityText(ExampleGradePurity, format), mode, true).Value.Text);
+        }
+
+        /// <summary>
+        /// 模組的字（1.14.0）：{0}、{1} 是「一般」時的側邊掛載與性能模組那行（Side Mount、Perf +16%），{2} 是「縮寫」時
+        /// 側邊掛載＋性能 +16% 的樣子（SM Pe +16%；資訊框上是兩行「SM Pe」「+16%」，說明寫成一串），都照資訊框的字（Strings.ModuleEffects、ModuleRules.BonusLine、
+        /// ModuleEffectAbbrs、AbbrPrefix）。後面縮寫的對照直接寫在 csv（離線測試擋住和 info_module_abbr_* 一致）。
+        /// </summary>
+        internal static string ModuleText(Strings s) => Loc.Get("cfg_module_text_tip",
+            s.ModuleEffects[SideMountIndex], ModuleRules.BonusLine(s, ExampleModule, 0, 0).Value.Text,
+            s.ModuleEffectAbbrs[SideMountIndex] + " " + ModuleRules.AbbrPrefix(s, ModuleStat.Performance) + " " + ModuleRules.BonusText(ExampleModule));
+
+        /// <summary>側邊掛載在 ModuleRules.EffectIds 裡的位置（模組的字的例子）。</summary>
+        const int SideMountIndex = 4;
 
         /// <summary>
         /// 顯示電量：{0}＝電池那行（41kJ）、{1}＝接電流轉換器、每晚耗電的機器（-6₡）、{2}＝白天按次用電的機器（-6/8/14₡）。
@@ -109,6 +160,21 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static string MachinePower(Strings s) =>
             Loc.Get("cfg_machine_power_tip", PowerBattery, PowerNightly, PowerPerUse);
+
+        /// <summary>電量單位的例子：容量 100kJ 的電池剩 41kJ。</summary>
+        const int ExampleChargeCapacity = 100;
+
+        /// <summary>
+        /// 電量單位（1.14.0）：{0}＝選 kJ 時電池那行（「41kJ」，同「顯示電量」的例子）、{1}＝選 % 時（「41%」）、
+        /// {2}＝選 % 時機器的電那行（長前綴「電力 41%」「Pwr 41%」：定稿寫的是長的，前綴由 Strings.Power 給，各語言和資訊框上的字一樣）。
+        /// 三個都用資訊框的組法（Rules.ChargeText、Line.Prefixed），英文、中文的定稿寫死的字因此由這裡填。
+        /// </summary>
+        internal static string BatteryChargeUnit(Strings s)
+        {
+            string percent = Rules.ChargeText(41, ExampleChargeCapacity, ProbablyStolenItemQuickInfo.BatteryChargeUnit.Percent);
+            return Loc.Get("cfg_battery_charge_unit_tip",
+                Rules.ChargeText(41, ExampleChargeCapacity, ProbablyStolenItemQuickInfo.BatteryChargeUnit.Kilojoule), percent, Ex(s.Power, percent));
+        }
 
         /// <summary>進度沒有前綴，例子是剩幾天的字（短的不分單複數，長的照語言的單複數）。</summary>
         internal static string MachineProgress(Strings s) =>

@@ -293,7 +293,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 var v112 = new SettingValues();
                 v112.Set(SettingDefs.ShowFirearmSize, 0);
                 v112.Set(SettingDefs.TextSize, (int)TextSize.Large);
-                var raw = v112.Entries().Where(e => e.key != "ShowFirearmCaliber" && e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "TextWeight")
+                var raw = v112.Entries().Where(e => e.key != "ShowFirearmCaliber" && e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "TextWeight"
+                        && e.key != "LiquidVolumeUnit" && e.key != "BatteryChargeUnit" && e.key != "InfoBoxPosition"
+                && e.key != "ShowWaterGrade" && e.key != "ModuleText")
                     .ToDictionary(e => e.key, e => e.kind == SettingKind.Toggle ? (e.value != 0 ? "true" : "false") : e.name);
                 raw["ShowGunModEffects"] = old;
                 Eq(raw.Count, 82, "1.12.0 的設定檔：82 個 key");
@@ -397,21 +399,21 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 return Rules.WithWrappedLines(Rules.Rows(split, form), one, (s, r) => LargeW(s));
             }
             var water = new WaterInfo { VolumeUl = 750000, CapacityUl = 750000, ExactVolume = true, Purity = 9800, MainId = "water", MainName = "Water" };
-            Eq(Join(Lay(Rules.WaterLines(EnL, water, new Display()))), "Water / 98.0% / 750ml", "瓶裝水、純度前：名稱一行（不切成 Wat／er），伸出去");
-            Eq(Join(Lay(Rules.WaterLines(EnL, water, new Display { LiquidName = LiquidNameMode.AfterPurity }))), "98.0% / Water / 750ml", "純度後：名稱也不切");
-            Eq(Join(Lay(Rules.WaterLines(EnL, water, new Display { WaterPurity = PurityFormat.Off }))), "Water / 750ml", "只寫名稱（純度不顯示）：不切");
+            Eq(Join(Lay(Rules.WaterLines(EnL, water, new Display { WaterGrade = false }))), "Water / 98.0% / 750ml", "瓶裝水、純度前：名稱一行（不切成 Wat／er），伸出去");
+            Eq(Join(Lay(Rules.WaterLines(EnL, water, new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity }))), "98.0% / Water / 750ml", "純度後：名稱也不切");
+            Eq(Join(Lay(Rules.WaterLines(EnL, water, new Display { WaterGrade = false, WaterPurity = PurityFormat.Off }))), "Water / 750ml", "只寫名稱（純度不顯示）：不切");
             var synap = new WaterInfo { VolumeUl = 250000, CapacityUl = 250000, ExactVolume = true, Purity = 9852, MainId = "synaprest", MainName = "Synaprest" };
-            Eq(Join(Lay(Rules.WaterLines(EnL, synap, new Display { WaterPurity = PurityFormat.TwoDecimals }))), "Synap. / 98.52% / 250ml", "其他短名（Synap.）也不切");
+            Eq(Join(Lay(Rules.WaterLines(EnL, synap, new Display { WaterGrade = false, WaterPurity = PurityFormat.TwoDecimals }))), "Synap. / 98.52% / 250ml", "其他短名（Synap.）也不切");
             // 認不得的液體：照長文字換行
             var modded = new WaterInfo { VolumeUl = 750000, CapacityUl = 750000, ExactVolume = true, Purity = 9800, MainId = "modded_acetone", MainName = "Acetone" };
-            var unknown = Lay(Rules.WaterLines(EnL, modded, new Display()));
+            var unknown = Lay(Rules.WaterLines(EnL, modded, new Display { WaterGrade = false }));
             // 液量的「750ml」中間夾零寬空格（Join 會拿掉）
             Check(unknown.Count > 3 && Join(unknown.Skip(unknown.Count - 2).ToList()) == "98.0% / 750ml"
                 && string.Concat(unknown.Take(unknown.Count - 2).Select(l => l.Text)) == "Acetone", "認不得的液體（遊戲的全名）：名稱照長文字換行，純度、液量不動");
-            var unknownOnly = Lay(Rules.WaterLines(EnL, modded, new Display { WaterPurity = PurityFormat.Off }));
+            var unknownOnly = Lay(Rules.WaterLines(EnL, modded, new Display { WaterGrade = false, WaterPurity = PurityFormat.Off }));
             Check(unknownOnly.Count > 2 && string.Concat(unknownOnly.Take(unknownOnly.Count - 1).Select(l => l.Text)) == "Acetone", "認不得、只寫名稱：照長文字換行");
             // 中字級一格寬（1.12.0 的情況）照舊：名稱、純度、液量三行
-            Eq(Join(Rules.Rows(Rules.SplitLiquidNames(Rules.WaterLines(HantL, water, new Display()), 14.65f, (s, r) => s.Length * 2.5f), LabelForm.Normal)),
+            Eq(Join(Rules.Rows(Rules.SplitLiquidNames(Rules.WaterLines(HantL, water, new Display { WaterGrade = false }), 14.65f, (s, r) => s.Length * 2.5f), LabelForm.Normal)),
                 "水 / 98.0% / 750ml", "中字級：照舊拆三行");
             // 同一個字、認得與認不得：行的 NameWraps 不同（排版快取的 Key 記它）
             var known = Rules.LiquidLine("Water", "98.0%", LiquidNameMode.BeforePurity, true).Value;

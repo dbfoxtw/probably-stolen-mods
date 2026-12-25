@@ -341,8 +341,8 @@ namespace ProbablyStolenItemQuickInfo
                 bool drawn = false;
                 if (hasLines)
                 {
-                    // 名稱在上緣時閃開同一輪右上角的圖示
-                    try { drawn = LabelRenderer.Put(el, lines, style, Rules.TopIconsWidth(shown, icons)); }
+                    // 名稱在上緣時閃開同一輪右上角的圖示、在下緣時閃右下角的
+                    try { drawn = LabelRenderer.Put(el, lines, style, Rules.NameIconsWidth(shown, icons, style.Place)); }
                     catch (Exception e) { ItemQuickInfoMod.LogOnce($"畫標籤 {el.identifier}", e); }
                 }
                 // 箱子上的圖示：機器那一邊幾台、動物那一邊幾個（分開數；不是箱子都是 0）
@@ -395,7 +395,9 @@ namespace ProbablyStolenItemQuickInfo
         static LabelStyle Style(TMPro.TMP_FontAsset font, ShowState state) =>
             new LabelStyle(Rules.FontSize(Settings.TextSize), Rules.FontSize(Settings.NameTextSize),
                 Rules.NamePlaceOf(state, Settings.IdleNamePosition, Settings.NamePosition), Settings.WrapLongNames, font,
-                Rules.OpacityAlpha(Settings.InfoBoxOpacity), state == ShowState.Full, Settings.TextWeight);
+                Rules.OpacityAlpha(Settings.InfoBoxOpacity), state == ShowState.Full, Settings.TextWeight,
+                // 1.14.0：資訊框貼哪個角（只畫名稱時照名稱自己的角）
+                Rules.InfoCornerOf(state, Settings.IdleNamePosition, Settings.InfoBoxPosition));
 
         /// <summary>
         /// 常駐（沒按鍵）：總是顯示名稱的名稱，和狀態圖示選 Always時的圖示；兩個各自照設定，只開一個時只畫那個。
@@ -494,7 +496,7 @@ namespace ProbablyStolenItemQuickInfo
                 // 沒取名、那種的名稱開關關掉、料斗自動編的號碼：不畫名稱（圖示照樣往下）
                 if (lines != null && lines.Count > 0)
                 {
-                    try { LabelRenderer.Put(el, lines, style, Rules.TopIconsWidth(status, icons)); }
+                    try { LabelRenderer.Put(el, lines, style, Rules.NameIconsWidth(status, icons, style.Place)); }
                     catch (Exception e) { ItemQuickInfoMod.LogOnce($"畫名稱 {el.identifier}", e); }
                 }
                 if (!status.IsEmpty)

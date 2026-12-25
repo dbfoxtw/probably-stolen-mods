@@ -17,9 +17,9 @@ cfg_item_name_tip,"Показывать голубым название, кот�
 cfg_always_names,Всегда показывать названия
 cfg_always_names_tip,"Если включено, названия видны и без клавиши; остальные сведения по-прежнему только с клавишей.\nКакие названия показываются, по-прежнему зависит от трёх переключателей названий ниже."
 cfg_idle_name_position,Положение названий (плашка скрыта)
-cfg_idle_name_position_tip,"Где показываются названия, когда без клавиши на экране только названия. Нужно включить «Всегда показывать названия».\nСверху = по центру вверху предмета\nПо центру = в центре предмета\nСлева внизу = в левом нижнем углу предмета"
+cfg_idle_name_position_tip,"Где показываются названия, когда без клавиши на экране только названия. Нужно включить «Всегда показывать названия».\nСверху = по центру вверху предмета\nПо центру = в центре предмета\nСнизу = по центру внизу предмета\nСлева вверху = в левом верхнем углу предмета\nСлева внизу = в левом нижнем углу предмета"
 cfg_name_position,Положение названий (плашка показана)
-cfg_name_position_tip,"Где показываются названия, пока клавиша показывает сведения.\nСверху = по центру вверху предмета\nВ плашке = первой строкой плашки"
+cfg_name_position_tip,"Где показываются названия, пока клавиша показывает сведения.\nСверху = по центру вверху предмета\nСнизу = по центру внизу предмета\nВ плашке = первой строкой плашки"
 cfg_name_text_size,Размер текста названий
 cfg_name_text_size_tip,"Размер названий: Мелкий, Средний, Крупный или Очень крупный — те же размеры, что и в настройке «Размер текста»."
 cfg_wrap_names,Переносить длинный текст
@@ -30,17 +30,26 @@ cfg_one_cell_info_tip,"На каких видах предметов, заним
 cfg_water_volume,Показывать объём жидкости
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
 cfg_water_volume_tip,"Показывать, сколько жидкости в контейнере, например {0}.\nНе показывать = без строки объёма\nКроме пустых = пустые контейнеры пропускаются, так что строка означает, что жидкость есть\nВсегда = пустые контейнеры тоже показывают {1}"
+# Liquid volume unit (new in 1.14.0, right below Show liquid volume; greyed out when Show liquid volume is Off): {0}, {1} = the same volume line as drawn on the info box with ml and with L ("3850ml", with the invisible zero-width space before ml, and "3.8L"); the choices are opt_unit_ml, opt_unit_liter. L keeps one decimal at most, rounded down, without a trailing 0 ("20L").
+cfg_liquid_volume_unit,Единица объёма жидкости
+cfg_liquid_volume_unit_tip,"Единица объёма жидкости. ml = например {0}. L = например {1}, с округлением вниз; меньше 1L по-прежнему в ml."
 cfg_water_purity,Показывать чистоту
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
-cfg_water_purity_tip,"Показывать, какую долю жидкости составляет её основной компонент. Для воды это чистота воды. Для пустых контейнеров не показывается.\nНе показывать = без строки чистоты\nЦелое число = {0} (чистую воду не отличить)\nДо десятых = {1}\nДо сотых = {2}"
+cfg_water_purity_tip,"Показывать, какую долю жидкости составляет её основной компонент. Для воды это чистота воды. Для пустых контейнеров не показывается.\nНе показывать = без строки чистоты\nЦелое число = {0}\nДо десятых = {1}\nДо сотых = {2}"
 cfg_liquid_name,Показывать название жидкости
 # Show liquid name (new in 1.12.0, below Show purity): {0}, {1} = the purity line as drawn on the info box with the name before and after the purity ("Water 98.5%", "98.5% Water"; the decimals follow Show purity); the choices are opt_dont_show, opt_before_purity, opt_after_purity
 cfg_liquid_name_tip,"Показывать, какая жидкость является основным компонентом. Длинные названия сокращаются. Для пустых контейнеров не показывается.\nНе показывать = без названия жидкости\nПеред чистотой = {0}\nПосле чистоты = {1}"
+# Show water grade (new in 1.14.0, right below Show liquid name; greyed out when Show liquid name is Off): {0} = the purity line as drawn with the water grade ("Ghost 97.2%"; the decimals and the side follow Show purity and Show liquid name). One line per grade below the first sentence when the grade names are shortened (info_liquid_grade_* below; leave them out if every grade is the game's full name).
+cfg_water_grade,Показывать сорт воды
+cfg_water_grade_tip,"Если основной компонент — вода, вместо «Вода» показывать её сорт, например {0}. Остальные жидкости сохраняют названия.\nЧистВ. = Чистая вода\nКачВ. = Качественная вода\nСтанд. = Стандартная вода\nПризр = Призрачная вода\nТехн. = Техническая вода\nСточн. = Канализационная"
 cfg_no_filter,Показывать «Нет фильтра» у контейнеров для жидкостей
 # {0} = the info box's no-filter line (info_reason_no_filter)
 cfg_no_filter_tip,"Контейнеры для жидкостей, в которые можно установить фильтр (например, кувшин для воды), показывают «{0}», если фильтра нет. Не относится к системе замкнутого цикла для аквакультуры."
 cfg_machine_water,Показывать жидкость в устройствах
 cfg_machine_water_tip,"Показывать жидкость внутри устройства. Её строки также зависят от «Показывать объём жидкости», «Показывать чистоту» и «Показывать название жидкости»."
+# Battery charge unit (new in 1.14.0, the top of the Batteries tab; batteries, Rechargers and machines share it): {0} = a battery line with kJ ("41kJ"), {1} = with % ("41%"), {2} = a machine's power line with % and the long prefix ("Pwr 41%"; info_prefix_power_long below); the choices are opt_unit_kj, opt_unit_percent.
+cfg_battery_charge_unit,Единица заряда батарей
+cfg_battery_charge_unit_tip,"Единица заряда батарей, в том числе батарей в устройствах и зарядниках. kJ = оставшаяся энергия, например {0}. % = доля от ёмкости, например {1}, на устройствах — «{2}». Ночная зарядка и баланс энергии остаются в kJ."
 cfg_battery_charge,Показывать заряд батарей
 cfg_battery_charge_tip,"Показывать, сколько энергии осталось в батарее, например 8kJ. На заряднике также показывать заряд каждой батареи внутри."
 cfg_battery_tonight_charge,Показывать ночную зарядку
@@ -51,8 +60,8 @@ cfg_machine_power_tip,"Показывать, сколько энергии ос�
 cfg_machine_tonight_net,Показывать баланс энергии за ночь
 cfg_machine_tonight_net_tip,"Показывать над строкой энергии, насколько изменится заряд батареи устройства этой ночью (зарядка минус расход).\nРост: зелёным, например +4kJ\nСпад: оранжевым, например -8kJ (10д), где число в скобках показывает, на сколько дней хватит батареи при таком расходе\nСкрыто, если заряд не изменится или строка энергии красная."
 cfg_machine_reason,Показывать причину простоя ночью
-# {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full)
-cfg_machine_reason_tip,"Если устройство не будет работать этой ночью, показывать оранжевым краткую причину, например «{0}», «{1}» или «{2}»."
+# {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full); the choices are opt_dont_show, opt_reason_one, opt_reason_up_to_two, opt_reason_up_to_three (one line each after the first sentence; Up to 2 and Up to 3 share the last line)
+cfg_machine_reason_tip,"Если устройство не будет работать этой ночью, показывать оранжевым краткую причину, например «{0}», «{1}» или «{2}».\nНе показывать = причина не показывается\n1 причина = только первая; когда её устраните, появится следующая\nДо 2, До 3 = сразу несколько причин, если не хватает нескольких вещей"
 cfg_machine_progress,Показывать прогресс устройств
 # {0} = 3 days left in the short form ("3д"), {1} = in the long form ("3 дня")
 cfg_machine_progress_tip,"Показывать, сколько дней ещё нужно устройству при текущей скорости процесса. Последующие изменения от эффектов модулей вроде «Перезаряженный» или «Деградирующий» не предсказываются. Скрыто, если устройство не будет работать этой ночью.\nКороткие: {0}\nДлинные: {1}"
@@ -118,6 +127,9 @@ cfg_module_bonus_tip,"Показывать наибольший из бонус�
 # Module effects to show (new in 1.13.0, right below Show module bonuses; no placeholder): a button that opens a list of the nine effects next to the settings window (the game's effect names, title ui_list_module_effects). The tooltip names the setting above and its choice opt_module_values_effects: use the same words.
 cfg_module_effects_shown,Какие эффекты модулей показывать
 cfg_module_effects_shown_tip,"Какие эффекты показывать, когда для «Показывать бонусы модулей» выбрано «Значения + эффекты». Нажмите, чтобы открыть список."
+# Module text (new in 1.14.0, right below Module effects to show; greyed out when Show module bonuses is Off): {0} = the Side Mount effect line (info_module_effect_side_mount), {1} = a Performance Module's bonus line ("Perf +16%"), {2} = the abbreviated Side Mount and bonus written in one row ("SM Pe +16%"; on the item it is two lines, "SM Pe" and "+16%"). The last line lists every abbreviation (info_module_abbr_* below) that differs from the game's name, in the same order; the choices are opt_module_text_normal, opt_module_text_abbreviated.
+cfg_module_text,Текст модулей
+cfg_module_text_tip,"Как записываются бонусы и эффекты модулей.\nОбычный = например {0}, {1}\nСокращённый = например {2}\nПо = Показатели, Эф = Эффективность, Ка = Качество, Пре = Премиальный, Пл = Плохой, При = Принимающий, Ве = Верхний, Бо = Боковой, Зар = Перезаряженный, Де = Деградирующий, Са = Самообучающийся, ОС = С отрицательной обратной связью"
 # Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
 cfg_special_module_names,Показывать названия специальных модулей
 cfg_special_module_names_tip,"Показывать названия модулей, сделанных для одного вида устройств, например модулей редактора ДНК."
@@ -231,6 +243,9 @@ cfg_prefix,Подписи строк
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. Separated with " / ".
 cfg_prefix_tip,"Короткие или длинные подписи в начале строк. Если с «Длинные» плашка не помещается по ширине предмета, она использует короткие.\nКороткие: {0} / {1} / {2} / {3} / {4} / {5}\nДлинные: {6} / {7} / {8} / {9} / {10} / {11}"
+# Info box position (new in 1.14.0, right above Info box opacity; no placeholder): the choices reuse opt_bottom_left and opt_top_left. Names and icons keep their own position settings.
+cfg_info_box_position,Положение плашки
+cfg_info_box_position_tip,"В каком углу предмета находится плашка. Если она перекрывает названия или значки, измените их положение в их собственных настройках."
 cfg_info_box_opacity,Непрозрачность плашек
 cfg_info_box_opacity_tip,Насколько плотный тёмный фон под плашками и названиями. Сам текст всегда остаётся непрозрачным.\n0 = без фона\n100 = полностью непрозрачный
 
@@ -249,7 +264,21 @@ opt_extra_large,Очень крупный
 opt_weight_auto,Авто
 opt_weight_normal,Обычный
 opt_weight_bold,Жирный
+# Unit choices (new in 1.14.0): Liquid volume unit (opt_unit_ml, opt_unit_liter) and Battery charge unit (opt_unit_kj, opt_unit_percent). The unit symbols, the same in every language.
+opt_unit_ml,ml
+opt_unit_liter,L
+opt_unit_kj,kJ
+opt_unit_percent,%
+# Show why a machine won't run tonight (a dropdown since 1.14.0): opt_dont_show, opt_reason_one, opt_reason_up_to_two, opt_reason_up_to_three. Up to 2 / Up to 3 = several reasons at once (not enough power always goes last).
+opt_reason_one,1 причина
+opt_reason_up_to_two,До 2
+opt_reason_up_to_three,До 3
+# Module text choices (new in 1.14.0).
+opt_module_text_normal,Обычный
+opt_module_text_abbreviated,Сокращённый
 opt_top,Сверху
+# Bottom (new in 1.14.0): name position, a separate box centered at the bottom of the item (the mirror of opt_top).
+opt_bottom,Снизу
 opt_center,По центру
 opt_bottom_left,Слева внизу
 opt_info_box,В плашке
@@ -359,8 +388,11 @@ ui_percent,{0} %
 # Very narrow: a 1-cell item fits only about 6 to 8 letters per line. Keep every entry as short as you can.
 
 # Line prefixes: the word before the value, followed by a space and the number. _short = one letter, _long = 3 to 6 letters.
-# The short ones are all different: Вых. (выход), К (краденое, for heat:
+# The short ones are all different: Э (энергия), Вых. (выход), К (краденое, for heat:
 # П is already durability), О (осталось), П (прочность), Ф (фильтр), Раб. (работоспособность).
+# A machine's power line when Battery charge unit is % (new in 1.14.0: "Pwr 41%"; with kJ it has no prefix, "41kJ"), so it can't be mistaken for the purity on the same box. Single batteries and Rechargers have no prefix.
+info_prefix_power_short,Э
+info_prefix_power_long,Энерг.
 # Number of items in a machine's output ("Выход 7"). Short is up to 3 letters here, long up to 6.
 info_prefix_output_short,Вых.
 info_prefix_output_long,Выход
@@ -409,6 +441,19 @@ info_module_effect_overvolted,Перезаряжен
 info_module_effect_degrading,Деградирующий
 info_module_effect_learning_algorithm,Самообучение
 info_module_effect_negative_feedback,Обратная связь
+# Module abbreviations (new in 1.14.0, Module text set to Abbreviated): the three bonus names (performance, efficiency, quality) and the nine effects, in the order of info_module_effect_* above. 2 or 3 letters each (Japanese: 1 or 2 characters), all twelve different; on the item they are written "SM Pe" over "+90%", or "De TM" over "Pe +32%".
+info_module_abbr_performance,По
+info_module_abbr_efficiency,Эф
+info_module_abbr_quality,Ка
+info_module_abbr_premium,Пре
+info_module_abbr_inferior,Пл
+info_module_abbr_receiver,При
+info_module_abbr_top_mount,Ве
+info_module_abbr_side_mount,Бо
+info_module_abbr_overvolted,Зар
+info_module_abbr_degrading,Де
+info_module_abbr_learning_algorithm,Са
+info_module_abbr_negative_feedback,ОС
 # Special modules (new after 1.6.1): short names of the modules made for one kind of machine (the game's item_*_module_*_name, shortened to the word that tells them apart).
 # A Precision Extraction Module that scanned a DNA Data Disk is written "Precision (trait)" with the game's trait name.
 info_special_module_nutrifruit,Нутрифрукты
@@ -694,3 +739,10 @@ info_liquid_saltpeter,Селит.
 info_liquid_catalytic_culture,Катал.
 info_liquid_sulfur,Сера
 info_liquid_black_powder,Порох
+# Water grades (new in 1.14.0): written instead of the water's short name when the main component is water and Show water grade is on ("Ghost 97.2%"). Same rules as the liquid names above (fit one square at the default text size; use the game's mech_condition_* name when it fits, otherwise a keyword), and different from every info_liquid_* name (Base is the alkali).
+info_liquid_grade_pure_water,ЧистВ.
+info_liquid_grade_high_quality_water,КачВ.
+info_liquid_grade_basewater,Станд.
+info_liquid_grade_ghostwater,Призр
+info_liquid_grade_rustwater,Техн.
+info_liquid_grade_gutterflow,Сточн.

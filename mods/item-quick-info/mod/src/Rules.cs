@@ -222,22 +222,32 @@ namespace ProbablyStolenItemQuickInfo
 
     /// <summary>
     /// 按鍵叫出資訊時名稱放哪裡（1.3.0 起只管資訊框顯示時）。設定的名稱是「名稱位置（資訊框顯示時）」。
-    /// Top（預設）＝名稱自己一個框，貼在物品上緣、水平置中；InfoBox＝資訊框的第一行（之前的樣子）。不給 Center（資訊框從左下角往上長，
-    /// 會疊到中間的名稱）。只畫名稱時看 IdleNamePosition。
+    /// Top（預設）＝名稱自己一個框，貼在物品上緣、水平置中；Bottom（1.14.0）＝名稱自己一個框，貼在物品下緣、水平置中；
+    /// InfoBox＝資訊框的第一行（之前的樣子；跟著資訊框在左下或左上）。不給 Center（資訊框從角落長出來，
+    /// 會疊到中間的名稱）。只畫名稱時看 IdleNamePosition。1.14.0 在中間插了 Bottom（存的是名稱，舊的 Top、InfoBox 照讀）。
     /// 和 TextSize 一樣存名稱、下拉選單直接顯示名稱，改名要轉玩家設定檔裡的舊值（下一行）；宣告順序就是下拉選單的順序（Top 在前）。
     /// InfoBox 在 1.1.0 以前叫 Label：下拉選單直接顯示列舉名稱，Label 會和遊戲的標籤印表機（英文 Labeler）、提示框的 [Label] 混在一起；
     /// 玩家看得到的「標籤」1.1.0 起改叫資訊框。舊值 Label 由 Settings.MigrateNamePosition 轉成 InfoBox（判斷在 Rules.IsOldNamePosition）。
     /// </summary>
-    enum NamePosition { Top, InfoBox }
+    enum NamePosition { Top, Bottom, InfoBox }
 
     /// <summary>
     /// 只畫名稱時（總是顯示名稱開著、沒按鍵叫出資訊，ShowState.Names）名稱放哪裡（1.3.0）。設定的名稱是「名稱位置（資訊框未顯示時）」。
     /// Top（預設）＝和按鍵時的 Top 一樣，名稱框的上緣中點對齊物品上緣的中點；Center＝名稱框的中心對齊物品的中心；
     /// BottomLeft＝只有名稱一行的框放在物品左下角，也就是 1.1.0～1.2.0 選 InfoBox 時常駐名稱的樣子。
     /// 那個狀態沒有資訊框，所以不叫 InfoBox。BottomLeft＋顯示時 InfoBox＝舊版選 InfoBox 的樣子（名稱留在同一個框，資訊加進來框往上長）。
-    /// 和 TextSize 一樣存名稱、下拉選單直接顯示名稱，名稱不要改；宣告順序就是下拉選單的順序。
+    /// 1.14.0加 Bottom（同顯示時的 Bottom）與 TopLeft（只有名稱一行的框放在物品左上角，和 BottomLeft 同一種畫法）：兩個狀態選得到同一個位置，
+    /// 按 Tab 時名稱才不會跳。BottomLeft、TopLeft 照這個設定自己的角，不看「資訊框位置」。
+    /// 和 TextSize 一樣存名稱、下拉選單直接顯示名稱，名稱不要改；宣告順序就是下拉選單的順序（1.14.0 插在中間，存的是名稱，舊的照讀）。
     /// </summary>
-    enum IdleNamePosition { Top, Center, BottomLeft }
+    enum IdleNamePosition { Top, Center, Bottom, TopLeft, BottomLeft }
+
+    /// <summary>
+    /// 資訊框貼在物品的哪個角（1.14.0，設定 InfoBoxPosition）：BottomLeft（預設）＝左下角往上、往右長（1.13.x 的樣子）；
+    /// TopLeft＝左上角往下、往右長。行的順序不變。和名稱位置、圖示位置各管各的：疊到時玩家自己改另外兩個。
+    /// 存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum InfoBoxPosition { BottomLeft, TopLeft }
 
     /// <summary>出門選背包的視窗的選項對回背包的結果（Rules.PairBackpackChoices）：配好了、數量對不上、有一對的圖不一樣。</summary>
     enum ChoicePairing { Paired, CountMismatch, LookMismatch }
@@ -245,13 +255,15 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 這一輪名稱實際畫在哪（LabelRenderer 用，不存進設定；Rules.NamePlaceOf 從兩個名稱位置設定與顯示狀態換過來）：
     /// Top＝名稱框貼物品上緣置中（pivot (0.5,1)）；Center＝名稱框的中心對齊物品中心（pivot (0.5,0.5)）；
-    /// InfoBox＝名稱是資訊框的第一行（左下角，pivot (0,0)；只畫名稱時就是只有名稱一行的資訊框，也就是 BottomLeft）。
+    /// Bottom（1.14.0）＝名稱框貼物品下緣置中（pivot (0.5,0)，往上長）；
+    /// InfoBox＝名稱是資訊框的第一行（資訊框在哪個角另外看 LabelStyle.InfoCorner，Rules.InfoCornerOf；只畫名稱時就是只有名稱一行的資訊框，
+    /// 也就是 BottomLeft、TopLeft）。
     /// </summary>
-    enum NamePlace { Top, Center, InfoBox }
+    enum NamePlace { Top, Center, Bottom, InfoBox }
 
     /// <summary>
     /// 名稱框（Top）怎麼閃右上角的狀態圖示（Rules.DodgeIcons）：None＝照常置中；Left＝在物品左緣到圖示框左緣之間置中；
-    /// Below＝移到圖示下面、水平照常置中。
+    /// Below＝移到圖示下面、水平照常置中。1.14.0 名稱在下方（Bottom）閃右下角的圖示時上下顛倒：Below 是移到圖示「上面」（圖示的內側）。
     /// </summary>
     enum NameDodge { None, Left, Below }
 
@@ -479,11 +491,21 @@ namespace ProbablyStolenItemQuickInfo
         /// 這裡是裝填缺哪一樣（缺火藥…），寫在缺電下面（MachineLogic.Judge 填）。其他時候 None。
         /// </summary>
         public Reason SecondReason = Reason.None;
+        /// <summary>
+        /// 第三行原因（1.14.0）：「顯示原因」選最多 3 個時才可能有（MachineLogic.Judge 填）；彈藥復裝機的清洗＋缺電那種是缺電、缺的第一樣、缺的第二樣。
+        /// 1.14.0 起 SecondReason 也用在最多 2／3 個的第二個原因。其他時候 None。
+        /// </summary>
+        public Reason ThirdReason = Reason.None;
         /// <summary>輸出區的成品數（堆疊數量加起來，進料斗、出料斗不算）。0＝沒有或沒有輸出區，不顯示。</summary>
         public int OutputCount;
         public PowerKind Power;
-        /// <summary>電池剩多少 kJ。容量不顯示，紅字（Insufficient）由 MachineRules 算好，這裡不用容量，所以不記。</summary>
+        /// <summary>電池剩多少 kJ。紅字（Insufficient）由 MachineRules 算好。</summary>
         public int Energy;
+        /// <summary>
+        /// 電池的容量（kJ，power_source_item_max_energy；PowerKind.Battery 時才有）。kJ 時不顯示；「電量單位」選 % 時拿來算佔多少（Rules.ChargePercent）。
+        /// 1.13.x 以前不記。明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
+        /// </summary>
+        public int Capacity = 0;
         /// <summary>
         /// 電流轉換器（PowerKind.Converter）的錢，不含信用點圖示：每晚耗電的機器是今晚的電費（Rules.Credits，「6」「7.5」），
         /// 白天按次用電的是用一次的價錢（「6/8/14」，Rules.CreditList）；電那行前面加負號、後面接圖示（Rules.CostText）。null＝今晚沒電
@@ -688,14 +710,31 @@ namespace ProbablyStolenItemQuickInfo
         public bool ContainerName = true, MachineName = true, ItemName = true;
         /// <summary>液量那行（不顯示／空容器除外／一直顯示；1.9.0 以前是開關）。</summary>
         public WaterVolumeMode WaterVolume = WaterVolumeMode.Always;
+        /// <summary>液量那行的單位（1.14.0）：ml 或滿 1 公升寫 L。只管字怎麼寫，全關的一份不用改（沒有液量那行）。</summary>
+        public LiquidVolumeUnit VolumeUnit = LiquidVolumeUnit.Ml;
+        /// <summary>
+        /// 電量的單位（1.14.0）：kJ 或佔容量的百分比；單獨的電池、充能器、電池槽裡那顆、機器的電那行共用。
+        /// 機器選 % 時電那行加前綴（Strings.Power）。只管字怎麼寫，全關的一份不用改（沒有電那行）。
+        /// </summary>
+        public BatteryChargeUnit ChargeUnit = BatteryChargeUnit.Kilojoule;
         /// <summary>純度那行寫到小數第幾位（Off＝不寫，第⑧段以前是開關）。</summary>
         public PurityFormat WaterPurity = PurityFormat.OneDecimal;
         /// <summary>液體名稱寫在純度前、純度後或不寫（1.12.0，純度關著時名稱單獨一行）。</summary>
         public LiquidNameMode LiquidName = LiquidNameMode.BeforePurity;
+        /// <summary>
+        /// 「顯示水的等級」（1.14.0，預設開）：主要成分是水時，液體名稱寫水的等級（Strings.WaterGrades，Rules.WaterGradeIndex）代替「水」。
+        /// 只管名稱那段的字，名稱寫不寫、寫在哪照 LiquidName；全關的一份是 false（沒有名稱可寫）。
+        /// </summary>
+        public bool WaterGrade = true;
         /// <summary>單獨的電池的電量、今晚會充多少（兩個各自獨立）。</summary>
         public bool BatteryCharge = true, BatteryTonightCharge = true;
         /// <summary>機器的電量、今晚的電力收支（取代以前的機器今晚會充多少）、原因、進度、輸出區的成品數、機器裡的水。</summary>
         public bool MachinePower = true, MachineTonightNet = true, MachineReason = true, MachineProgress = true, MachineOutput = true, MachineWater = true;
+        /// <summary>
+        /// 原因最多寫幾個（1.14.0，MachineLogic.ReasonCount：不顯示 0、1 個 1、最多 2 個 2、最多 3 個 3）。MachineReason＝不是「不顯示」（這個 ≥ 1），
+        /// 讀原因、寫原因那行的地方照舊看它；這個只管第二、第三個（MachineLogic.Judge、MachineRules 多讀的事實）。全關的一份是 0。
+        /// </summary>
+        public int MaxReasons = 1;
         /// <summary>
         /// 任何物品的贓物熱度、使用次數、耐久度、金屬錠純度、藥品純度。耐久度也管濾材那行：
         /// 水罐這類液體容器只管裝了濾材時的「濾材 400」，循環水養殖系統裝了、沒裝都管（1.5.0 起）。
@@ -728,6 +767,11 @@ namespace ProbablyStolenItemQuickInfo
         /// ModuleRules.EffectShown）。認不得的 id 不看這個，一律寫。預設全勾；全關的一份是 0。
         /// </summary>
         public int ModuleEffectsShown = ModuleRules.AllEffectsShown;
+        /// <summary>
+        /// 「模組的字」（1.14.0）：Normal＝1.13.x 的寫法；Abbreviated＝加成的名稱與效果寫縮寫（Strings.ModuleAbbrs、ModuleEffectAbbrs），
+        /// 效果和加成的名稱排在一起（ModuleRules.AbbreviatedLines）。只管資訊框的字；全關的一份沒有模組的行，照預設。
+        /// </summary>
+        public ModuleTextMode ModuleText = ModuleTextMode.Normal;
         /// <summary>
         /// 「顯示1×1物品的資訊」（1.13.0）：只佔一格的物品哪幾類畫資訊框（位元遮罩，第 i 項是 OneCellKind 的 1 &lt;&lt; i；OneCellRules）。
         /// 沒勾的那一類只剩玩家取的名稱與狀態圖示（ItemReader.Read）。預設全勾（OneCellRules.AllShown，只比一次就跳過）；全關的一份是 0（常駐那條路不叫 Read，用不到）。
@@ -807,8 +851,8 @@ namespace ProbablyStolenItemQuickInfo
         internal static Display AllOff() => new Display
         {
             ContainerName = false, MachineName = false, ItemName = false, WaterVolume = WaterVolumeMode.Off, WaterPurity = PurityFormat.Off,
-            LiquidName = LiquidNameMode.Off, BatteryCharge = false, BatteryTonightCharge = false,
-            MachinePower = false, MachineTonightNet = false, MachineReason = false, MachineProgress = false, MachineOutput = false, MachineWater = false,
+            LiquidName = LiquidNameMode.Off, WaterGrade = false, BatteryCharge = false, BatteryTonightCharge = false,
+            MachinePower = false, MachineTonightNet = false, MachineReason = false, MaxReasons = 0, MachineProgress = false, MachineOutput = false, MachineWater = false,
             StolenHeat = false, UseCount = false, Durability = false, IngotPurity = false, DrugPurity = false, ModuleBonus = ModuleBonusMode.Off, SpecialModuleNames = false,
             ModuleEffectsShown = 0, OneCellShown = 0,
             Contraband = ContrabandMode.Off, DesequencerChipType = false,
@@ -885,6 +929,27 @@ namespace ProbablyStolenItemQuickInfo
     /// 存名稱，不要改；宣告順序就是下拉選單的順序（Off 是 0：SettingDeps 的「顯示機器裡的液體」照 != 0 判斷）。
     /// </summary>
     enum WaterVolumeMode { Off, ExceptEmpty, Always }
+
+    /// <summary>
+    /// 液量那行用哪個單位寫（1.14.0，設定 LiquidVolumeUnit）：Ml（預設）＝照 1.13.x 寫「3850ml」；Liter＝滿 1 公升的寫「3.8L」
+    /// （最多一位小數、無條件捨去、尾巴的 0 不寫），不到的照寫 ml（Rules.VolumeText）。只管精確的液量，估計的字不變。
+    /// 存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum LiquidVolumeUnit { Ml, Liter }
+
+    /// <summary>
+    /// 電池的電量用哪個單位寫（1.14.0，設定 BatteryChargeUnit）：Kilojoule（預設）＝剩多少「41kJ」；
+    /// Percent＝剩的電佔容量多少「41%」（Rules.ChargePercent）。單獨的電池、充能器裡每一顆、機器電池槽裡那顆、機器資訊框的電那行共用一個；
+    /// 今晚的收支、今晚會充多少、反應爐照舊寫 kJ。存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum BatteryChargeUnit { Kilojoule, Percent }
+
+    /// <summary>
+    /// 「顯示今晚不會運作的原因」寫幾個（1.14.0，設定 ShowMachineReason；1.13.x 以前是開關）：Off＝不寫；One（預設）＝只寫第一個（1.13.x 的樣子）；
+    /// UpToTwo、UpToThree＝同時缺好幾樣時一起寫（MachineLogic.Judge、Reasons；缺電排最後、一定留位置）。舊的 true 搬成 One、false 搬成 Off
+    /// （SettingDefs.ChoiceFromToggle，更新後畫面不變）。存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum MachineReasonMode { Off, One, UpToTwo, UpToThree }
 
     /// <summary>
     /// 狀態圖示的設定（Settings.ReadIcons 每輪重算時讀成一份，離線測試直接建）：什麼時候畫、位置、底色與它的不透明度、
@@ -1207,14 +1272,48 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static NamePlace NamePlaceOf(ShowState state, IdleNamePosition idle, NamePosition shown)
         {
-            if (state == ShowState.Full) return shown == NamePosition.InfoBox ? NamePlace.InfoBox : NamePlace.Top;
+            if (state == ShowState.Full)
+                return shown switch
+                {
+                    NamePosition.InfoBox => NamePlace.InfoBox,
+                    NamePosition.Bottom => NamePlace.Bottom,
+                    _ => NamePlace.Top,
+                };
             return idle switch
             {
                 IdleNamePosition.Center => NamePlace.Center,
+                IdleNamePosition.Bottom => NamePlace.Bottom,
+                IdleNamePosition.TopLeft => NamePlace.InfoBox,
                 IdleNamePosition.BottomLeft => NamePlace.InfoBox,
                 _ => NamePlace.Top,
             };
         }
+
+        /// <summary>
+        /// 這一輪資訊框貼哪個角（1.14.0）：按鍵叫出完整資訊時照「資訊框位置」；只畫名稱時（資訊框未顯示）只有名稱一行的框照
+        /// 「名稱位置（資訊框未顯示時）」自己的角（TopLeft → 左上角，其他 → 左下角），不看「資訊框位置」：兩個狀態選得到同一個位置，
+        /// 按 Tab 時名稱才不會跳（未顯示時選左上角、顯示時選資訊框＋資訊框在左上角，兩邊一樣）。
+        /// </summary>
+        internal static InfoBoxPosition InfoCornerOf(ShowState state, IdleNamePosition idle, InfoBoxPosition position)
+        {
+            if (state == ShowState.Full) return position;
+            return idle == IdleNamePosition.TopLeft ? InfoBoxPosition.TopLeft : InfoBoxPosition.BottomLeft;
+        }
+
+        /// <summary>
+        /// 充能器的兩顆一行（PairRechargerRows）要算進去的名稱框的高（1.14.0 對稱）：資訊框往名稱框那一邊長、會碰到它時才算，
+        /// 也就是名稱框在資訊框的對邊（資訊框在左下、名稱在上方；資訊框在左上、名稱在下方）。名稱和資訊框在同一邊（資訊框在左上、名稱在上方；
+        /// 資訊框在左下、名稱在下方）時兩個框一定疊到，改排法也避不開，照決定 769 讓玩家自己改位置，不算（0）；名稱在資訊框裡、置中（只畫名稱時才有）也是 0。
+        /// height＝名稱框的高（Box.PlainHeight）。
+        /// </summary>
+        internal static float NameBoxHeightFor(NamePlace place, InfoBoxPosition corner, float height) => NameOppositeInfo(place, corner) ? height : 0f;
+
+        /// <summary>
+        /// 名稱框在資訊框的對邊（1.14.0）：名稱在上方、資訊框在左下角，或名稱在下方、資訊框在左上角（資訊框往名稱那一邊長）。
+        /// 充能器算不算名稱框的高（NameBoxHeightFor）、名稱要不要在圖示旁邊那段斷窄（RewrapsAroundIcons）共用這個判斷。
+        /// </summary>
+        internal static bool NameOppositeInfo(NamePlace place, InfoBoxPosition corner) =>
+            place == NamePlace.Top && corner == InfoBoxPosition.BottomLeft || place == NamePlace.Bottom && corner == InfoBoxPosition.TopLeft;
 
         // ── 名稱框閃開狀態圖示──
 
@@ -1223,9 +1322,24 @@ namespace ProbablyStolenItemQuickInfo
         /// （名稱不用閃）。shown 是照三個開關篩過、這一輪真的要畫的（IconSettings.Visible）。
         /// 不透明度 0 時框不畫，但圖示照樣在那裡，所以照樣要閃。
         /// </summary>
-        internal static float TopIconsWidth(ItemStatus shown, IconSettings settings)
+        internal static float TopIconsWidth(ItemStatus shown, IconSettings settings) => IconsWidthAt(shown, settings, StatusIconPosition.TopRight);
+
+        /// <summary>
+        /// 名稱框這一輪要閃的圖示框寬（1.14.0）：名稱在上方（Top）閃右上角的圖示（TopIconsWidth），名稱在下方（Bottom）閃右下角的
+        /// （上下顛倒）；一上一下、置中、名稱在資訊框裡時互不影響，回 0。Runner 兩條路都用這個交給 LabelRenderer.Put。
+        /// Top 以外的位置 1.13.x 傳的 TopIconsWidth 本來就用不到（Place 只在 Top 閃、RewrapsAroundIcons 只看 Top），所以預設值時結果和以前一樣。
+        /// </summary>
+        internal static float NameIconsWidth(ItemStatus shown, IconSettings settings, NamePlace place) => place switch
         {
-            if (shown.IsEmpty || settings == null || settings.Position != StatusIconPosition.TopRight) return 0f;
+            NamePlace.Top => IconsWidthAt(shown, settings, StatusIconPosition.TopRight),
+            NamePlace.Bottom => IconsWidthAt(shown, settings, StatusIconPosition.BottomRight),
+            _ => 0f,
+        };
+
+        /// <summary>圖示畫在 corner 時的圖示框寬（一個 12、兩個 22.5，IconArt.FrameWidth）；畫在別的角、沒有圖示時 0。</summary>
+        static float IconsWidthAt(ItemStatus shown, IconSettings settings, StatusIconPosition corner)
+        {
+            if (shown.IsEmpty || settings == null || settings.Position != corner) return 0f;
             return IconArt.FrameWidth(shown.Icon != StatusIcon.None && shown.Done);
         }
 
@@ -1258,12 +1372,15 @@ namespace ProbablyStolenItemQuickInfo
         /// narrowed＝名稱是照左邊那段重新斷的：放得進那段就一律在那段置中（「水平在左邊那段置中」），
         /// 斷窄以後就算照常置中也碰不到圖示，也不回到物品中間；放不進（物品寬度在兩次重算之間變了）照樣移到下面。
         /// x、top 是名稱框 pivot 要放的位置。
+        /// bottom（1.14.0）＝名稱在下方、閃右下角的圖示：整套上下顛倒。edgeY 傳物品的下緣（minY），名稱框 pivot (0.5,0) 的下緣貼著它；
+        /// 水平的判斷一模一樣（兩個都貼著下緣，垂直一定有交集）；放不下時移到圖示「上面」：top 回名稱框的下緣＝圖示框上緣再往上 IconArt.Margin
+        /// （和上方的 Below 對稱）。回傳值照舊是 Below。
         /// </summary>
-        internal static NameDodge DodgeIcons(float minX, float maxX, float maxY, float nameWidth, float iconWidth, out float x, out float top,
-                                             bool narrowed = false)
+        internal static NameDodge DodgeIcons(float minX, float maxX, float edgeY, float nameWidth, float iconWidth, out float x, out float top,
+                                             bool narrowed = false, bool bottom = false)
         {
             x = (minX + maxX) * 0.5f;
-            top = maxY;
+            top = edgeY;
             if (iconWidth <= 0f) return NameDodge.None;
             float iconLeft = maxX - IconArt.Margin - iconWidth;
             if (!narrowed && x + nameWidth * 0.5f <= iconLeft + FitTolerance) return NameDodge.None;
@@ -1272,7 +1389,8 @@ namespace ProbablyStolenItemQuickInfo
                 x = (minX + iconLeft) * 0.5f;
                 return NameDodge.Left;
             }
-            top = maxY - IconArt.Margin - IconArt.FrameHeight - IconArt.Margin;
+            float away = IconArt.Margin + IconArt.FrameHeight + IconArt.Margin;
+            top = bottom ? edgeY + away : edgeY - away;
             return NameDodge.Below;
         }
 
@@ -1284,11 +1402,15 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 名稱放不進圖示左邊時，可不可以照左邊那段重新換行：完整資訊（按鍵顯示）、這一輪這個物品有資訊框（hasInfo：
         /// 資訊行全被關掉、只剩名稱的沒有）、名稱畫在 Top、長名稱換行開著、這一輪右上角有圖示（iconWidth＝TopIconsWidth，圖示在右下角、
-        /// 沒有圖示是 0）。換行是為了不蓋到資訊框：常駐只畫名稱、完整資訊卻只有名稱的都沒有資訊框可蓋，照決定 145 移到圖示下面；
+        /// 沒有圖示是 0）。1.14.0名稱在 Bottom、右下角有圖示（NameIconsWidth）時上下顛倒，一樣在左邊那段重新換行。換行是為了不蓋到資訊框：常駐只畫名稱、完整資訊卻只有名稱的都沒有資訊框可蓋，照決定 145 移到圖示下面；
         /// 換行關著時也照 145。
+        /// corner（1.14.0，2026-12-25 審查後）＝這一輪資訊框貼哪個角：名稱框要在資訊框的對邊（NameOppositeInfo）才斷窄。斷窄是為了不蓋到從對邊長過來的資訊框；
+        /// 名稱和資訊框在同一邊（上方＋左上角、下方＋左下角）時斷窄的名稱剛好落在資訊框的位置、反而整個被蓋住，照決定 145（放得下在左邊那段置中、放不下移到圖示的內側）。
+        /// 省略＝左下角（1.13.x 的樣子：上方的名稱照舊斷窄）。
         /// </summary>
-        internal static bool RewrapsAroundIcons(bool fullInfo, bool hasInfo, NamePlace place, bool wrapNames, float iconWidth) =>
-            fullInfo && hasInfo && place == NamePlace.Top && wrapNames && iconWidth > 0f;
+        internal static bool RewrapsAroundIcons(bool fullInfo, bool hasInfo, NamePlace place, bool wrapNames, float iconWidth,
+                                                InfoBoxPosition corner = InfoBoxPosition.BottomLeft) =>
+            fullInfo && hasInfo && NameOppositeInfo(place, corner) && wrapNames && iconWidth > 0f;
 
         /// <summary>
         /// 名稱框排好的行能不能沿用（只有能不能重新換行、右上角圖示框寬這兩個跟上次不同時；字、顏色、字級、字型、換行開關、物品寬度都一樣）。
@@ -1385,7 +1507,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 不做日文的禁則（句號不放行首這類）：名稱短，斷在哪邊都看得懂。
         /// 每多放一段量一次（名稱只有十幾個字）；LabelRenderer 只在名稱、字級、字型、物品寬度或換行開關變了才叫，平常不量。
         /// </summary>
-        internal static List<string> WrapName(string text, float available, Func<string, float> measure)
+        internal static List<string> WrapName(string text, float available, Func<string, float> measure) => WrapName(text, available, measure, false);
+
+        /// <summary>
+        /// 同上；keepWords（1.14.0，「模組的字」一般時的模組效果）＝一個詞自己就比一行寬時不從字元中間斷，整個詞一行、伸出去
+        /// （照液體名稱）；中日韓文字照舊任兩個字之間能斷（一個字一段）。其他行（名稱、DNA 資料碟、螢光莓…）照舊從中間斷。
+        /// </summary>
+        internal static List<string> WrapName(string text, float available, Func<string, float> measure, bool keepWords)
         {
             var lines = new List<string>();
             if (string.IsNullOrEmpty(text) || float.IsInfinity(available) || Fits(measure(text), available))
@@ -1422,7 +1550,7 @@ namespace ProbablyStolenItemQuickInfo
                     cur.Clear();
                 }
                 space = null;
-                if (Fits(measure(piece), available))
+                if (keepWords || Fits(measure(piece), available))
                 {
                     cur.Append(piece);
                     continue;
@@ -1499,7 +1627,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 資訊框裡比物品寬的行換行（Line.Wraps，1.6.0 以前只有名稱會換）：「長名稱換行」開著時呼叫端才叫。
         /// rows 裡 Wraps 的行（不含名稱行：名稱另外照 WithWrappedName）照名稱的同一套規則斷（WrapName：中日韓逐字、拉丁從空白、超長的詞從中間），
-        /// 每一段一行、同一個顏色與種類，排在原本那行的位置；資訊框從左下角往上長，所以換了行往上伸（蓋到上面那一排），不往右伸。
+        /// 每一段一行、同一個顏色與種類，排在原本那行的位置；資訊框從左下角往上長，所以換了行往上伸（蓋到上面那一排），不往右伸（1.14.0 資訊框在左上角時往下長，換了行往下伸）。
         /// available＝物品寬 − 左右內距；measure＝量一行字的寬（第二個參數是「這行有格式標籤」Line.RichText，照打開的狀態量）。
         /// 沒有要換的行時直接回 rows（不配置）。
         /// </summary>
@@ -1514,8 +1642,10 @@ namespace ProbablyStolenItemQuickInfo
                 {
                     bool rich = r.RichText;
                     // 一串項目的行（槍械模組的加減）只在項目之間斷（WrapItems）；其他照舊
+                    // 模組效果（「模組的字」一般）只從空白斷，一個詞比一行寬就伸出去（WrapName 的 keepWords）
                     parts = r.Kind == LineKind.Items ? WrapItems(r.Text, available, x => measure(x, rich))
-                        : rich ? WrapRich(r.Text, available, x => measure(x, true)) : WrapName(r.Text, available, x => measure(x, rich));
+                        : rich ? WrapRich(r.Text, available, x => measure(x, true))
+                        : WrapName(r.Text, available, x => measure(x, rich), r.Kind == LineKind.ModuleEffect);
                 }
                 if (parts == null || parts.Count <= 1)
                 {
@@ -1822,8 +1952,11 @@ namespace ProbablyStolenItemQuickInfo
                 long hundredths = ul <= 0 ? 0 : (ul + 5L) / 10L;
                 return (hundredths / 100).ToString(CultureInfo.InvariantCulture) + "." + (hundredths % 100).ToString("D2", CultureInfo.InvariantCulture);
             }
-            return ul <= 0 ? "0" : ((ul + 500L) / 1000L).ToString(CultureInfo.InvariantCulture);
+            return RoundedMl(ul).ToString(CultureInfo.InvariantCulture);
         }
+
+        /// <summary>µl 四捨五入成整數 ml（Ml 的整數那一半：.5 進位、負數當 0）。公升（VolumeText 選 L）也從這個數換，兩種單位才不會互相矛盾。</summary>
+        internal static long RoundedMl(int ul) => ul <= 0 ? 0 : (ul + 500L) / 1000L;
 
         /// <summary>
         /// 零寬空格（U+200B）：夾在液量的數字和 ml 中間。繁中 mod 的固定字串表給釀酒指南用的規則「^(750)ml$」會把整個 TMP 是
@@ -1835,8 +1968,31 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 精確的液量那行：「250ml」，數字和 ml 中間夾零寬空格（Zwsp）。設定的說明（Tips）也用它，和資訊框畫的字一樣。
         /// 位數照容器的容量（Ml：容量不到 1 ml 的滴管寫「0.10ml」）。
+        /// 「液體量單位」選 L（1.14.0）：先照 ml 的寫法四捨五入成整數 ml（RoundedMl），滿 1000 ml 的換成公升（Liters），不到的照寫 ml（含零寬空格）；
+        /// 容量不到 1 ml 的滴管照舊寫兩位小數的 ml（裝不到 1 公升）。公升不夾零寬空格：繁中 mod 的固定字串表沒有吃整串「20L」「3.8L」的規則
+        /// （2026-12-25 查 mods/zh-hant/text/hardcoded.tsv：L 的規則都要前面有「名稱: 」或「總體積：」、數字和 L 中間有空格）。
         /// </summary>
-        internal static string VolumeText(int ul, int capacityUl) => Ml(ul, capacityUl) + Zwsp + "ml";
+        internal static string VolumeText(int ul, int capacityUl, LiquidVolumeUnit unit = LiquidVolumeUnit.Ml)
+        {
+            if (unit == LiquidVolumeUnit.Liter && !(capacityUl > 0 && capacityUl < 1000))
+            {
+                long ml = RoundedMl(ul);
+                if (ml >= 1000) return Liters(ml);
+            }
+            return Ml(ul, capacityUl) + Zwsp + "ml";
+        }
+
+        /// <summary>
+        /// 整數 ml（≥ 1000）→ 公升的字：最多一位小數、無條件捨去、尾巴的 0 不寫（3850 →「3.8L」、19999 →「19.9L」、20000 →「20L」、1099 →「1L」）。
+        /// 用整數拼小數點，不受語系影響（英文介面只能用 ASCII，同純度的小數）。
+        /// </summary>
+        internal static string Liters(long ml)
+        {
+            long tenths = ml / 100;
+            string whole = (tenths / 10).ToString(CultureInfo.InvariantCulture);
+            long dec = tenths % 10;
+            return (dec == 0 ? whole : whole + "." + dec.ToString(CultureInfo.InvariantCulture)) + "L";
+        }
 
         /// <summary>
         /// 純度那行：萬分比 → 照設定的位數寫百分比，一律無條件捨去：整數 `98%`、小數一位 `98.5%`、小數兩位 `98.52%`
@@ -1962,6 +2118,25 @@ namespace ProbablyStolenItemQuickInfo
         /// 電量：只寫剩多少 kJ（遊戲提示框是「(8/100kJ)」，容量看電池的圖、種類就知道，標籤拿掉免得太寬、蓋到旁邊的標籤）。
         /// </summary>
         internal static string Kj(int energy) => $"{energy}kJ";
+
+        /// <summary>
+        /// 電量的字照「電量單位」（1.14.0）：kJ 寫「41kJ」（Kj）、% 寫「41%」（ChargePercent）。單獨的電池、充能器、電池槽裡那顆、機器的電那行都用這個，
+        /// 同一顆電池在哪裡都寫一樣的字。容量 ≤ 0（不知道容量）時算不出比例，選 % 也寫 kJ（Claude 定的；呼叫端只傳有容量的電池，照理用不到）。
+        /// </summary>
+        internal static string ChargeText(int energy, int capacity, BatteryChargeUnit unit) =>
+            unit == BatteryChargeUnit.Percent && capacity > 0 ? ChargePercent(energy, capacity).ToString(CultureInfo.InvariantCulture) + "%" : Kj(energy);
+
+        /// <summary>
+        /// 剩的電佔容量多少（0～100）：無條件捨去；充滿（≥ 容量）才是 100；還有電但不到 1% 寫 1（不然看起來和沒電一樣）；0 以下是 0。
+        /// 乘 100 用 long（電量可以到 int 的上限，乘了會溢位）。capacity 要 &gt; 0（ChargeText 先擋）。
+        /// </summary>
+        internal static int ChargePercent(int energy, int capacity)
+        {
+            if (energy <= 0) return 0;
+            if (energy >= capacity) return 100;
+            long p = (long)energy * 100L / capacity;
+            return p < 1 ? 1 : (int)p;
+        }
 
         /// <summary>電池今晚會充多少電：綠字「+4kJ」，不加前綴、長短一樣、不拆。</summary>
         internal static string TonightKj(int charge) => $"+{charge}kJ";
@@ -2279,6 +2454,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 1.4.0 第⑥段以前水寫「水量 4000ml」「水質 98.52%」、主成分不是水時寫液體名稱，決定 178 改成這樣。
         /// 決定 636、630：掃描器頁「要求有水質掃描器」勾著又沒有掃描器（w.PurityHidden）時不寫比例，液量照舊；名稱也不寫。
         /// 決定 633：液量照三選一（WritesVolume），選「空容器除外」時空的容器不寫液量那行。
+        /// 1.14.0：精確的液量照「液體量單位」寫 ml 或 L（VolumeText）；估計的字不變。
         /// </summary>
         static void AddWater(List<Line> lines, Strings s, WaterInfo w, Display d)
         {
@@ -2287,13 +2463,44 @@ namespace ProbablyStolenItemQuickInfo
             if (w.VolumeUl > 0 && !w.PurityHidden)
             {
                 string purity = PurityText(w.Purity, d.WaterPurity);
-                string name = d.LiquidName != LiquidNameMode.Off ? s.LiquidName(w.MainId, w.MainName) : null;
+                string name = d.LiquidName != LiquidNameMode.Off ? LiquidNameText(s, w, d.WaterGrade) : null;
                 // 短名表認得的液體：名稱那段不換行、伸出去；認不得的寫遊戲的全名，照「長文字換行」
                 var line = LiquidLine(name, purity, d.LiquidName, LiquidIndex(w.MainId) >= 0);
                 if (line.HasValue) lines.Add(line.Value);
             }
             if (WritesVolume(d.WaterVolume, w.VolumeUl))
-                lines.Add(new Line(w.ExactVolume ? VolumeText(w.VolumeUl, w.CapacityUl) : s.Estimates[EstimateIndex(w.VolumeUl, w.CapacityUl)]));
+                lines.Add(new Line(w.ExactVolume ? VolumeText(w.VolumeUl, w.CapacityUl, d.VolumeUnit) : s.Estimates[EstimateIndex(w.VolumeUl, w.CapacityUl)]));
+        }
+
+        /// <summary>
+        /// 水的等級的門檻（萬分比）：照抄遊戲 WaterFeatureHelper.WATER_PURITIES（102-Rev2：純水 9990、優質水 9900、基礎水 9800、幽靈水 9600、
+        /// 鐵鏽水 9000、溝渠水 3500），≥ 就算那一級，順序同 Strings.WaterGrades。不叫遊戲的 GetWaterIndex：它重新讀一次成分，而且低於 3500 時記 LogError。
+        /// 用資訊框純度那行同一個萬分比（WaterInfo.Purity，MainLiquidPick.Ratio：水 × 10000 ÷ 總量、捨去，和遊戲 WaterHelper.GetWaterPurity 同一個算法），
+        /// 等級和寫出來的純度不會矛盾（99.9% 一定是純水）。
+        /// </summary>
+        internal static readonly int[] WaterPurities = { 9990, 9900, 9800, 9600, 9000, 3500 };
+
+        /// <summary>水的等級（WaterPurities 的位置）；低於 3500 遊戲沒有等級，回 -1（照舊寫「水」）。</summary>
+        internal static int WaterGradeIndex(int purity)
+        {
+            for (int i = 0; i < WaterPurities.Length; i++)
+                if (purity >= WaterPurities[i]) return i;
+            return -1;
+        }
+
+        /// <summary>
+        /// 純度那行的液體名稱：短名表的字（Strings.LiquidName）；主要成分是水（識別值 water，LiquidIds 的第一個）、
+        /// 「顯示水的等級」開著、純度有等級（WaterGradeIndex）時換成等級的短名（Strings.WaterGrades）。其他液體、35% 以下的水照舊。
+        /// 不配置（Strings 存好的字）。
+        /// </summary>
+        internal static string LiquidNameText(Strings s, WaterInfo w, bool waterGrade)
+        {
+            if (waterGrade && LiquidIndex(w.MainId) == 0)
+            {
+                int g = WaterGradeIndex(w.Purity);
+                if (g >= 0 && s.WaterGrades != null && g < s.WaterGrades.Length) return s.WaterGrades[g];
+            }
+            return s.LiquidName(w.MainId, w.MainName);
         }
 
         /// <summary>
@@ -2438,12 +2645,13 @@ namespace ProbablyStolenItemQuickInfo
         /// 單獨的電池：由上往下，今晚會充進電時綠字「+4kJ」（開關「顯示今晚會充多少電」，和電量那行各自獨立；0 不顯示）、
         /// 「8kJ」一行（不加前綴、不變色，開關「顯示電池電量」）。今晚那行在電量上面（取代「電那行下面另起一行」：
         /// 充能器裡滿的和沒滿的電池並排時電量對齊）。都沒有時是空的清單。容量 0 的不畫（呼叫端先擋）。
+        /// 1.14.0：電量那行照「電量單位」寫 kJ 或「41%」（ChargeText，capacity＝容量；0＝不知道容量，寫 kJ），不加前綴；今晚會充多少照舊寫 kJ。
         /// </summary>
-        internal static List<Line> BatteryLines(int energy, Display d, int tonight = 0)
+        internal static List<Line> BatteryLines(int energy, Display d, int tonight = 0, int capacity = 0)
         {
             var lines = new List<Line>();
             if (d.BatteryTonightCharge && tonight > 0) lines.Add(new Line(TonightKj(tonight), LineColor.Green));
-            if (d.BatteryCharge) lines.Add(new Line(Kj(energy)));
+            if (d.BatteryCharge) lines.Add(new Line(ChargeText(energy, capacity, d.ChargeUnit)));
             return lines;
         }
 
@@ -2452,6 +2660,7 @@ namespace ProbablyStolenItemQuickInfo
         /// （循環水養殖系統的飼料的原因）、（⚠ 的濾材）、（熱度：WithExtras 插在這些原因行下面）、濾材、比例、液量、（循環水養殖系統的飼料那行）、
         /// 剩幾天、（彈藥復裝機的彈藥天數、清洗天數）、（密碼解序器裝的晶片種類）、成品、（模組編程器的「充能 3/6」）、今晚的電力收支、電（AddPower；沒有電源時沒有這行）。
         /// 彈藥復裝機今晚只有清洗要做、電又不夠時原因寫兩行：「缺電」在上、裝填缺哪一樣（m.SecondReason）在下，都是原因行（熱度插在它們下面）。
+        /// 1.14.0「顯示原因」選最多 2／3 個時原因最多三行（m.Reason、SecondReason、ThirdReason，缺電在最後；MachineLogic.Judge 排好），都是原因行。
         /// 1.8.0 起：收支在電上面（取代〔電, 收支〕：電在最下面，並排的機器電那行才對齊）；機器裡的液體是比例在上、液量在下（同 AddWater），
         /// 不是 ⚠ 的濾材放在比例上面（和水罐同一個順序）。原因、礦物質、飼料的原因、⚠ 的濾材都標成原因（Line.IsReason）。
         /// 水耕機的礦物質不在種子的範圍內時，原因後面（沒有原因時就是名稱後面第一行）一行橘字「礦物質太少／太多」，
@@ -2478,6 +2687,9 @@ namespace ProbablyStolenItemQuickInfo
             // 彈藥復裝機的第二行原因：缺電下面再寫裝填缺哪一樣，同樣跟著「顯示原因」
             var second = d.MachineReason ? s.ReasonText(m.SecondReason) : null;
             if (second != null) lines.Add(Line.Reason(second));
+            // 1.14.0「顯示原因」最多 2／3 個：第二、第三個也是原因行（熱度插在全部原因下面），Judge 照設定填好，這裡照樣畫
+            var third = d.MachineReason ? s.ReasonText(m.ThirdReason) : null;
+            if (third != null) lines.Add(Line.Reason(third));
             // 水耕機的礦物質：排在原因後面、其他行前面（循環水養殖系統 ⚠ 的濾材那個位置；水耕機沒有濾材，兩個不會同時出現）。
             // 只跟著「水培礦物質範圍警告」（關著時 MachineRules 不讀，Result 是 Ok），「顯示原因」「顯示機器裡的液體」都不管它。
             // 它和原因一樣是今晚的問題（⚠），算原因行：熱度接在它下面（Claude 定的：不把熱度插在原因與礦物質中間）
@@ -2523,7 +2735,7 @@ namespace ProbablyStolenItemQuickInfo
             // 模組編程器的可用次數：「充能 3/6」，和剩幾天、成品數同一層，在收支、電上面（電那行照舊貼底）；跟著「顯示模組編程器」
             if (d.ModuleProgrammer && m.ProgrammerCharges != null) lines.Add(ChargeLine(s, m.ProgrammerCharges));
             AddNet(lines, m, d, s, true);
-            if (d.MachinePower) AddPower(lines, m);
+            if (d.MachinePower) AddPower(lines, m, d, s);
             return lines;
         }
 
@@ -2565,10 +2777,19 @@ namespace ProbablyStolenItemQuickInfo
         ///   規則：沒有電源時原因那行已經寫缺電、畫 ⚠（Insufficient 照舊算），不必再畫一個「-」；白天按次用電的機器沒電源時點開機器就看得到。
         /// 紅字＝今晚缺電（Insufficient，MachineRules 算好；原因寫缺電、⚠）。1.4.0 第⑦段以前轉換器與超科技電池一律寫「電 外部」，
         /// 第⑧段是「電力 41kJ」「電力 6₡」「電力 -」，決定 189 拿掉前綴與「-」。
+        /// 1.14.0「電量單位」選 %：有容量的電池寫「電力 41%」（Line.Prefixed，前綴 Strings.Power 跟著「每行開頭的字」換長短，
+        /// 放不下時換短、拆兩行）：不寫前綴的話，和同一框的純度「98.5%」分不出來。紅字的條件不變。選 kJ 時照決定 189 沒有前綴，和 1.13.x 一模一樣。
+        /// 錢那行不管單位。s 只有選 % 的電池會用到（電池槽裡的電流轉換器那條路傳 null，SlotConverterLines）。
         /// </summary>
-        static void AddPower(List<Line> lines, MachineInfo m)
+        static void AddPower(List<Line> lines, MachineInfo m, Display d, Strings s)
         {
-            if (m.Power == PowerKind.Battery) lines.Add(new Line(Kj(m.Energy), m.Insufficient ? LineColor.Red : LineColor.White));
+            if (m.Power == PowerKind.Battery)
+            {
+                var color = m.Insufficient ? LineColor.Red : LineColor.White;
+                if (d.ChargeUnit == BatteryChargeUnit.Percent && m.Capacity > 0 && s != null)
+                    lines.Add(Line.Prefixed(s.Power, s.Short.Power, ChargeText(m.Energy, m.Capacity, d.ChargeUnit), color));
+                else lines.Add(new Line(Kj(m.Energy), color));
+            }
             else if (m.Power == PowerKind.Converter && m.PowerCost != null) lines.Add(Line.Of(CostText(m.PowerCost), LineColor.White, LineKind.Rich));
         }
 
@@ -2807,13 +3028,19 @@ namespace ProbablyStolenItemQuickInfo
         /// PairRechargerRows），順序照 energies（ItemReader 照 childItems 的順序讀，和充能器表面畫的電池一樣），最多 RechargerMax 顆。
         /// 跟著「顯示電池電量」（d.BatteryCharge），不另開設定；關掉、或沒有電池（空的充能器）時回 null（取了名就只有名稱）。
         /// 不寫今晚會充多少、不畫狀態圖示。
+        /// 1.14.0：每顆照「電量單位」寫 kJ 或「41%」（ChargeText，不加前綴）；capacities 是每顆的容量，順序同 energies
+        /// （ItemReader.RechargerEnergies 一起讀；null 或比 energies 短時那顆當作不知道容量，寫 kJ）。
         /// </summary>
-        internal static List<Line> RechargerLines(IReadOnlyList<int> energies, Display d)
+        internal static List<Line> RechargerLines(IReadOnlyList<int> energies, Display d, IReadOnlyList<int> capacities = null)
         {
             if (!d.BatteryCharge || energies == null || energies.Count == 0) return null;
             int n = Math.Min(energies.Count, RechargerMax);
             var lines = new List<Line>(n);
-            for (int i = 0; i < n; i++) lines.Add(Line.Of(Kj(energies[i]), LineColor.White, LineKind.RechargerBattery));
+            for (int i = 0; i < n; i++)
+            {
+                int capacity = capacities != null && i < capacities.Count ? capacities[i] : 0;
+                lines.Add(Line.Of(ChargeText(energies[i], capacity, d.ChargeUnit), LineColor.White, LineKind.RechargerBattery));
+            }
             return lines;
         }
 
@@ -2841,12 +3068,14 @@ namespace ProbablyStolenItemQuickInfo
         /// （AddNet，照 Machines 段的開關），不寫單獨的電池的「今晚會充多少」，免得和機器標籤的數字對不上。都沒有時是空的清單。
         /// 由上往下〔收支, 電量〕（和單獨的電池、機器同一個順序，電量貼底）。
         /// 負的收支不寫還撐幾天：電池只有一格寬，「-8kJ (10d)」會伸出去蓋到旁邊；天數看機器的資訊框。
+        /// 1.14.0：電量那行照「電量單位」寫 kJ 或「41%」（ChargeText；capacity＝這顆的容量，0＝不知道、寫 kJ），
+        /// 不加前綴（前綴只加在機器的資訊框）；收支照舊寫 kJ。
         /// </summary>
-        internal static List<Line> SlotBatteryLines(int energy, Display d, MachineInfo machine)
+        internal static List<Line> SlotBatteryLines(int energy, Display d, MachineInfo machine, int capacity = 0)
         {
             var lines = new List<Line>();
             AddNet(lines, machine, d, null, false);
-            if (d.BatteryCharge) lines.Add(new Line(Kj(energy)));
+            if (d.BatteryCharge) lines.Add(new Line(ChargeText(energy, capacity, d.ChargeUnit)));
             return lines;
         }
 
@@ -2860,7 +3089,8 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (!d.MachinePower || machine == null || machine.Power != PowerKind.Converter) return null;
             var lines = new List<Line>(1);
-            AddPower(lines, machine);
+            // 只走電流轉換器那一支（上面擋掉其他電源），用不到前綴的字
+            AddPower(lines, machine, d, null);
             return lines.Count > 0 ? lines : null;
         }
 

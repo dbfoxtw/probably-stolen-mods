@@ -104,7 +104,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             // 1.12.0 的 settings.json（沒有 ModuleEffectsShown、OneCellInfo、ShowFirearmCaliber）：不記問題、新的用預設，基因照舊讀
             var v112 = new SettingValues();
             v112.Set(SettingDefs.RatGenesShown, (1 << 5) | (1 << 6));
-            var raw = v112.Entries().Where(e => e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "ShowFirearmCaliber" && e.key != "TextWeight")
+            var raw = v112.Entries().Where(e => e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "ShowFirearmCaliber" && e.key != "TextWeight"
+                && e.key != "LiquidVolumeUnit" && e.key != "BatteryChargeUnit" && e.key != "InfoBoxPosition"
+                && e.key != "ShowWaterGrade" && e.key != "ModuleText")
                 .ToDictionary(e => e.key, e => e.kind == SettingKind.Toggle ? (e.value != 0 ? "true" : "false") : e.name);
             raw["ShowGunModEffects"] = "true";
             Eq(raw.Count, 82, "1.12.0 的設定檔：82 個 key");
@@ -405,7 +407,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && nameOnly.Contains("return Rules.WithName(GeneralHelper.GetCustomName(item), true, null);") && !nameOnly.Contains("ReadExtras") && !nameOnly.Contains("WithExtras"),
                 "OneCellNameOnly：狀態圖示照常駐那條路算、名稱照名稱的開關，不寫熱度、違禁品這些");
             // 模組效果：沒勾的不組那一行
-            Check(reader.Contains("if (ModuleRules.EffectShown(id1, shown)) effect1 = ReadEffect(id1, ctx.S);") && reader.Contains("if (ModuleRules.EffectShown(id2, shown)) effect2 = ReadEffect(id2, ctx.S);")
+            Check(reader.Contains("if (ModuleRules.EffectShown(id1, shown)) effect1 = ReadEffect(id1, ctx.S, abbr);") && reader.Contains("if (ModuleRules.EffectShown(id2, shown)) effect2 = ReadEffect(id2, ctx.S, abbr);")
                 && reader.Contains("int shown = ctx.D.ModuleEffectsShown;"), "ReadBody：顯示哪些模組效果沒勾的不組那一行");
             string desc = Body(reader, "internal static string GameEffectDescription(string id)");
             Check(desc.Contains("e.description") && !desc.Contains("localizedDescription") && desc.Contains("catch (System.Exception ex)"), "效果說明讀 description（101 與 102 都有；不用 102 才有的 localizedDescription），出錯不掛");

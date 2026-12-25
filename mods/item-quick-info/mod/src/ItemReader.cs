@@ -573,12 +573,13 @@ namespace ProbablyStolenItemQuickInfo
                     // 機器電池槽裡的電池（機器視窗打開時）：今晚那行寫那台機器的收支，和機器標籤同一個數字
                     var machine = SlotMachine(item);
                     var m = machine != null ? MachineRules.Read(machine, ctx) : null;
-                    if (m != null && m.Power == PowerKind.Battery) body = Rules.SlotBatteryLines(energy, ctx.D, m);
+                    // 電量照「電量單位」寫 kJ 或 %（1.14.0）：兩條路都傳這顆的容量
+                    if (m != null && m.Power == PowerKind.Battery) body = Rules.SlotBatteryLines(energy, ctx.D, m, max);
                     else
                     {
                         // 今晚會充多少：開關關掉時不算全店的充電表。放在充能器裡的、單獨的電池照這裡（Batteries 段的開關）
                         int tonight = ctx.D.BatteryTonightCharge ? Rules.TonightGain(energy, max, ctx.ChargeOf(item).Total) : 0;
-                        body = Rules.BatteryLines(energy, ctx.D, tonight);
+                        body = Rules.BatteryLines(energy, ctx.D, tonight, max);
                     }
                 }
                 else if (ctx.D.MachinePower && CurrentConverterHelper.IsCurrentConverter(item))
@@ -595,7 +596,7 @@ namespace ProbablyStolenItemQuickInfo
             else if (item.IsID(RechargerId))
             {
                 // 充能器：每顆電池一行，跟著「顯示電池電量」；關著的充能器也從物品本身讀（不靠節點）
-                if (ctx.D.BatteryCharge) body = Rules.RechargerLines(RechargerEnergies(item), ctx.D);
+                if (ctx.D.BatteryCharge) body = Rules.RechargerLines(RechargerEnergies(item), ctx.D, _rechargerCapacity);
             }
             else if (ReactorHelper.IsReactor(item))
             {
@@ -617,8 +618,10 @@ namespace ProbablyStolenItemQuickInfo
                     {
                         // 「顯示哪些模組效果」：沒勾的效果不組那一行（認不得的 id 照舊寫）；全部不勾時畫出來和選「數值」一樣
                         int shown = ctx.D.ModuleEffectsShown;
-                        if (ModuleRules.EffectShown(id1, shown)) effect1 = ReadEffect(id1, ctx.S);
-                        if (ModuleRules.EffectShown(id2, shown)) effect2 = ReadEffect(id2, ctx.S);
+                        // 「模組的字」選縮寫：效果那行組縮寫、淡藍
+                        bool abbr = ctx.D.ModuleText == ModuleTextMode.Abbreviated;
+                        if (ModuleRules.EffectShown(id1, shown)) effect1 = ReadEffect(id1, ctx.S, abbr);
+                        if (ModuleRules.EffectShown(id2, shown)) effect2 = ReadEffect(id2, ctx.S, abbr);
                     }
                     body = ModuleRules.Lines(ctx.S, ctx.D, TagInt(item, ModulePerformanceTag), TagInt(item, ModuleEfficiencyTag), TagInt(item, ModuleQualityTag),
                         effect1, effect2, LearningGrowth(item, id1, id2));
@@ -1074,10 +1077,10 @@ namespace ProbablyStolenItemQuickInfo
         /// 認得的 id 用 mod 的短名（Strings 存好的字，不配置）；認不得的（別的 mod、遊戲以後加的）才去查遊戲的名稱（GameEffectName）。
         /// 只在「顯示模組加成」是「數值＋效果」時叫。
         /// </summary>
-        static Line? ReadEffect(string id, Strings s)
+        static Line? ReadEffect(string id, Strings s, bool abbreviated)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            return ModuleRules.EffectLine(s, id, ModuleRules.EffectIndex(id) >= 0 ? null : GameEffectName(id));
+            return ModuleRules.EffectLine(s, id, ModuleRules.EffectIndex(id) >= 0 ? null : GameEffectName(id), abbreviated);
         }
 
         /// <summary>
@@ -1215,20 +1218,30 @@ namespace ProbablyStolenItemQuickInfo
         const string RechargerId = "recharger";
         /// <summary>充能器裡每顆電池的電量（RechargerEnergies 每次重用，不每台配置一個清單）。</summary>
         static readonly List<int> _rechargerEnergy = new List<int>(Rules.RechargerMax);
+        /// <summary>
+        /// 同一輪 RechargerEnergies 讀到的每顆電池的容量，順序同 _rechargerEnergy（1.14.0，「電量單位」選 % 時 Rules.RechargerLines 拿來算比例）。
+        /// 容量本來就為了篩電池讀了一次，記下來不多讀。
+        /// </summary>
+        static readonly List<int> _rechargerCapacity = new List<int>(Rules.RechargerMax);
 
         /// <summary>
         /// 充能器裡的電池：照今晚的充電（PowerReader）的讀法，MachineHelper.GetBodyStorage(充能器, 0) 的 childItems，
         /// 只算有 power_source_item、容量 &gt; 0 的（電流轉換器、超科技電池充能器本來就不收），順序照 childItems（和充能器表面畫的電池一樣），
         /// 最多 Rules.RechargerMax 顆。關著的充能器（視窗的節點停用了）也讀得到。回傳的清單下一台會被重用，用完就丟（Rules.RechargerLines 只讀它）。
+        /// 每顆的容量同時記在 _rechargerCapacity（1.14.0），同樣下一台會被重用。
         /// </summary>
         static List<int> RechargerEnergies(GameItem recharger)
         {
             _rechargerEnergy.Clear();
+            _rechargerCapacity.Clear();
             if (!(MachineHelper.GetBodyStorage(recharger, 0) is GameInventory inv)) return _rechargerEnergy;
             foreach (var b in inv.childItems)
             {
-                if (b == null || !b.IsTag(PowerSourceTag) || b.GetTagReadonly(MaxEnergyTag).GetInt() <= 0) continue;
+                if (b == null || !b.IsTag(PowerSourceTag)) continue;
+                int max = b.GetTagReadonly(MaxEnergyTag).GetInt();
+                if (max <= 0) continue;
                 _rechargerEnergy.Add(b.GetTagReadonly(EnergyTag).GetInt());
+                _rechargerCapacity.Add(max);
                 if (_rechargerEnergy.Count >= Rules.RechargerMax) break;
             }
             return _rechargerEnergy;

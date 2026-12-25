@@ -195,11 +195,11 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 85 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 91 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
     /// 動物頁的飼料那行顯示，物品頁的顯示報廢機器狀態，機器頁的顯示模組編程器，
-    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列，1.12.0 液體頁的顯示液體名稱，物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 槍械頁的顯示槍械口徑，一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果）與分頁的字。
+    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列，1.12.0 液體頁的顯示液體名稱，物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 槍械頁的顯示槍械口徑，一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果，一般頁的文字粗細，1.14.0 液體頁的液體量單位、電池頁的電量單位，一般頁的資訊框位置，液體頁的顯示水的等級、物品頁的模組的字）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -252,7 +252,7 @@ namespace ProbablyStolenItemQuickInfo
         static string ExtraLarge() => Loc.Get("opt_extra_large");
         static string Top() => Loc.Get("opt_top");
 
-        // General：按鍵方式、每行開頭的字、文字大小、文字粗細、長文字換行、顯示1×1物品的資訊、資訊框不透明度
+        // General：按鍵方式、每行開頭的字、文字大小、文字粗細、長文字換行、顯示1×1物品的資訊、資訊框位置、資訊框不透明度
         internal static readonly SettingDef KeyMode = Choice("KeyMode", SettingPage.General, ProbablyStolenItemQuickInfo.KeyMode.Hold,
             () => Loc.Get("cfg_key_mode"), _ => Loc.Get("cfg_key_mode_tip"), () => Loc.Get("opt_hold"), () => Loc.Get("opt_toggle"));
         internal static readonly SettingDef Prefix = Choice("Prefix", SettingPage.General, PrefixStyle.Long,
@@ -277,6 +277,11 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("opt_one_cell_ammunition"), () => Loc.Get("opt_one_cell_gun_mods"), () => Loc.Get("opt_one_cell_printer_chips"),
             () => Loc.Get("opt_one_cell_drugs"), () => Loc.Get("opt_one_cell_liquid_containers"), () => Loc.Get("opt_one_cell_food"),
             () => Loc.Get("opt_one_cell_roe"), () => Loc.Get("opt_one_cell_other"));
+        // 資訊框位置（1.14.0）：「資訊框不透明度」正上面，左下角（預設，1.13.x 的樣子）／左上角。和名稱位置、圖示位置各管各的，不變灰。
+        // 選項的字用現成的 opt_bottom_left（名稱位置的「左下角」）、opt_top_left（設定鈕位置的「左上角」）。新的 key（舊的 settings.json 沒有，用預設、不記 log）。
+        // 只管畫在哪，不在 AffectsSnapshot。說明沒有佔位符
+        internal static readonly SettingDef InfoBoxPosition = Choice("InfoBoxPosition", SettingPage.General, ProbablyStolenItemQuickInfo.InfoBoxPosition.BottomLeft,
+            () => Loc.Get("cfg_info_box_position"), _ => Loc.Get("cfg_info_box_position_tip"), () => Loc.Get("opt_bottom_left"), () => Loc.Get("opt_top_left"));
         // 資訊框與名稱框的黑底：預設 90%（alpha 230；1.3.0 以前固定 235，約 92%，不在每格 5 的格子上）
         internal static readonly SettingDef InfoBoxOpacity = Percent("InfoBoxOpacity", SettingPage.General, 90,
             () => Loc.Get("cfg_info_box_opacity"), _ => Loc.Get("cfg_info_box_opacity_tip"));
@@ -285,9 +290,10 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef AlwaysShowNames = Toggle("AlwaysShowNames", SettingPage.Names, false,
             () => Loc.Get("cfg_always_names"), _ => Loc.Get("cfg_always_names_tip"));
         internal static readonly SettingDef IdleNamePosition = Choice("IdleNamePosition", SettingPage.Names, ProbablyStolenItemQuickInfo.IdleNamePosition.Top,
-            () => Loc.Get("cfg_idle_name_position"), _ => Loc.Get("cfg_idle_name_position_tip"), Top, () => Loc.Get("opt_center"), () => Loc.Get("opt_bottom_left"));
+            () => Loc.Get("cfg_idle_name_position"), _ => Loc.Get("cfg_idle_name_position_tip"), Top, () => Loc.Get("opt_center"), () => Loc.Get("opt_bottom"),
+            () => Loc.Get("opt_top_left"), () => Loc.Get("opt_bottom_left"));
         internal static readonly SettingDef NamePosition = Choice("NamePosition", SettingPage.Names, ProbablyStolenItemQuickInfo.NamePosition.Top,
-            () => Loc.Get("cfg_name_position"), _ => Loc.Get("cfg_name_position_tip"), Top, () => Loc.Get("opt_info_box"));
+            () => Loc.Get("cfg_name_position"), _ => Loc.Get("cfg_name_position_tip"), Top, () => Loc.Get("opt_bottom"), () => Loc.Get("opt_info_box"));
         internal static readonly SettingDef NameTextSize = Choice("NameTextSize", SettingPage.Names, ProbablyStolenItemQuickInfo.TextSize.Large,
             () => Loc.Get("cfg_name_text_size"), _ => Loc.Get("cfg_name_text_size_tip"), Small, Medium, Large, ExtraLarge);
         internal static readonly SettingDef ShowContainerName = Toggle("ShowContainerName", SettingPage.Names, true,
@@ -306,6 +312,11 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowWaterVolume = ChoiceFromToggle("ShowWaterVolume", SettingPage.Water, WaterVolumeMode.Always,
             WaterVolumeMode.Always, WaterVolumeMode.Off, () => Loc.Get("cfg_water_volume"), Tips.WaterVolume,
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_except_empty_containers"), () => Loc.Get("opt_always_show"));
+        // 液體量單位（1.14.0）：「顯示液體量」正下面，ml（預設）／L。選項的字 ml、L 九種語言一樣（opt_unit_ml、opt_unit_liter）。
+        // 新的 key（舊的 settings.json 沒有，用預設、不記 log）。「顯示液體量」是不顯示時變灰（SettingDeps）。只管資訊框的字，不在 AffectsSnapshot。
+        // 說明的 {0}、{1} 是同一瓶 3850ml 選 ml、L 時資訊框畫的字（Tips.LiquidVolumeUnit）
+        internal static readonly SettingDef LiquidVolumeUnit = Choice("LiquidVolumeUnit", SettingPage.Water, ProbablyStolenItemQuickInfo.LiquidVolumeUnit.Ml,
+            () => Loc.Get("cfg_liquid_volume_unit"), Tips.LiquidVolumeUnit, () => Loc.Get("opt_unit_ml"), () => Loc.Get("opt_unit_liter"));
         // 顯示純度（第⑧段以前是開關）：不顯示／整數／小數一位（新裝的預設）／小數兩位。key 照舊；舊的 true 換成小數兩位
         // （1.3.0 升上來的照舊兩位小數，畫面不變）、false 換成不顯示。
         // 「不顯示」用自己的 opt_dont_show（和其他下拉一樣是「不顯示」；opt_icons_off 在西、法、波蘭文是配「圖示」的複數形）
@@ -319,12 +330,21 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_before_purity"), () => Loc.Get("opt_after_purity"));
         // 顯示「沒濾材」（1.5.0）：液體容器沒裝濾材時的橘字，預設開（更新後畫面不變）。
         // 設定檔沒有這個 key 時照「顯示耐久度」的值（SettingValues.Parse），之後兩個各自獨立
+        // 顯示水的等級（1.14.0）：「顯示液體名稱」正下面，開關、預設開（新設定一開始就開）。「顯示液體名稱」不顯示時變灰（SettingDeps）。
+        // 新的 key（舊的 settings.json 沒有，用預設、不記 log）。只管名稱那段的字，不在 AffectsSnapshot。說明的 {0} 跟著目前的「顯示純度」「顯示液體名稱」（TipReadsSettings）
+        internal static readonly SettingDef ShowWaterGrade = Toggle("ShowWaterGrade", SettingPage.Water, true,
+            () => Loc.Get("cfg_water_grade"), Tips.WaterGrade);
         internal static readonly SettingDef ShowNoFilter = Toggle("ShowNoFilter", SettingPage.Water, true,
             () => Loc.Get("cfg_no_filter"), Tips.NoFilter);
         internal static readonly SettingDef ShowMachineWater = Toggle("ShowMachineWater", SettingPage.Water, true,
             () => Loc.Get("cfg_machine_water"), _ => Loc.Get("cfg_machine_water_tip"));
 
-        // Batteries
+        // Batteries：電量單位（1.14.0）、顯示電池電量、顯示今晚會充多少電
+        // 電量單位（1.14.0）：電池頁最上面，kJ（預設）／%。選項的字 kJ、% 九種語言一樣（opt_unit_kj、opt_unit_percent）。
+        // 單獨的電池、充能器、電池槽裡那顆、機器的電那行共用（機器頁的「顯示電量」也用它，跨兩頁），所以不變灰。
+        // 新的 key（舊的 settings.json 沒有，用預設、不記 log）。只管資訊框的字，不在 AffectsSnapshot。說明的例子由 Tips.BatteryChargeUnit 組
+        internal static readonly SettingDef BatteryChargeUnit = Choice("BatteryChargeUnit", SettingPage.Batteries, ProbablyStolenItemQuickInfo.BatteryChargeUnit.Kilojoule,
+            () => Loc.Get("cfg_battery_charge_unit"), Tips.BatteryChargeUnit, () => Loc.Get("opt_unit_kj"), () => Loc.Get("opt_unit_percent"));
         internal static readonly SettingDef ShowBatteryCharge = Toggle("ShowBatteryCharge", SettingPage.Batteries, true,
             () => Loc.Get("cfg_battery_charge"), _ => Loc.Get("cfg_battery_charge_tip"));
         internal static readonly SettingDef ShowBatteryTonightCharge = Toggle("ShowBatteryTonightCharge", SettingPage.Batteries, true,
@@ -363,8 +383,11 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_machine_power"), Tips.MachinePower);
         internal static readonly SettingDef ShowMachineTonightNet = Toggle("ShowMachineTonightNet", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_tonight_net"), _ => Loc.Get("cfg_machine_tonight_net_tip"));
-        internal static readonly SettingDef ShowMachineReason = Toggle("ShowMachineReason", SettingPage.Machines, true,
-            () => Loc.Get("cfg_machine_reason"), Tips.MachineReason);
+        // 顯示今晚不會運作的原因（1.13.x 以前是開關）：不顯示／1 個（預設）／最多 2 個／最多 3 個。key 照舊；舊的 true 換成 1 個、
+        // false 換成不顯示（照顯示純度的 ChoiceFromToggle，更新後畫面不變）。「不顯示」用 opt_dont_show，另外三個是新字。位置不變
+        internal static readonly SettingDef ShowMachineReason = ChoiceFromToggle("ShowMachineReason", SettingPage.Machines, MachineReasonMode.One,
+            MachineReasonMode.One, MachineReasonMode.Off, () => Loc.Get("cfg_machine_reason"), Tips.MachineReason,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_reason_one"), () => Loc.Get("opt_reason_up_to_two"), () => Loc.Get("opt_reason_up_to_three"));
         internal static readonly SettingDef ShowMachineProgress = Toggle("ShowMachineProgress", SettingPage.Machines, true,
             () => Loc.Get("cfg_machine_progress"), Tips.MachineProgress);
         internal static readonly SettingDef ShowMachineOutput = Toggle("ShowMachineOutput", SettingPage.Machines, true,
@@ -448,6 +471,10 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("info_module_effect_premium"), () => Loc.Get("info_module_effect_inferior"), () => Loc.Get("info_module_effect_receiver"),
             () => Loc.Get("info_module_effect_top_mount"), () => Loc.Get("info_module_effect_side_mount"), () => Loc.Get("info_module_effect_overvolted"),
             () => Loc.Get("info_module_effect_degrading"), () => Loc.Get("info_module_effect_learning_algorithm"), () => Loc.Get("info_module_effect_negative_feedback"));
+        // 模組的字（1.14.0）：「顯示哪些模組效果」正下面，一般（預設，1.13.x 的樣子）／縮寫。「顯示模組加成」不顯示時變灰（選「數值」時加成的名稱照樣縮寫）。
+        // 新的 key（舊的 settings.json 沒有，用預設、不記 log）。只管資訊框的字，不在 AffectsSnapshot。說明的 {0}～{2} 由 Tips.ModuleText 照資訊框的字填
+        internal static readonly SettingDef ModuleText = Choice("ModuleText", SettingPage.Items, ModuleTextMode.Normal,
+            () => Loc.Get("cfg_module_text"), Tips.ModuleText, () => Loc.Get("opt_module_text_normal"), () => Loc.Get("opt_module_text_abbreviated"));
         // 顯示特殊模組名稱：模組加成正下面，預設開。說明沒有例子（{0}），直接寫在 csv。
         // 舊的 ModConfig 與 1.6.1 以前的 settings.json 沒有這個 key，用預設
         internal static readonly SettingDef ShowSpecialModuleNames = Toggle("ShowSpecialModuleNames", SettingPage.Items, true,
@@ -597,26 +624,26 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_require_plant_analyser"), _ => Loc.Get("cfg_require_plant_analyser_tip"));
 
         /// <summary>
-        /// 全部 86 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 91 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
         /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
         /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
         /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重；
-        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個，1.13.0 在槍械頁「顯示彈藥的口徑與種類」下面加顯示槍械口徑，變 83 個，1.13.0 第二段在一般頁「長文字換行」下面加顯示1×1物品的資訊、物品頁「顯示模組加成」下面加顯示哪些模組效果，變 85 個，之後在一般頁「文字大小」下面加文字粗細，變 86 個），
+        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個，1.13.0 在槍械頁「顯示彈藥的口徑與種類」下面加顯示槍械口徑，變 83 個，1.13.0 第二段在一般頁「長文字換行」下面加顯示1×1物品的資訊、物品頁「顯示模組加成」下面加顯示哪些模組效果，變 85 個，之後在一般頁「文字大小」下面加文字粗細，變 86 個，1.14.0 在液體頁「顯示液體量」下面加液體量單位、電池頁最上面加電量單位，變 88 個，一般頁「資訊框不透明度」上面加資訊框位置，變 89 個，液體頁「顯示液體名稱」下面加顯示水的等級、物品頁「顯示哪些模組效果」下面加模組的字，變 91 個），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
-            KeyMode, Prefix, TextSize, TextWeight, WrapLongNames, OneCellInfo, InfoBoxOpacity,
+            KeyMode, Prefix, TextSize, TextWeight, WrapLongNames, OneCellInfo, InfoBoxPosition, InfoBoxOpacity,
             AlwaysShowNames, IdleNamePosition, NamePosition, NameTextSize, ShowContainerName, ShowMachineName, ShowItemName,
-            ShowWaterVolume, ShowWaterPurity, ShowLiquidName, ShowNoFilter, ShowMachineWater,
-            ShowBatteryCharge, ShowBatteryTonightCharge,
+            ShowWaterVolume, LiquidVolumeUnit, ShowWaterPurity, ShowLiquidName, ShowWaterGrade, ShowNoFilter, ShowMachineWater,
+            BatteryChargeUnit, ShowBatteryCharge, ShowBatteryTonightCharge,
             ContainerIcons, ShowMachinePower, ShowMachineTonightNet, ShowMachineReason, ShowMachineProgress, ShowMachineOutput, ShowReactor,
             ShowTurboReadyIcon, ShowModuleProgrammer, ShowMindReprogrammer, MineralWarning, IgnoreFridgesWithoutBattery, MoistureFarmFullOnly,
             StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
             ShowStolenHeat, ShowContrabandLevel, ShowUseCount, ShowItemsLeft, ShowRuinedMachineStatus, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus,
-            ModuleEffectsShown, ShowSpecialModuleNames, ShowDesequencerChipType, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
+            ModuleEffectsShown, ModuleText, ShowSpecialModuleNames, ShowDesequencerChipType, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
             ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
             AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowFishWeightAndMeat, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
             ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
@@ -692,7 +719,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 說明的例子跟著別的設定目前的值的（SettingsUI 在指到 ⓘ 時才組說明，不是建列的時候就組好）：「顯示液體名稱」的例子照目前的「顯示純度」位數寫
         /// （Tips.LiquidName），同一個視窗裡改了顯示純度，再指液體名稱的 ⓘ 就是新的位數。
         /// </summary>
-        internal static bool TipReadsSettings(SettingDef d) => ReferenceEquals(d, ShowLiquidName);
+        internal static bool TipReadsSettings(SettingDef d) => ReferenceEquals(d, ShowLiquidName) || ReferenceEquals(d, ShowWaterGrade);
 
         /// <summary>分頁的名稱。</summary>
         internal static string PageLabel(SettingPage page)
@@ -958,61 +985,31 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 分頁列：分頁排成一排，放不下時兩端出現 ◀ ▶，按了切到上一頁／下一頁，分頁列自動捲到選中的那頁。
-    /// 「捲」的做法是只顯示連續的一段分頁（first～last），選中的那頁一定在裡面；放得下就全部顯示、不出現箭頭。不碰 Unity，離線測試。
+    /// 分頁欄（取代一排與 ◀ ▶）：分頁在視窗左邊由上往下排，全部看得到，不用捲。
+    /// 欄子的高和右邊一欄（頁區＋恢復預設那一列）一樣，11 個分頁時按鈕 32 高、間距 4 剛好放滿；以後分頁變多時按鈕自動縮矮，
+    /// 免得分頁欄比右邊高、把整個視窗撐高。不碰 Unity，離線測試。
     /// </summary>
-    static class TabStrip
+    static class TabColumn
     {
-        /// <summary>
-        /// widths＝每個分頁按鈕的寬，available＝分頁列可以用的寬，arrow＝一個箭頭按鈕的寬，spacing＝按鈕之間的距離，
-        /// selected＝選中的頁，first＝上次顯示的第一頁（選中的頁還在畫面上就不動，免得一按就整排跳）。
-        /// 回傳要顯示的第一頁、最後一頁，與要不要箭頭。
-        /// </summary>
-        internal static (int first, int last, bool arrows) Fit(IReadOnlyList<float> widths, float available, float arrow, float spacing, int selected, int first)
-        {
-            int n = widths.Count;
-            if (n == 0) return (0, -1, false);
-            if (selected < 0) selected = 0;
-            if (selected >= n) selected = n - 1;
-            if (Span(widths, spacing, 0, n - 1) <= available) return (0, n - 1, false);
-            float room = available - 2f * (arrow + spacing);
-            if (first > selected) first = selected;
-            if (first < 0) first = 0;
-            // 選中的頁在右邊、擠不下：第一頁往右挪到放得下為止（只剩選中的那頁也照樣顯示）
-            while (first < selected && Span(widths, spacing, first, selected) > room) first++;
-            int last = first;
-            while (last + 1 < n && Span(widths, spacing, first, last + 1) <= room) last++;
-            if (last < selected) last = selected;
-            // 右邊到底了還有空位：往左補，畫面上的分頁越多越好
-            while (first > 0 && Span(widths, spacing, first - 1, last) <= room) first--;
-            return (first, last, true);
-        }
+        /// <summary>按鈕平常的高（機器樣式按鈕的高，和設定的列一樣）與間距；最矮縮到 MinHeight（再矮字會擠到按鈕的邊）。</summary>
+        internal const float Height = 32f, Gap = 4f, MinHeight = 28f;
 
         /// <summary>
-        /// 分頁列至少要多寬（回傳內容寬；拿掉內容的最窄 700 以後留的安全下限）：◀、最寬的一個分頁、▶ 與間距要放得下，
-        /// 不然 Fit 連選中的那頁都放不下。Fit 能用的寬是內容寬－spacing（分頁列裡撐開的空白多一個間距，SettingsUI.SelectPage），
-        /// 箭頭那段是 2 × (arrow ＋ spacing)，所以內容寬 ≥ 最寬的分頁 ＋ 2 × (arrow ＋ spacing) ＋ spacing。
+        /// count 個分頁放進 available 高時，每顆按鈕的高與間距：
+        /// - 32 高、間距 4 放得下就用它（分頁比較少時欄子比較短、靠上排，不撐開：按鈕拉高不好看）。
+        /// - 放不下：先縮按鈕（間距維持 4，高取整數），縮到 28 為止。
+        /// - 再放不下：按鈕固定 28，縮間距（取整數，最少 0）。還是放不下時回 (28, 0)，讓那一列自己變高（現在的 392 高要多到 15 個分頁才會發生）。
         /// </summary>
-        internal static float MinContentWidth(IReadOnlyList<float> widths, float arrow, float spacing)
+        internal static (float height, float gap) Fit(int count, float available)
         {
-            float widest = 0f;
-            for (int i = 0; i < widths.Count; i++) if (widths[i] > widest) widest = widths[i];
-            return widest + 2f * (arrow + spacing) + spacing;
+            if (count <= 0) return (Height, Gap);
+            if (count * Height + (count - 1) * Gap <= available) return (Height, Gap);
+            float h = (float)Math.Floor((available - Gap * (count - 1)) / count);
+            if (h >= MinHeight) return (h, Gap);
+            if (count == 1) return (MinHeight, 0f);
+            float g = (float)Math.Floor((available - MinHeight * count) / (count - 1));
+            return (MinHeight, g > 0f ? g : 0f);
         }
-
-        /// <summary>第 a～b 頁排在一起的寬（含中間的距離）。</summary>
-        static float Span(IReadOnlyList<float> widths, float spacing, int a, int b)
-        {
-            float w = 0f;
-            for (int i = a; i <= b; i++) w += widths[i];
-            return w + spacing * (b - a);
-        }
-
-        /// <summary>◀：上一頁（第一頁時不動）。</summary>
-        internal static int Prev(int selected) => selected > 0 ? selected - 1 : 0;
-
-        /// <summary>▶：下一頁（最後一頁時不動）。</summary>
-        internal static int Next(int selected, int count) => selected < count - 1 ? selected + 1 : count - 1;
     }
 
     /// <summary>
@@ -1023,7 +1020,8 @@ namespace ProbablyStolenItemQuickInfo
     ///   （機器頁最上面的在箱子上顯示機器圖示、顯示渦輪增壓器就緒圖示，動物頁的在箱子上顯示動物圖示）。
     ///   顯示心智重編程器、顯示模組編程器也管資訊框的行，不在這組。
     /// - 名稱頁：「總是顯示名稱」關著時，「名稱位置（資訊框未顯示時）」。
-    /// - 液體頁：「顯示液體量」是「不顯示」（以前是關）、而且「顯示純度」是「不顯示」時，「顯示機器裡的液體」（「顯示「沒濾材」」不受影響）。
+    /// - 液體頁：「顯示液體量」是「不顯示」（以前是關）、而且「顯示純度」是「不顯示」時，「顯示機器裡的液體」（「顯示「沒濾材」」不受影響）；
+    ///   1.14.0：「顯示液體量」是「不顯示」時，「液體量單位」。電池頁的「電量單位」不變灰（機器頁的「顯示電量」也用它，跨兩頁）。
     /// - 機器頁（1.8.0）：「狀態圖示」選「不顯示」或「顯示完成圖示」關著時，「水分收集器裝滿才打勾」（它只管 ✓ 什麼時候畫，
     ///   ✓ 畫不出來時沒有作用）。控制的兩列在別頁（狀態圖示頁），和決定 366 搬到別頁的那 3 列一樣跨頁讀值。
     /// - 動物頁（1.8.0）：「顯示飼料」不是「全部」時，「飼料那行顯示」（不顯示、只有警告都不寫飼料那行）。控制的列就在它上面。
@@ -1055,6 +1053,9 @@ namespace ProbablyStolenItemQuickInfo
                 return get(SettingDefs.ShowRatGenes) == (int)RatGenesMode.GenesOrNeutered;
             if (ReferenceEquals(d, SettingDefs.IdleNamePosition))
                 return get(SettingDefs.AlwaysShowNames) != 0;
+            // 液體量單位：沒有液量那行時沒有作用。「顯示機器裡的液體」不看它（單位不決定有沒有東西可畫）
+            if (ReferenceEquals(d, SettingDefs.LiquidVolumeUnit))
+                return get(SettingDefs.ShowWaterVolume) != (int)WaterVolumeMode.Off;
             // 機器裡的液體的行跟著液量、純度、液體名稱三個設定，三個都不顯示時沒有東西可畫
             if (ReferenceEquals(d, SettingDefs.ShowMachineWater))
                 return get(SettingDefs.ShowWaterVolume) != 0 || get(SettingDefs.ShowWaterPurity) != (int)PurityFormat.Off
@@ -1065,6 +1066,11 @@ namespace ProbablyStolenItemQuickInfo
                 return get(SettingDefs.ShowFeed) == (int)FeedMode.All;
             if (ReferenceEquals(d, SettingDefs.ModuleEffectsShown))
                 return get(SettingDefs.ShowModuleBonus) == (int)ModuleBonusMode.ValuesAndEffects;
+            // 1.14.0：模組的字在「顯示模組加成」不顯示時沒有作用；水的等級在「顯示液體名稱」不顯示時沒有作用
+            if (ReferenceEquals(d, SettingDefs.ModuleText))
+                return get(SettingDefs.ShowModuleBonus) != (int)ModuleBonusMode.Off;
+            if (ReferenceEquals(d, SettingDefs.ShowWaterGrade))
+                return get(SettingDefs.ShowLiquidName) != (int)LiquidNameMode.Off;
             foreach (var dep in IconDependents)
                 if (ReferenceEquals(d, dep)) return get(SettingDefs.StatusIcons) != (int)StatusIconMode.Off;
             return true;

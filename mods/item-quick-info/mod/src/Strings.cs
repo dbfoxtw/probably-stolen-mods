@@ -7,7 +7,7 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 資訊框上 mod 自己的字。1.2.0 起字都在 mod 的 Localization\*.csv（key 是 info_ 開頭的那幾組），由 Loc 照遊戲語言挑：
     /// en、zh（簡中）與之後補的語言用遊戲的查法，遊戲是中文而且繁中 mod 有跑時用手寫的 zh-Hant.csv，沒有那個語言的 csv 時用英文。
-    /// 數字、單位（ml、kJ、%）與水質範圍各語言共用，在 Rules。
+    /// 數字、單位（ml、L、kJ、%）與水質範圍各語言共用，在 Rules。
     /// 中文的用詞照遊戲的字串表（繁體照繁中 mod 的用詞）：芯片／晶片、钥匙卡／鑰匙卡、数据盘／資料碟、种子／種子、容器、模组／模組、无法开始／無法開始。
     /// 成品數的前綴（成品／成、Output／Out）是使用者定的，簡中、繁中同字。繁中字串本身沒有簡體字，繁中 mod 的轉換會直接跳過。
     ///
@@ -25,6 +25,12 @@ namespace ProbablyStolenItemQuickInfo
         /// （第⑧段以前是「電力」「電」，info_prefix_power_*）。
         /// </summary>
         public string Output, Heat, Uses, Durability, Filter, Integrity;
+        /// <summary>
+        /// 機器的電那行選 % 時的前綴（1.14.0，「電力 41%」、短「電 41%」；英文 Pwr／E）：不寫的話和同一框的純度「98.5%」分不出來。
+        /// 字是決定 189 拿掉的 info_prefix_power_short／_long（git 683913c5 之前），選 kJ 時照決定 189 不用。跟著「前綴長短」換（WithLongPrefixes），
+        /// 放不下時照決定 48 換短、拆兩行。不在 cfg_prefix_tip 的對照裡（同反應爐的完好度）。
+        /// </summary>
+        public string Power;
         /// <summary>
         /// 報廢機器還沒拆的零件那行的前綴（長的 零件／Parts，短的 件／P）。跟著「前綴長短」換（WithLongPrefixes），
         /// 一格寬放不下時照決定 48 換短、拆兩行（報廢機器很大，照理用不到）。不在 cfg_prefix_tip 的對照裡（同反應爐的完好度）。
@@ -204,6 +210,18 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public string[] Liquids;
         /// <summary>
+        /// 水的等級的短名（1.14.0），順序照 Rules.WaterPurities（純水、優質水、基礎水、幽靈水、鐵鏽水、溝渠水；csv 的 info_liquid_grade_*）：
+        /// 主要成分是水、「顯示水的等級」開著時代替「水」（Rules.LiquidNameText）。英文 Pure／HQ／BaseW／Ghost／Rust／Gutter（基礎水不寫 Base：鹼的短名是 Base），
+        /// 中文是遊戲的全名，其他語言照決定 714 的原則（放得下一格寬照遊戲的名稱、放不下取關鍵詞，不和同語言的 info_liquid_* 撞）。沒有前綴、長短一樣。
+        /// </summary>
+        public string[] WaterGrades;
+        /// <summary>
+        /// 「模組的字」選縮寫時（1.14.0）：加成的名稱的縮寫（ModuleAbbrs：性能、效率、品質，英文 Pe／Ef／Qu）與九種效果的縮寫
+        /// （ModuleEffectAbbrs，順序照 ModuleRules.EffectIds；英文 Pr、In、Re、TM、SM、Ov、De、Le、NF）。csv 的 info_module_abbr_*。同一個語言 12 個都不一樣。
+        /// 不跟「前綴長短」換（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] ModuleAbbrs, ModuleEffectAbbrs;
+        /// <summary>
         /// 違禁品那行的前綴（1.12.0）：短的一個字母或一個字（C、禁），長的是遊戲 contraband 一詞的縮寫（Contra、違禁）。
         /// 跟著「前綴長短」換（WithLongPrefixes），一格寬放不下時照決定 48 換短、拆兩行（和熱度一樣）。不在 cfg_prefix_tip 的對照裡（同反應爐的完好度）。
         /// csv 的 key 是 info_contraband_short／_long（不是 info_prefix_ 開頭：tools/chip_widths.py 照 key 開頭把違禁品的字分成一組量）。
@@ -296,6 +314,7 @@ namespace ProbablyStolenItemQuickInfo
                 Durability = Loc.Get("info_prefix_durability_short"),
                 Filter = Loc.Get("info_prefix_filter_short"),
                 Integrity = Loc.Get("info_prefix_integrity_short"),
+                Power = Loc.Get("info_prefix_power_short"),
                 Parts = Loc.Get("info_prefix_parts_short"),
                 RuinedUnopened = Loc.Get("info_ruined_unopened"),
                 RuinedInternalSealed = Loc.Get("info_ruined_internal_sealed"),
@@ -541,6 +560,35 @@ namespace ProbablyStolenItemQuickInfo
                     Loc.Get("info_liquid_sulfur"),
                     Loc.Get("info_liquid_black_powder"),
                 },
+                // 水的等級，順序照 Rules.WaterPurities
+                WaterGrades = new[]
+                {
+                    Loc.Get("info_liquid_grade_pure_water"),
+                    Loc.Get("info_liquid_grade_high_quality_water"),
+                    Loc.Get("info_liquid_grade_basewater"),
+                    Loc.Get("info_liquid_grade_ghostwater"),
+                    Loc.Get("info_liquid_grade_rustwater"),
+                    Loc.Get("info_liquid_grade_gutterflow"),
+                },
+                // 模組的縮寫：三項加成、九種效果（順序照 ModuleRules.EffectIds）
+                ModuleAbbrs = new[]
+                {
+                    Loc.Get("info_module_abbr_performance"),
+                    Loc.Get("info_module_abbr_efficiency"),
+                    Loc.Get("info_module_abbr_quality"),
+                },
+                ModuleEffectAbbrs = new[]
+                {
+                    Loc.Get("info_module_abbr_premium"),
+                    Loc.Get("info_module_abbr_inferior"),
+                    Loc.Get("info_module_abbr_receiver"),
+                    Loc.Get("info_module_abbr_top_mount"),
+                    Loc.Get("info_module_abbr_side_mount"),
+                    Loc.Get("info_module_abbr_overvolted"),
+                    Loc.Get("info_module_abbr_degrading"),
+                    Loc.Get("info_module_abbr_learning_algorithm"),
+                    Loc.Get("info_module_abbr_negative_feedback"),
+                },
                 // 違禁品：前綴（短的這份）與四個等級，順序照 Rules.ContrabandLevelIds
                 Contraband = Loc.Get("info_contraband_short"),
                 ContrabandLevels = new[]
@@ -570,7 +618,8 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 複製一份、換掉九個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度、報廢機器的零件、充能、違禁品（1.12.0）；電的前綴決定 189 拿掉）、
+        /// 複製一份、換掉十個前綴（成品、熱度、使用次數、耐久度、濾材、反應爐的完好度、報廢機器的零件、充能、違禁品（1.12.0）、
+        /// 機器選 % 時的電（1.14.0，拿掉、選 kJ 時不用））、
         /// 槍的六項的前綴（GunStats，1.11.0 第二段）與「N天」的三組寫法
         /// （剩幾天、彈藥復裝機的彈藥與清洗；其他字串、陣列共用：都不會被改）；複製出來的記住短的那份（Short）。
         /// 「N天」的表要另外建：複製來的還是短的那幾張。
@@ -585,6 +634,7 @@ namespace ProbablyStolenItemQuickInfo
             s.Durability = Loc.Get("info_prefix_durability_long");
             s.Filter = Loc.Get("info_prefix_filter_long");
             s.Integrity = Loc.Get("info_prefix_integrity_long");
+            s.Power = Loc.Get("info_prefix_power_long");
             s.Parts = Loc.Get("info_prefix_parts_long");
             s.Charge = Loc.Get("info_prefix_charge_long");
             s.Contraband = Loc.Get("info_contraband_long");

@@ -114,7 +114,8 @@ namespace ProbablyStolenItemQuickInfo
             // 被忽略的冰箱不讀格子：Judge 反正把原因與圖示清掉（冰箱的 Fill 會讀兩個格子、配置清單）
             if (facts.RunsTonight && !MachineLogic.IgnoresFridge(kind, facts, ctx.IgnoreFridgesWithoutBattery)) Fill(kind, m, facts, ctx);
             // 事實 → 原因（Decide＋缺電的 WithPower）與狀態圖示：不碰 Unity 的那一步在 MachineLogic.Judge（離線測試直接叫它）
-            var progress = MachineLogic.Judge(info, kind, facts, icons, ctx.IgnoreFridgesWithoutBattery, ctx.MoistureFarmFullOnly);
+            // 「顯示原因」最多 2／3 個（1.14.0）：Judge 照 MaxReasons 填第二、第三個；只畫圖示的一輪、全店快照（全關的一份是 0）、選 1 個時和以前一樣
+            var progress = MachineLogic.Judge(info, kind, facts, icons, ctx.IgnoreFridgesWithoutBattery, ctx.MoistureFarmFullOnly, ctx.D.MaxReasons);
             // 空機器：只有 💤 要不要帶「空機器」的記號用得到，所以判出 💤 才去看輸入區（今晚會跑的每台機器每 0.25 秒都判斷一次，
             // 讀格子會配置記憶體），看完照同一個原因重算圖示（Status 照 facts.InputsEmpty 帶記號）。💤 只會出在今晚會跑的機器上（Status）。
             // 常駐的圖示、全店快照（箱子上的圖示、全店核對）都走這裡，結果一樣
@@ -271,7 +272,8 @@ namespace ProbablyStolenItemQuickInfo
                 info.Power = PowerKind.Empty;
                 return (0, 0, use);
             }
-            // 容量用來分辨有容量的電池與容量 0 的電源（轉換器、超科技能源單元）、算今晚充到哪裡為止，不顯示
+            // 容量用來分辨有容量的電池與容量 0 的電源（轉換器、超科技能源單元）、算今晚充到哪裡為止；kJ 時不顯示，
+            // 「電量單位」選 % 時電那行拿它算比例（1.14.0，info.Capacity）
             int max = b.GetTagReadonly("power_source_item_max_energy").GetInt();
             int energy = b.GetTagReadonly("power_source_item_energy").GetInt();
             var d = ctx.D;
@@ -298,6 +300,7 @@ namespace ProbablyStolenItemQuickInfo
             {
                 info.Power = PowerKind.Battery;
                 info.Energy = energy;
+                info.Capacity = max;
                 ok = Rules.EnoughAfterEarly(energy, max, earlyForCheck, draw);
             }
             else
@@ -505,7 +508,17 @@ namespace ProbablyStolenItemQuickInfo
                     f.State = MachineProgressHelper.GetMachineState(m) ?? "";
                     var seed = SlotItem(m, 3);
                     f.HasSeed = seed != null;
-                    if (seed == null) return;
+                    if (seed == null)
+                    {
+                        // 沒種子時的缺水（1.14.0）：只在「顯示原因」最多 2／3 個時看，只寫確定不夠的（沒容器，或容器裡 0 ml）。
+                        // 原版的 7 種種子每輪最少 20 ml（水蘆葦）；但 DNA 編輯器疊很多級「耐旱」時一輪可以是 0 ml（2026-12-25 查 PlantGeneticsHelper），那種 0 ml 也澆得了
+                        if (ctx.D.MaxReasons >= 2)
+                        {
+                            var dry = SlotItem(m, 2);
+                            f.WaterSlotDry = dry == null || WaterHelper.GetCurrentCapacityML(dry) <= 0;
+                        }
+                        return;
+                    }
                     var w = SlotItem(m, 2);
                     f.EnoughWater = w != null && WaterHelper.GetCurrentCapacityML(w) >= ctx.SeedOf(seed).WaterUse;
                     if (f.State == MachineLogic.StateReady) f.StartTarget = SeedTarget(seed);
@@ -517,6 +530,14 @@ namespace ProbablyStolenItemQuickInfo
                     f.State = MachineProgressHelper.GetMachineState(m) ?? "";
                     if (f.State != MachineLogic.StateReady) return;
                     f.HasSeed = SlotItem(m, 3) != null;
+                    // 沒種子時的缺資料碟（1.14.0）：只在「顯示原因」最多 2／3 個時看。照 PlanOperation 看碟的那一半（遊戲 204～255 行）：
+                    // 輸入碟寫過的、或輸出碟是空白或寫過的才算有能用的碟（PlanOperation 沒種子時直接回 null，不看碟，所以自己看）
+                    if (!f.HasSeed && ctx.D.MaxReasons >= 2)
+                    {
+                        var input = SlotItem(m, 2);
+                        var output = SlotItem(m, 4);
+                        f.HasUsableDisk = PlantGeneticsHelper.IsWrittenDisk(input) || PlantGeneticsHelper.IsBlankDisk(output) || PlantGeneticsHelper.IsWrittenDisk(output);
+                    }
                     var plan = MachineDnaManipulator.PlanOperation(m);
                     f.HasPlan = plan != null;
                     f.PlanBlocked = plan != null && !string.IsNullOrEmpty(plan.blockedReason);
@@ -717,6 +738,13 @@ namespace ProbablyStolenItemQuickInfo
                 ReadParts(casing, _casings);
                 ReadParts(primer, _primers);
                 if (!working) f.AmmoShortage = MachineLogic.AmmoShortage(_projectiles, _powders, _casings, _primers, out _);
+                // 「顯示原因」最多 2／3 個（1.14.0）：同一份四格再看還缺哪幾樣（第一個和 AmmoShortage 一樣）；要在 AmmoLoadDays 之前（它會改剩幾次）
+                if (!working && f.AmmoShortage != Reason.None && ctx.D.MaxReasons >= 2)
+                {
+                    var more = MachineLogic.AmmoShortages(_projectiles, _powders, _casings, _primers);
+                    f.AmmoShortage2 = more.B;
+                    f.AmmoShortage3 = more.C;
+                }
                 if (progress && f.AmmoShortage == Reason.None)
                     f.AmmoDays = MachineLogic.AmmoLoadDays(working, working ? ItemReader.TagInt(m, ProgressCurrentTag) : 0, working ? ItemReader.TagInt(m, ProgressTargetTag) : 0,
                         _projectiles, _powders, _casings, _primers, speed);

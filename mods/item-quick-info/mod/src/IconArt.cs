@@ -154,7 +154,7 @@ namespace ProbablyStolenItemQuickInfo
         internal static float SexAdvance(bool female, float fontSize, bool hasText) =>
             SexWidth(female, fontSize) + (hasText ? SexGap(fontSize) : 0f);
 
-        // ── 店內設定視窗：設定鈕的齒輪、分頁列的 ◀ ▶、下拉的 ▼ ──
+        // ── 店內設定視窗：設定鈕的齒輪、勾選清單按鈕的 ◀ ▶、下拉的 ▼ ──
         // 西文字型沒有 ⚙ ◀ ▶ ▼，所以和狀態圖示一樣自己畫。
         // 畫在機器樣式的淺色按鈕上，用按鈕字的深色「B」（MachineryStyle.BUTTON_TEXT）單色畫；一個像素是 2 個 UI 單位（GearUnitsPerPixel）。
 
@@ -176,7 +176,7 @@ namespace ProbablyStolenItemQuickInfo
             ".....BBB.....",
         };
 
-        /// <summary>分頁列的 ◀（上一頁）：6×11 的三角形。▶ 是它左右相反（Mirror）。</summary>
+        /// <summary>勾選清單那顆按鈕右邊的 ◀（子清單開著）：6×11 的三角形。▶（子清單關著）是它左右相反（Mirror）。</summary>
         internal static readonly string[] ArrowLeft =
         {
             ".....B",
@@ -192,7 +192,7 @@ namespace ProbablyStolenItemQuickInfo
             ".....B",
         };
 
-        /// <summary>▶（下一頁）。</summary>
+        /// <summary>▶（子清單關著）。</summary>
         internal static readonly string[] ArrowRight = Mirror(ArrowLeft);
 
         /// <summary>下拉右邊的 ▼：9×5 的三角形（比 ◀ ▶ 小一號：下拉只有 32 高，還要放字）。</summary>

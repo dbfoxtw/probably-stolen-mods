@@ -68,13 +68,20 @@ namespace ProbablyStolenItemQuickInfo
             MachineName = On(SettingDefs.ShowMachineName),
             ItemName = On(SettingDefs.ShowItemName),
             WaterVolume = (WaterVolumeMode)Get(SettingDefs.ShowWaterVolume),
+            // 1.14.0：液體量單位、電量單位（電池頁，機器的電那行也用）
+            VolumeUnit = (LiquidVolumeUnit)Get(SettingDefs.LiquidVolumeUnit),
+            ChargeUnit = (BatteryChargeUnit)Get(SettingDefs.BatteryChargeUnit),
             WaterPurity = (PurityFormat)Get(SettingDefs.ShowWaterPurity),
             LiquidName = (LiquidNameMode)Get(SettingDefs.ShowLiquidName),
+            // 1.14.0：顯示水的等級
+            WaterGrade = On(SettingDefs.ShowWaterGrade),
             BatteryCharge = On(SettingDefs.ShowBatteryCharge),
             BatteryTonightCharge = On(SettingDefs.ShowBatteryTonightCharge),
             MachinePower = On(SettingDefs.ShowMachinePower),
             MachineTonightNet = On(SettingDefs.ShowMachineTonightNet),
-            MachineReason = On(SettingDefs.ShowMachineReason),
+            // 1.14.0：原因從開關改成四選一；MachineReason＝不是「不顯示」，MaxReasons＝最多幾個
+            MachineReason = Get(SettingDefs.ShowMachineReason) != (int)MachineReasonMode.Off,
+            MaxReasons = MachineLogic.ReasonCount((MachineReasonMode)Get(SettingDefs.ShowMachineReason)),
             MachineProgress = On(SettingDefs.ShowMachineProgress),
             MachineOutput = On(SettingDefs.ShowMachineOutput),
             MachineWater = On(SettingDefs.ShowMachineWater),
@@ -89,6 +96,8 @@ namespace ProbablyStolenItemQuickInfo
             // 1.13.0：顯示哪些模組效果、顯示1×1物品的資訊，都是位元遮罩
             ModuleEffectsShown = Get(SettingDefs.ModuleEffectsShown),
             OneCellShown = Get(SettingDefs.OneCellInfo),
+            // 1.14.0：模組的字
+            ModuleText = (ModuleTextMode)Get(SettingDefs.ModuleText),
             SpecialModuleNames = On(SettingDefs.ShowSpecialModuleNames),
             DesequencerChipType = On(SettingDefs.ShowDesequencerChipType),
             ItemsLeft = On(SettingDefs.ShowItemsLeft),
@@ -226,7 +235,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>名稱位置（資訊框顯示時；預設 Top；InfoBox＝資訊框的第一行，1.1.0 以前叫 Label）。</summary>
         internal static NamePosition NamePosition => (NamePosition)Get(SettingDefs.NamePosition);
 
-        /// <summary>名稱位置（資訊框未顯示時；1.3.0，預設 Top）：Top、Center、BottomLeft。</summary>
+        /// <summary>名稱位置（資訊框未顯示時；1.3.0，預設 Top）：Top、Center、Bottom、TopLeft、BottomLeft（1.14.0 加 Bottom、TopLeft）。</summary>
         internal static IdleNamePosition IdleNamePosition => (IdleNamePosition)Get(SettingDefs.IdleNamePosition);
 
         /// <summary>名稱的字級（預設大）：四級和「文字大小」一樣（Rules.FontSize）。</summary>
@@ -237,6 +246,8 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>資訊框與名稱框黑底的不透明度（百分比，預設 90）：每輪重算時讀（Runner.Style）。</summary>
         internal static int InfoBoxOpacity => Get(SettingDefs.InfoBoxOpacity);
+        /// <summary>資訊框位置（1.14.0，預設左下角）：每輪重讀（Runner.Style → Rules.InfoCornerOf）。</summary>
+        internal static InfoBoxPosition InfoBoxPosition => (InfoBoxPosition)Get(SettingDefs.InfoBoxPosition);
 
         internal static void Init()
         {

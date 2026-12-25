@@ -505,7 +505,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(wine.IsToggle && wine.Default == 1 && wine.Page == SettingPage.Items && wine.Key == "ShowWineValue", "酒的價值：開關、預設開、物品頁");
             Eq(wine.Index, berry.Index + 1, "排在螢光莓後面（物品頁最後）");
             Eq(SettingDefs.All.Last(d => d.Page == SettingPage.Items).Key, "ShowCassetteHaveOne", "物品頁最後是顯示音樂卡帶的「已有」（把心智重編程器搬到機器頁；1.6.0 時是酒的價值）");
-            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 18, "物品頁 18 個（加特殊模組名稱，1.8.0 第 ② 段加三個，加顯示報廢機器狀態，1.12.0 第二段加兩個，1.13.0 第二段加顯示哪些模組效果；頁區固定 7 列高、超過的捲動）");
+            Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Items), 19, "物品頁 19 個（1.14.0 加模組的字；加特殊模組名稱，1.8.0 第 ② 段加三個，加顯示報廢機器狀態，1.12.0 第二段加兩個，1.13.0 第二段加顯示哪些模組效果；頁區固定 9 列高、超過的捲動）");
             // 分頁數與 window.tab：第 ② 段加動物頁變 9 頁、0～8（Part160Fish 的 AnimalSettings 測）
             var news = new[] { turbo, left, dna, berry, wine };
             foreach (var d in news) Check(!SettingDefs.AffectsSnapshot(d), $"{d.Key} 不影響全店快照（箱子表存原始台數，畫的時候才換算）");
@@ -777,15 +777,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(nameAt > 0 && wrapAt > nameAt && pairAt > wrapAt, "FillInfo：名稱換行 → 資訊行換行 → 兩顆一行");
             Check(Regex.IsMatch(renderer, @"static List<Line> WrapInfoLines\([^)]*\)\s*=>\s*Rules\.WithWrappedLines\(rows, available, \(s, rich\) => MeasureWidth\(layer, s, font, size, rich\)\);"),
                 "WrapInfoLines：用資訊框的字級量、Rich 的行打開格式標籤量");
-            // 設定視窗的頁區固定 7 列高、超過的頁在捲動區裡捲（取代「照最高的那頁」，最高的那頁只剩沒有捲動區時的退路）
+            // 設定視窗的頁區固定 9 列高、超過的頁在捲動區裡捲（取代「照最高的那頁」，最高的那頁只剩沒有捲動區時的退路）
             string ui = Src("SettingsUI.cs"), uiCode = Regex.Replace(Regex.Replace(ui, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", "");
-            Check(ui.Contains("const int PageRows = 7;") && ui.Contains("const float PageAreaHeight = PageRows * RowHeight + (PageRows - 1) * Spacing;"),
-                "頁區：7 × 列高 ＋ 6 × 間距（捲軸留的空間照實際的捲軸量，Window358 測）");
+            Check(ui.Contains("const int PageRows = 9;") && ui.Contains("const float PageAreaHeight = PageRows * RowHeight + (PageRows - 1) * Spacing;"),
+                "頁區：9 × 列高 ＋ 8 × 間距（和左邊 11 個分頁一樣高；捲軸留的空間照實際的捲軸量，Window358 測）");
             Check(uiCode.Contains("b.BeginScroll(PageAreaHeight);") && uiCode.Contains("_scroll = b.CurrentContainer != null ? b.CurrentContainer.GetComponentInParent<ScrollRect>() : null;"),
                 "頁區用框架的捲動區（BeginScroll）");
             string area = Body(uiCode, "static void LayoutPageArea(");
             Check(area.Contains("le.minHeight = le.preferredHeight = PageAreaHeight;") && area.Contains("le.minHeight = le.preferredHeight = Mathf.Ceil(PageAreaHeight + extra);"),
-                "頁區固定 7 列高（prefab 的邊距補上，viewport 剛好 7 列）");
+                "頁區固定 9 列高（prefab 的邊距補上，viewport 剛好 9 列）");
             Check(uiCode.Contains("if (_scroll != null) LayoutPageArea(content);") && uiCode.Contains("else LayoutTallestPage(content);"), "沒有捲動區時才照最高的那頁（退路）");
             string select = Body(uiCode, "static void SelectPage(");
             Check(select.Contains("_scroll.verticalNormalizedPosition = 1f;") && select.IndexOf("LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);", StringComparison.Ordinal)

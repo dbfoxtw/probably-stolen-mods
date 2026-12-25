@@ -28,8 +28,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
         /// <summary>
         /// 1080p、1440p、4K、900p、768p、720p、3200×1800 一個單位幾像素，照遊戲實際用的（EmporiumEntry.UpdateScaleFactor）：常見的解析度寫死，
         /// 不剛好是遊戲區高 ÷ 540；其他的照 ÷ 540 算，不是整數時再乘 1.00125。
+        /// 1366×768 也有寫死的 1.43，但遊戲區會先裁成 1365×768（LetterboxManager.ComputeGameArea），用不到那一格。
         /// </summary>
-        const float S1080 = 2f, S1440 = 2.67f, S4K = 4f, S900 = 1.66667f, S768 = 1.43f, S720 = 1.335f, S1800 = 1800f / 540f * 1.00125f;
+        const float S1080 = 2f, S1440 = 2.67f, S4K = 4f, S900 = 1.66667f, S768 = 768f / 540f * 1.00125f, S720 = 1.335f, S1800 = 1800f / 540f * 1.00125f;
 
         /// <summary>取整數、疊框的測試跑的倍率：遊戲實際用的，加上 1440p、900p、720p 剛好 ÷ 540 的（遊戲哪天改了寫死的數字也要對）。</summary>
         static readonly float[] TextScales = { S720, S768, S900, S1080, S1440, S1800, S4K, 720f / 540f, 900f / 540f, 1440f / 540f };
@@ -137,7 +138,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         {
             const float size = 4.5f, itemWidth = 64f, itemHeight = 32f;
             float pad = size * Rules.PaddingRatio;
-            foreach (var (name, scale, nameRows, batteryRows) in new (string, float, int, int)[] { ("1080p", S1080, 1, 4), ("1440p", S1440, 2, 2), ("4K", S4K, 1, 4) })
+            foreach (var (name, scale, nameRows, batteryRows) in new (string, float, int, int)[] { ("768p", S768, 1, 4), ("1080p", S1080, 1, 4), ("1440p", S1440, 2, 2), ("4K", S4K, 1, 4) })
             {
                 var parts = Rules.NameLinesAroundIcons("ABCD EFGHI", itemWidth, TextRules.Pad(pad, scale), 0f, false, t => TextRules.Up(t.Length * 6.25f, scale), out _);
                 Eq(parts.Count, nameRows, $"充能器的名稱在門檻上 {name}：名稱 {nameRows} 行");
@@ -249,8 +250,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "SetRows：♂ ♀ 跟著那一行的基線移");
 
             string place = Body(renderer, "static void Place(");
-            Check(place.Contains("ix = TextRules.Corner(ix, layer.Origin.x, layer.ScaleY);") && place.Contains("iy = TextRules.Corner(iy, layer.Origin.y, layer.ScaleY);"), "Place：資訊框的左下角對齊像素");
-            Check(place.Contains("float below = label.Place == NamePlace.Center ? size.y * 0.5f : size.y;")
+            // 1.14.0：左上角時從 pivot (0,1) 換算到框的左下角再對齊，框高本來就是整數像素
+            Check(place.Contains("ix = TextRules.Corner(ix, layer.Origin.x, layer.ScaleY);") && place.Contains("ib = TextRules.Corner(iy, layer.Origin.y, layer.ScaleY);")
+                && place.Contains("ib = TextRules.Corner(iy - ih, layer.Origin.y, layer.ScaleY);") && place.Contains("label.Info.Rt.localPosition = new Vector3(ix, ib + ih, 0f);"),
+                "Place：資訊框的左下角對齊像素（左上角時換算框的左下角）");
+            Check(place.Contains("float below = label.Place == NamePlace.Center ? size.y * 0.5f : bottom ? 0f : size.y;")
                 && place.Contains("x = TextRules.Corner(x - size.x * 0.5f, layer.Origin.x, layer.ScaleY) + size.x * 0.5f;")
                 && place.Contains("y = TextRules.Corner(y - below, layer.Origin.y, layer.ScaleY) + below;"), "Place：名稱框照 pivot 換算左下角再對齊");
             Check(!place.Contains("TransformPoint") && !place.Contains("=>") && Regex.Replace(place, @"new Vector3\(", "").IndexOf("new ", StringComparison.Ordinal) < 0,

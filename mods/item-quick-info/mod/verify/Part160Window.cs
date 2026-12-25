@@ -34,6 +34,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ["RatGeneValue"] = "ShowRatGenes", ["RatGenesShown"] = "ShowRatGenes",
                 ["IdleNamePosition"] = "AlwaysShowNames",
                 ["ShowMachineWater"] = "ShowWaterVolume",
+                // 1.14.0：「顯示液體量」是不顯示時，「液體量單位」
+                ["LiquidVolumeUnit"] = "ShowWaterVolume",
+                // 1.14.0：「顯示液體名稱」不顯示時，「顯示水的等級」
+                ["ShowWaterGrade"] = "ShowLiquidName",
                 // 1.8.0：「顯示飼料」不是「全部」時，「飼料那行顯示」
                 ["FeedLineShows"] = "ShowFeed",
             };
@@ -141,8 +145,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             v.Set(SettingDefs.MineralWarning, 0);
             v.Set(SettingDefs.RatGeneValue, (int)RatGeneValueMode.Average);
             Eq(Names(Disabled(v)), Names(new HashSet<string>(deps.Keys)),
-                "每組的條件都不成立時：灰的剛好是決定 353、354、366 的 13 列加 1.8.0 的水分收集器裝滿才打勾、飼料那行顯示（掃描器頁不變灰）");
-            Eq(deps.Count, 15, "變灰的一共 15 列");
+                "每組的條件都不成立時：灰的剛好是決定 353、354、366 的 13 列加 1.8.0 的水分收集器裝滿才打勾、飼料那行顯示、1.14.0 的液體量單位、顯示水的等級（掃描器頁不變灰）");
+            Eq(deps.Count, 17, "變灰的一共 17 列");
             // 使用者定了不改的：三個名稱開關都關、四個圖示開關都關、動物頁「顯示動物的狀態」關 → 沒有多出灰的
             v = new SettingValues();
             foreach (var d in new[] { SettingDefs.ShowContainerName, SettingDefs.ShowMachineName, SettingDefs.ShowItemName, SettingDefs.ShowWarningIcon, SettingDefs.ShowDoneIcon,
@@ -181,7 +185,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void WrapMovedToGeneral()
         {
             var general = SettingDefs.All.Where(d => d.Page == SettingPage.General).Select(d => d.Key).ToList();
-            Eq(string.Join(",", general), "KeyMode,Prefix,TextSize,TextWeight,WrapLongNames,OneCellInfo,InfoBoxOpacity", "一般頁：按鍵模式、每行開頭的字、文字大小、文字粗細、長文字換行、顯示1×1物品的資訊（1.13.0）、資訊框不透明度");
+            Eq(string.Join(",", general), "KeyMode,Prefix,TextSize,TextWeight,WrapLongNames,OneCellInfo,InfoBoxPosition,InfoBoxOpacity", "一般頁：按鍵模式、每行開頭的字、文字大小、文字粗細、長文字換行、顯示1×1物品的資訊（1.13.0）、資訊框位置（1.14.0）、資訊框不透明度");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Names), 7, "名稱頁剩 7 列（不用捲）");
             Eq(SettingDefs.WrapLongNames.Key, "WrapLongNames", "settings.json 的 key 照舊");
             Check(SettingDefs.WrapLongNames.IsToggle && SettingDefs.WrapLongNames.Default == 1, "照舊是開關、預設開");

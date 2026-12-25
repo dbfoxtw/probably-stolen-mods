@@ -22,9 +22,15 @@ namespace ProbablyStolenItemQuickInfo
         public readonly bool FullInfo;
         /// <summary>文字粗細：資訊行與名稱都照它（TextRules.Thickness）。</summary>
         public readonly TextWeight Weight;
+        /// <summary>
+        /// 這一輪資訊框貼哪個角（1.14.0，決定 769、770；Rules.InfoCornerOf：完整資訊照「資訊框位置」，只畫名稱時照「名稱位置（資訊框未顯示時）」自己的角）。
+        /// </summary>
+        public readonly InfoBoxPosition InfoCorner;
 
-        public LabelStyle(float infoSize, float nameSize, NamePlace place, bool wrapNames, TMP_FontAsset font, byte backAlpha, bool fullInfo, TextWeight weight)
+        public LabelStyle(float infoSize, float nameSize, NamePlace place, bool wrapNames, TMP_FontAsset font, byte backAlpha, bool fullInfo, TextWeight weight,
+            InfoBoxPosition infoCorner = InfoBoxPosition.BottomLeft)
         {
+            InfoCorner = infoCorner;
             InfoSize = infoSize;
             NameSize = nameSize;
             Place = place;
@@ -50,11 +56,12 @@ namespace ProbablyStolenItemQuickInfo
     /// 除了加我們自己的圖層，不改遊戲物件的父子關係或順序；不用 Canvas.overrideSorting（會蓋到別的視窗上面）。
     ///
     /// 圖層掛 CanvasGroup（不擋射線、不能互動）：不影響提示框、點擊、拖曳；LayoutElement.ignoreLayout 免得被版面配置排進去。
-    /// 一個物品最多兩個框：資訊框貼在物品外框（ItemRect：rotator 的外接矩形）的左下角往上、往右長；
+    /// 一個物品最多兩個框：資訊框貼在物品外框（ItemRect：rotator 的外接矩形）的左下角往上、往右長（1.14.0「資訊框位置」選左上角時貼左上角往下長）；
     /// 名稱畫在 Top 時名稱另外一個框，上緣貼物品外框的上緣、水平置中往下長（疊到右上角的狀態圖示時閃開，Rules.DodgeIcons；
     /// 完整資訊、有資訊框時放不進圖示左邊就在左邊那段重新換行，名稱被移動過又和資訊框疊到時資訊框在上）；
-    /// Center（只畫名稱時）時名稱框的中心對齊物品的中心；
-    /// InfoBox（顯示時選 InfoBox、未顯示時選 BottomLeft）時名稱是資訊框的第一行。名稱框的 pivot 跟著每一輪的位置換（同一個框會在 Top、Center 之間換）。
+    /// Center（只畫名稱時）時名稱框的中心對齊物品的中心；Bottom（1.14.0）時名稱框的下緣中點對齊物品下緣的中點、往上長，
+    /// 疊到右下角的狀態圖示時照 Top 上下顛倒閃開（同一個 Rules.DodgeIcons）；
+    /// InfoBox（顯示時選 InfoBox、未顯示時選 BottomLeft、TopLeft）時名稱是資訊框的第一行。名稱框的 pivot 跟著每一輪的位置換（同一個框會在 Top、Center、Bottom 之間換）。
     /// 長名稱換行開著時名稱比物品寬就斷成幾行（Rules.WrapName），框照 pivot 長：Top 往下、Center 上下各一半、資訊框往上。
     /// 都換算到圖層的座標，超出物品也沒關係。
     /// 物件用池子重複用；不畫時（放開鍵、Toggle 關掉、被擋；總是顯示名稱開著時這些情形照樣畫名稱、圖層不藏，只有過場時才不畫）整個圖層藏起來；
@@ -184,8 +191,10 @@ namespace ProbablyStolenItemQuickInfo
         {
             public Box Info, Name;
             public GameItemElement Item;
-            /// <summary>這一輪名稱畫在哪（Put 時記下）：每幀擺位置（Place）時名稱框照它對齊上緣或中心。</summary>
+            /// <summary>這一輪名稱畫在哪（Put 時記下）：每幀擺位置（Place）時名稱框照它對齊上緣、中心或下緣。</summary>
             public NamePlace Place;
+            /// <summary>這一輪資訊框貼在左上角（1.14.0，Put 照 LabelStyle.InfoCorner 記下）：每幀的 Place 照它對齊物品（模組是那一塊）的左上角往下長。</summary>
+            public bool InfoTop;
             /// <summary>
             /// 這一輪同一個物品右上角狀態圖示的框寬（Rules.TopIconsWidth；沒有、在右下角是 0）：名稱在 Top 時每幀照它閃開。
             /// 和圖示同一輪重算出來的，圖示有沒有、幾個變了，名稱的位置跟著變。
@@ -652,6 +661,7 @@ namespace ProbablyStolenItemQuickInfo
 
             var name = Rules.SplitName(lines, style.Place, _info);
             label.Place = style.Place;
+            label.InfoTop = style.InfoCorner == InfoBoxPosition.TopLeft;
             label.IconWidth = iconWidth;
             label.Stack = -1; // 框可能新建、重用：這一輪的 Place 確認一次前後
             label.Module = HasModuleLine(_info);
@@ -674,13 +684,16 @@ namespace ProbablyStolenItemQuickInfo
                     SetUsed(label.Name, true);
                     FillName(layer, label.Name, name.Value, style, width, iconWidth, _info.Count > 0);
                     SetBack(label.Name, style.BackAlpha);
-                    if (style.Place == NamePlace.Top) nameHeight = label.Name.PlainHeight;
+                    // 資訊框往名稱框那一邊長時才算（上方名稱＋左下的資訊框、下方名稱＋左上的資訊框；對稱，Rules.NameBoxHeightFor）
+                    nameHeight = Rules.NameBoxHeightFor(style.Place, style.InfoCorner, label.Name.PlainHeight);
                 }
                 else SetUsed(label.Name, false);
                 if (_info.Count > 0)
                 {
                     // 先顯示框再排字：重用的框可能上一輪被藏起來（舊的藏法停用的框裡新增的 TMP 不跑 Awake，量字寬會出錯；審查發現）
-                    label.Info ??= NewBox(layer, Vector2.zero);
+                    label.Info ??= NewBox(layer, InfoPivot(label.InfoTop));
+                    // 資訊框在左下或左上：pivot 跟著這一輪的角，沒變不設（同名稱框的 SetNamePivot）
+                    SetPivot(label.Info, InfoPivot(label.InfoTop));
                     SetUsed(label.Info, true);
                     FillInfo(layer, label.Info, _info, style, infoWidth, height, nameHeight);
                     SetBack(label.Info, style.BackAlpha);
@@ -1187,22 +1200,32 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 名稱框的 pivot：Top (0.5,1) 對齊物品上緣的中點、往下長；Center (0.5,0.5) 對齊物品的中心、換行時上下各長一半。
-        /// （InfoBox 時名稱在資訊框裡，資訊框的 pivot 一律 (0,0)，不會叫這裡；照 Top 回。）
+        /// 名稱框的 pivot：Top (0.5,1) 對齊物品上緣的中點、往下長；Center (0.5,0.5) 對齊物品的中心、換行時上下各長一半；
+        /// Bottom (0.5,0) 對齊物品下緣的中點、往上長（1.14.0）。（InfoBox 時名稱在資訊框裡，不會叫這裡；照 Top 回。）
         /// </summary>
-        static Vector2 NamePivot(NamePlace place) => place == NamePlace.Center ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 1f);
+        static Vector2 NamePivot(NamePlace place) => place switch
+        {
+            NamePlace.Center => new Vector2(0.5f, 0.5f),
+            NamePlace.Bottom => new Vector2(0.5f, 0f),
+            _ => new Vector2(0.5f, 1f),
+        };
+
+        /// <summary>資訊框的 pivot：左下角 (0,0) 往上長；左上角 (0,1) 往下長。</summary>
+        static Vector2 InfoPivot(bool top) => top ? new Vector2(0f, 1f) : Vector2.zero;
 
         /// <summary>
-        /// 同一個名稱框會在 Top、Center 之間換（按鍵前後名稱位置不同）：pivot 跟著這一輪的位置設。沒變就不設（改 pivot 會讓畫布重排）；
-        /// 位置由接著的 Place 照新的 pivot 擺。
+        /// 同一個名稱框會在 Top、Center、Bottom 之間換（按鍵前後名稱位置不同）：pivot 跟著這一輪的位置設。沒變就不設（改 pivot 會讓畫布重排）；
+        /// 位置由接著的 Place 照新的 pivot 擺（每幀都設 localPosition，沒有「位置已經對了」的快取，不用另外清）。
         /// </summary>
-        static void SetNamePivot(Box box, NamePlace place)
+        static void SetNamePivot(Box box, NamePlace place) => SetPivot(box, NamePivot(place));
+
+        /// <summary>框的 pivot 沒變就不設（改 pivot 會讓畫布重排）：名稱框（SetNamePivot）與資訊框共用。</summary>
+        static void SetPivot(Box box, Vector2 p)
         {
-            var p = NamePivot(place);
             if (box.Rt.pivot != p) box.Rt.pivot = p;
         }
 
-        /// <summary>黑底的框。pivot：資訊框 (0,0) 對齊物品左下角；名稱框見 NamePivot。</summary>
+        /// <summary>黑底的框。pivot：資訊框 (0,0) 對齊物品左下角、左上角時 (0,1)（InfoPivot）；名稱框見 NamePivot。</summary>
         static Box NewBox(Layer layer, Vector2 pivot)
         {
             long t0 = _detail != null ? Perf.Now() : 0; // 畫標籤細項的「新建」
@@ -1406,7 +1429,8 @@ namespace ProbablyStolenItemQuickInfo
         {
             bool wrap = style.WrapNames;
             int width = wrap ? WidthKey(itemWidth) : 0;
-            bool rewrap = Rules.RewrapsAroundIcons(style.FullInfo, hasInfo, style.Place, wrap, iconWidth);
+            // 名稱在資訊框的對邊才斷窄（2026-12-25 審查後；資訊框位置改了，rewrap 跟著變，NameIcons 的比對讓下一輪重排）
+            bool rewrap = Rules.RewrapsAroundIcons(style.FullInfo, hasInfo, style.Place, wrap, iconWidth, style.InfoCorner);
             int icons = rewrap ? WidthKey(iconWidth) : 0;
             int scale = TextRules.ScaleKey(layer.ScaleY);
             bool same = ReferenceEquals(box.Key, SingleNameKey) && box.NameText == name.Text && box.NameColor == name.Color
@@ -1715,17 +1739,20 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 資訊框的左下角：模組選得出那一塊時是那一塊的左下角（ModuleRules.BlockCorner，物品外框照格數切），其他物品是物品外框的左下角。
+        /// 資訊框的 pivot 要放的那一點：左下角時是物品外框的左下角、左上角時（label.InfoTop）是左上角；
+        /// 模組選得出那一塊時是那一塊的左下角或左上角（ModuleRules.BlockCorner，物品外框照格數切；選哪一塊的規則不變）。
         /// 每幀叫：物品在兩次重算之間轉向、翻轉了（方向或翻轉和選的時候不同）就重選那一塊，其他時候只算幾個數。
         /// </summary>
         static void InfoCorner(Label label, float minX, float minY, float maxX, float maxY, out float x, out float y)
         {
             x = minX;
-            y = minY;
+            y = label.InfoTop ? maxY : minY;
             if (!label.Module) return;
             var shape = label.Item.modifiedShape;
             if (shape != null && (shape.orientation != label.BlockOrientation || shape.flipped != label.BlockFlipped)) UpdateBlock(label);
-            if (label.HasBlock) ModuleRules.BlockCorner(minX, minY, maxX, maxY, label.Block, out x, out y, out _);
+            if (!label.HasBlock) return;
+            ModuleRules.BlockCorner(minX, minY, maxX, maxY, label.Block, out x, out float bottom, out float top, out _);
+            y = label.InfoTop ? top : bottom;
         }
 
         /// <summary>
@@ -1743,33 +1770,47 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (!ItemRect(layer, label.Item, out float minX, out float minY, out float maxX, out float maxY)) return;
             bool info = label.Info != null && label.Info.Used;
-            float ix = minX, iy = minY;
+            // 資訊框的左下角（ix, ib）與框高（左上角時才讀 sizeDelta：左下角照舊不多讀）
+            float ix = minX, ib = minY, ih = 0f;
             if (info)
             {
-                InfoCorner(label, minX, minY, maxX, maxY, out ix, out iy);
+                InfoCorner(label, minX, minY, maxX, maxY, out ix, out float iy);
                 ix = TextRules.Corner(ix, layer.Origin.x, layer.ScaleY);
-                iy = TextRules.Corner(iy, layer.Origin.y, layer.ScaleY);
-                label.Info.Rt.localPosition = new Vector3(ix, iy, 0f);
+                if (label.InfoTop)
+                {
+                    // 左上角：pivot (0,1)。對齊像素對的是框的左下角（TextRules.Corner），框高本來就是整數像素（SetRows），換算過去再換回來
+                    ih = label.Info.Rt.sizeDelta.y;
+                    ib = TextRules.Corner(iy - ih, layer.Origin.y, layer.ScaleY);
+                    label.Info.Rt.localPosition = new Vector3(ix, ib + ih, 0f);
+                }
+                else
+                {
+                    ib = TextRules.Corner(iy, layer.Origin.y, layer.ScaleY);
+                    label.Info.Rt.localPosition = new Vector3(ix, ib, 0f);
+                }
             }
             if (label.Name != null && label.Name.Used)
             {
                 var size = label.Name.Rt.sizeDelta;
                 float x = (minX + maxX) * 0.5f, y;
                 var dodge = NameDodge.None;
+                bool bottom = label.Place == NamePlace.Bottom;
                 if (label.Place == NamePlace.Center) y = (minY + maxY) * 0.5f;
-                else dodge = Rules.DodgeIcons(minX, maxX, maxY, size.x, label.IconWidth, out x, out y, label.Name.Narrowed);
-                // 對齊的是框的左下角，從 pivot（Top 是上緣中點、Center 是中心，NamePivot）換算
-                float below = label.Place == NamePlace.Center ? size.y * 0.5f : size.y;
+                // 上方閃右上角、下方閃右下角的圖示（同一套，下方上下顛倒）
+                else dodge = Rules.DodgeIcons(minX, maxX, bottom ? minY : maxY, size.x, label.IconWidth, out x, out y, label.Name.Narrowed, bottom);
+                // 對齊的是框的左下角，從 pivot（Top 是上緣中點、Center 是中心、Bottom 是下緣中點，NamePivot）換算
+                float below = label.Place == NamePlace.Center ? size.y * 0.5f : bottom ? 0f : size.y;
                 x = TextRules.Corner(x - size.x * 0.5f, layer.Origin.x, layer.ScaleY) + size.x * 0.5f;
                 y = TextRules.Corner(y - below, layer.Origin.y, layer.ScaleY) + below;
                 label.Name.Rt.localPosition = new Vector3(x, y, 0f);
                 if (info)
                 {
-                    // 名稱框 pivot (0.5,1)（Top；Center 時 dodge 是 None、沒斷窄，InfoAboveName 本來就回 false）、資訊框 pivot (0,0) 在 (ix, iy)
-                    // （物品左下角；模組是選到的那一塊的左下角）
+                    // 名稱框（Top、Bottom；Center 時 dodge 是 None、沒斷窄，InfoAboveName 本來就回 false）、資訊框的左下角 (ix, ib)
+                    // （物品或模組選到的那一塊的左下角、左上角換算過來的）
                     var box = label.Info.Rt.sizeDelta;
-                    Stack(label, Rules.InfoAboveName(Rules.NameMoved(dodge, label.Name.Narrowed), x - size.x * 0.5f, x + size.x * 0.5f, y - size.y, y,
-                                                     ix, ix + box.x, iy, iy + box.y));
+                    float nameBottom = y - below;
+                    Stack(label, Rules.InfoAboveName(Rules.NameMoved(dodge, label.Name.Narrowed), x - size.x * 0.5f, x + size.x * 0.5f, nameBottom, nameBottom + size.y,
+                                                     ix, ix + box.x, ib, ib + box.y));
                 }
             }
         }

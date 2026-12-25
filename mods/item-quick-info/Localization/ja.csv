@@ -19,9 +19,9 @@ cfg_item_name_tip,その他のアイテム（水差しやインゴットなど�
 cfg_always_names,名前を常に表示
 cfg_always_names_tip,オンにすると、キーを押さなくても名前が表示されたままになる。その他の情報は今までどおりキーが必要。\nどの名前を表示するかは、今までどおり下にある3つの名前の設定に従う。
 cfg_idle_name_position,名前の位置（情報ボックス非表示時）
-cfg_idle_name_position_tip,キーを押さずに名前だけが表示されているときの、名前の位置。「名前を常に表示」をオンにする必要がある。\n上＝アイテムの上部中央\n中央＝アイテムの中央\n左下＝アイテムの左下
+cfg_idle_name_position_tip,キーを押さずに名前だけが表示されているときの、名前の位置。「名前を常に表示」をオンにする必要がある。\n上＝アイテムの上部中央\n中央＝アイテムの中央\n下＝アイテムの下部中央\n左上＝アイテムの左上\n左下＝アイテムの左下
 cfg_name_position,名前の位置（情報ボックス表示時）
-cfg_name_position_tip,キーで情報を表示しているときの、名前の位置。\n上＝アイテムの上部中央\n情報ボックス＝情報ボックスの1行目
+cfg_name_position_tip,キーで情報を表示しているときの、名前の位置。\n上＝アイテムの上部中央\n下＝アイテムの下部中央\n情報ボックス＝情報ボックスの1行目
 cfg_name_text_size,名前の文字サイズ
 cfg_name_text_size_tip,名前の大きさ：小、中、大、特大（「文字サイズ」と同じ4段階）。
 cfg_wrap_names,長いテキストを折り返す
@@ -32,17 +32,26 @@ cfg_one_cell_info_tip,1マスだけのアイテムのうち、どの種類に情
 cfg_water_volume,液体の量を表示
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
 cfg_water_volume_tip,容器に入っている液体の量を表示する（例：{0}）。\n表示しない＝液体の量を表示しない\n空の容器以外＝空の容器には表示しない。表示があれば液体が入っている\n常に表示＝空の容器にも「{1}」と表示する
+# Liquid volume unit (new in 1.14.0, right below Show liquid volume; greyed out when Show liquid volume is Off): {0}, {1} = the same volume line as drawn on the info box with ml and with L ("3850ml", with the invisible zero-width space before ml, and "3.8L"); the choices are opt_unit_ml, opt_unit_liter. L keeps one decimal at most, rounded down, without a trailing 0 ("20L").
+cfg_liquid_volume_unit,液体の量の単位
+cfg_liquid_volume_unit_tip,液体の量を表示する単位。ml＝例：{0}。L＝例：{1}（切り捨て）。1L未満はmlのまま表示する。
 cfg_water_purity,純度を表示
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
-cfg_water_purity_tip,液体のうち主成分がどれだけを占めるかを表示する。水の場合は水の純度。空の容器には表示しない。\n表示しない＝純度を表示しない\n整数＝{0}（純水を見分けられない）\n小数点以下1桁＝{1}\n小数点以下2桁＝{2}
+cfg_water_purity_tip,液体のうち主成分がどれだけを占めるかを表示する。水の場合は水の純度。空の容器には表示しない。\n表示しない＝純度を表示しない\n整数＝{0}\n小数点以下1桁＝{1}\n小数点以下2桁＝{2}
 cfg_liquid_name,液体の名前を表示
 # Show liquid name (new in 1.12.0, below Show purity): {0}, {1} = the purity line as drawn on the info box with the name before and after the purity ("Water 98.5%", "98.5% Water"; the decimals follow Show purity); the choices are opt_dont_show, opt_before_purity, opt_after_purity
 cfg_liquid_name_tip,主成分がどの液体かを表示する。長い名前は略す。空の容器には表示しない。\n表示しない＝液体の名前を表示しない\n純度の前＝{0}\n純度の後＝{1}
+# Show water grade (new in 1.14.0, right below Show liquid name; greyed out when Show liquid name is Off): {0} = the purity line as drawn with the water grade ("Ghost 97.2%"; the decimals and the side follow Show purity and Show liquid name). One line per grade below the first sentence when the grade names are shortened (info_liquid_grade_* below; leave them out if every grade is the game's full name).
+cfg_water_grade,水の等級を表示
+cfg_water_grade_tip,主成分が水のとき、「水」の代わりに水の等級を表示する（例：{0}）。ほかの液体は名前のまま。\n高品質＝高品質な水\nベース＝ベースウォーター\n幽霊＝ゴーストウォーター\n錆水＝ラストウォーター\nガター＝ガターフロー
 cfg_no_filter,液体容器の「ろ過器なし」を表示
 # {0} = the info box's no-filter line (info_reason_no_filter)
 cfg_no_filter_tip,ろ過器を入れられる液体容器（ピッチャーなど）にろ過器がないとき「{0}」と表示する。循環式養殖システムは含まない。
 cfg_machine_water,機械の中の液体を表示
 cfg_machine_water_tip,機械の中にある液体を表示する。これらの行は「液体の量を表示」「純度を表示」「液体の名前を表示」の設定にも従う。
+# Battery charge unit (new in 1.14.0, the top of the Batteries tab; batteries, Rechargers and machines share it): {0} = a battery line with kJ ("41kJ"), {1} = with % ("41%"), {2} = a machine's power line with % and the long prefix ("Pwr 41%"; info_prefix_power_long below); the choices are opt_unit_kj, opt_unit_percent.
+cfg_battery_charge_unit,バッテリー残量の単位
+cfg_battery_charge_unit_tip,バッテリー残量を表示する単位。機械とリチャージャーの中のバッテリーも含む。kJ＝残りのエネルギー（例：{0}）。%＝容量に対する割合（例：{1}）。機械では「{2}」と表示する。今夜の充電量と今夜のエネルギー収支はkJのまま。
 cfg_battery_charge,バッテリー残量を表示
 cfg_battery_charge_tip,バッテリーに残っているエネルギーを表示する（例：8kJ）。リチャージャーでは、中にある各バッテリーのエネルギーも表示する。
 cfg_battery_tonight_charge,今夜の充電量を表示
@@ -53,8 +62,8 @@ cfg_machine_power_tip,機械のバッテリーに残っているエネルギー�
 cfg_machine_tonight_net,今夜のエネルギー収支を表示
 cfg_machine_tonight_net_tip,機械のバッテリーが今夜どれだけ増減するか（充電される量から使う量を引いたもの）を、電力の行の上に表示する。\n増える：緑色（例：+4kJ）\n減る：オレンジ色（例：-8kJ (10日)。かっこ内は、このペースでバッテリーがあと何日もつか）\n変わらないときや、電力の行が赤色のときは表示しない。
 cfg_machine_reason,機械が今夜動かない理由を表示
-# {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full)
-cfg_machine_reason_tip,機械が今夜動かないとき、短い理由をオレンジ色で表示する（例：「{0}」「{1}」「{2}」）。
+# {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full); the choices are opt_dont_show, opt_reason_one, opt_reason_up_to_two, opt_reason_up_to_three (one line each after the first sentence; Up to 2 and Up to 3 share the last line)
+cfg_machine_reason_tip,機械が今夜動かないとき、短い理由をオレンジ色で表示する（例：「{0}」「{1}」「{2}」）。\n表示しない＝理由を表示しない\n1つ＝最初の1つだけ。解決すると次の理由を表示する\n2つまで、3つまで＝足りないものが複数あるとき、まとめて表示する
 cfg_machine_progress,機械の進捗を表示
 # {0} = 3 days left in the short form ("3日"), {1} = in the long form ("あと3日")
 cfg_machine_progress_tip,機械があと何日で完成するかを、現在の進行速度で計算して表示する。過充電や劣化などのモジュール効果によるその後の変化は予測しない。今夜動かないときは表示しない。\n短い：{0}\n長い：{1}
@@ -120,6 +129,9 @@ cfg_module_bonus_tip,モジュールの性能・効率・品質のうち、い�
 # Module effects to show (new in 1.13.0, right below Show module bonuses; no placeholder): a button that opens a list of the nine effects next to the settings window (the game's effect names, title ui_list_module_effects). The tooltip names the setting above and its choice opt_module_values_effects: use the same words.
 cfg_module_effects_shown,表示するモジュールの効果
 cfg_module_effects_shown_tip,「モジュールのボーナスを表示」が「数値＋効果」のとき、どの効果を表示するか。クリックするとリストが開く。
+# Module text (new in 1.14.0, right below Module effects to show; greyed out when Show module bonuses is Off): {0} = the Side Mount effect line (info_module_effect_side_mount), {1} = a Performance Module's bonus line ("Perf +16%"), {2} = the abbreviated Side Mount and bonus written in one row ("SM Pe +16%"; on the item it is two lines, "SM Pe" and "+16%"). The last line lists every abbreviation (info_module_abbr_* below) that differs from the game's name, in the same order; the choices are opt_module_text_normal, opt_module_text_abbreviated.
+cfg_module_text,モジュールの表記
+cfg_module_text_tip,モジュールのボーナスと効果をどう表記するか。\n標準＝例：{0}、{1}\n略称＝例：{2}\n能＝性能、効＝効率、質＝品質、プレ＝プレミアム、レシ＝レシーバー、過充＝過充電、学習＝学習アルゴリズム、負帰＝負のフィードバック
 # Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
 cfg_special_module_names,特殊なモジュールの名前を表示
 cfg_special_module_names_tip,特定の機械専用のモジュールの名前を表示する（例：DNAマニピュレーターのモジュール）。
@@ -233,6 +245,9 @@ cfg_prefix,行頭の言葉
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. Separated with "、".
 cfg_prefix_tip,各行の頭を短い言葉にするか、長い言葉にするかを選ぶ。「長い」がアイテムの幅に収まらないときは、その情報ボックスは短い言葉を使う。\n短い：{0}、{1}、{2}、{3}、{4}、{5}\n長い：{6}、{7}、{8}、{9}、{10}、{11}
+# Info box position (new in 1.14.0, right above Info box opacity; no placeholder): the choices reuse opt_bottom_left and opt_top_left. Names and icons keep their own position settings.
+cfg_info_box_position,情報ボックスの位置
+cfg_info_box_position_tip,情報ボックスをアイテムのどの角に置くか。名前やアイコンと重なるときは、それぞれの設定で位置を調整する。
 cfg_info_box_opacity,情報ボックスの不透明度
 cfg_info_box_opacity_tip,情報ボックスと名前の後ろにある暗い背景の不透明度。文字そのものは常に不透明。\n0＝背景なし\n100＝完全に不透明
 
@@ -251,7 +266,21 @@ opt_extra_large,特大
 opt_weight_auto,自動
 opt_weight_normal,標準
 opt_weight_bold,太字
+# Unit choices (new in 1.14.0): Liquid volume unit (opt_unit_ml, opt_unit_liter) and Battery charge unit (opt_unit_kj, opt_unit_percent). The unit symbols, the same in every language.
+opt_unit_ml,ml
+opt_unit_liter,L
+opt_unit_kj,kJ
+opt_unit_percent,%
+# Show why a machine won't run tonight (a dropdown since 1.14.0): opt_dont_show, opt_reason_one, opt_reason_up_to_two, opt_reason_up_to_three. Up to 2 / Up to 3 = several reasons at once (not enough power always goes last).
+opt_reason_one,1つ
+opt_reason_up_to_two,2つまで
+opt_reason_up_to_three,3つまで
+# Module text choices (new in 1.14.0).
+opt_module_text_normal,標準
+opt_module_text_abbreviated,略称
 opt_top,上
+# Bottom (new in 1.14.0): name position, a separate box centered at the bottom of the item (the mirror of opt_top).
+opt_bottom,下
 opt_center,中央
 opt_bottom_left,左下
 opt_info_box,情報ボックス
@@ -363,6 +392,9 @@ ui_percent,{0}%
 # "prefix value" is split into two lines. Lines without a prefix (reasons, purity grades) just stick out.
 
 # Line prefixes, followed by a space and the value ("出力 7"). _short = one kanji (all different), _long = a two-character word.
+# A machine's power line when Battery charge unit is % (new in 1.14.0: "Pwr 41%"; with kJ it has no prefix, "41kJ"), so it can't be mistaken for the purity on the same box. Single batteries and Rechargers have no prefix.
+info_prefix_power_short,電
+info_prefix_power_long,電力
 # Number of items in a machine's output (the game's slot name 出力)
 info_prefix_output_short,出
 info_prefix_output_long,出力
@@ -411,6 +443,19 @@ info_module_effect_overvolted,過充電
 info_module_effect_degrading,劣化
 info_module_effect_learning_algorithm,学習
 info_module_effect_negative_feedback,負のフィードバック
+# Module abbreviations (new in 1.14.0, Module text set to Abbreviated): the three bonus names (performance, efficiency, quality) and the nine effects, in the order of info_module_effect_* above. 2 or 3 letters each (Japanese: 1 or 2 characters), all twelve different; on the item they are written "SM Pe" over "+90%", or "De TM" over "Pe +32%".
+info_module_abbr_performance,能
+info_module_abbr_efficiency,効
+info_module_abbr_quality,質
+info_module_abbr_premium,プレ
+info_module_abbr_inferior,劣悪
+info_module_abbr_receiver,レシ
+info_module_abbr_top_mount,上部
+info_module_abbr_side_mount,側面
+info_module_abbr_overvolted,過充
+info_module_abbr_degrading,劣化
+info_module_abbr_learning_algorithm,学習
+info_module_abbr_negative_feedback,負帰
 # Special modules (new after 1.6.1): short names of the modules made for one kind of machine (the game's item_*_module_*_name, shortened to the word that tells them apart).
 # A Precision Extraction Module that scanned a DNA Data Disk is written "Precision (trait)" with the game's trait name.
 info_special_module_nutrifruit,ニュートリフルーツ
@@ -685,3 +730,10 @@ info_liquid_saltpeter,硝石
 info_liquid_catalytic_culture,触媒菌
 info_liquid_sulfur,硫黄
 info_liquid_black_powder,火薬
+# Water grades (new in 1.14.0): written instead of the water's short name when the main component is water and Show water grade is on ("Ghost 97.2%"). Same rules as the liquid names above (fit one square at the default text size; use the game's mech_condition_* name when it fits, otherwise a keyword), and different from every info_liquid_* name (Base is the alkali).
+info_liquid_grade_pure_water,純水
+info_liquid_grade_high_quality_water,高品質
+info_liquid_grade_basewater,ベース
+info_liquid_grade_ghostwater,幽霊
+info_liquid_grade_rustwater,錆水
+info_liquid_grade_gutterflow,ガター

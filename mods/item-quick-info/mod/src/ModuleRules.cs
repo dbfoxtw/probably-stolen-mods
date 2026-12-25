@@ -15,6 +15,12 @@ namespace ProbablyStolenItemQuickInfo
     enum ModuleBonusMode { Off, Values, ValuesAndEffects }
 
     /// <summary>
+    /// 「模組的字」（1.14.0，設定 ModuleText）：Normal（預設）＝1.13.x 的寫法（Perf +16%，效果一個一行、照「長文字換行」只從空白斷）；
+    /// Abbreviated＝縮寫（Pe +16%、SM），效果和加成的名稱排在一起（ModuleRules.AbbreviatedLines）。存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum ModuleTextMode { Normal, Abbreviated }
+
+    /// <summary>
     /// 「顯示哪些模組效果」的九項（1.13.0，設定 ModuleEffectsShown 的位元：第 i 項是 1 &lt;&lt; i）。順序照 ModuleRules.EffectIds
     /// （優質、劣質、接收器、頂部掛載、側邊掛載、過載、退化、自學習演算法、負回饋），也是子清單由上往下的順序與設定存的名稱（逗號接），不要改。
     /// 名稱是主線定的（過載照遊戲的 id OVERVOLTED，不照英文名稱 Overcharged）。
@@ -206,6 +212,9 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (d.ModuleBonus == ModuleBonusMode.Off) return null;
             bool effects = d.ModuleBonus == ModuleBonusMode.ValuesAndEffects;
+            // 縮寫：效果和加成的名稱另外排（效果的行 ItemReader 已經照縮寫組好）
+            if (d.ModuleText == ModuleTextMode.Abbreviated)
+                return AbbreviatedLines(s, effects ? effect1 : null, effects ? effect2 : null, performance, efficiency, quality, growth);
             var bonus = BonusLine(s, performance, efficiency, quality, growth);
             int n = (bonus.HasValue ? 1 : 0) + (effects && effect1.HasValue ? 1 : 0) + (effects && effect2.HasValue ? 1 : 0);
             if (n == 0) return null;
@@ -228,6 +237,57 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static List<Line> NodeLines(Strings s, Display d, int performance, int efficiency, int quality) =>
             Lines(s, d, performance, efficiency, quality);
+
+        /// <summary>那一項的縮寫（1.14.0，英文 Pe／Ef／Qu，中文 性／效／質）。</summary>
+        internal static string AbbrPrefix(Strings s, ModuleStat stat) => stat switch
+        {
+            ModuleStat.Efficiency => s.ModuleAbbrs[1],
+            ModuleStat.Quality => s.ModuleAbbrs[2],
+            _ => s.ModuleAbbrs[0],
+        };
+
+        /// <summary>
+        /// 「模組的字」選縮寫時的行（1.14.0）。effect1、effect2＝實際要寫的效果（EffectLine 的縮寫版；「顯示哪些模組效果」沒勾的、讀不到的已經是 null，
+        /// 選「數值」時呼叫端傳 null），加成照 BonusLine 的同一套挑法（PickBonus，自學習的 +0 也是）：
+        /// - 沒有效果：一行「Pe +16%」（Line.Prefixed，和一般時一樣有前綴，放不下拆）。節點也是這樣。
+        /// - 一個效果：第一行「效果 加成的名稱」（SM Pe）、第二行只有數字（+90%）。
+        /// - 兩個效果：第一行兩個效果（De TM），第二行「Pe +32%」。
+        /// - 只有效果、沒有加成：只有效果那一行（一個或兩個效果）。
+        /// 顏色：加成的名稱和數字同色（正數白、負數橘），效果用淡藍、劣質過載退化橘。一行兩種顏色時整行用格式標籤（Line.Colored，
+        /// 每一段 FishRules.Colored），種類照舊是 ModuleEffect／ModuleBonus（LabelRenderer 照它把資訊框擺到選到的那一塊）。效果那行不換行。
+        /// 一行都沒有回 null。
+        /// </summary>
+        internal static List<Line> AbbreviatedLines(Strings s, Line? effect1, Line? effect2, int performance, int efficiency, int quality, ModuleGrowth growth = default)
+        {
+            bool hasBonus = PickBonus(performance, efficiency, quality, out var stat, out int value, growth);
+            Line? a = effect1.HasValue ? effect1 : effect2;
+            Line? b = effect1.HasValue ? effect2 : null;
+            if (!hasBonus && !a.HasValue) return null;
+            var lines = new List<Line>(2);
+            var color = value < 0 ? LineColor.Orange : LineColor.White;
+            string prefix = hasBonus ? AbbrPrefix(s, stat) : null, number = hasBonus ? BonusText(value) : null;
+            if (!a.HasValue)
+            {
+                lines.Add(Line.Prefixed(prefix, prefix, number, color, LineKind.ModuleBonus));
+                return lines;
+            }
+            if (b.HasValue)
+            {
+                string pair = FishRules.Colored(a.Value.Text, a.Value.Color) + " " + FishRules.Colored(b.Value.Text, b.Value.Color);
+                lines.Add(Line.Colored(pair, pair, LineColor.White, LineKind.ModuleEffect));
+                if (hasBonus) lines.Add(Line.Prefixed(prefix, prefix, number, color, LineKind.ModuleBonus));
+                return lines;
+            }
+            if (!hasBonus)
+            {
+                lines.Add(a.Value);
+                return lines;
+            }
+            string head = FishRules.Colored(a.Value.Text, a.Value.Color) + " " + FishRules.Colored(prefix, color);
+            lines.Add(Line.Colored(head, head, LineColor.White, LineKind.ModuleEffect));
+            lines.Add(Line.Of(number, color, LineKind.ModuleBonus));
+            return lines;
+        }
 
         // ── 模組的隨機效果──
 
@@ -282,10 +342,22 @@ namespace ProbablyStolenItemQuickInfo
         /// 行是 Line.Wrapping（比那一塊寬時照「長文字換行」往上換行，那套）、種類 LineKind.ModuleEffect（LabelRenderer 認它把資訊框擺到那一塊）。
         /// 認得的效果直接拿 Strings 存的字串，不配置。
         /// </summary>
-        internal static Line? EffectLine(Strings s, string id, string gameName)
+        internal static Line? EffectLine(Strings s, string id, string gameName) => EffectLine(s, id, gameName, false);
+
+        /// <summary>
+        /// 同上；abbreviated（「模組的字」選縮寫）＝認得的寫縮寫（Strings.ModuleEffectAbbrs），顏色是名稱的淡藍（NameBlue，和特殊模組的名稱同一色），
+        /// 劣質、過載、退化照舊橘字；認不得的寫遊戲的名稱、淡藍。這一行不換行（Line.Of；AbbreviatedLines 再和加成的名稱或另一個效果排在一起）。
+        /// </summary>
+        internal static Line? EffectLine(Strings s, string id, string gameName, bool abbreviated)
         {
             if (string.IsNullOrEmpty(id)) return null;
             int i = EffectIndex(id);
+            if (abbreviated)
+            {
+                if (i >= 0) return Line.Of(s.ModuleEffectAbbrs[i], IsBadEffect(i) ? LineColor.Orange : LineColor.NameBlue, LineKind.ModuleEffect);
+                var other = Rules.CleanName(gameName);
+                return other == null ? (Line?)null : Line.Of(other, LineColor.NameBlue, LineKind.ModuleEffect);
+            }
             if (i >= 0) return Line.Wrapping(s.ModuleEffects[i], IsBadEffect(i) ? LineColor.Orange : LineColor.White, LineKind.ModuleEffect);
             var name = Rules.CleanName(gameName);
             return name == null ? (Line?)null : Line.Wrapping(name, LineColor.White, LineKind.ModuleEffect);
@@ -496,12 +568,20 @@ namespace ProbablyStolenItemQuickInfo
         /// 所以那一塊的下緣＝maxY − (Y1 + 1) × 一格高。和遊戲的釘選圖示（GameItemElement.UpdatePinOverlay）同一個對應：
         /// 全域格 (j, i) 畫在物品左上角往右 (j − minX) 格、往下 (i − minY) 格。
         /// </summary>
-        internal static void BlockCorner(float minX, float minY, float maxX, float maxY, ModuleBlock b, out float left, out float bottom, out float width)
+        internal static void BlockCorner(float minX, float minY, float maxX, float maxY, ModuleBlock b, out float left, out float bottom, out float width) =>
+            BlockCorner(minX, minY, maxX, maxY, b, out left, out bottom, out _, out width);
+
+        /// <summary>
+        /// 同上，另外回那一塊的上緣（1.14.0，資訊框在左上角時 pivot 在左上、對齊這一塊的左上角往下長）：上緣＝maxY − Y0 × 一格高
+        /// （第 0 列在最上面，和下緣同一個對應）。
+        /// </summary>
+        internal static void BlockCorner(float minX, float minY, float maxX, float maxY, ModuleBlock b, out float left, out float bottom, out float top, out float width)
         {
             float cw = b.GridWidth > 0 ? (maxX - minX) / b.GridWidth : 0f;
             float ch = b.GridHeight > 0 ? (maxY - minY) / b.GridHeight : 0f;
             left = minX + b.X0 * cw;
             bottom = maxY - (b.Y1 + 1) * ch;
+            top = maxY - b.Y0 * ch;
             width = b.Columns * cw;
         }
 

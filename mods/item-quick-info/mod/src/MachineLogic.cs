@@ -479,6 +479,48 @@ namespace ProbablyStolenItemQuickInfo
         /// 明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
         /// </summary>
         public long AmmoDays = 0;
+
+        // ── 原因最多 2／3 個時多讀的（1.14.0）──
+        // 「顯示原因」選 1 個、只畫圖示的一輪、全店快照（Display 全關）時 MachineRules 不讀，留著預設值：預設值都是「不多寫」的那一邊，
+        // 沒讀的事實不會冒出多的原因（MachineLogic.Reasons）
+        /// <summary>
+        /// 水耕機的水格確定不夠（沒種子時用）：沒有容器（遊戲 CanWater 要有容器，哪種種子都澆不了），或容器裡 0 ml。
+        /// 沒種子時算不出一輪要多少水，所以只有這兩種才寫缺水。有種子時照舊看 EnoughWater。
+        /// </summary>
+        public bool WaterSlotDry = false;
+        /// <summary>
+        /// DNA 編輯器有能用的資料碟（沒種子時用；照遊戲 MachineDnaManipulator.PlanOperation 看碟的那一半）：輸入碟（2 格）寫過，
+        /// 或輸出碟（4 格）是空白或寫過的。兩格都不行才多寫「缺資料碟」。預設 true（沒讀時不多寫）。
+        /// </summary>
+        public bool HasUsableDisk = true;
+        /// <summary>
+        /// 彈藥復裝機開不了新的一發時，第一個缺的（AmmoShortage）以外還缺的兩樣（MachineLogic.AmmoShortages 的第二、第三個），沒有是 None。
+        /// 只在不在裝一發、AmmoShortage 不是 None、「顯示原因」選最多 2／3 個時填。
+        /// </summary>
+        public Reason AmmoShortage2 = Reason.None, AmmoShortage3 = Reason.None;
+    }
+
+    /// <summary>
+    /// 一台機器今晚不會運作的原因，最多 3 個（1.14.0）：照加進來的先後，同一個原因只記一次，None 不記。
+    /// 值型別、固定三格，每輪不配置清單（MachineInfo 也是三個欄位：Reason、SecondReason、ThirdReason）。
+    /// </summary>
+    struct ReasonList
+    {
+        public Reason A, B, C;
+        public int Count;
+
+        /// <summary>加一個原因：None、已經有的、滿 3 個時不加。</summary>
+        public void Add(Reason r)
+        {
+            if (r == Reason.None || Count >= 3 || r == A || r == B || r == C) return;
+            if (Count == 0) A = r;
+            else if (Count == 1) B = r;
+            else C = r;
+            Count++;
+        }
+
+        /// <summary>第 i 個（0 起算），超出是 None。</summary>
+        public Reason this[int i] => i == 0 ? A : i == 1 ? B : i == 2 ? C : Reason.None;
     }
 
     /// <summary>
@@ -724,6 +766,92 @@ namespace ProbablyStolenItemQuickInfo
             }
             return first == Reason.None ? Reason.NoProjectile : first;
         }
+
+        /// <summary>
+        /// 彈藥復裝機開不了新的一發時缺的每一樣（1.14.0），最多 3 個；第一個一定和 AmmoShortage 一樣，開得了時是空的。
+        /// 一步一步推「把前一個補好以後還會看到的」：算出一個原因（和 AmmoShortage 同一套挑法，AmmoFirst）→ 假設那一樣已經補齊 → 用同一套挑法再算一次，
+        /// 開得了就停，不然加進清單：
+        /// - 缺火藥 → 當作火藥無限；缺底火 → 當作有可用的底火；缺彈殼 → 當作剛剛卡住的那個彈頭的口徑有彈殼（彈頭的口徑小於 0 時是任何彈殼）。
+        /// - 缺彈頭 → 補的是哪種彈頭不知道：彈殼格整格都沒有可用的彈殼時才加缺彈殼，底火、火藥不猜，停。
+        /// 只寫確定缺的：例如左邊 .22、右邊 10mm 的彈頭、只有 10mm 的彈殼、火藥用完時只寫缺火藥（補了火藥今晚就做 10mm；2026-12-25 審查後改，
+        /// 原本照格子順序第一個彈頭還缺什麼，會多寫缺彈殼）。不配置記憶體、不改清單裡的資料（之後 AmmoLoadDays 還要用）；
+        /// projectiles 照 AmmoShortage 排過格子順序（AmmoGridOrder，排兩次結果不變）。
+        /// </summary>
+        internal static ReasonList AmmoShortages(List<AmmoPart> projectiles, List<AmmoPart> powders, List<AmmoPart> casings, List<AmmoPart> primers)
+        {
+            var list = new ReasonList();
+            AmmoGridOrder(projectiles);
+            long powder = 0;
+            foreach (var p in powders)
+                if (AmmoUsable(p, AmmoPowder)) powder += AmmoUsesLeft(p);
+            bool primer = false;
+            foreach (var p in primers)
+                if (AmmoUsable(p, AmmoPrimer)) { primer = true; break; }
+            var have = new AmmoAssume { Powder = powder, Primer = primer, Caliber1 = NoCaliber, Caliber2 = NoCaliber };
+            for (int step = 0; step < 3; step++)
+            {
+                var r = AmmoFirst(projectiles, casings, have, out int stuckCaliber);
+                if (r == Reason.None || list.Count > 0 && (r == list.A || r == list.B || r == list.C)) break;
+                list.Add(r);
+                switch (r)
+                {
+                    case Reason.NoPowder: have.Powder = long.MaxValue; break;
+                    case Reason.NoPrimer: have.Primer = true; break;
+                    case Reason.NoCasing:
+                        if (stuckCaliber < 0) have.AnyCasing = true;
+                        else if (have.Caliber1 == NoCaliber) have.Caliber1 = stuckCaliber;
+                        else have.Caliber2 = stuckCaliber;
+                        break;
+                    case Reason.NoProjectile:
+                        // 補的是哪種彈頭不知道：只有整格都沒有可用的彈殼才確定缺彈殼；底火不猜
+                        if (!have.AnyCasing && have.Caliber1 == NoCaliber && !HasCasing(casings, -1)) list.Add(Reason.NoCasing);
+                        return list;
+                }
+            }
+            return list;
+        }
+
+        /// <summary>AmmoShortages 一步一步假設補齊的東西：火藥的總次數、有沒有底火、補了哪幾種口徑的彈殼（NoCaliber＝沒有）、任何口徑都有。</summary>
+        struct AmmoAssume
+        {
+            public long Powder;
+            public bool Primer, AnyCasing;
+            public int Caliber1, Caliber2;
+        }
+
+        /// <summary>AmmoAssume 沒補口徑的記號（遊戲的口徑不會是這個值）。</summary>
+        const int NoCaliber = int.MinValue;
+
+        /// <summary>
+        /// 照 AmmoShortage 同一套挑法、加上假設補齊的東西算第一個原因（AmmoShortages 用）：火藥總次數 0 → 缺火藥；照格子順序每個可用的彈頭看底火、火藥、彈殼，
+        /// 第一個過的就是開得了（None）；都開不了時回格子裡第一個可用的彈頭卡住的那一樣，stuckCaliber＝那個彈頭的口徑；沒有可用的彈頭 → 缺彈頭。
+        /// 不假設任何東西時結果和 AmmoShortage 一樣（離線測試亂數比對）。
+        /// </summary>
+        static Reason AmmoFirst(List<AmmoPart> projectiles, List<AmmoPart> casings, AmmoAssume have, out int stuckCaliber)
+        {
+            stuckCaliber = NoCaliber;
+            if (have.Powder <= 0) return Reason.NoPowder;
+            var first = Reason.None;
+            foreach (var p in projectiles)
+            {
+                if (!AmmoProjectileUsable(p)) continue;
+                Reason fail;
+                if (!p.NoPrimer && !have.Primer) fail = Reason.NoPrimer;
+                else if (have.Powder < AmmoPowderUses(p.PowderUses)) fail = Reason.NoPowder;
+                else if (!HasCasing(casings, p.Caliber) && !Supplied(have, p.Caliber)) fail = Reason.NoCasing;
+                else return Reason.None;
+                if (first == Reason.None)
+                {
+                    first = fail;
+                    stuckCaliber = p.Caliber;
+                }
+            }
+            return first == Reason.None ? Reason.NoProjectile : first;
+        }
+
+        /// <summary>假設補齊的彈殼裡有沒有這個口徑能用的（口徑小於 0 的彈頭任何彈殼都行）。</summary>
+        static bool Supplied(AmmoAssume have, int caliber) =>
+            have.AnyCasing || (caliber < 0 ? have.Caliber1 != NoCaliber : caliber == have.Caliber1 || caliber == have.Caliber2);
 
         /// <summary>彈殼格有沒有這個口徑的可用彈殼（遊戲 FindComponent(casingGrid, "casing", caliber)：caliber &lt; 0 時不看口徑）。</summary>
         static bool HasCasing(List<AmmoPart> casings, int caliber)
@@ -1065,6 +1193,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 加上缺電之後的原因：Decide 找不到別的原因（None）、今晚會跑（runsTonight，客人的、不在店裡各區的照舊不寫原因）、
         /// 電那行是紅字（insufficient，電不夠今晚用）時是缺電，其他照 Decide 的。原因照舊只有一行，別的原因優先。
         /// 電池槽空、機器每晚要用電時 insufficient 也成立（MachineRules.ReadPower），一樣寫缺電，不另外寫「沒電池」。
+        /// 1.14.0「顯示原因」選最多 2／3 個時，第一個照舊是這裡的結果；缺電另外排在最後（Judge）。
         /// </summary>
         internal static Reason WithPower(Reason reason, bool runsTonight, bool insufficient) =>
             reason == Reason.None && runsTonight && insufficient ? Reason.NoPower : reason;
@@ -1243,30 +1372,115 @@ namespace ProbablyStolenItemQuickInfo
         /// 沒有狀態的一台。info.Insufficient 不用清：電池槽空著時沒有電那行，Insufficient 另外只用在電池的紅字、今晚的電力收支
         /// （都只看有容量的電池，PowerKind.Battery）與剩幾天（冰箱沒有進度），原因已經清掉，缺電不會再冒出來。
         /// moistureFullOnly＝「水分收集器裝滿才打勾」（ReadContext.MoistureFarmFullOnly；必填，同上）：照樣交給 Status。
+        /// maxReasons＝「顯示原因」最多寫幾個（1.14.0，Display.MaxReasons：不顯示 0、1 個 1、最多 2 個 2、最多 3 個 3；省略＝1，1.13.x 的樣子）：
+        /// - 第一個（info.Reason）永遠和 1 個時一樣（Decide＋WithPower）：狀態圖示、剩幾天（Rules.StopsTonight）、扣不扣電、全店快照都只看它。
+        /// - 2、3 個時接著寫「把前一個補好以後還會看到的」（Reasons，照判斷的順序、只寫確定缺的）；今晚會跑而且電不夠（Insufficient）時
+        ///   缺電排最後、一定留位置：最多 N 個＝前 N−1 個原因＋缺電（沒有別的原因時本來就只有缺電）。
+        /// - 彈藥復裝機今晚只有清洗要做而電不夠：照舊缺電在最上面、裝填缺哪一樣在下；1 個、最多 2 個都是這兩行，最多 3 個再加裝填還缺的第二樣。
         /// 回傳進度的狀態（MachineRules 照它讀點數）。
         /// </summary>
-        internal static ProgressKind Judge(MachineInfo info, MachineKind kind, MachineFacts f, bool icons, bool ignoreFridges, bool moistureFullOnly)
+        internal static ProgressKind Judge(MachineInfo info, MachineKind kind, MachineFacts f, bool icons, bool ignoreFridges, bool moistureFullOnly, int maxReasons = 1)
         {
+            info.SecondReason = Reason.None;
+            info.ThirdReason = Reason.None;
             if (IgnoresFridge(kind, f, ignoreFridges))
             {
                 info.Reason = Reason.None;
                 info.Status = default;
                 return ProgressKind.None;
             }
-            var (reason, progress) = Decide(kind, f);
-            reason = WithPower(reason, f.RunsTonight, info.Insufficient);
+            var (first, progress) = Decide(kind, f);
+            var reason = WithPower(first, f.RunsTonight, info.Insufficient);
             // 彈藥復裝機今晚只有清洗要做（裝填缺料、CleanPending）而電不夠：最上面一行「缺電」（整台共用），
             // 下面再一行裝填缺哪一樣（SecondReason）；圖示照缺電 ⚠（Status 的 IconOf）。裝填做得了而電不夠時 WithPower 本來就是缺電；
             // 今晚兩邊都沒事做時照舊只寫缺哪一樣、💤
-            info.SecondReason = Reason.None;
             if (kind == MachineKind.AmmoPress && IsAmmoShortage(reason) && f.CleanPending && info.Insufficient)
             {
                 info.SecondReason = reason;
+                // 最多 3 個：缺電＋裝填缺的前兩樣（最多 2 個時是缺電＋1 樣，和 1 個一樣兩行）
+                if (maxReasons >= 3) info.ThirdReason = Reasons(kind, f, reason).B;
                 reason = Reason.NoPower;
+            }
+            else if (maxReasons >= 2 && first != Reason.None)
+            {
+                // 最多 2／3 個：第一個不動，後面接還缺的；電不夠時缺電排最後、留一格給它
+                var more = Reasons(kind, f, first);
+                bool power = f.RunsTonight && info.Insufficient;
+                int room = Math.Min(maxReasons, 3) - (power ? 1 : 0);
+                var shown = new ReasonList();
+                shown.Add(first);
+                for (int i = 1; i < room; i++) shown.Add(more[i]);
+                if (power) shown.Add(Reason.NoPower);
+                info.SecondReason = shown.B;
+                info.ThirdReason = shown.C;
             }
             info.Reason = reason;
             if (icons) info.Status = Status(kind, f, reason, moistureFullOnly, info.Insufficient);
             return progress;
+        }
+
+        /// <summary>
+        /// 「顯示原因」的四選一 → 最多寫幾個（1.14.0）：不顯示 0、1 個 1、最多 2 個 2、最多 3 個 3。Settings.ReadDisplay 填進 Display.MaxReasons。
+        /// </summary>
+        internal static int ReasonCount(MachineReasonMode mode) => mode switch
+        {
+            MachineReasonMode.Off => 0,
+            MachineReasonMode.One => 1,
+            MachineReasonMode.UpToTwo => 2,
+            _ => 3,
+        };
+
+        /// <summary>
+        /// 一台機器今晚不會運作的原因，最多 3 個（1.14.0，不含缺電，缺電由 Judge 排在最後）：first＝Decide 的原因（第一個，一定放第一個），
+        /// 後面接「把前一個補好以後還會看到的」，照 Decide 的判斷順序，**只寫確定缺的**（推不出來的不猜）、同一個不重複。first 是 None 時回空的。
+        /// - 印表機（就緒）：沒晶片、晶片沒選配方時只有它自己（不知道要什麼材料、模組）；有配方時缺料、缺模組各自看（缺料在前）。
+        /// - 解序器（就緒）：缺鑰匙卡（沒卡）、缺晶片、有卡有晶片但寫不了（缺鑰匙卡）、產出滿了各自看；有卡沒晶片時寫不寫得了不猜。解序中只有產出滿了。
+        /// - 水耕機：沒種子時，水格確定不夠（f.WaterSlotDry：沒容器或 0 ml）才加缺水（沒種子算不出一輪要多少水）。
+        /// - DNA 編輯器（就緒、沒有計畫）：沒種子時，兩格資料碟都不能用（f.HasUsableDisk 不成立）才加缺資料碟。無法開始只有它自己。
+        /// - 循環水養殖系統：缺水、缺料（沒有活的）各自看。
+        /// - 熔爐：產出格放不下金屬錠時，材料不夠開一爐（HasFurnaceCharge 不成立）再加缺料。
+        /// - 彈藥復裝機（不在裝一發）：MachineRules 照 AmmoShortages 算好的第二、第三個（f.AmmoShortage2、AmmoShortage3）。
+        /// - 其他機器本來就只會有一個。
+        /// </summary>
+        internal static ReasonList Reasons(MachineKind kind, MachineFacts f, Reason first)
+        {
+            var list = new ReasonList();
+            if (first == Reason.None) return list;
+            list.Add(first);
+            switch (kind)
+            {
+                case MachineKind.Printer:
+                    if (f.State != StateReady || !f.HasChip || !f.ChipHasRecipe) break;
+                    if (!f.HasRequiredItems) list.Add(Reason.NoInput);
+                    if (!f.CanStart) list.Add(Reason.NoModule);
+                    break;
+                case MachineKind.Desequencer:
+                    if (f.State != StateReady) break;
+                    if (!f.HasCard) list.Add(Reason.NoCard);
+                    if (!f.HasChip) list.Add(Reason.NoChip);
+                    if (f.HasCard && f.HasChip && !f.CardWritable) list.Add(Reason.NoCard);
+                    if (f.OutputOccupied) list.Add(Reason.OutputFull);
+                    break;
+                case MachineKind.Hydroponic:
+                    if (!f.HasSeed && f.WaterSlotDry) list.Add(Reason.NoWater);
+                    break;
+                case MachineKind.DnaManipulator:
+                    if (f.State == StateReady && !f.HasPlan && !f.HasSeed && !f.HasUsableDisk) list.Add(Reason.NoDisk);
+                    break;
+                case MachineKind.Ras:
+                    if (!f.RasHasWater) list.Add(Reason.NoWater);
+                    if (!f.RasHasLiveStock) list.Add(Reason.NoInput);
+                    break;
+                case MachineKind.Furnace:
+                    if (!f.OutputFitsIngot && !HasFurnaceCharge(f.OreCount, f.BlastModule, f.JunkModule, f.JunkCount)) list.Add(Reason.NoInput);
+                    break;
+                case MachineKind.AmmoPress:
+                    if (f.State == StateWorking) break;
+                    list.Add(f.AmmoShortage2);
+                    list.Add(f.AmmoShortage3);
+                    break;
+            }
+            return list;
         }
 
         /// <summary>

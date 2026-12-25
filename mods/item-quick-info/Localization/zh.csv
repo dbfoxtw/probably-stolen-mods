@@ -17,9 +17,9 @@ cfg_item_name_tip,在箱子、机器以外的物品上（例如水桶、金属�
 cfg_always_names,总是显示名称
 cfg_always_names_tip,打开时，名称不用按键也一直显示；其他信息照旧要按键才显示。\n显示哪几种名称，照旧看下面三个名称开关。
 cfg_idle_name_position,名称位置（信息框未显示时）
-cfg_idle_name_position_tip,没按键、只显示名称时，名称显示的位置。要先打开“总是显示名称”才有作用。\n上方＝物品上方置中\n置中＝物品正中央\n左下角＝物品左下角
+cfg_idle_name_position_tip,没按键、只显示名称时，名称显示的位置。要先打开“总是显示名称”才有作用。\n上方＝物品上方置中\n置中＝物品正中央\n下方＝物品下方置中\n左上角＝物品左上角\n左下角＝物品左下角
 cfg_name_position,名称位置（信息框显示时）
-cfg_name_position_tip,按键显示信息时，名称显示的位置。\n上方＝物品上方置中\n信息框＝显示在信息框的第一行
+cfg_name_position_tip,按键显示信息时，名称显示的位置。\n上方＝物品上方置中\n下方＝物品下方置中\n信息框＝显示在信息框的第一行
 cfg_name_text_size,名称文字大小
 cfg_name_text_size_tip,名称的文字大小，四级和“文字大小”一样。
 cfg_wrap_names,长文字换行
@@ -30,17 +30,26 @@ cfg_one_cell_info_tip,只占一格的物品，哪几种要显示信息框。点�
 cfg_water_volume,显示液体量
 # {0}＝信息框上液量那行实际画的字（250ml；数字和 ml 中间夹了看不见的零宽空格），{1}＝空的容器那行的字（0ml）；选项是 opt_dont_show、opt_except_empty_containers、opt_always_show
 cfg_water_volume_tip,显示容器里装了多少液体，例如{0}。\n不显示＝不显示液体量\n空容器除外＝空的容器不写，有这行就表示有液体\n一直显示＝空的容器也写{1}
+# 液体量单位（1.14.0 加，“显示液体量”正下面；“显示液体量”是不显示时变灰）：{0}、{1}＝同一瓶选 ml、L 时信息框上液量那行的字（3850ml，ml 前面夹了零宽空格；3.8L）；选项是 opt_unit_ml、opt_unit_liter。L 最多一位小数、不进位、尾巴的 0 不写（20L）
+cfg_liquid_volume_unit,液体量单位
+cfg_liquid_volume_unit_tip,液体量用哪个单位写。ml＝例如 {0}；L＝例如 {1}，不进位，不到 1L 的照写 ml。
 cfg_water_purity,显示纯度
 # {0}、{1}、{2}＝整数、一位小数、两位小数时信息框上纯度那行实际画的字（98%、98.5%、98.52%：主要成分占了多少）；选项的字是 opt_dont_show、opt_whole_number、opt_one_decimal、opt_two_decimals
-cfg_water_purity_tip,显示主要成分占了多少；装水时就是水质。空的容器不显示。\n不显示＝不显示纯度\n整数＝{0}（分不出纯水）\n一位小数＝{1}\n两位小数＝{2}
+cfg_water_purity_tip,显示主要成分占了多少；装水时就是水质。空的容器不显示。\n不显示＝不显示纯度\n整数＝{0}\n一位小数＝{1}\n两位小数＝{2}
 cfg_liquid_name,显示液体名称
 # 显示液体名称（1.12.0 新增，“显示纯度”下面）：{0}、{1}＝名称在纯度前、纯度后时信息框上那行实际画的字（水 98.5%、98.5% 水；小数位数跟着“显示纯度”）；选项是 opt_dont_show、opt_before_purity、opt_after_purity
 cfg_liquid_name_tip,显示主要成分是哪种液体。名称太长时用简称。空的容器不显示。\n不显示＝不显示液体名称\n纯度前＝{0}\n纯度后＝{1}
+# 显示水的等级（1.14.0 加，“显示液体名称”正下面；“显示液体名称”是不显示时变灰）：{0}＝信息框上写水的等级的那行（幽灵水 97.2%；小数位数、名称在纯度前后照“显示纯度”“显示液体名称”）。中文是全名，不写对照
+cfg_water_grade,显示水的等级
+cfg_water_grade_tip,主要成分是水时，把“水”换成水的等级，例如 {0}。其他液体照样写名称。
 cfg_no_filter,显示液体容器的“没滤材”
 # {0}＝信息框的“没滤材”（info_reason_no_filter）
 cfg_no_filter_tip,能装滤材的液体容器（例如水罐）没装滤材时，显示“{0}”。不含循环水养殖系统。
 cfg_machine_water,显示机器里的液体
 cfg_machine_water_tip,显示机器里面的液体。这几行另外按“显示液体量”“显示纯度”“显示液体名称”三个设置显示。
+# 电量单位（1.14.0 加，电池分页最上面；电池、充能器、机器共用）：{0}＝选 kJ 时电池那行（41kJ），{1}＝选 % 时（41%），{2}＝选 % 时机器的电量那行、长前缀（电力 41%；下面的 info_prefix_power_long）；选项是 opt_unit_kj、opt_unit_percent
+cfg_battery_charge_unit,电量单位
+cfg_battery_charge_unit_tip,电池的电量用哪个单位写，机器和充能器里的也算。kJ＝剩下的能量，例如 {0}；%＝剩下的电占容量多少，例如 {1}，机器上写成“{2}”。今晚会充多少电、今晚的电力收支照旧写 kJ。
 cfg_battery_charge,显示电池电量
 cfg_battery_charge_tip,显示电池剩下的能量，例如 8kJ。充能器上也显示里面每颗电池的电量。
 cfg_battery_tonight_charge,显示今晚会充多少电
@@ -51,8 +60,8 @@ cfg_machine_power_tip,显示机器里电池剩下的能量，例如{0}，不够�
 cfg_machine_tonight_net,显示今晚的电力收支
 cfg_machine_tonight_net_tip,显示机器今晚的电量会变多少（会充进来的减掉会用掉的），在电量那行上面。\n增加：绿字，例如 +4kJ\n减少：橙字，例如 -8kJ (10天)，括号里是照这样下去电还能撑几天\n不变或电量那行变红时不显示。
 cfg_machine_reason,显示今晚不会运作的原因
-# {0}、{1}、{2}＝下面的三个原因（info_reason_no_input、info_reason_no_power、info_reason_output_full）
-cfg_machine_reason_tip,机器今晚不会运作时，用橙色显示简短的原因，例如{0}、{1}、{2}。
+# {0}、{1}、{2}＝下面的三个原因（info_reason_no_input、info_reason_no_power、info_reason_output_full）；选项是 opt_dont_show、opt_reason_one、opt_reason_up_to_two、opt_reason_up_to_three（第一句后面一个选项一行，最多 2 个、最多 3 个合写最后一行）
+cfg_machine_reason_tip,机器今晚不会运作时，用橙色显示简短的原因，例如{0}、{1}、{2}。\n不显示＝不显示原因\n1 个＝只写第一个，补好了再写下一个\n最多 2 个、最多 3 个＝同时缺好几样时一起写
 cfg_machine_progress,显示进度
 # {0}＝剩 3 天的短写法（3天），{1}＝长写法（剩3天）
 cfg_machine_progress_tip,显示机器还要几天完成，按现在的作业速度算，不推算过载、退化等模组效果之后的变化。今晚不会运作时不显示。\n短：{0}\n长：{1}
@@ -118,6 +127,9 @@ cfg_module_bonus_tip,显示模组在性能、效率、质量三项里最高的�
 # 显示哪些模组效果（1.13.0 加，显示模组加成正下面；没有占位符）：一颗按钮，点开后在设置窗口旁边接一块九种效果的清单（游戏的效果名称，标题 ui_list_module_effects）。说明里的设置名称与选项和上面的 cfg_module_bonus、opt_module_values_effects 一样。
 cfg_module_effects_shown,显示哪些模组效果
 cfg_module_effects_shown_tip,“显示模组加成”选“数值+效果”时，要显示哪些效果。点开后在旁边的清单勾选。
+# 模组的字（1.14.0 加，“显示哪些模组效果”正下面；“显示模组加成”是不显示时变灰）：{0}＝侧边挂载那行，{1}＝性能模组的加成那行（性能 +16%），{2}＝缩写时侧边挂载和加成写成一串（侧挂 性 +16%；物品上是两行）。最后一行列出和游戏名称不一样的缩写（下面的 info_module_abbr_*），顺序一样；选项是 opt_module_text_normal、opt_module_text_abbreviated
+cfg_module_text,模组的字
+cfg_module_text_tip,模组的加成和效果怎么写。\n一般＝例如 {0}、{1}\n缩写＝例如 {2}\n性＝性能，效＝效率，质＝质量，接收＝接收器，顶挂＝顶部挂载，侧挂＝侧边挂载，自学＝自学习算法，负馈＝负反馈
 # 特殊模组名称（没有占位符）：在机器专用模组上写短名（下面的 info_special_module_*）
 cfg_special_module_names,显示特殊模组名称
 cfg_special_module_names_tip,显示机器专用模组的名称（例如DNA编辑器的模组）。
@@ -226,6 +238,9 @@ cfg_text_weight_tip,信息框和名称的字要不要加粗。\n自动＝字小�
 cfg_prefix,每行开头的字
 # {0}～{5} 是短前缀，{6}～{11} 是长前缀：剩3天、成品数、热度、使用次数、耐久度、滤材。用「、」隔开。
 cfg_prefix_tip,每行开头用短的字还是长的词。选“长”放不下物品宽度时，那个信息框改用短的。\n短：{0}、{1}、{2}、{3}、{4}、{5}\n长：{6}、{7}、{8}、{9}、{10}、{11}
+# 信息框位置（1.14.0 加，“信息框不透明度”正上面；没有占位符）：选项用现成的 opt_bottom_left、opt_top_left。名称、图标照旧看各自的位置设置
+cfg_info_box_position,信息框位置
+cfg_info_box_position_tip,信息框贴在物品的哪个角。如果和名称、图标叠到，可以到相关设置调整。
 cfg_info_box_opacity,信息框不透明度
 cfg_info_box_opacity_tip,信息框和名称后面那块深色底的不透明度。文字本身一直是不透明的。（0＝没有底、100＝完全不透明）
 
@@ -244,7 +259,21 @@ opt_extra_large,特大
 opt_weight_auto,自动
 opt_weight_normal,一般
 opt_weight_bold,粗
+# 单位的选项（1.14.0 加）：液体量单位（opt_unit_ml、opt_unit_liter）、电量单位（opt_unit_kj、opt_unit_percent），各语言都写单位符号
+opt_unit_ml,ml
+opt_unit_liter,L
+opt_unit_kj,kJ
+opt_unit_percent,%
+# 显示今晚不会运作的原因（1.14.0 改成下拉）：opt_dont_show、opt_reason_one、opt_reason_up_to_two、opt_reason_up_to_three。最多 2 个、3 个＝同时写好几个原因（缺电一定排最后）
+opt_reason_one,1 个
+opt_reason_up_to_two,最多 2 个
+opt_reason_up_to_three,最多 3 个
+# 模组的字的选项（1.14.0 加）
+opt_module_text_normal,一般
+opt_module_text_abbreviated,缩写
 opt_top,上方
+# 下方（1.14.0 加）：名称位置，名称自己一个框、贴在物品下方置中（和 opt_top 上下相反）
+opt_bottom,下方
 opt_center,置中
 opt_bottom_left,左下角
 opt_info_box,信息框
@@ -355,7 +384,10 @@ ui_percent,{0}%
 # 长前缀放不下时整个信息框改用短前缀，还放不下就把「前缀 数值」拆成两行；没有前缀的行（原因、纯度等级）放不下就伸出去。
 # 繁中 mod 有在跑时用 zh-Hant.csv 的手写繁中，这份是简中。
 
-# 每行的前缀，后面空一格接数值（成品 7）。_short 是一个字，_long 是两个字的词。机器的电量那行、反应堆存的电没有前缀（41kJ、120/250kJ）。
+# 每行的前缀，后面空一格接数值（成品 7）。_short 是一个字，_long 是两个字的词。机器的电量那行、反应堆存的电没有前缀（41kJ、120/250kJ）；电量单位选 % 时机器的电量那行见下面的 info_prefix_power。
+# 电量单位选 % 时机器的电量那行（1.14.0 加：电力 41%；选 kJ 时没有前缀，41kJ），免得和同一框的纯度分不出来。单独的电池、充能器不加
+info_prefix_power_short,电
+info_prefix_power_long,电力
 # 机器输出区的成品数
 info_prefix_output_short,成
 info_prefix_output_long,成品
@@ -403,6 +435,19 @@ info_module_effect_overvolted,过载
 info_module_effect_degrading,退化
 info_module_effect_learning_algorithm,自学习
 info_module_effect_negative_feedback,负反馈
+# 模组的缩写（1.14.0 加，“模组的字”选缩写）：三个加成（性能、效率、质量）与九种效果，顺序照上面的 info_module_effect_*；物品上写成“侧挂 性”／“+90%”或“退化 顶挂”／“性 +32%”
+info_module_abbr_performance,性
+info_module_abbr_efficiency,效
+info_module_abbr_quality,质
+info_module_abbr_premium,优质
+info_module_abbr_inferior,劣质
+info_module_abbr_receiver,接收
+info_module_abbr_top_mount,顶挂
+info_module_abbr_side_mount,侧挂
+info_module_abbr_overvolted,过载
+info_module_abbr_degrading,退化
+info_module_abbr_learning_algorithm,自学
+info_module_abbr_negative_feedback,负馈
 # 特殊模组（1.6.1 之后加）：机器专用模组的短名（决定 431 的表）。
 # 精准提取模组扫过 DNA 数据盘后写「精准 (特性)」，特性照游戏的名称。
 info_special_module_nutrifruit,营养果
@@ -657,3 +702,10 @@ info_liquid_saltpeter,硝石
 info_liquid_catalytic_culture,催化菌
 info_liquid_sulfur,硫磺
 info_liquid_black_powder,火药
+# 水的等级（1.14.0 加）：主要成分是水、打开“显示水的等级”时代替“水”（幽灵水 97.2%）。中文写游戏的全名
+info_liquid_grade_pure_water,纯水
+info_liquid_grade_high_quality_water,优质水
+info_liquid_grade_basewater,基础水
+info_liquid_grade_ghostwater,幽灵水
+info_liquid_grade_rustwater,铁锈水
+info_liquid_grade_gutterflow,沟渠水

@@ -33,7 +33,7 @@ namespace ProbablyStolenItemQuickInfo
         static readonly Color Green = new Color32(63, 138, 74, 255);
         /// <summary>關：灰底白字。</summary>
         static readonly Color Gray = new Color32(143, 142, 134, 255);
-        /// <summary>分頁列下面的分隔線：比米色內頁深一點的淡線（遊戲的深色線在米色上太重）。</summary>
+        /// <summary>分頁欄右邊直的分隔線：比米色內頁深一點的淡線（遊戲的深色線在米色上太重）。</summary>
         static readonly Color Rule = new Color32(170, 160, 126, 255);
         /// <summary>
         /// 打開的下拉清單：深色清單，和米色內頁差得最多（看不出是清單）。
@@ -156,7 +156,7 @@ namespace ProbablyStolenItemQuickInfo
             if (e != null && e.text != null) e.text.color = Text;
         }
 
-        /// <summary>分頁列下面的分隔線：淡一點的米色線（機器樣式的分隔線是深色的）。</summary>
+        /// <summary>分頁欄右邊直的分隔線：淡一點的米色線（機器樣式的分隔線是深色的）。</summary>
         internal static void Separator(CustomUIElement e)
         {
             if (e != null && e.image != null) e.image.color = Rule;

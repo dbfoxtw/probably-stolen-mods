@@ -18,9 +18,9 @@ cfg_item_name_tip,在箱子、機器以外的物品上（例如水桶、金屬�
 cfg_always_names,總是顯示名稱
 cfg_always_names_tip,打開時，名稱不用按鍵也一直顯示；其他資訊照舊要按鍵才顯示。\n顯示哪幾種名稱，照舊看下面三個名稱開關。
 cfg_idle_name_position,名稱位置（資訊框未顯示時）
-cfg_idle_name_position_tip,沒按鍵、只顯示名稱時，名稱顯示的位置。要先打開「總是顯示名稱」才有作用。\n上方＝物品上方置中\n置中＝物品正中央\n左下角＝物品左下角
+cfg_idle_name_position_tip,沒按鍵、只顯示名稱時，名稱顯示的位置。要先打開「總是顯示名稱」才有作用。\n上方＝物品上方置中\n置中＝物品正中央\n下方＝物品下方置中\n左上角＝物品左上角\n左下角＝物品左下角
 cfg_name_position,名稱位置（資訊框顯示時）
-cfg_name_position_tip,按鍵顯示資訊時，名稱顯示的位置。\n上方＝物品上方置中\n資訊框＝顯示在資訊框的第一行
+cfg_name_position_tip,按鍵顯示資訊時，名稱顯示的位置。\n上方＝物品上方置中\n下方＝物品下方置中\n資訊框＝顯示在資訊框的第一行
 cfg_name_text_size,名稱文字大小
 cfg_name_text_size_tip,名稱的文字大小，四級和「文字大小」一樣。
 cfg_wrap_names,長文字換行
@@ -31,17 +31,26 @@ cfg_one_cell_info_tip,只佔一格的物品，哪幾種要顯示資訊框。點�
 cfg_water_volume,顯示液體量
 # {0}＝資訊框上液量那行實際畫的字（250ml；數字和 ml 中間夾了看不見的零寬空格），{1}＝空的容器那行的字（0ml）；選項是 opt_dont_show、opt_except_empty_containers、opt_always_show
 cfg_water_volume_tip,顯示容器裡裝了多少液體，例如{0}。\n不顯示＝不顯示液體量\n空容器除外＝空的容器不寫，有這行就表示有液體\n一直顯示＝空的容器也寫{1}
+# 液體量單位（1.14.0 加，「顯示液體量」正下面；「顯示液體量」是不顯示時變灰）：{0}、{1}＝同一瓶選 ml、L 時資訊框上液量那行的字（3850ml，ml 前面夾了零寬空格；3.8L）；選項是 opt_unit_ml、opt_unit_liter。L 最多一位小數、不進位、尾巴的 0 不寫（20L）
+cfg_liquid_volume_unit,液體量單位
+cfg_liquid_volume_unit_tip,液體量用哪個單位寫。ml＝例如 {0}；L＝例如 {1}，不進位，不到 1L 的照寫 ml。
 cfg_water_purity,顯示純度
 # {0}、{1}、{2}＝整數、小數一位、小數兩位時資訊框上純度那行實際畫的字（98%、98.5%、98.52%：主要成分佔了多少）；選項的字是 opt_dont_show、opt_whole_number、opt_one_decimal、opt_two_decimals
-cfg_water_purity_tip,顯示主要成分佔了多少；裝水時就是水質。空的容器不顯示。\n不顯示＝不顯示純度\n整數＝{0}（分不出純水）\n小數一位＝{1}\n小數兩位＝{2}
+cfg_water_purity_tip,顯示主要成分佔了多少；裝水時就是水質。空的容器不顯示。\n不顯示＝不顯示純度\n整數＝{0}\n小數一位＝{1}\n小數兩位＝{2}
 cfg_liquid_name,顯示液體名稱
 # 顯示液體名稱（1.12.0 新增，「顯示純度」下面）：{0}、{1}＝名稱在純度前、純度後時資訊框上那行實際畫的字（水 98.5%、98.5% 水；小數位數跟著「顯示純度」）；選項是 opt_dont_show、opt_before_purity、opt_after_purity
 cfg_liquid_name_tip,顯示主要成分是哪種液體。名稱太長時用簡稱。空的容器不顯示。\n不顯示＝不顯示液體名稱\n純度前＝{0}\n純度後＝{1}
+# 顯示水的等級（1.14.0 加，「顯示液體名稱」正下面；「顯示液體名稱」是不顯示時變灰）：{0}＝資訊框上寫水的等級的那行（幽靈水 97.2%；小數位數、名稱在純度前後照「顯示純度」「顯示液體名稱」）。中文是全名，不寫對照
+cfg_water_grade,顯示水的等級
+cfg_water_grade_tip,主要成分是水時，把「水」換成水的等級，例如 {0}。其他液體照樣寫名稱。
 cfg_no_filter,顯示液體容器的「沒濾材」
 # {0}＝資訊框的「沒濾材」（info_reason_no_filter）
 cfg_no_filter_tip,裝得了濾材的液體容器（例如水罐）沒裝濾材時，顯示「{0}」。不含循環水養殖系統。
 cfg_machine_water,顯示機器裡的液體
 cfg_machine_water_tip,顯示機器裡面的液體。這幾行另外按「顯示液體量」「顯示純度」「顯示液體名稱」三個設定顯示。
+# 電量單位（1.14.0 加，電池分頁最上面；電池、充能器、機器共用）：{0}＝選 kJ 時電池那行（41kJ），{1}＝選 % 時（41%），{2}＝選 % 時機器的電量那行、長前綴（電力 41%；下面的 info_prefix_power_long）；選項是 opt_unit_kj、opt_unit_percent
+cfg_battery_charge_unit,電量單位
+cfg_battery_charge_unit_tip,電池的電量用哪個單位寫，機器和充能器裡的也算。kJ＝剩下的能量，例如 {0}；%＝剩下的電佔容量多少，例如 {1}，機器上寫成「{2}」。今晚會充多少電、今晚的電力收支照舊寫 kJ。
 cfg_battery_charge,顯示電池電量
 cfg_battery_charge_tip,顯示電池剩下的能量，例如 8kJ。充能器上也顯示裡面每顆電池的電量。
 cfg_battery_tonight_charge,顯示今晚會充多少電
@@ -52,8 +61,8 @@ cfg_machine_power_tip,顯示機器裡電池剩下的能量，例如{0}，不夠�
 cfg_machine_tonight_net,顯示今晚的電力收支
 cfg_machine_tonight_net_tip,顯示機器今晚的電量會變多少（會充進來的減掉會用掉的），在電量那行上面。\n增加：綠字，例如 +4kJ\n減少：橘字，例如 -8kJ (10天)，括號裡是照這樣下去電還撐得了幾天\n不變或電量那行變紅時不顯示。
 cfg_machine_reason,顯示今晚不會運作的原因
-# {0}、{1}、{2}＝下面的三個原因（info_reason_no_input、info_reason_no_power、info_reason_output_full）
-cfg_machine_reason_tip,機器今晚不會運作時，用橘色顯示簡短的原因，例如{0}、{1}、{2}。
+# {0}、{1}、{2}＝下面的三個原因（info_reason_no_input、info_reason_no_power、info_reason_output_full）；選項是 opt_dont_show、opt_reason_one、opt_reason_up_to_two、opt_reason_up_to_three（第一句後面一個選項一行，最多 2 個、最多 3 個合寫最後一行）
+cfg_machine_reason_tip,機器今晚不會運作時，用橘色顯示簡短的原因，例如{0}、{1}、{2}。\n不顯示＝不顯示原因\n1 個＝只寫第一個，補好了再寫下一個\n最多 2 個、最多 3 個＝同時缺好幾樣時一起寫
 cfg_machine_progress,顯示進度
 # {0}＝剩 3 天的短寫法（3天），{1}＝長寫法（剩3天）
 cfg_machine_progress_tip,顯示機器還要幾天完成，按現在的作業速度算，不推算過載、退化等模組效果之後的變化。今晚不會運作時不顯示。\n短：{0}\n長：{1}
@@ -119,6 +128,9 @@ cfg_module_bonus_tip,顯示模組在性能、效率、品質三項裡最高的�
 # 顯示哪些模組效果（1.13.0 加，顯示模組加成正下面；沒有佔位符）：一顆按鈕，點開後在設定視窗旁邊接一塊九種效果的清單（遊戲的效果名稱，標題 ui_list_module_effects）。說明裡的設定名稱與選項和上面的 cfg_module_bonus、opt_module_values_effects 一樣。
 cfg_module_effects_shown,顯示哪些模組效果
 cfg_module_effects_shown_tip,「顯示模組加成」選「數值＋效果」時，要顯示哪些效果。點開後在旁邊的清單勾選。
+# 模組的字（1.14.0 加，「顯示哪些模組效果」正下面；「顯示模組加成」是不顯示時變灰）：{0}＝側邊掛載那行，{1}＝性能模組的加成那行（性能 +16%），{2}＝縮寫時側邊掛載和加成寫成一串（側掛 性 +16%；物品上是兩行）。最後一行列出和遊戲名稱不一樣的縮寫（下面的 info_module_abbr_*），順序一樣；選項是 opt_module_text_normal、opt_module_text_abbreviated
+cfg_module_text,模組的字
+cfg_module_text_tip,模組的加成和效果怎麼寫。\n一般＝例如 {0}、{1}\n縮寫＝例如 {2}\n性＝性能，效＝效率，質＝品質，接收＝接收器，頂掛＝頂部掛載，側掛＝側邊掛載，自學＝自學習演算法，負饋＝負回饋
 # 特殊模組名稱（沒有佔位符）：在機器專用模組上寫短名（下面的 info_special_module_*）
 cfg_special_module_names,顯示特殊模組名稱
 cfg_special_module_names_tip,顯示機器專用模組的名稱（例如DNA編輯器的模組）。
@@ -227,6 +239,9 @@ cfg_text_weight_tip,資訊框和名稱的字要不要加粗。\n自動＝字小�
 cfg_prefix,每行開頭的字
 # {0}～{5} 是短前綴，{6}～{11} 是長前綴：剩3天、成品數、熱度、使用次數、耐久度、濾材。用「、」隔開。
 cfg_prefix_tip,每行開頭用短的字還是長的詞。選「長」放不下物品寬度時，那個資訊框改用短的。\n短：{0}、{1}、{2}、{3}、{4}、{5}\n長：{6}、{7}、{8}、{9}、{10}、{11}
+# 資訊框位置（1.14.0 加，「資訊框不透明度」正上面；沒有佔位符）：選項用現成的 opt_bottom_left、opt_top_left。名稱、圖示照舊看各自的位置設定
+cfg_info_box_position,資訊框位置
+cfg_info_box_position_tip,資訊框貼在物品的哪個角。若和名稱、圖示疊到，可以到相關設定調整。
 cfg_info_box_opacity,資訊框不透明度
 cfg_info_box_opacity_tip,資訊框和名稱後面那塊深色底的不透明度。文字本身一直是不透明的。（0＝沒有底、100＝完全不透明）
 
@@ -245,7 +260,21 @@ opt_extra_large,特大
 opt_weight_auto,自動
 opt_weight_normal,一般
 opt_weight_bold,粗
+# 單位的選項（1.14.0 加）：液體量單位（opt_unit_ml、opt_unit_liter）、電量單位（opt_unit_kj、opt_unit_percent），各語言都寫單位符號
+opt_unit_ml,ml
+opt_unit_liter,L
+opt_unit_kj,kJ
+opt_unit_percent,%
+# 顯示今晚不會運作的原因（1.14.0 改成下拉）：opt_dont_show、opt_reason_one、opt_reason_up_to_two、opt_reason_up_to_three。最多 2 個、3 個＝同時寫好幾個原因（缺電一定排最後）
+opt_reason_one,1 個
+opt_reason_up_to_two,最多 2 個
+opt_reason_up_to_three,最多 3 個
+# 模組的字的選項（1.14.0 加）
+opt_module_text_normal,一般
+opt_module_text_abbreviated,縮寫
 opt_top,上方
+# 下方（1.14.0 加）：名稱位置，名稱自己一個框、貼在物品下方置中（和 opt_top 上下相反）
+opt_bottom,下方
 opt_center,置中
 opt_bottom_left,左下角
 opt_info_box,資訊框
@@ -354,7 +383,10 @@ ui_percent,{0}%
 # ---- 資訊框：按住鍵時畫在物品上的字 ----
 # 資訊框在物品的左下角，很窄：一個物品格 16 單位寬，字高 3.5～6 單位。每條都盡量短。
 
-# 每行的前綴，後面空一格接數值（成品 7）。_short 是一個字，_long 是兩個字的詞。機器的電量那行、反應爐存的電沒有前綴（41kJ、120/250kJ）。
+# 每行的前綴，後面空一格接數值（成品 7）。_short 是一個字，_long 是兩個字的詞。機器的電量那行、反應爐存的電沒有前綴（41kJ、120/250kJ）；電量單位選 % 時機器的電量那行見下面的 info_prefix_power。
+# 電量單位選 % 時機器的電量那行（1.14.0 加：電力 41%；選 kJ 時沒有前綴，41kJ），免得和同一框的純度分不出來。單獨的電池、充能器不加
+info_prefix_power_short,電
+info_prefix_power_long,電力
 # 機器輸出區的成品數
 info_prefix_output_short,成
 info_prefix_output_long,成品
@@ -402,6 +434,19 @@ info_module_effect_overvolted,過載
 info_module_effect_degrading,退化
 info_module_effect_learning_algorithm,自學習
 info_module_effect_negative_feedback,負回饋
+# 模組的縮寫（1.14.0 加，「模組的字」選縮寫）：三個加成（性能、效率、品質）與九種效果，順序照上面的 info_module_effect_*；物品上寫成「側掛 性」／「+90%」或「退化 頂掛」／「性 +32%」
+info_module_abbr_performance,性
+info_module_abbr_efficiency,效
+info_module_abbr_quality,質
+info_module_abbr_premium,優質
+info_module_abbr_inferior,劣質
+info_module_abbr_receiver,接收
+info_module_abbr_top_mount,頂掛
+info_module_abbr_side_mount,側掛
+info_module_abbr_overvolted,過載
+info_module_abbr_degrading,退化
+info_module_abbr_learning_algorithm,自學
+info_module_abbr_negative_feedback,負饋
 # 特殊模組（1.6.1 之後加）：機器專用模組的短名（決定 431 的表）。
 # 精準提取模組掃過DNA資料碟後寫「精準 (特性)」，特性照遊戲的名稱。
 info_special_module_nutrifruit,營養果
@@ -656,3 +701,10 @@ info_liquid_saltpeter,硝石
 info_liquid_catalytic_culture,催化菌
 info_liquid_sulfur,硫磺
 info_liquid_black_powder,火藥
+# 水的等級（1.14.0 加）：主要成分是水、打開「顯示水的等級」時代替「水」（幽靈水 97.2%）。中文寫遊戲的全名
+info_liquid_grade_pure_water,純水
+info_liquid_grade_high_quality_water,優質水
+info_liquid_grade_basewater,基礎水
+info_liquid_grade_ghostwater,幽靈水
+info_liquid_grade_rustwater,鐵鏽水
+info_liquid_grade_gutterflow,溝渠水

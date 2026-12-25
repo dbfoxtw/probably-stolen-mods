@@ -18,9 +18,9 @@ cfg_item_name_tip,"Muestra en azul claro el nombre que le hayas puesto a cualqui
 cfg_always_names,Mostrar siempre los nombres
 cfg_always_names_tip,"Si está activado, los nombres se quedan en pantalla sin pulsar la tecla; el resto de la información sigue necesitando la tecla.\nQué nombres aparecen sigue dependiendo de las tres opciones de nombres de abajo."
 cfg_idle_name_position,Posición de nombres (información oculta)
-cfg_idle_name_position_tip,"Dónde se muestran los nombres cuando solo hay nombres en pantalla, sin pulsar la tecla. Requiere activar «Mostrar siempre los nombres».\nArriba = centrados en la parte superior del objeto\nCentro = en el centro del objeto\nAbajo a la izquierda = en la esquina inferior izquierda del objeto"
+cfg_idle_name_position_tip,"Dónde se muestran los nombres cuando solo hay nombres en pantalla, sin pulsar la tecla. Requiere activar «Mostrar siempre los nombres».\nArriba = centrados en la parte superior del objeto\nCentro = en el centro del objeto\nAbajo = centrados en la parte inferior del objeto\nArriba a la izquierda = en la esquina superior izquierda del objeto\nAbajo a la izquierda = en la esquina inferior izquierda del objeto"
 cfg_name_position,Posición de nombres (información visible)
-cfg_name_position_tip,Dónde se muestran los nombres mientras la tecla muestra la información.\nArriba = centrados en la parte superior del objeto\nCuadro de información = primera línea del cuadro de información
+cfg_name_position_tip,Dónde se muestran los nombres mientras la tecla muestra la información.\nArriba = centrados en la parte superior del objeto\nAbajo = centrados en la parte inferior del objeto\nCuadro de información = primera línea del cuadro de información
 cfg_name_text_size,Tamaño de los nombres
 cfg_name_text_size_tip,"Tamaño de los nombres: Pequeño, Mediano, Grande o Muy grande, los mismos tamaños que «Tamaño del texto»."
 cfg_wrap_names,Ajustar los textos largos
@@ -31,17 +31,26 @@ cfg_one_cell_info_tip,"Qué objetos que ocupan una sola casilla muestran el cuad
 cfg_water_volume,Mostrar volumen de líquido
 # {0} = the volume line as drawn on the info box ("250ml"; an invisible zero-width space sits between the number and ml), {1} = the same line on an empty container ("0ml"); the choices are opt_dont_show, opt_except_empty_containers, opt_always_show (Except empty skips containers with no liquid at all; a container with a tiny bit that rounds to 0ml still shows it)
 cfg_water_volume_tip,"Muestra cuánto líquido tiene un recipiente, por ejemplo, {0}.\nNo mostrar = sin la línea de volumen\nExcepto vacíos = omite los recipientes vacíos, así que si hay línea, hay líquido\nSiempre = los recipientes vacíos también muestran {1}"
+# Liquid volume unit (new in 1.14.0, right below Show liquid volume; greyed out when Show liquid volume is Off): {0}, {1} = the same volume line as drawn on the info box with ml and with L ("3850ml", with the invisible zero-width space before ml, and "3.8L"); the choices are opt_unit_ml, opt_unit_liter. L keeps one decimal at most, rounded down, without a trailing 0 ("20L").
+cfg_liquid_volume_unit,Unidad del volumen de líquido
+cfg_liquid_volume_unit_tip,"La unidad del volumen de líquido. ml = por ejemplo, {0}. L = por ejemplo, {1}, redondeado hacia abajo; menos de 1L se sigue mostrando en ml."
 cfg_water_purity,Mostrar pureza
 # {0}, {1}, {2} = the purity line as drawn on the info box for Whole number, 1 decimal and 2 decimals ("98%", "98.5%", "98.52%": how much of the liquid is its main component); the choices are opt_dont_show, opt_whole_number, opt_one_decimal, opt_two_decimals
-cfg_water_purity_tip,"Muestra cuánto del líquido es su componente principal. En el agua, es la pureza del agua. No se muestra en recipientes vacíos.\nNo mostrar = sin la línea de pureza\nNúmero entero = {0} (no se distingue el aguapura)\n1 decimal = {1}\n2 decimales = {2}"
+cfg_water_purity_tip,"Muestra cuánto del líquido es su componente principal. En el agua, es la pureza del agua. No se muestra en recipientes vacíos.\nNo mostrar = sin la línea de pureza\nNúmero entero = {0}\n1 decimal = {1}\n2 decimales = {2}"
 cfg_liquid_name,Mostrar nombre del líquido
 # Show liquid name (new in 1.12.0, below Show purity): {0}, {1} = the purity line as drawn on the info box with the name before and after the purity ("Water 98.5%", "98.5% Water"; the decimals follow Show purity); the choices are opt_dont_show, opt_before_purity, opt_after_purity
 cfg_liquid_name_tip,Muestra qué líquido es el componente principal. Los nombres largos se abrevian. No se muestra en recipientes vacíos.\nNo mostrar = sin el nombre del líquido\nAntes de la pureza = {0}\nDespués de la pureza = {1}
+# Show water grade (new in 1.14.0, right below Show liquid name; greyed out when Show liquid name is Off): {0} = the purity line as drawn with the water grade ("Ghost 97.2%"; the decimals and the side follow Show purity and Show liquid name). One line per grade below the first sentence when the grade names are shortened (info_liquid_grade_* below; leave them out if every grade is the game's full name).
+cfg_water_grade,Mostrar calidad del agua
+cfg_water_grade_tip,"Si el componente principal es agua, muestra su calidad en lugar de «Agua», por ejemplo, {0}. Los demás líquidos mantienen su nombre.\nPura = Aguapura\nClara = Aguaclara\nA.base = Aguabase\nEspect = Aguaspectral\nHerru. = Aguarrumbre\nA.rrón = Aguarrón"
 cfg_no_filter,Mostrar «Sin filtro» en recipientes para líquidos
 # {0} = the info box's no-filter line (info_reason_no_filter)
 cfg_no_filter_tip,"Los recipientes para líquidos que admiten filtro, como la jarra de agua, muestran «{0}» si no tienen ninguno. No incluye el sistema de acuicultura recirculante."
 cfg_machine_water,Mostrar líquido en máquinas
 cfg_machine_water_tip,"Muestra el líquido dentro de una máquina. Sus líneas también dependen de «Mostrar volumen de líquido», «Mostrar pureza» y «Mostrar nombre del líquido»."
+# Battery charge unit (new in 1.14.0, the top of the Batteries tab; batteries, Rechargers and machines share it): {0} = a battery line with kJ ("41kJ"), {1} = with % ("41%"), {2} = a machine's power line with % and the long prefix ("Pwr 41%"; info_prefix_power_long below); the choices are opt_unit_kj, opt_unit_percent.
+cfg_battery_charge_unit,Unidad de la carga de baterías
+cfg_battery_charge_unit_tip,"La unidad de la carga de las baterías, incluidas las de las máquinas y los cargadores. kJ = energía restante, por ejemplo, {0}. % = parte de la capacidad, por ejemplo, {1}, que en las máquinas se muestra como «{2}». La carga de esta noche y la energía neta siguen en kJ."
 cfg_battery_charge,Mostrar carga de baterías
 cfg_battery_charge_tip,"Muestra cuánta energía le queda a una batería, por ejemplo, 8kJ. Un cargador también muestra la carga de cada batería que tiene dentro."
 cfg_battery_tonight_charge,Mostrar carga de esta noche
@@ -52,8 +61,8 @@ cfg_machine_power_tip,"Muestra la energía que le queda a la batería de una má
 cfg_machine_tonight_net,Mostrar energía neta de esta noche
 cfg_machine_tonight_net_tip,"Muestra cuánto cambiará esta noche la batería de una máquina (lo que se carga menos lo que se gasta), encima de la línea de energía.\nSube: en verde, por ejemplo, +4kJ\nBaja: en naranja, por ejemplo, -8kJ (10d), donde el número entre paréntesis indica cuántos días aguanta la batería a este ritmo\nNo aparece si no va a cambiar o si la línea de energía está en rojo."
 cfg_machine_reason,Mostrar por qué no funcionará esta noche
-# {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full)
-cfg_machine_reason_tip,"Muestra en naranja un motivo breve cuando una máquina no va a funcionar esta noche, por ejemplo, «{0}», «{1}» o «{2}»."
+# {0}, {1}, {2} = three of the reasons below (info_reason_no_input, info_reason_no_power, info_reason_output_full); the choices are opt_dont_show, opt_reason_one, opt_reason_up_to_two, opt_reason_up_to_three (one line each after the first sentence; Up to 2 and Up to 3 share the last line)
+cfg_machine_reason_tip,"Muestra en naranja un motivo breve cuando una máquina no va a funcionar esta noche, por ejemplo, «{0}», «{1}» o «{2}».\nNo mostrar = no se muestra el motivo\n1 motivo = solo el primero; al resolverlo se muestra el siguiente\nHasta 2, Hasta 3 = varias cosas que faltan a la vez"
 cfg_machine_progress,Mostrar progreso de máquinas
 # {0} = 3 days left in the short form ("3d"), {1} = in the long form ("3 días")
 cfg_machine_progress_tip,"Muestra cuántos días le faltan a una máquina, según su velocidad del progreso actual. No se prevén cambios posteriores por efectos de módulos como «Sobrecarga» o «Deterioro». No aparece si no va a funcionar esta noche.\nCortas: {0}\nLargas: {1}"
@@ -119,6 +128,9 @@ cfg_module_bonus_tip,"Muestra la bonificación más alta de un módulo entre ren
 # Module effects to show (new in 1.13.0, right below Show module bonuses; no placeholder): a button that opens a list of the nine effects next to the settings window (the game's effect names, title ui_list_module_effects). The tooltip names the setting above and its choice opt_module_values_effects: use the same words.
 cfg_module_effects_shown,Efectos de módulos que mostrar
 cfg_module_effects_shown_tip,Qué efectos mostrar cuando «Mostrar bonificaciones de módulos» está en «Valores + efectos». Haz clic para abrir la lista.
+# Module text (new in 1.14.0, right below Module effects to show; greyed out when Show module bonuses is Off): {0} = the Side Mount effect line (info_module_effect_side_mount), {1} = a Performance Module's bonus line ("Perf +16%"), {2} = the abbreviated Side Mount and bonus written in one row ("SM Pe +16%"; on the item it is two lines, "SM Pe" and "+16%"). The last line lists every abbreviation (info_module_abbr_* below) that differs from the game's name, in the same order; the choices are opt_module_text_normal, opt_module_text_abbreviated.
+cfg_module_text,Texto de módulos
+cfg_module_text_tip,"Cómo se escriben las bonificaciones y los efectos de los módulos.\nNormal = por ejemplo, {0}, {1}\nAbreviado = por ejemplo, {2}\nRe = Rendimiento, Ef = Eficiencia, Ca = Calidad, Pr = Prémium, In = Inferior, Rc = Receptor, ES = Engaste superior, EL = Engaste lateral, So = Sobrecarga, De = Deterioro, Ap = Algoritmo de aprendizaje, Ne = Negatividad"
 # Special module names (no placeholder): a short name (info_special_module_* below) drawn on modules made for one kind of machine
 cfg_special_module_names,Mostrar nombres de módulos especiales
 cfg_special_module_names_tip,"Muestra los nombres de los módulos hechos para un solo tipo de máquina, como los del modificador de ADN."
@@ -232,6 +244,9 @@ cfg_prefix,Prefijos de línea
 # {0} to {5} = the short prefixes, {6} to {11} = the long ones, in this order:
 # 3 days left, output count, stolen heat, uses left, durability, filter. The separator (", ") is yours to choose for your language.
 cfg_prefix_tip,"Elige palabras cortas o largas al principio de cada línea. Si «Largas» no cabe en el ancho del objeto, ese cuadro de información usa las cortas.\nCortas: {0}, {1}, {2}, {3}, {4}, {5}\nLargas: {6}, {7}, {8}, {9}, {10}, {11}"
+# Info box position (new in 1.14.0, right above Info box opacity; no placeholder): the choices reuse opt_bottom_left and opt_top_left. Names and icons keep their own position settings.
+cfg_info_box_position,Posición del cuadro de información
+cfg_info_box_position_tip,"En qué esquina del objeto va el cuadro de información. Si tapa nombres o iconos, cambia la posición de estos en sus propios ajustes."
 cfg_info_box_opacity,Opacidad del cuadro de información
 cfg_info_box_opacity_tip,Lo opaco que es el recuadro oscuro detrás de los cuadros de información y los nombres. El texto en sí siempre es opaco.\n0 = sin recuadro\n100 = totalmente opaco
 
@@ -250,7 +265,21 @@ opt_extra_large,Muy grande
 opt_weight_auto,Automático
 opt_weight_normal,Normal
 opt_weight_bold,Negrita
+# Unit choices (new in 1.14.0): Liquid volume unit (opt_unit_ml, opt_unit_liter) and Battery charge unit (opt_unit_kj, opt_unit_percent). The unit symbols, the same in every language.
+opt_unit_ml,ml
+opt_unit_liter,L
+opt_unit_kj,kJ
+opt_unit_percent,%
+# Show why a machine won't run tonight (a dropdown since 1.14.0): opt_dont_show, opt_reason_one, opt_reason_up_to_two, opt_reason_up_to_three. Up to 2 / Up to 3 = several reasons at once (not enough power always goes last).
+opt_reason_one,1 motivo
+opt_reason_up_to_two,Hasta 2
+opt_reason_up_to_three,Hasta 3
+# Module text choices (new in 1.14.0).
+opt_module_text_normal,Normal
+opt_module_text_abbreviated,Abreviado
 opt_top,Arriba
+# Bottom (new in 1.14.0): name position, a separate box centered at the bottom of the item (the mirror of opt_top).
+opt_bottom,Abajo
 opt_center,Centro
 opt_bottom_left,Abajo a la izquierda
 opt_info_box,Cuadro de información
@@ -360,6 +389,9 @@ ui_percent,{0} %
 # A 1-cell item fits only about 6 to 8 letters per line. Keep every entry as short as you can.
 
 # Line prefixes ("Salida 7"). _short = one letter, _long = a short abbreviation (no period, like en).
+# A machine's power line when Battery charge unit is % (new in 1.14.0: "Pwr 41%"; with kJ it has no prefix, "41kJ"), so it can't be mistaken for the purity on the same box. Single batteries and Rechargers have no prefix.
+info_prefix_power_short,E
+info_prefix_power_long,Ener
 # Number of items in a machine's output (salida). Short up to 3 letters, long up to 6.
 info_prefix_output_short,Sal
 info_prefix_output_long,Salida
@@ -408,6 +440,19 @@ info_module_effect_overvolted,Sobrecarga
 info_module_effect_degrading,Deterioro
 info_module_effect_learning_algorithm,Aprendizaje
 info_module_effect_negative_feedback,Negatividad
+# Module abbreviations (new in 1.14.0, Module text set to Abbreviated): the three bonus names (performance, efficiency, quality) and the nine effects, in the order of info_module_effect_* above. 2 or 3 letters each (Japanese: 1 or 2 characters), all twelve different; on the item they are written "SM Pe" over "+90%", or "De TM" over "Pe +32%".
+info_module_abbr_performance,Re
+info_module_abbr_efficiency,Ef
+info_module_abbr_quality,Ca
+info_module_abbr_premium,Pr
+info_module_abbr_inferior,In
+info_module_abbr_receiver,Rc
+info_module_abbr_top_mount,ES
+info_module_abbr_side_mount,EL
+info_module_abbr_overvolted,So
+info_module_abbr_degrading,De
+info_module_abbr_learning_algorithm,Ap
+info_module_abbr_negative_feedback,Ne
 # Special modules (new after 1.6.1): short names of the modules made for one kind of machine (the game's item_*_module_*_name, shortened to the word that tells them apart).
 # A Precision Extraction Module that scanned a DNA Data Disk is written "Precision (trait)" with the game's trait name.
 info_special_module_nutrifruit,Nutrifruta
@@ -677,3 +722,10 @@ info_liquid_saltpeter,Nitr.
 info_liquid_catalytic_culture,Catal.
 info_liquid_sulfur,Azufre
 info_liquid_black_powder,Pólv.
+# Water grades (new in 1.14.0): written instead of the water's short name when the main component is water and Show water grade is on ("Ghost 97.2%"). Same rules as the liquid names above (fit one square at the default text size; use the game's mech_condition_* name when it fits, otherwise a keyword), and different from every info_liquid_* name (Base is the alkali).
+info_liquid_grade_pure_water,Pura
+info_liquid_grade_high_quality_water,Clara
+info_liquid_grade_basewater,A.base
+info_liquid_grade_ghostwater,Espect
+info_liquid_grade_rustwater,Herru.
+info_liquid_grade_gutterflow,A.rrón

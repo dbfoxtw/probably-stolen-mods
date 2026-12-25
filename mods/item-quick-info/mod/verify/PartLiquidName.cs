@@ -97,51 +97,51 @@ namespace ProbablyStolenItemQuickInfo.Verify
         static void LiquidWaterLines()
         {
             var w = Bottle("water", "Water");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display())), "水 98.5% / 250ml", "預設（純度前、小數一位）：水 98.5%（水也寫）");
-            Eq(Join(Rules.WaterLines(EnL, w, new Display())), "Water 98.5% / 250ml", "英文：Water 98.5%");
-            Eq(Join(Rules.WaterLines(HansL, w, new Display())), "水 98.5% / 250ml", "簡中：水 98.5%");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { LiquidName = LiquidNameMode.AfterPurity })), "98.5% 水 / 250ml", "純度後：98.5% 水");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { LiquidName = LiquidNameMode.Off })), "98.5% / 250ml", "不顯示名稱：和 1.11.1 一樣");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterGrade = false })), "水 98.5% / 250ml", "預設（純度前、小數一位）：水 98.5%（水也寫）");
+            Eq(Join(Rules.WaterLines(EnL, w, new Display { WaterGrade = false })), "Water 98.5% / 250ml", "英文：Water 98.5%");
+            Eq(Join(Rules.WaterLines(HansL, w, new Display { WaterGrade = false })), "水 98.5% / 250ml", "簡中：水 98.5%");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity })), "98.5% 水 / 250ml", "純度後：98.5% 水");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterGrade = false, LiquidName = LiquidNameMode.Off })), "98.5% / 250ml", "不顯示名稱：和 1.11.1 一樣");
             foreach (var (f, text) in new[] { (PurityFormat.Whole, "98%"), (PurityFormat.TwoDecimals, "98.52%") })
             {
-                Eq(Join(Rules.WaterLines(EnL, w, new Display { WaterPurity = f })), $"Water {text} / 250ml", $"純度前、{f}：位數照顯示純度");
-                Eq(Join(Rules.WaterLines(EnL, w, new Display { WaterPurity = f, LiquidName = LiquidNameMode.AfterPurity })), $"{text} Water / 250ml", $"純度後、{f}");
+                Eq(Join(Rules.WaterLines(EnL, w, new Display { WaterGrade = false, WaterPurity = f })), $"Water {text} / 250ml", $"純度前、{f}：位數照顯示純度");
+                Eq(Join(Rules.WaterLines(EnL, w, new Display { WaterGrade = false, WaterPurity = f, LiquidName = LiquidNameMode.AfterPurity })), $"{text} Water / 250ml", $"純度後、{f}");
             }
             foreach (var mode in new[] { LiquidNameMode.BeforePurity, LiquidNameMode.AfterPurity })
-                Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterPurity = PurityFormat.Off, LiquidName = mode })), "水 / 250ml", $"純度關著、{mode}：名稱單獨一行（前後沒有差別）");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "250ml", "名稱、純度都不顯示：只剩液量");
-            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterPurity = PurityFormat.Off, WaterVolume = WaterVolumeMode.Off })), "水", "只開名稱：只有名稱");
+                Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterGrade = false, WaterPurity = PurityFormat.Off, LiquidName = mode })), "水 / 250ml", $"純度關著、{mode}：名稱單獨一行（前後沒有差別）");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterGrade = false, WaterPurity = PurityFormat.Off, LiquidName = LiquidNameMode.Off })), "250ml", "名稱、純度都不顯示：只剩液量");
+            Eq(Join(Rules.WaterLines(HantL, w, new Display { WaterGrade = false, WaterPurity = PurityFormat.Off, WaterVolume = WaterVolumeMode.Off })), "水", "只開名稱：只有名稱");
             // 空的容器不寫
             var empty = new WaterInfo { VolumeUl = 0, CapacityUl = 250000, ExactVolume = true };
-            Eq(Join(Rules.WaterLines(HantL, empty, new Display())), "0ml", "空瓶：不寫名稱也不寫純度");
-            Eq(Join(Rules.WaterLines(HantL, empty, new Display { WaterPurity = PurityFormat.Off })), "0ml", "空瓶、純度關著：也不寫名稱");
-            Eq(Rules.WaterLines(HantL, empty, new Display { WaterVolume = WaterVolumeMode.ExceptEmpty }).Count, 0, "空瓶、空容器除外：整個沒有");
+            Eq(Join(Rules.WaterLines(HantL, empty, new Display { WaterGrade = false })), "0ml", "空瓶：不寫名稱也不寫純度");
+            Eq(Join(Rules.WaterLines(HantL, empty, new Display { WaterGrade = false, WaterPurity = PurityFormat.Off })), "0ml", "空瓶、純度關著：也不寫名稱");
+            Eq(Rules.WaterLines(HantL, empty, new Display { WaterGrade = false, WaterVolume = WaterVolumeMode.ExceptEmpty }).Count, 0, "空瓶、空容器除外：整個沒有");
             // 成分看不到（「要求有水質掃描器」勾著又沒有）：名稱也不寫
             var hidden = Bottle("water", "Water");
             hidden.PurityHidden = true;
             foreach (var mode in new[] { LiquidNameMode.BeforePurity, LiquidNameMode.AfterPurity })
             {
-                Eq(Join(Rules.WaterLines(HantL, hidden, new Display { LiquidName = mode })), "250ml", $"成分看不到、{mode}：名稱、純度都不寫");
-                Eq(Join(Rules.WaterLines(HantL, hidden, new Display { LiquidName = mode, WaterPurity = PurityFormat.Off })), "250ml", $"成分看不到、純度關著、{mode}：名稱也不寫");
+                Eq(Join(Rules.WaterLines(HantL, hidden, new Display { WaterGrade = false, LiquidName = mode })), "250ml", $"成分看不到、{mode}：名稱、純度都不寫");
+                Eq(Join(Rules.WaterLines(HantL, hidden, new Display { WaterGrade = false, LiquidName = mode, WaterPurity = PurityFormat.Off })), "250ml", $"成分看不到、純度關著、{mode}：名稱也不寫");
             }
             // 其他液體：短名表
-            Eq(Join(Rules.WaterLines(HantL, Bottle("microbe", "Microbes", 7000), new Display())), "微生物 70.0% / 250ml", "微生物（識別值 microbe，字串 key 是 liquid_microbes）");
-            Eq(Join(Rules.WaterLines(EnL, Bottle("alcohol", "Alcohol", 7000), new Display { LiquidName = LiquidNameMode.AfterPurity })), "70.0% Alc. / 250ml",
+            Eq(Join(Rules.WaterLines(HantL, Bottle("microbe", "Microbes", 7000), new Display { WaterGrade = false })), "微生物 70.0% / 250ml", "微生物（識別值 microbe，字串 key 是 liquid_microbes）");
+            Eq(Join(Rules.WaterLines(EnL, Bottle("alcohol", "Alcohol", 7000), new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity })), "70.0% Alc. / 250ml",
                 "Workshop 玩家要的寫法（純度後）：70.0% Alc.");
-            Eq(Join(Rules.WaterLines(HansL, Bottle("alcohol", "酒精", 10000), new Display { LiquidName = LiquidNameMode.AfterPurity })), "100% 酒精 / 250ml", "簡中：100% 酒精");
-            Eq(Join(Rules.WaterLines(HantL, Bottle("black_powder", "Gunpowder"), new Display())), "火藥 98.5% / 250ml", "101 新的火藥（識別值 black_powder）");
+            Eq(Join(Rules.WaterLines(HansL, Bottle("alcohol", "酒精", 10000), new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity })), "100% 酒精 / 250ml", "簡中：100% 酒精");
+            Eq(Join(Rules.WaterLines(HantL, Bottle("black_powder", "Gunpowder"), new Display { WaterGrade = false })), "火藥 98.5% / 250ml", "101 新的火藥（識別值 black_powder）");
             // 認不得的液體寫遊戲的名稱
-            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", "Acetone"), new Display())), "Acetone 98.5% / 250ml", "認不得的識別值：寫遊戲的名稱（停在啟動時的語言）");
-            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", "Acetone"), new Display { WaterPurity = PurityFormat.Off })), "Acetone / 250ml", "認不得、純度關著：遊戲的名稱單獨一行");
-            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", null), new Display())), "98.5% / 250ml", "認不得又沒有遊戲的名稱：只寫純度");
-            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", ""), new Display { WaterPurity = PurityFormat.Off })), "250ml", "認不得、沒有名稱、純度關著：只剩液量");
-            Eq(Join(Rules.WaterLines(HantL, Bottle("Water", "Water"), new Display())), "Water 98.5% / 250ml", "識別值分大小寫（照遊戲）：Water 認不得，寫遊戲的名稱");
+            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", "Acetone"), new Display { WaterGrade = false })), "Acetone 98.5% / 250ml", "認不得的識別值：寫遊戲的名稱（停在啟動時的語言）");
+            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", "Acetone"), new Display { WaterGrade = false, WaterPurity = PurityFormat.Off })), "Acetone / 250ml", "認不得、純度關著：遊戲的名稱單獨一行");
+            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", null), new Display { WaterGrade = false })), "98.5% / 250ml", "認不得又沒有遊戲的名稱：只寫純度");
+            Eq(Join(Rules.WaterLines(HantL, Bottle("modded_acetone", ""), new Display { WaterGrade = false, WaterPurity = PurityFormat.Off })), "250ml", "認不得、沒有名稱、純度關著：只剩液量");
+            Eq(Join(Rules.WaterLines(HantL, Bottle("Water", "Water"), new Display { WaterGrade = false })), "Water 98.5% / 250ml", "識別值分大小寫（照遊戲）：Water 認不得，寫遊戲的名稱");
             // 濾材在最上面：濾材、那一行、液量
             var one = new FilterInfo();
             one.Add(400, 400);
-            Eq(Join(Rules.WaterLines(HantL, Bottle("water", "Water"), new Display(), one)), "濾材 400 / 水 98.5% / 250ml", "水罐：濾材、名稱與純度、液量");
+            Eq(Join(Rules.WaterLines(HantL, Bottle("water", "Water"), new Display { WaterGrade = false }, one)), "濾材 400 / 水 98.5% / 250ml", "水罐：濾材、名稱與純度、液量");
             Eq(Display.AllOff().LiquidName, LiquidNameMode.Off, "全關的一份：液體名稱也關");
-            Eq(new Display().LiquidName, LiquidNameMode.BeforePurity, "Display 的預設：純度前");
+            Eq(new Display { WaterGrade = false }.LiquidName, LiquidNameMode.BeforePurity, "Display 的預設：純度前");
         }
 
         /// <summary>機器裡的液體（一樣寫，跟著「顯示機器裡的液體」）。</summary>
@@ -149,10 +149,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
         {
             var m = new MachineInfo { Power = PowerKind.Battery, Energy = 87, Water = Bottle("water", "Water", 9950, 4000000) };
             m.Water.CapacityUl = 4000000;
-            Eq(Join(Rules.MachineLines(HantL, m, new Display())), "水 99.5% / 4000ml / 87kJ", "淨水器裡的水：水 99.5%");
-            Eq(Join(Rules.MachineLines(HantL, m, new Display { LiquidName = LiquidNameMode.AfterPurity })), "99.5% 水 / 4000ml / 87kJ", "純度後");
-            Eq(Join(Rules.MachineLines(HantL, m, new Display { MachineWater = false })), "87kJ", "關「顯示機器裡的液體」：名稱也不寫");
-            Eq(Join(Rules.MachineLines(HantL, m, new Display { WaterPurity = PurityFormat.Off, WaterVolume = WaterVolumeMode.Off })), "水 / 87kJ", "機器裡只開名稱");
+            Eq(Join(Rules.MachineLines(HantL, m, new Display { WaterGrade = false })), "水 99.5% / 4000ml / 87kJ", "淨水器裡的水：水 99.5%");
+            Eq(Join(Rules.MachineLines(HantL, m, new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity })), "99.5% 水 / 4000ml / 87kJ", "純度後");
+            Eq(Join(Rules.MachineLines(HantL, m, new Display { WaterGrade = false, MachineWater = false })), "87kJ", "關「顯示機器裡的液體」：名稱也不寫");
+            Eq(Join(Rules.MachineLines(HantL, m, new Display { WaterGrade = false, WaterPurity = PurityFormat.Off, WaterVolume = WaterVolumeMode.Off })), "水 / 87kJ", "機器裡只開名稱");
         }
 
         /// <summary>假的量字：一個字 2.5 單位（「水 98.5%」7 個字＝17.5，比一格寬的 14.65 寬；「Water 98.5%」11 個字＝27.5，兩格寬 30.65 放得下）。</summary>
@@ -171,39 +171,39 @@ namespace ProbablyStolenItemQuickInfo.Verify
         {
             const float One = 16f - 2f * 0.675f, Two = 32f - 2f * 0.675f;
             var w = Bottle("water", "Water");
-            Eq(Join(LayOut(Rules.WaterLines(HantL, w, new Display()), One)), "水 / 98.5% / 250ml", "一格寬（小瓶 1x2）：名稱自己一行，三行（純度前：名稱在上）");
-            Eq(Join(LayOut(Rules.WaterLines(HantL, w, new Display { LiquidName = LiquidNameMode.AfterPurity }), One)), "98.5% / 水 / 250ml", "一格寬、純度後：名稱在純度下面");
-            Eq(Join(LayOut(Rules.WaterLines(EnL, w, new Display()), Two)), "Water 98.5% / 250ml", "兩格寬：同一行");
-            Eq(Join(LayOut(Rules.WaterLines(EnL, Bottle("synaprest", "Synaprest"), new Display { WaterPurity = PurityFormat.TwoDecimals }), Two)), "Synap. / 98.52% / 250ml",
+            Eq(Join(LayOut(Rules.WaterLines(HantL, w, new Display { WaterGrade = false }), One)), "水 / 98.5% / 250ml", "一格寬（小瓶 1x2）：名稱自己一行，三行（純度前：名稱在上）");
+            Eq(Join(LayOut(Rules.WaterLines(HantL, w, new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity }), One)), "98.5% / 水 / 250ml", "一格寬、純度後：名稱在純度下面");
+            Eq(Join(LayOut(Rules.WaterLines(EnL, w, new Display { WaterGrade = false }), Two)), "Water 98.5% / 250ml", "兩格寬：同一行");
+            Eq(Join(LayOut(Rules.WaterLines(EnL, Bottle("synaprest", "Synaprest"), new Display { WaterGrade = false, WaterPurity = PurityFormat.TwoDecimals }), Two)), "Synap. / 98.52% / 250ml",
                 "兩格寬、兩位小數、長的短名（Synap. 98.52% 放不下）：照同一條規則拆");
-            Eq(Join(LayOut(Rules.WaterLines(EnL, Bottle("synaprest", "Synaprest"), new Display()), Two)), "Synap. 98.5% / 250ml", "兩格寬、一位小數：放得下");
+            Eq(Join(LayOut(Rules.WaterLines(EnL, Bottle("synaprest", "Synaprest"), new Display { WaterGrade = false }), Two)), "Synap. 98.5% / 250ml", "兩格寬、一位小數：放得下");
             // 剛好等寬算放得下：「Water 98.5%」27.5
-            Eq(Join(LayOut(Rules.WaterLines(EnL, w, new Display()), 27.5f)), "Water 98.5% / 250ml", "剛好等寬：不拆");
-            Eq(Join(LayOut(Rules.WaterLines(EnL, w, new Display()), 27.4f)), "Water / 98.5% / 250ml", "窄一點：拆");
+            Eq(Join(LayOut(Rules.WaterLines(EnL, w, new Display { WaterGrade = false }), 27.5f)), "Water 98.5% / 250ml", "剛好等寬：不拆");
+            Eq(Join(LayOut(Rules.WaterLines(EnL, w, new Display { WaterGrade = false }), 27.4f)), "Water / 98.5% / 250ml", "窄一點：拆");
             // 量不到物品寬（無限大）：不拆
-            var lines = Rules.WaterLines(HantL, w, new Display());
+            var lines = Rules.WaterLines(HantL, w, new Display { WaterGrade = false });
             Check(ReferenceEquals(Rules.SplitLiquidNames(lines, float.PositiveInfinity, (s, r) => FakeWidth(s)), lines), "量不到物品寬：不拆、回原本那份");
             Check(ReferenceEquals(Rules.SplitLiquidNames(lines, Two, (s, r) => FakeWidth(s)), lines), "放得下：回原本那份（不配置）");
             // 拆出來的兩段：短名表的名稱那段不換行（1.13.0，1.12.0 是照長文字換行），純度那段不換；顏色白
-            var split = Rules.SplitLiquidNames(Rules.WaterLines(HantL, w, new Display()), One, (s, r) => FakeWidth(s));
+            var split = Rules.SplitLiquidNames(Rules.WaterLines(HantL, w, new Display { WaterGrade = false }), One, (s, r) => FakeWidth(s));
             Check(split[0].Text == "水" && !split[0].Wraps && split[0].Kind == LineKind.Normal && split[1].Text == "98.5%" && !split[1].Wraps && split.All(l => l.Color == LineColor.White),
                 "拆開：短名表的名稱那段不換行、純度那段不換、都白字");
-            var splitAfter = Rules.SplitLiquidNames(Rules.WaterLines(HantL, w, new Display { LiquidName = LiquidNameMode.AfterPurity }), One, (s, r) => FakeWidth(s));
+            var splitAfter = Rules.SplitLiquidNames(Rules.WaterLines(HantL, w, new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity }), One, (s, r) => FakeWidth(s));
             Check(splitAfter[0].Text == "98.5%" && !splitAfter[0].Wraps && splitAfter[1].Text == "水" && !splitAfter[1].Wraps, "純度後拆開：純度在上、名稱在下，都不換行（短名）");
-            var splitUnknown = Rules.SplitLiquidNames(Rules.WaterLines(EnL, Bottle("modded_mix", "Acid Rain Mix"), new Display { LiquidName = LiquidNameMode.AfterPurity }), One, (s, r) => FakeWidth(s));
+            var splitUnknown = Rules.SplitLiquidNames(Rules.WaterLines(EnL, Bottle("modded_mix", "Acid Rain Mix"), new Display { WaterGrade = false, LiquidName = LiquidNameMode.AfterPurity }), One, (s, r) => FakeWidth(s));
             Check(splitUnknown[0].Text == "98.5%" && !splitUnknown[0].Wraps && splitUnknown[1].Text == "Acid Rain Mix" && splitUnknown[1].Wraps,
                 "純度後拆開、認不得的液體：名稱在下、照長文字換行");
             // 認不得的液體的長名稱：拆開以後名稱照長文字換行，「98.52%」（6 個字 15，比 14.65 寬）不從中間斷
-            var longName = LayOut(Rules.WaterLines(EnL, Bottle("modded_mix", "Acid Rain Mix"), new Display { WaterPurity = PurityFormat.TwoDecimals }), One);
+            var longName = LayOut(Rules.WaterLines(EnL, Bottle("modded_mix", "Acid Rain Mix"), new Display { WaterGrade = false, WaterPurity = PurityFormat.TwoDecimals }), One);
             Eq(Join(longName), "Acid Rain Mix / 98.52% / 250ml", "認不得的長名稱：拆兩行（還沒換行）");
             Eq(Join(Rules.WithWrappedLines(longName, One, (s, r) => FakeWidth(s))), "Acid / Rain / Mix / 98.52% / 250ml", "長文字換行開著：名稱那段換行、純度伸出去不斷");
             // 不牽連同一框有前綴的行：贓物的熱度照舊只換短、不拆
-            var stolen = Rules.WithExtras(Rules.WaterLines(HantL, w, new Display()), HantL, new ItemExtras { Stolen = true, Heat = 45 }, new Display());
+            var stolen = Rules.WithExtras(Rules.WaterLines(HantL, w, new Display { WaterGrade = false }), HantL, new ItemExtras { Stolen = true, Heat = 45 }, new Display { WaterGrade = false });
             Eq(Join(stolen), "熱度 45% / 水 98.5% / 250ml", "贓物的小瓶：熱度在最上面");
             Eq(Join(LayOut(stolen, One)), "熱 45% / 水 / 98.5% / 250ml", "一格寬：熱度照決定 48 換短（不拆兩行），只有液體那行拆");
             Eq(Rules.ChooseForm(new List<Line> { Rules.LiquidLine("Synap.", "98.52%", LiquidNameMode.BeforePurity, true).Value }, One, FakeWidth), LabelForm.Normal,
                 "液體那行不觸發 ChooseForm（沒有前綴、長短一樣）");
-            Eq(Join(Rules.Rows(Rules.WaterLines(HantL, w, new Display()), LabelForm.Split)), "水 98.5% / 250ml", "Rows 的拆兩行不拆液體那行（只拆有前綴的）");
+            Eq(Join(Rules.Rows(Rules.WaterLines(HantL, w, new Display { WaterGrade = false }), LabelForm.Split)), "水 98.5% / 250ml", "Rows 的拆兩行不拆液體那行（只拆有前綴的）");
         }
 
         /// <summary>Strings 的短名表與查法。</summary>
@@ -242,7 +242,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             var want = new HashSet<string>(Rules.LiquidIds.Select(id => "info_liquid_" + id));
             foreach (var l in AllLangs)
             {
-                var keys = csvs[l].Keys.Where(k => k.StartsWith("info_liquid_", StringComparison.Ordinal)).ToList();
+                // 1.14.0 的水的等級（info_liquid_grade_*）另外算，不在短名表裡
+                var keys = csvs[l].Keys.Where(k => k.StartsWith("info_liquid_", StringComparison.Ordinal) && !k.StartsWith("info_liquid_grade_", StringComparison.Ordinal)).ToList();
                 Check(keys.Count == 41 && want.SetEquals(keys), $"{l}.csv 剛好有 41 個 info_liquid_*，和 Rules.LiquidIds 一樣");
                 var names = Rules.LiquidIds.Select(id => csvs[l].TryGetValue("info_liquid_" + id, out var v) ? v : null).ToList();
                 Check(names.All(n => !string.IsNullOrWhiteSpace(n) && n == n.Trim() && !n.Contains('\n')), $"{l} 每個短名都有字、一行");
@@ -342,7 +343,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(def.Index, SettingDefs.ShowWaterPurity.Index + 1, "排在顯示純度下面");
             Check(def.OldTrue < 0 && def.OldFalse < 0, "新的 key，沒有以前的開關值要搬");
             Check(!SettingDefs.AffectsSnapshot(def), "不影響全店快照（只多資訊框的字）");
-            Check(SettingDefs.TipReadsSettings(def) && SettingDefs.All.Count(SettingDefs.TipReadsSettings) == 1, "說明跟著別的設定的只有它（例子照顯示純度的位數）");
+            Check(SettingDefs.TipReadsSettings(def) && SettingDefs.All.Count(SettingDefs.TipReadsSettings) == 2 && SettingDefs.TipReadsSettings(SettingDefs.ShowWaterGrade),
+                "說明跟著別的設定的：它（例子照顯示純度的位數）與 1.14.0 的顯示水的等級");
             var problems = new List<string>();
             Eq(SettingValues.Parse(new Dictionary<string, string>(), problems).Get(def), 1, "舊的 settings.json 沒有這個 key：預設純度前");
             Eq(problems.Count, 0, "沒有 key：不算問題");
@@ -381,7 +383,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                             $"{l} 顯示純度＝{format}：例子是「{water} {text}」「{text} {water}」");
                         Check(!tip.Contains('{'), $"{l} {format}：說明填完");
                         // 和資訊框畫的字一樣（同一瓶 98.52% 的水，純度照說明用的位數）
-                        var d = new Display { WaterPurity = format == PurityFormat.Off ? PurityFormat.OneDecimal : format };
+                        var d = new Display { WaterGrade = false, WaterPurity = format == PurityFormat.Off ? PurityFormat.OneDecimal : format };
                         string box = Rules.WaterLines(s, Bottle("water", "Water"), d)[0].Text;
                         d.LiquidName = LiquidNameMode.AfterPurity;
                         string boxAfter = Rules.WaterLines(s, Bottle("water", "Water"), d)[0].Text;
@@ -475,8 +477,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(read.Contains("for (int i = 0; i < liquids.Count; i++) pick.Add(TagInt(c, liquids[i].currentPart));"), "ReadWater：照遊戲的清單順序加（平手時前面的贏）");
             // AddWater：名稱照設定、經 Strings.LiquidName；條件和純度一樣
             string add = Body(rules, "static void AddWater(List<Line> lines, Strings s, WaterInfo w, Display d)");
-            Check(add.Contains("if (w.VolumeUl > 0 && !w.PurityHidden)") && add.Contains("s.LiquidName(w.MainId, w.MainName)") && add.Contains("LiquidLine(name, purity, d.LiquidName, LiquidIndex(w.MainId) >= 0)"),
-                "AddWater：空容器、成分看不到時都不寫；名稱經 Strings.LiquidName（換語言時才建的表）");
+            Check(add.Contains("if (w.VolumeUl > 0 && !w.PurityHidden)") && add.Contains("LiquidNameText(s, w, d.WaterGrade)") && add.Contains("LiquidLine(name, purity, d.LiquidName, LiquidIndex(w.MainId) >= 0)"),
+                "AddWater：空容器、成分看不到時都不寫；名稱經 Rules.LiquidNameText（Strings.LiquidName 換語言時才建的表；1.14.0 起水的等級）");
             // LabelRenderer：選完排法以後、排行之前拆；量字的閉包在小方法裡
             string fill = Body(renderer, "static void FillInfo(");
             int choose = fill.IndexOf("form = ChooseFormFor(", StringComparison.Ordinal);

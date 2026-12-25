@@ -1,5 +1,33 @@
 # 版本紀錄（Changelog）
 
+## v1.14.0（2026-12-26）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 水改寫等級：純水、優質水、基礎水、幽靈水、鐵鏽水、溝渠水，例如 `幽靈水 97.2%`；純度不到 35% 的沒有等級，照寫「水」。機器裡的水也是。新設定「顯示水的等級」（液體頁，「顯示液體名稱」下面），預設開；關掉就都寫「水」。
+- 新設定「液體量單位」（液體頁）：ml（預設）／L。選 L 時滿 1 公升的寫 L，不進位，例如 `3.8L`；不到 1 公升的照寫 ml。
+- 新設定「電量單位」（電池頁最上面）：kJ（預設）／%，電池、充能器、機器一起換；機器上寫成 `電力 41%`。今晚會充多少電、今晚的電力收支和反應爐存的電照舊寫 kJ。
+- 「顯示今晚不會運作的原因」從開關改成四選一：不顯示／1 個（預設）／最多 2 個／最多 3 個，選最多 2 個或 3 個時，同時缺好幾樣會一起寫，缺電排在最後，一定會寫到。更新前開著的是「1 個」、關著的是「不顯示」。
+- 新設定「資訊框位置」（一般頁）：左下角（預設）／左上角。
+- 兩個「名稱位置」都多了「下方」，「資訊框未顯示時」另外多了「左上角」。
+- 新設定「模組的字」（物品頁，「顯示哪些模組效果」下面）：一般（預設）／縮寫。選「縮寫」時加成和效果用簡短的寫法，只有一種效果時和加成的名稱同一行，效果是淡藍字（劣質、過載、退化照舊橘字），例如 `側掛 性` 和下一行的 `+16%`。
+- 設定視窗的 11 個分頁改成在左邊由上往下排，不用再按 ◀ ▶；一頁看得到 9 個設定（以前 7 個）。
+- 修正：英文這類語言，「文字大小」選「大」或「特大」時，模組效果的長單字（例如 `Overcharged`）會從中間切開。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- Water shows its grade: Pure, HQ (High-Quality), BaseW (Basewater), Ghost, Rust or Gutter (Gutterflow), e.g. `Ghost 97.2%`; below 35% purity there's no grade, so it still says `Water`. This includes water in machines. New setting Show water grade (Liquids tab, below Show liquid name), on by default; turn it off to always show `Water`.
+- New setting Liquid volume unit (Liquids tab): ml (default) / L. With L, volumes of 1 liter and up are shown in L, rounded down, e.g. `3.8L`; less than 1 liter still shows in ml.
+- New setting Battery charge unit (top of the Batteries tab): kJ (default) / %, for batteries, Rechargers and machines alike; machines show it as `Pwr 41%`. Tonight's charge, tonight's net energy and a reactor's stored charge stay in kJ.
+- Show why a machine won't run tonight is now a choice of four instead of a switch: Off / 1 reason (default) / Up to 2 / Up to 3. Up to 2 and Up to 3 list several missing things at once; No power goes last and always gets a spot. If it was on before updating, it's 1 reason now; if it was off, it's Off.
+- New setting Info box position (General tab): Bottom left (default) / Top left.
+- Both Name position settings have a new choice, Bottom, and Name position (info box hidden) also has Top left.
+- New setting Module text (Items tab, below Module effects to show): Normal (default) / Abbreviated. Abbreviated uses short forms for bonuses and effects; effects are light blue (Inferior, Overcharged and Degrading stay orange), and a single effect shares a line with the bonus's name, e.g. `SM Pe` with `+16%` on the next line.
+- The settings window's 11 tabs are now listed on the left, so there's no more ◀ ▶, and a tab shows 9 settings at once (it used to be 7).
+- Fixed: with Text size set to Large or Extra large, long words in module effect names (e.g. `Overcharged`) were split in the middle.
+
 ## v1.13.1（2026-12-25）
 
 對應遊戲版本：正式版 1.0（VERSION 102-REV2）
