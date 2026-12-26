@@ -64,6 +64,11 @@ namespace ProbablyStolenWindowTabs
         static Vector2 _pressMouse;
         static TabStrip _pressStrip;
         static int _pressId;
+        /// <summary>
+        /// 這次按著分頁時移過拖曳門檻、但因為設定「鎖住時固定分頁順序」與那組鎖住而沒有開始拖（2.9.0 起）。
+        /// 放開時照 Rules.TabReleaseClicks：沒移動過照舊是點一下；移動過要游標還在同一個分頁上才算點。按下時與 EndDrag 清掉。
+        /// </summary>
+        static bool _pressMoved;
         static GhostTab _ghost;
         /// <summary>按下時滑鼠底下最上面的視窗與它的位置：之後它在動＝遊戲在拖它。</summary>
         static PixelWindow _pressWindow;
@@ -196,6 +201,32 @@ namespace ProbablyStolenWindowTabs
         static bool _prunePending;
         static int? _pruneCounter;
         static string _pruneKey;
+        /// <summary>
+        /// 存檔的物品編號計數器（2.9.0 起，只給讀檔的摘要用）：讀檔前（ModHook.OnGameLoadedEarly，PlayerStore.LoadGame 讀回
+        /// playerStore 之後、解碼物品之前）的 currentUniqueId，就是存檔裡寫的那個。讀檔後的計數器（_pruneCounter）比它大約多出物品數
+        /// （解碼時每件物品先發一個新號、再換回存檔的編號），存檔之後才生、沒存檔就讀回來的東西編號多半落在兩者之間，
+        /// PruneStale 不丟（門檻偏大是已知不改），摘要用這個分出「存檔之後才有的」（Rules.CreatedAfterSave）。
+        /// 沒記到是 null（摘要不分兩種）。和 _pruneCounter 同時清掉（ClearPrune：整理完、換了一槽、回主選單）；OnGameLoaded 不清它。
+        /// </summary>
+        static int? _savedCounter;
+
+        /// <summary>
+        /// 讀檔前（ModHook.OnGameLoadedEarly，WindowTabsMod.Init 訂閱）：記下存檔的物品編號計數器（_savedCounter），只給讀檔的摘要用。
+        /// 出錯只記一次、當成沒記到，不影響讀檔。
+        /// </summary>
+        internal static void OnGameLoadedEarly()
+        {
+            try
+            {
+                var ps = GameState.Store();
+                _savedCounter = ps != null ? ps.currentUniqueId : (int?)null;
+            }
+            catch (Exception e)
+            {
+                _savedCounter = null;
+                LogOnce("讀檔前記下存檔的物品編號計數器", e);
+            }
+        }
 
         /// <summary>
         /// 遊戲讀完存檔（ModHook.OnGameLoadedLate，WindowTabsMod.Init 訂閱）：重讀這場遊戲的分頁組，
@@ -242,11 +273,65 @@ namespace ProbablyStolenWindowTabs
                 if (ps == null) return;
                 counter = ps.currentUniqueId;
             }
+            int? saved = _savedCounter; // ClearPrune 會清掉，摘要要用先拿出來
             ClearPrune();
+            int groupsBefore = r.Groups.Count;
             int n = r.PruneStale(counter);
+            LogLoadSummary(r, n, groupsBefore - r.Groups.Count, saved);
             if (n == 0) return;
             WindowTabsMod.DebugLog($"讀檔：丟掉分頁組裡 {n} 個存檔裡還沒有的編號（計數器 {counter}）");
             Persist(r);
+        }
+
+        /// <summary>
+        /// 讀檔的 log 摘要（2.9.0 起）：玩家版也寫，每次讀檔整理完（PrunePending）一行：第幾槽、整理後幾組幾頁（鎖住幾組）、
+        /// 丟掉幾個編號（檔案裡不合理的、存檔裡還沒有的分開寫）、剩不到兩頁拿掉幾組、不在店裡的組員（存檔之後才有的與其他分開）。
+        /// 句子在 Rules.LoadSummary。stale／staleGroups：這次 PruneStale 丟的編號與因此解散的組；檔案裡不合理的與 Normalize 拿掉的組
+        /// 從 TabRecord.Loaded 拿；saved：存檔的計數器（_savedCounter，沒記到是 null）。
+        /// 出錯只記一次、不往外丟：摘要失敗不能影響讀檔後的整理（接著還要寫檔）。
+        /// </summary>
+        static void LogLoadSummary(TabRecord r, int stale, int staleGroups, int? saved)
+        {
+            try
+            {
+                var note = r.Loaded ?? new LoadNote();
+                int groups = 0, pages = 0, locked = 0;
+                foreach (var g in r.Groups)
+                {
+                    if (g == null) continue;
+                    groups++;
+                    pages += g.Members.Count;
+                    if (g.Locked) locked++;
+                }
+                var notInStore = groups > 0 ? NotInStore(r) : new List<int>();
+                WindowTabsMod.Log.Msg(Rules.LoadSummary(r.Slot, note.OtherRun, groups, pages, locked, note.BadIds, stale, note.DroppedGroups + staleGroups,
+                                                        notInStore, saved));
+            }
+            catch (Exception e) { LogOnce("記讀檔的摘要", e); }
+        }
+
+        /// <summary>
+        /// 店裡找不到物品的組員編號（照組與分頁的順序；讀檔的摘要用，只在讀檔這一次算）；店裡的物品列不出來（null 或例外）回傳 null。
+        /// 讀檔事件（ModHook.OnGameLoadedLate）在遊戲把存檔的物品全部解碼完才觸發（查過遊戲的讀檔順序），
+        /// 這時列得到全部。直接叫 GameWindows.StoreItems、不經過 Items：不動 _items 與它的快取時間（_itemsAt），
+        /// 之後 Tick 照原本的節奏重抓、重取名字與編號。只看店裡的物品、不看開著的視窗（Alive 會算開著的）：
+        /// 組員一定是店裡自己的物品，視窗開著的組員照樣在清單裡。分頁檔讀不了、等 Tick 重讀成功才整理時，算的是那時的清單。
+        /// 賣掉、丟掉、帶出門的箱子一直留在組裡（只是不顯示），玩久的存檔有不在店裡的組員是正常的。
+        /// </summary>
+        static List<int> NotInStore(TabRecord r)
+        {
+            Dictionary<int, GameItem> map;
+            try { map = GameWindows.StoreItems(out _); }
+            catch { return null; }
+            if (map == null) return null;
+            var ids = new List<int>();
+            foreach (var g in r.Groups)
+            {
+                if (g == null) continue;
+                foreach (var id in g.Members)
+                    if (!map.ContainsKey(id)) ids.Add(id);
+            }
+            return ids;
         }
 
         /// <summary>不用再整理失效的編號了（整理完、換了一槽、回主選單）。</summary>
@@ -255,6 +340,7 @@ namespace ProbablyStolenWindowTabs
             _prunePending = false;
             _pruneCounter = null;
             _pruneKey = null;
+            _savedCounter = null;
         }
 
         /// <summary>這一份分頁組是哪一場遊戲（槽位|runID）：Record 換槽、讀檔後整理比對都用它。</summary>
@@ -597,6 +683,7 @@ namespace ProbablyStolenWindowTabs
                         _pressStrip = strip;
                         _pressId = strip.Spec.Ids[index];
                         _pressMouse = mouse;
+                        _pressMoved = false;
                         strip.Window.ToFront(false); // 分頁吃掉了按下的事件，遊戲不會自己把視窗拉到最上面
                         break;
                     }
@@ -612,10 +699,21 @@ namespace ProbablyStolenWindowTabs
                     if (!_pressStrip.Alive || !_pressStrip.Window.IsVisible()) { EndDrag(); break; }
                     if (!held)
                     {
-                        try { ClickTab(r, _pressStrip, _pressId); }
+                        try { ReleasePressedTab(r, mouse); }
                         finally { EndDrag(); }
                     }
-                    else if ((mouse - _pressMouse).magnitude > Rules.DragThresholdPixels) StartTabDrag(mouse);
+                    else if ((mouse - _pressMouse).magnitude > Rules.DragThresholdPixels)
+                    {
+                        // 鎖住時固定分頁順序（2.9.0 起）：設定開著、那組鎖住就不開始拖，留在 PressTab，不出影子、不顯示任何東西；
+                        // 每幀照樣再看（途中鎖不算數了就照舊開始拖）。KeepOrderBlocks 先看設定（便宜），關著時不算鎖，和 2.8.2 一樣
+                        if (Rules.TabDragStarts(true, KeepOrderBlocks(r))) StartTabDrag(mouse);
+                        else if (!_pressMoved)
+                        {
+                            // 這次按著第一次被擋時記一行，不每幀記
+                            _pressMoved = true;
+                            if (WindowTabsMod.Debug) WindowTabsMod.DebugLog($"按著分頁 {Name(_pressId)} 移動：那組鎖住了，設定「鎖住時固定分頁順序」開著，不能拖");
+                        }
+                    }
                     break;
                 case Mode.DragTab:
                 {
@@ -878,6 +976,54 @@ namespace ProbablyStolenWindowTabs
         }
 
         /// <summary>
+        /// 按著分頁放開（PressTab，沒有開始拖）：沒移動過照舊是點一下、切到那頁。移動過（鎖住時固定分頁順序擋下的，2.9.0 起）
+        /// 要游標還在同一個分頁上才當成點了那頁（手抖也點得到）：射線打到的第一個是按下的那條分頁條、那格是按下的那頁；
+        /// 被別的視窗蓋住、鏈條小分頁（ChainIndex 是負的）、別的分頁都不算，放在別的地方什麼都不做（Rules.TabReleaseClicks）。
+        /// 很快甩一下時，最後一個還按著的幀移動不到門檻、放開這一幀才超過，按著時沒被擋過（_pressMoved 是 false）：
+        /// 這一幀補算一次距離，超過門檻而且設定擋得下（KeepOrderBlocks）也算移動過（Rules.TabReleaseMoved）；設定關著或沒鎖時照舊是點一下。
+        /// </summary>
+        static void ReleasePressedTab(TabRecord r, Vector2 mouse)
+        {
+            bool past = !_pressMoved && (mouse - _pressMouse).magnitude > Rules.DragThresholdPixels;
+            bool moved = Rules.TabReleaseMoved(_pressMoved, past, past && KeepOrderBlocks(r));
+            bool overSame = false;
+            if (moved)
+            {
+                var (strip, index) = RaycastTab(mouse, false);
+                overSame = ReferenceEquals(strip, _pressStrip) && strip.Spec != null && index >= 0 && index < strip.Spec.Ids.Count && strip.Spec.Ids[index] == _pressId;
+            }
+            bool click = Rules.TabReleaseClicks(moved, overSame);
+            if (moved && WindowTabsMod.Debug)
+                WindowTabsMod.DebugLog($"放開分頁 {Name(_pressId)}（鎖住時固定分頁順序，沒有拖{(_pressMoved ? "" : "；放開這一幀才移過門檻")}）：" +
+                                       $"{(click ? "還在同一個分頁上，當成點了那頁" : "不在同一個分頁上，什麼都不做")}");
+            if (click) ClickTab(r, _pressStrip, _pressId);
+        }
+
+        /// <summary>
+        /// 設定「鎖住時固定分頁順序」擋不擋這次按著的分頁（2.9.0 起，Rules.KeepOrderBlocks）：按著移過門檻時（PressTab）與放開時補算
+        /// （ReleasePressedTab）都用這一支。先看設定（便宜），關著時不算鎖；鎖的判斷和 DragTab 同一個（LockHolds）。
+        /// </summary>
+        static bool KeepOrderBlocks(TabRecord r)
+        {
+            bool keepOrder = KeepOrderSetting();
+            return Rules.KeepOrderBlocks(keepOrder, keepOrder && LockHolds(r.Find(_pressId), OwnerId(_pressStrip.Window)));
+        }
+
+        /// <summary>
+        /// 鎖住時固定分頁順序的設定（2.9.0 起）。讀設定出錯時當作關著（照舊能在鎖住的組裡重排）、只記一次：
+        /// 不能讓例外一路丟到 Tick 的 catch，那裡會 EndDrag，變成每次按著分頁都被取消（照 FadeSetting）。
+        /// </summary>
+        static bool KeepOrderSetting()
+        {
+            try { return Settings.KeepOrderWhenLocked; }
+            catch (Exception e)
+            {
+                LogOnce("讀鎖住時固定分頁順序的設定", e);
+                return false;
+            }
+        }
+
+        /// <summary>
         /// 合併時變透明的設定（2.7.0 起）。讀設定出錯時當作關著、只記一次：不能讓例外一路丟到 Tick 的 catch，
         /// 那裡會 EndDrag，變成每次拖視窗都被取消。
         /// </summary>
@@ -901,6 +1047,7 @@ namespace ProbablyStolenWindowTabs
             _mode = Mode.Idle;
             _pressStrip = null;
             _pressId = 0;
+            _pressMoved = false;
             _pressWindow = null;
             _pressOnTitle = false;
             _seekTarget = false;
@@ -1067,7 +1214,7 @@ namespace ProbablyStolenWindowTabs
         /// 所以「在矩形範圍裡卻沒打到」＝這個視窗在這點是透明的。101-Rev2 起機器視窗多列面板的缺角就是這樣
         /// （遊戲在背景上掛 MachineryRaycastHoles，缺角那塊不接射線，看得到、點得到底下的視窗）。
         /// 不引用 MachineryRaycastHoles 與 MachineryPanelRow.EmptyAreas：Steam 預設分支（100-Rev13）沒有，Mono 編譯到就丟例外。
-        /// 預設分支上分頁視窗的背景整塊接射線，結果和矩形一樣：機器樣式的背景擺成整個視窗大、raycastTarget＝canMove（MachineryValidate）；
+        /// 預設分支上分頁視窗的背景整塊接射線，結果和矩形一樣：機器樣式的背景擺成整個視窗大、raycastTarget＝canMove || forceRaycast（MachineryValidate）；
         /// 舊樣式的背景少上緣 2 單位，但 raycastPadding 上緣 −2 補回來（Validate），也是整塊。
         /// 回傳 false＝這次的射線不能用，呼叫的人照矩形算（和 2.8.1 一樣）：沒有 EventSystem、射線出錯，或射線什麼都沒打到。
         /// 通常只剩前兩種：拖視窗時被拖的視窗、拖分頁時擋板（影子建得起來的話，GhostTab.Create）在游標底下、打得到。

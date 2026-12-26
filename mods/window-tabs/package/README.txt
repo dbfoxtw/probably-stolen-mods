@@ -3,9 +3,9 @@ Probably Stolen 視窗分頁 mod（Window Tabs） v{version}
 
 把店裡的箱子、機器視窗疊成一個有分頁的視窗：抓著一個視窗的標題列拖到另一個視窗的標題列上
 就合併成分頁，點分頁切換，把分頁拖出來就拆開。
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs
  或 https://github.com/dbfoxtw/probably-stolen-mods/issues）。
 
@@ -38,7 +38,7 @@ ModData\dbfoxtw_window-tabs 資料夾（分頁組）。
 - 鎖住整組：右鍵點任一個分頁就鎖住整組，分頁條貼著標題列那排的最左邊會多一個鏈條小分頁，
   其他排從它右邊開始（分頁條放左邊時在貼著視窗那欄的最上面）；再右鍵點一次分頁就解鎖。
   別的視窗和分頁併不進鎖住的組；抓著鎖住的組的標題列拖，只會移動。組裡的分頁照樣可以重排，
-  但不能拆出來，也不能移到別組。
+  但不能拆出來，也不能移到別組。設定「鎖住時固定分頁順序」打開後，也不能重排。
 - 分頁寫物品的名稱（用藍色標籤印表機改過名字的就用改的名字），同一組裡同名的加編號（儲藏區 1、儲藏區 2），
   編號跟著箱子走。一排放不下就換行成好幾排。目前那頁和深灰的標題列接成一塊，其他頁比較暗。
 - 拖著物品（或框選的一組物品）停在分頁上約半秒就切到那頁（停著時字變黃）。
@@ -58,13 +58,14 @@ ModData\dbfoxtw_window-tabs 資料夾（分頁組）。
 分頁條是這個 mod 加的，不是遊戲本身的介面；有問題請回報給本 mod，不要回報給遊戲開發者。
 
 【設定】
-在主選單的「Mods」（模組）畫面打開這個 mod 的設定，有六個設定：
+在主選單的「Mods」（模組）畫面打開這個 mod 的設定，有七個設定：
 - 分頁條位置（預設 Top）：分頁條放在視窗上面（Top）或左邊（Left）。
 - 左側分頁最寬（滑桿）：分頁條放左邊時一個分頁最寬多少；放上面時不看這個。
 - 下一個分頁（預設空白，留空＝不使用）：把滑鼠底下那組切到下一頁，最後一頁之後回到第一頁。
 - 上一個分頁（預設空白，留空＝不使用）：切到上一頁，第一頁之前是最後一頁。
 - 合併時視窗變透明（預設開）：抓著標題列把視窗拖到另一個視窗的標題列或分頁條上時，被拖的視窗會變透明。
 - 物品直接放進分頁（預設關）：拖著物品停在分頁上不切頁，放開就放進那一頁。
+- 鎖住時固定分頁順序（預設關）：鎖住的組不能拖分頁換順序。
 按鍵的寫法例如 Ctrl+Tab、Ctrl+Shift+Tab、F5；修飾鍵要完全一樣才算。
 滑鼠側鍵也可以，名稱照遊戲「按鍵綁定」的寫法：Mouse4、Mouse5（例如 Mouse4、Ctrl+Mouse5）。
 主要的鍵（Ctrl+Tab 的 Tab）如果在遊戲的「按鍵綁定」裡用了，按下去遊戲的那個功能也會動作，請換一個鍵。
@@ -105,9 +106,9 @@ Probably Stolen Window Tabs mod v{version}
 
 Stack your shop's container and machine windows into one window with tabs: drag a window by its title bar
 onto another window's title bar to merge them, click a tab to switch, drag a tab out to split it off.
-Supported game version: full release 1.0 (VERSION 101-REV5)
+Supported game version: full release 1.0 (VERSION 102-REV2)
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author.
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
 (https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs
  or https://github.com/dbfoxtw/probably-stolen-mods/issues).
@@ -148,7 +149,8 @@ Features
 - Lock a tab set: right-click any tab to lock the set; a small chain tab appears at the left end of the tab
   strip's row next to the title bar, and the other rows start to its right (with the tab strip on the left,
   it's at the top of the column next to the window). Right-click a tab again to unlock. Other windows and tabs can't join a locked set, and dragging it by
-  its title bar just moves it. Its tabs can still be reordered, but not split off or moved to another set.
+  its title bar just moves it. Its tabs can still be reordered (unless
+  Keep tab order when locked is on), but not split off or moved to another set.
 - Tabs show the item's name (or the name you gave it with the Blue Labeler), numbered when names repeat
   in a set (Storage Bay 1, Storage Bay 2); a number stays with its container. Tabs wrap into more rows.
   The current tab joins the dark gray title bar; the others are darker.
@@ -176,7 +178,7 @@ The tab strips come from this mod, not the base game; please report problems to 
 developers.
 
 Settings
-Open this mod's settings on the Mods screen of the main menu. There are six settings:
+Open this mod's settings on the Mods screen of the main menu. There are seven settings:
 - Tab strip position (Top by default): puts the tab strip above the window (Top) or to its left (Left).
 - Left tab max width (a slider): how wide a tab can get when the tab strip is on the left; not used on top.
 - Next tab (empty by default; empty = not used): switches the tab set under the mouse to the next tab;
@@ -187,6 +189,7 @@ Open this mod's settings on the Mods screen of the main menu. There are six sett
   title bar or tab strip, the dragged window fades.
 - Drop items straight into tabs (off by default): holding dragged items over a tab doesn't switch to it;
   releasing puts them into that tab.
+- Keep tab order when locked (off by default): tabs in a locked set can't be dragged to reorder them.
 Write keys like Ctrl+Tab, Ctrl+Shift+Tab or F5; modifiers must match exactly. Mouse side buttons work too,
 named as in the game's Key Binds: Mouse4 and Mouse5 (e.g. Mouse4, Ctrl+Mouse5). If the main key (the Tab in
 Ctrl+Tab) is also used in the game's Key Binds, that game action happens too; pick another key. If a key does

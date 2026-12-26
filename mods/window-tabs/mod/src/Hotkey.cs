@@ -9,7 +9,7 @@ namespace ProbablyStolenWindowTabs
     /// 主要的鍵是 Unity KeyCode 的名稱；單一個數字當成上排的數字（3 → Alpha3），Num3 當成小鍵盤（Keypad3）。
     /// 2.4.0 起主要的鍵也可以是滑鼠側鍵，寫法照遊戲「按鍵綁定」顯示的名稱 Mouse4～Mouse7，
     /// 不是 Unity 的名稱：遊戲的 KeyBindHelper.KeyName 把 KeyCode.Mouse3～Mouse6 顯示成「Mouse 4」～「Mouse 7」（差 1），
-    /// 玩家照遊戲選項寫 Mouse4，照 Unity 解讀會變成另一顆側鍵。這點和視窗群組的 Hotkey 不一樣了（視窗群組不收滑鼠鍵，先不改）。
+    /// 玩家照遊戲選項寫 Mouse4，照 Unity 解讀會變成另一顆側鍵。視窗群組的 Hotkey 2.7.0 起照這裡的寫法也收滑鼠側鍵，兩邊又一樣了。
     /// 不碰 Unity：KeyCode 名稱對不對由呼叫的人給的 resolve 判斷，離線測試 mod/verify 直接測。
     /// </summary>
     sealed class Hotkey

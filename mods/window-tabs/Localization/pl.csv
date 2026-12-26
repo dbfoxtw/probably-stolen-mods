@@ -11,3 +11,5 @@ cfg_side,Położenie paska zakładek
 cfg_side_tip,Po której stronie okna jest pasek zakładek.\nTop = nad oknem\nLeft = po lewej stronie okna
 cfg_maxw,Maks. szerokość zakładki po lewej
 cfg_maxw_tip,Jak szeroka może być zakładka, gdy pasek zakładek jest po lewej. Dłuższe nazwy są obcinane i kończą się na „…”. U góry zakładki dopasowują się zamiast tego do szerokości okna.
+cfg_order,Stała kolejność po zablokowaniu
+cfg_order_tip,Gdy włączone, zakładek w zablokowanym oknie z zakładkami nie można przestawiać przez przeciąganie.\nAby zablokować okno z zakładkami, kliknij prawym przyciskiem myszy dowolną z jego zakładek.

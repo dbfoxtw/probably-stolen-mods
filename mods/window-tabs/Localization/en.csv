@@ -11,3 +11,5 @@ cfg_side,Tab strip position
 cfg_side_tip,Which side of the window the tab strip goes on.\nTop = above the window\nLeft = to the left of the window
 cfg_maxw,Left tab max width
 cfg_maxw_tip,How wide a tab can get when the tab strip is on the left. Longer names are cut off with "…". On top, tabs follow the window's width instead.
+cfg_order,Keep tab order when locked
+cfg_order_tip,When on, tabs in a locked set can't be dragged to reorder them.\nTo lock a set, right-click any of its tabs.

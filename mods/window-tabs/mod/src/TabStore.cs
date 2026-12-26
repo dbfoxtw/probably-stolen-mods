@@ -133,6 +133,11 @@ namespace ProbablyStolenWindowTabs
         [JsonProperty("groups")] public List<TabGroup> Groups { get; set; } = new List<TabGroup>();
         /// <summary>不認得的欄位原樣保留（新版 mod 加的欄位，換回舊版時不丟）。</summary>
         [JsonExtensionData] public IDictionary<string, JToken> Extra { get; set; }
+        /// <summary>
+        /// 這一份讀進來時是怎麼來的、整理掉了什麼（2.9.0 起，TabStore.Load 填；讀檔的 log 摘要用）。
+        /// 只放在記憶體、不寫進檔案（JsonIgnore）；不是 Load 讀進來的（離線測試自己建的）是 null。
+        /// </summary>
+        [JsonIgnore] public LoadNote Loaded { get; set; }
 
         /// <summary>這個編號在哪一組（不在任何一組回傳 null）。0＝還沒發編號，不可能在組裡。</summary>
         public TabGroup Find(int id)
@@ -375,6 +380,24 @@ namespace ProbablyStolenWindowTabs
     }
 
     /// <summary>
+    /// 讀分頁檔時這一份是怎麼來的、讀的時候整理掉了什麼（2.9.0 起，TabRecord.Loaded；讀檔的 log 摘要用）。
+    /// 起因是玩家回報讀檔後鎖住的組有幾頁分開：玩家版原本只在出例外時寫 log，
+    /// 貼來的 log 看不出是資料掉了還是別的原因。讀檔後丟「存檔裡還沒有的」編號（PruneStale）由 Tabs 另外算，不放這裡。
+    /// </summary>
+    sealed class LoadNote
+    {
+        /// <summary>檔案是這一槽另一場遊戲的（runID 不同，同一槽開了新遊戲），換成新的一份。</summary>
+        public bool OtherRun;
+        /// <summary>
+        /// Normalize 拿掉的不合理的編號：0，與重複的（同一組裡重複，或已經在前面的組裡）。
+        /// 剩不到兩頁而整組拿掉時，那組留下來的組員不算在這裡（它們本身沒問題），改算在 DroppedGroups。
+        /// </summary>
+        public int BadIds;
+        /// <summary>Normalize 拿掉的組：剩不到兩頁的（檔案裡本來就不到兩頁，或拿掉不合理的編號後剩不到兩頁）。null 的組不算。</summary>
+        public int DroppedGroups;
+    }
+
+    /// <summary>
     /// slot_&lt;N&gt;.json 的讀寫（照一鍵關窗的 LockStore）。檔案放在哪裡由呼叫端給的兩個函式決定：遊戲裡是 ModHelper 的 ModData
     /// （存檔資料夾的 ModData\dbfoxtw_window-tabs\），離線測試是記憶體。不自己開檔：遊戲的掃描會要求宣告檔案權限，
     /// 玩家啟用時跳警告。JSON 用遊戲自帶的 Newtonsoft.Json（Mono 版沒有 System.Text.Json）；格式和 Demo 版（System.Text.Json 寫的）一樣，
@@ -440,7 +463,7 @@ namespace ProbablyStolenWindowTabs
         {
             readError = null;
             var name = FileName(slot);
-            var fresh = new TabRecord { Slot = slot, RunId = runId ?? "" };
+            var fresh = new TabRecord { Slot = slot, RunId = runId ?? "", Loaded = new LoadNote() };
             string text;
             try { text = _read(name); }
             catch (Exception e)
@@ -459,9 +482,13 @@ namespace ProbablyStolenWindowTabs
             {
                 var r = JsonConvert.DeserializeObject<TabRecord>(text, Json);
                 if (r == null) throw new JsonException("內容是 null");
-                if (r.RunId != (runId ?? "")) return fresh; // 同一槽開了新遊戲
+                if (r.RunId != (runId ?? ""))
+                {
+                    fresh.Loaded.OtherRun = true; // 同一槽開了新遊戲：讀檔的摘要寫出這個原因
+                    return fresh;
+                }
                 r.Slot = slot;
-                Normalize(r);
+                r.Loaded = Normalize(r);
                 return r;
             }
             catch (Exception e)
@@ -511,9 +538,11 @@ namespace ProbablyStolenWindowTabs
         /// 目前那頁不在組裡時改成第一頁、不到兩頁的組拿掉（鎖住的組也一樣，鎖跟著消失）；分頁名稱的編號只留組裡有的、編號是正數而且有名字的
         /// （舊版 mod 讀到新檔時把 numbers 當成不認得的欄位原樣留著，但分頁可能已經被它移到別組）。
         /// 同名同號的重複留給 Renumber 處理。
+        /// 回傳拿掉了什麼（2.9.0 起，讀檔的 log 摘要用）：不合理的編號（0、重複）幾個、剩不到兩頁拿掉的組幾組。
         /// </summary>
-        internal static void Normalize(TabRecord r)
+        internal static LoadNote Normalize(TabRecord r)
         {
+            var note = new LoadNote();
             r.Groups ??= new List<TabGroup>();
             var seen = new HashSet<int>();
             foreach (var g in r.Groups)
@@ -521,7 +550,10 @@ namespace ProbablyStolenWindowTabs
                 if (g == null) continue;
                 var list = new List<int>();
                 foreach (var id in g.Members ?? new List<int>())
+                {
                     if (id != 0 && seen.Add(id)) list.Add(id);
+                    else note.BadIds++;
+                }
                 g.Members = list;
                 if (!list.Contains(g.Active) && list.Count > 0) g.Active = list[0];
                 if (g.Numbers != null)
@@ -534,7 +566,9 @@ namespace ProbablyStolenWindowTabs
                     if (g.Numbers.Count == 0) g.Numbers = null;
                 }
             }
+            note.DroppedGroups = r.Groups.Count(g => g != null && g.Members.Count < 2);
             r.Groups.RemoveAll(g => g == null || g.Members.Count < 2);
+            return note;
         }
 
         /// <summary>

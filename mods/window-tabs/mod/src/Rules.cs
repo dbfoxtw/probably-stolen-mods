@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace ProbablyStolenWindowTabs
 {
-    /// <summary>不碰 Unity 的規則：分頁名稱的編號（2.8.1 起含每組沿用上一次算好的名稱 LabelMemo）、分頁條怎麼換行與拉長、拖到哪裡插在哪、讀檔後丟哪些編號、分頁檔讀寫失敗的訊息去掉玩家的路徑（2.8.1 起）、切頁鍵切到哪頁、鎖住整組時擋什麼（2.6.0 起）、拖視窗時變不變透明（2.7.0 起）、物品直接放進分頁時能不能放、放不放（2.8.0 起）、分頁條放左邊的排法與插入位置（2.8.0 起）。離線測試（mod\verify）直接測。</summary>
+    /// <summary>不碰 Unity 的規則：分頁名稱的編號（2.8.1 起含每組沿用上一次算好的名稱 LabelMemo）、分頁條怎麼換行與拉長、拖到哪裡插在哪、讀檔後丟哪些編號、分頁檔讀寫失敗的訊息去掉玩家的路徑（2.8.1 起）、切頁鍵切到哪頁、鎖住整組時擋什麼（2.6.0 起）、拖視窗時變不變透明（2.7.0 起）、物品直接放進分頁時能不能放、放不放（2.8.0 起）、分頁條放左邊的排法與插入位置（2.8.0 起）、鎖住時固定分頁順序的拖不拖與放開算不算點（2.9.0 起）、讀檔的 log 摘要（2.9.0 起）。離線測試（mod\verify）直接測。</summary>
     static class Rules
     {
         /// <summary>拖著物品停在分頁上多久切過去（秒）。</summary>
@@ -645,6 +645,37 @@ namespace ProbablyStolenWindowTabs
         internal static bool LockHolds(bool locked, int aliveCount) => locked && (aliveCount < 0 || aliveCount >= 2);
 
         /// <summary>
+        /// 設定「鎖住時固定分頁順序」擋不擋這次按著的分頁（2.9.0 起）：設定開著（keepOrder）而且被按的分頁所在的組鎖算數
+        /// （lockHolds，LockHolds）。按著移過門檻時（TabDragStarts）與放開時補算（TabReleaseMoved）都用這一個判斷（Tabs.KeepOrderBlocks）。
+        /// 設定關著時不用算鎖：呼叫的人先看設定，關著就把 lockHolds 傳 false。
+        /// </summary>
+        internal static bool KeepOrderBlocks(bool keepOrder, bool lockHolds) => keepOrder && lockHolds;
+
+        /// <summary>
+        /// 按著分頁移動時要不要開始拖（2.9.0 起）：pastThreshold＝滑鼠離按下的地方超過 DragThresholdPixels；
+        /// blocks＝KeepOrderBlocks（設定開著、那組鎖住）。擋下時不開始拖：不出影子、不找目標、不重排、不顯示任何提示，
+        /// 留在按著的狀態，每幀照樣再判斷（途中鎖不算數了就照舊開始拖）。設定關著時和 2.8.2 一樣，鎖住的組照舊能在自己的分頁條裡重排。
+        /// 呼叫的人先看便宜的條件：沒超過門檻時不用算 blocks。
+        /// </summary>
+        internal static bool TabDragStarts(bool pastThreshold, bool blocks) => pastThreshold && !blocks;
+
+        /// <summary>
+        /// 按著分頁放開時算不算「移動過」（2.9.0 起）：movedWhileHeld＝按著時已經移過門檻、被擋下（Tabs._pressMoved）；
+        /// pastThresholdAtRelease＝放開這一幀游標離按下的地方超過門檻；blocks＝KeepOrderBlocks。
+        /// 補判斷的是很快甩一下：最後一個還按著的幀移動不到門檻、放開那一幀游標已經在別處，按著時沒被擋過，不補的話會被當成點了那頁。
+        /// 只在擋得下的時候補（設定開著、那組鎖住）；設定關著或沒鎖時照舊不算移動過，放開＝點一下（和 2.8.2 相同）。
+        /// </summary>
+        internal static bool TabReleaseMoved(bool movedWhileHeld, bool pastThresholdAtRelease, bool blocks) =>
+            movedWhileHeld || (pastThresholdAtRelease && blocks);
+
+        /// <summary>
+        /// 按著分頁放開時要不要當成點了那頁、切過去（2.9.0 起）：moved＝TabReleaseMoved；
+        /// overSameTab＝放開時游標底下第一個打到的還是按下的那個分頁（同一條分頁條、同一頁；被別的視窗蓋住、鏈條小分頁、別的分頁都不算）。
+        /// 沒移動過＝照舊是點一下；移動過但還在同一頁上也算點（手抖也點得到）；放在別的地方什麼都不做（沒選「拖過就算取消」）。
+        /// </summary>
+        internal static bool TabReleaseClicks(bool moved, bool overSameTab) => !moved || overSameTab;
+
+        /// <summary>
         /// 拖視窗時找不找合併的目標：只有從標題列開始拖的才找；被拖的視窗所在的組鎖住了就不找，只是移動
         /// （鎖住的組不會併到別人身上，拖它多半只是挪位置；什麼都不顯示）。
         /// </summary>
@@ -761,6 +792,70 @@ namespace ProbablyStolenWindowTabs
         /// 之後新的物品從 297 開始發、不會再發這段，所以落在那段的編號不丟也不會被當成新物品，只是留在組裡當不在店裡的組員（不影響正確性）。
         /// </summary>
         internal static bool IsStale(int id, int currentUniqueId) => id > currentUniqueId;
+
+        /// <summary>
+        /// 讀檔的 log 摘要（2.9.0 起，玩家版也寫，每次讀檔一行，Tabs.LogLoadSummary 組好數字交給這裡）。
+        /// 起因是玩家回報讀檔後鎖住的組有幾頁分開：玩家版只在出例外時寫 log，貼來的 log 看不出是資料掉了還是別的原因。
+        /// groups、pages、locked 是整理之後的（Normalize 與 PruneStale 都做完）；badIds＝檔案裡不合理的編號（0、重複，LoadNote.BadIds）；
+        /// staleIds＝存檔裡還沒有的編號（PruneStale 丟的）；droppedGroups＝因為剩不到兩頁而拿掉的組（兩邊合起來），
+        /// 組員本身沒問題、只是整組不見，這樣才看得出組數變少。notInStore／savedCounter：不在店裡的組員與存檔的計數器（NotInStoreText）。
+        /// 沒有組時也寫（「沒有分頁組」）：整組不見也是要查的情況。otherRun＝分頁檔是這一槽另一場遊戲的，寫出換成新的一份的原因。
+        /// 有組或有丟東西時，兩種丟掉的編號都寫（0 個也寫，看得出確實沒丟）；沒有組時不寫不在店裡的（沒有組員可找）。
+        /// 不寫玩家的路徑（只有槽號、數字與物品編號）。
+        /// </summary>
+        internal static string LoadSummary(int slot, bool otherRun, int groups, int pages, int locked, int badIds, int staleIds, int droppedGroups,
+                                           IList<int> notInStore, int? savedCounter)
+        {
+            var s = new System.Text.StringBuilder($"第 {slot} 槽讀檔：");
+            s.Append(groups > 0 ? $"分頁組 {groups} 組 {pages} 頁（鎖住 {locked} 組）" : "沒有分頁組");
+            if (otherRun) s.Append("（分頁檔是這一槽另一場遊戲的，換成新的一份）");
+            if (groups > 0 || badIds > 0 || staleIds > 0 || droppedGroups > 0)
+                s.Append($"；丟掉的編號：檔案裡不合理的 {badIds} 個（0 或重複）、存檔裡還沒有的 {staleIds} 個");
+            if (droppedGroups > 0) s.Append($"；剩不到兩頁而拿掉的組 {droppedGroups} 組");
+            if (groups > 0) s.Append(NotInStoreText(notInStore, savedCounter));
+            return s.ToString();
+        }
+
+        /// <summary>
+        /// 這個組員是存檔之後才有的（2.9.0 起，讀檔的摘要用）：編號大於存檔的計數器（讀檔前 ModHook.OnGameLoadedEarly 時的 currentUniqueId）。
+        /// 存檔之後才生、沒存檔就讀回來的東西，存檔裡本來就沒有，不在店裡是正常的。PruneStale 用的是讀檔後的計數器
+        /// （解碼時每件物品先發一個新號、再換回存檔的編號，比存檔的大約多出物品數），這種編號多半落在兩個計數器之間、不會被丟（IsStale），
+        /// 所以摘要要另外用存檔的計數器分出來，不然看起來像編號跑掉。固定設施是負數，不算。
+        /// </summary>
+        internal static bool CreatedAfterSave(int id, int savedCounter) => id > savedCounter;
+
+        /// <summary>摘要裡最多列幾個「其他」的編號（多的只寫共幾個）。</summary>
+        internal const int MaxListedIds = 20;
+
+        /// <summary>
+        /// 讀檔的摘要裡「不在店裡」那段（2.9.0 起，前面有「；」）。notInStore＝店裡找不到物品的組員編號（照組與分頁的順序），null＝店裡的物品列不出來；
+        /// savedCounter＝存檔的計數器（CreatedAfterSave），null＝沒記到（讀檔前的事件沒來、或那時拿不到 PlayerStore），這時不分兩種。
+        /// 「其他」是存檔裡就有、現在卻不在店裡的：賣掉、丟掉、帶出門的箱子只是不顯示，編號一直留在組裡，
+        /// 玩久的存檔有「其他」是正常的；列出編號讓回報的人和存檔對照。用「、」分開，最多 MaxListedIds 個，多的寫「…共 N 個」；
+        /// 沒有「其他」時括號整個不寫。存檔之後才有的、其他兩個數字都寫（0 頁也寫，看得出確實沒有）。
+        /// </summary>
+        internal static string NotInStoreText(IList<int> notInStore, int? savedCounter)
+        {
+            if (notInStore == null) return "；店裡的物品列不出來";
+            if (notInStore.Count == 0) return "；都在店裡";
+            if (!savedCounter.HasValue) return $"；不在店裡的 {notInStore.Count} 頁（賣掉、丟掉的也算；編號 {IdList(notInStore)}）";
+            var other = new List<int>();
+            int after = 0;
+            foreach (var id in notInStore)
+            {
+                if (CreatedAfterSave(id, savedCounter.Value)) after++;
+                else other.Add(id);
+            }
+            var s = $"；不在店裡的 {notInStore.Count} 頁：存檔之後才有的 {after} 頁、其他 {other.Count} 頁";
+            return other.Count > 0 ? s + $"（賣掉、丟掉的也算；編號 {IdList(other)}）" : s;
+        }
+
+        /// <summary>編號用「、」接起來，最多 MaxListedIds 個；多的寫「…共 N 個」。</summary>
+        internal static string IdList(IList<int> ids)
+        {
+            var shown = string.Join("、", ids.Take(MaxListedIds));
+            return ids.Count > MaxListedIds ? $"{shown}…共 {ids.Count} 個" : shown;
+        }
 
         /// <summary>例外訊息裡存檔資料夾換成的代稱（HidePaths）。</summary>
         internal const string SaveFolderAlias = "<存檔資料夾>";

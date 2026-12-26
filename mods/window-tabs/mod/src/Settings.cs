@@ -14,6 +14,7 @@ namespace ProbablyStolenWindowTabs
     /// 和一個下拉：分頁條位置（TabStripSide，Top／Left，預設 Top）、一個整數滑桿：左側分頁最寬（LeftTabMaxWidth，48～240，預設 112）。
     /// 2.8.0 的設定視窗順序：分頁條位置 → 左側分頁最寬 → 下一頁 → 上一頁 → 合併時變透明 → 物品直接放進分頁。
     /// 分頁條位置是改變最大的一項、左側分頁最寬只跟著它有意義，放最上面兩格；設定檔只看 key，改順序不影響存著的值。
+    /// 2.9.0 起再加一個開關：鎖住時固定分頁順序（KeepOrderWhenLocked，預設關），排在最後（物品直接放進分頁後面）。
     /// </summary>
     static class Settings
     {
@@ -29,9 +30,11 @@ namespace ProbablyStolenWindowTabs
         internal const string FadeEntry = "FadeWhileMerging";
         /// <summary>物品直接放進分頁的開關的 key（2.8.0 起）。</summary>
         internal const string DropEntry = "DropIntoTabs";
+        /// <summary>鎖住時固定分頁順序的開關的 key（2.9.0 起）。</summary>
+        internal const string KeepOrderEntry = "KeepOrderWhenLocked";
 
         static ConfigEntry<string> _next, _prev, _side;
-        static ConfigEntry<bool> _fade, _drop;
+        static ConfigEntry<bool> _fade, _drop, _keepOrder;
         static ConfigEntry<int> _leftWidth;
         /// <summary>上次讀成按鍵時的值（和現在的不同就重建）。</summary>
         static string _nextBuilt, _prevBuilt;
@@ -53,6 +56,8 @@ namespace ProbablyStolenWindowTabs
             _fade = cfg.Define(FadeEntry, true, Section, () => Loc.Get("cfg_fade"), () => Loc.Get("cfg_fade_tip"));
             // 2.8.0 起：物品直接放進分頁，排在變透明的開關後面。預設關（舊玩家更新後停在分頁上照樣切頁）
             _drop = cfg.Define(DropEntry, false, Section, () => Loc.Get("cfg_drop"), () => Loc.Get("cfg_drop_tip"));
+            // 2.9.0 起：鎖住時固定分頁順序，排在最後。預設關（現在會在鎖住的組裡重排的玩家不受影響）
+            _keepOrder = cfg.Define(KeepOrderEntry, false, Section, () => Loc.Get("cfg_order"), () => Loc.Get("cfg_order_tip"));
         }
 
         /// <summary>
@@ -66,6 +71,13 @@ namespace ProbablyStolenWindowTabs
         /// 拖著物品時每幀讀（Tabs 的 DragItem），玩家在設定視窗按套用就生效。還沒讀設定（Init 之前）時當作關著（照預設）。
         /// </summary>
         internal static bool DropIntoTabs => _drop != null && _drop.Value;
+
+        /// <summary>
+        /// 鎖住時固定分頁順序（2.9.0 起，預設關）：開＝鎖住的組的分頁按住拖不會開始拖（不出影子、不重排），
+        /// 放開時游標還在同一個分頁上就當成點了那頁；關＝鎖住的組照舊能在自己的分頁條裡重排。
+        /// 按著分頁移過拖曳門檻時讀（Tabs 的 PressTab），玩家在設定視窗按套用就生效。還沒讀設定（Init 之前）時當作關著（照預設）。
+        /// </summary>
+        internal static bool KeepOrderWhenLocked => _keepOrder != null && _keepOrder.Value;
 
         /// <summary>
         /// 分頁條放左邊（2.8.0 起，預設放上面）：畫分頁條時每幀讀（Tabs.UpdateStrips），玩家在設定視窗按套用就生效，
@@ -130,7 +142,7 @@ namespace ProbablyStolenWindowTabs
         /// （Enum.TryParse 會把「12345」這種沒定義的值也收下）、None、滑鼠鍵、搖桿鍵、修飾鍵本身（修飾鍵要寫在「+」前面）。
         /// 2.4.0 起收的滑鼠側鍵不經過這裡：Hotkey.Parse 先把「Mouse＋數字」照遊戲按鍵綁定的名稱換成 Unity 的名稱（Mouse4 → Mouse3），
         /// 這裡照舊擋掉所有 Unity 的滑鼠名稱，當第二道關：玩家寫的 Mouse3 是遊戲的中鍵，不能被當成 Unity 的 KeyCode.Mouse3（側鍵）收下。
-        /// 和視窗群組不一樣了（視窗群組不收滑鼠鍵，先不改）。
+        /// 視窗群組 2.7.0 起也收滑鼠側鍵、同樣這樣擋（照這裡 2.4.0 的寫法）。
         /// 含逗號的也擋（2.6.0，照一鍵收水 2.7.0 審查提出的）：Enum.TryParse 把「A,B」當成旗標的組合（97|98＝99＝KeyCode.C），
         /// IsDefined 也成立，會默默變成別的鍵。名稱的樣子先看 Hotkey.KeyNameShapeOk（不碰 Unity，離線測試測得到）。
         /// </summary>
@@ -149,11 +161,15 @@ namespace ProbablyStolenWindowTabs
             return k.ToString();
         }
 
-        /// <summary>目前的切頁鍵、合併時變不變透明、物品直接放不放進分頁、分頁條的位置與左側分頁最寬，給 log 看（Init 與進店鋪時寫一次；寫錯的在這裡第一次讀時警告）。</summary>
+        /// <summary>
+        /// 目前的切頁鍵、合併時變不變透明、物品直接放不放進分頁、分頁條的位置與左側分頁最寬、鎖住時固定不固定分頁順序，
+        /// 給 log 看（Init 與進店鋪時寫一次；寫錯的在這裡第一次讀時警告）。
+        /// </summary>
         internal static string Describe()
         {
             Refresh();
-            return $"{Text()}；合併時變透明：{(FadeWhileMerging ? "開" : "關")}；物品直接放進分頁：{(DropIntoTabs ? "開" : "關")}；分頁條位置：{(StripOnLeft ? "左邊" : "上面")}；左側分頁最寬：{LeftTabMaxWidth}";
+            return $"{Text()}；合併時變透明：{(FadeWhileMerging ? "開" : "關")}；物品直接放進分頁：{(DropIntoTabs ? "開" : "關")}；分頁條位置：{(StripOnLeft ? "左邊" : "上面")}；左側分頁最寬：{LeftTabMaxWidth}" +
+                   $"；鎖住時固定分頁順序：{(KeepOrderWhenLocked ? "開" : "關")}";
         }
 
         static string Text()

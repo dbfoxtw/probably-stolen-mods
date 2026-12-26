@@ -52,6 +52,8 @@ namespace ProbablyStolenWindowTabs
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
             ModHook.OnGameLoadedLate += Tabs.OnGameLoaded;
+            // 2.9.0 起：讀檔前記下存檔的物品編號計數器，只給讀檔的 log 摘要用
+            ModHook.OnGameLoadedEarly += Tabs.OnGameLoadedEarly;
             Log.Msg($"資料：{DataFolder}\\slot_<N>.json；設定（ModConfigs\\{ModId}.json）：{Settings.Describe()}");
             Ready = true;
         }
@@ -65,6 +67,7 @@ namespace ProbablyStolenWindowTabs
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             ModHook.OnGameLoadedLate -= Tabs.OnGameLoaded;
+            ModHook.OnGameLoadedEarly -= Tabs.OnGameLoadedEarly;
         }
 
         /// <summary>

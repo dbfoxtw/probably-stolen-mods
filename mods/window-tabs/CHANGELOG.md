@@ -1,5 +1,21 @@
 # 版本紀錄（Changelog）
 
+## v2.9.0（2026-12-27）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 新增「鎖住時固定分頁順序」：打開後，鎖住的組不能拖分頁換順序；在同一個分頁上放開照樣會切到那頁。預設關。
+- 主選單的模組畫面選到這個 mod 時會顯示預覽圖（包裡多了 `preview.png`）；以前手動安裝的沒有圖。
+- 讀檔時在 log（`Player.log`）記一行分頁組的摘要：讀到幾組幾頁、丟掉幾個編號、幾頁在店裡找不到。回報問題時比較好查。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- New: Keep tab order when locked. With it on, tabs in a locked set can't be dragged to reorder them; letting go on the same tab still switches to it. Off by default.
+- The Mods screen of the main menu now shows a preview image when you select this mod (the package now includes `preview.png`). Manual installs used to show none.
+- Loading a save now writes a one-line summary of your tab sets to `Player.log`: how many sets and tabs were read, how many entries were dropped, and how many tabs aren't in the shop. This helps when you report a problem.
+
 ## v2.8.2（2026-12-09）
 
 對應遊戲版本：正式版 1.0（VERSION 100-REV13，也支援 beta 分支的 101-REV2）

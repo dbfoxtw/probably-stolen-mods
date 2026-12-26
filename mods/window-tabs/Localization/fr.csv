@@ -11,3 +11,5 @@ cfg_side,Position de la barre d'onglets
 cfg_side_tip,De quel côté de la fenêtre se trouve la barre d'onglets.\nTop = au-dessus de la fenêtre\nLeft = à gauche de la fenêtre
 cfg_maxw,Largeur max. des onglets à gauche
 cfg_maxw_tip,Largeur maximale d'un onglet quand la barre d'onglets est à gauche. Les noms plus longs sont coupés avec « … ». En haut, les onglets suivent plutôt la largeur de la fenêtre.
+cfg_order,Ordre fixe en cas de verrouillage
+cfg_order_tip,Si cette option est activée, les onglets d'une fenêtre à onglets verrouillée ne peuvent pas être réorganisés par glissement.\nPour verrouiller une fenêtre à onglets, faites un clic droit sur l'un de ses onglets.

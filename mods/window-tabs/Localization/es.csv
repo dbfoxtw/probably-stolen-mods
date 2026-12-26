@@ -11,3 +11,5 @@ cfg_side,Posición de la barra de pestañas
 cfg_side_tip,En qué lado de la ventana va la barra de pestañas.\nTop = encima de la ventana\nLeft = a la izquierda de la ventana
 cfg_maxw,Ancho máximo de pestaña a la izquierda
 cfg_maxw_tip,Cuánto puede ensancharse una pestaña cuando la barra de pestañas va a la izquierda. Los nombres más largos se cortan con «…». Arriba, las pestañas siguen en cambio el ancho de la ventana.
+cfg_order,Fijar el orden al bloquear
+cfg_order_tip,Si está activado, las pestañas de un conjunto bloqueado no se pueden reordenar arrastrándolas.\nPara bloquear un conjunto, haz clic derecho en cualquiera de sus pestañas.

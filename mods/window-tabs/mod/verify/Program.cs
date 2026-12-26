@@ -21,7 +21,7 @@ namespace ProbablyStolenWindowTabs.Verify
     /// 2.8.1 的修正（拖走目前那頁時跳過不在店裡的、併到只剩一頁在店裡的組時開新組、甩一下也記住組的位置、
     /// 讀不了分頁檔時不覆寫、寫入失敗後重試、.bad 備份寫不進去時當成讀不了；審查後：讀檔後丟失效編號用讀檔那一刻的計數器、
     /// 換槽時丟掉寫不進去的改動、接下來那頁打不開就試下一個；GPT 發布審查後，讀回 null 時用檔案清單確認檔案在不在、
-    /// 讀寫失敗的訊息去掉玩家的路徑）。
+    /// 讀寫失敗的訊息去掉玩家的路徑）、2.9.0 的鎖住時固定分頁順序與讀檔的 log 摘要。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify
     /// </summary>
     static class Program
@@ -57,6 +57,8 @@ namespace ProbablyStolenWindowTabs.Verify
             CommaKeyTest();
             SwitchOrderTest();
             LockRulesTest();
+            KeepOrderRulesTest();
+            KeepOrderSourceTest();
             FadeRulesTest();
             FadeSourceTest();
             DropRulesTest();
@@ -71,6 +73,7 @@ namespace ProbablyStolenWindowTabs.Verify
             StringsTest();
             LocPickTest();
             StaleTest();
+            LoadSummaryTest();
             StoreTest();
             RetryGateTest();
             HidePathsTest();
@@ -856,6 +859,7 @@ namespace ProbablyStolenWindowTabs.Verify
         /// 2.7.0 起多了合併時變透明的開關（cfg_fade、cfg_fade_tip）：每份都有、非空、說明只有一行；英文、簡中、繁中照定稿。
         /// 2.8.0 起多了物品直接放進分頁的開關（cfg_drop、cfg_drop_tip）：每份都有、標籤一行、說明兩行；英文、簡中、繁中逐字照定稿。
         /// 2.8.0 還有分頁條位置（cfg_side、cfg_side_tip）與左側分頁最寬（cfg_maxw、cfg_maxw_tip）。
+        /// 2.9.0 起多了鎖住時固定分頁順序的開關（cfg_order、cfg_order_tip）：標籤一行、說明兩行、不寫預設；英文、簡中、繁中逐字照定稿。
         /// </summary>
         static void StringsTest()
         {
@@ -863,14 +867,14 @@ namespace ProbablyStolenWindowTabs.Verify
             Check(dir != null, "找得到 Localization（public/Localization 或 Localization）");
             if (dir == null) return;
             var keys = new[] { "cfg_next", "cfg_next_tip", "cfg_prev", "cfg_prev_tip", "cfg_fade", "cfg_fade_tip", "cfg_drop", "cfg_drop_tip", "cfg_side", "cfg_side_tip",
-                               "cfg_maxw", "cfg_maxw_tip" };
+                               "cfg_maxw", "cfg_maxw_tip", "cfg_order", "cfg_order_tip" };
             var tables = new Dictionary<string, Dictionary<string, string>>();
             foreach (var path in Directory.GetFiles(dir, "*.csv").OrderBy(p => p, StringComparer.Ordinal))
                 tables[Path.GetFileNameWithoutExtension(path)] = ReadCsv(path);
             Check(tables.ContainsKey("en") && tables.ContainsKey("zh") && tables.ContainsKey("zh-Hant"), "有 en、zh、zh-Hant 三份");
             foreach (var (lang, t) in tables)
             {
-                Eq(string.Join(",", t.Keys.OrderBy(k => k, StringComparer.Ordinal)), string.Join(",", keys.OrderBy(k => k, StringComparer.Ordinal)), $"{lang}：剛好這十二個 key");
+                Eq(string.Join(",", t.Keys.OrderBy(k => k, StringComparer.Ordinal)), string.Join(",", keys.OrderBy(k => k, StringComparer.Ordinal)), $"{lang}：剛好這十四個 key");
                 if (!keys.All(t.ContainsKey)) continue;
                 Check(t["cfg_next"].Length > 0 && t["cfg_prev"].Length > 0, $"{lang}：兩欄都有標籤");
                 Eq(t["cfg_next_tip"].Split('\n').Length, 2, $"{lang}：下一頁的說明是兩行");
@@ -906,6 +910,11 @@ namespace ProbablyStolenWindowTabs.Verify
                 Check(t["cfg_maxw_tip"].Trim().Length > 0 && !t["cfg_maxw_tip"].Contains('\n'), $"{lang}：左側分頁最寬的說明有字、只有一行");
                 Check(t["cfg_maxw_tip"].Contains('…'), $"{lang}：左側分頁最寬的說明提到截成「…」");
                 Check(!new[] { "default", "Default", "預設", "默认", "默認", "112", "48", "240" }.Any(w => t["cfg_maxw_tip"].Contains(w)), $"{lang}：左側分頁最寬的說明不寫預設與數字");
+                // 2.9.0：鎖住時固定分頁順序的開關，標籤一行、說明兩行（第二行講怎麼鎖住整組）。不寫哪個是預設
+                Check(t["cfg_order"].Trim().Length > 0 && !t["cfg_order"].Contains('\n'), $"{lang}：固定分頁順序的標籤有字、只有一行");
+                Eq(t["cfg_order_tip"].Split('\n').Length, 2, $"{lang}：固定分頁順序的說明是兩行");
+                Check(t["cfg_order_tip"].Split('\n').All(l => l.Trim().Length > 0), $"{lang}：固定分頁順序的說明兩行都有字");
+                Check(!new[] { "default", "Default", "預設", "默认", "默認" }.Any(w => t["cfg_order_tip"].Contains(w)), $"{lang}：固定分頁順序的說明不寫預設");
             }
             // 手寫繁中沒有簡體字（繁中 mod 才不會再轉）、簡中沒有繁體字（照交易所預覽的檢查；只列兩邊寫法不同的字）
             const string simplifiedOnly = "们这会过还说个里么为后对没换获见纯级标显红声间报写进结画洁东贴纸条灯盖状闪开单笔销丢变宽边页栏键时设动视组";
@@ -962,6 +971,13 @@ namespace ProbablyStolenWindowTabs.Verify
             Eq(zh.GetValueOrDefault("cfg_maxw_tip"), "标签栏放在左边时，一个标签最宽多少；名字更长的会截成“…”。放在上面时，标签照窗口宽度排，不看这个。", "簡中左側分頁最寬的說明（定稿）");
             Eq(hant.GetValueOrDefault("cfg_maxw"), "左側分頁最寬", "繁中左側分頁最寬的標籤（定稿）");
             Eq(hant.GetValueOrDefault("cfg_maxw_tip"), "分頁條放左邊時，一個分頁最寬多少；名字比這長的截成「…」。放上面時分頁照視窗寬度排，不看這個。", "繁中左側分頁最寬的說明（定稿）");
+            // 2.9.0 鎖住時固定分頁順序（csv 裡的 \n 讀進來是換行）
+            Eq(en.GetValueOrDefault("cfg_order"), "Keep tab order when locked", "英文固定分頁順序的標籤（定稿）");
+            Eq(en.GetValueOrDefault("cfg_order_tip"), "When on, tabs in a locked set can't be dragged to reorder them.\nTo lock a set, right-click any of its tabs.", "英文固定分頁順序的說明（定稿）");
+            Eq(zh.GetValueOrDefault("cfg_order"), "锁住时固定标签页顺序", "簡中固定分頁順序的標籤（定稿）");
+            Eq(zh.GetValueOrDefault("cfg_order_tip"), "开启后，锁住的组不能拖标签页换顺序。\n锁住整组：右键点击组里的任意标签页。", "簡中固定分頁順序的說明（定稿）");
+            Eq(hant.GetValueOrDefault("cfg_order"), "鎖住時固定分頁順序", "繁中固定分頁順序的標籤（定稿）");
+            Eq(hant.GetValueOrDefault("cfg_order_tip"), "開啟後，鎖住的組不能拖分頁換順序。\n鎖住整組：右鍵點組裡的任何一個分頁。", "繁中固定分頁順序的說明（定稿）");
         }
 
         /// <summary>
@@ -1471,6 +1487,289 @@ namespace ProbablyStolenWindowTabs.Verify
             int fin = tick.IndexOf("finally", StringComparison.Ordinal);
             Check(fin >= 0 && tick.Substring(fin).Contains("if (_mode != Mode.DragItem) ForgetDropTooltip();"),
                   "Tabs.Tick 的 finally：不在拖物品了就不再記著我們顯示的提示框");
+        }
+
+        // ── 鎖住時固定分頁順序（2.9.0） ──
+
+        /// <summary>
+        /// Rules：設定擋不擋（KeepOrderBlocks）、按著分頁移動時開不開始拖（TabDragStarts）、放開時算不算移動過（TabReleaseMoved，
+        /// 含很快甩一下：放開這一幀才超過門檻）、算不算點了那頁（TabReleaseClicks），每種組合。
+        /// </summary>
+        static void KeepOrderRulesTest()
+        {
+            foreach (bool keep in new[] { false, true })
+                foreach (bool locked in new[] { false, true })
+                    Eq(Rules.KeepOrderBlocks(keep, locked), keep && locked, $"KeepOrderBlocks（設定 {keep}、鎖算數 {locked}）");
+            foreach (bool past in new[] { false, true })
+                foreach (bool blocks in new[] { false, true })
+                    Eq(Rules.TabDragStarts(past, blocks), past && !blocks, $"TabDragStarts（超過門檻 {past}、擋下 {blocks}）");
+            Check(!Rules.TabDragStarts(false, false) && !Rules.TabDragStarts(false, true), "沒超過門檻：不開始拖");
+            Check(Rules.TabDragStarts(true, Rules.KeepOrderBlocks(false, true)), "決定 121：設定關著時鎖住的組照舊開始拖（在自己的分頁條裡重排，和 2.8.2 一樣）");
+            Check(!Rules.TabDragStarts(true, Rules.KeepOrderBlocks(true, true)), "決定 121、122：設定開著、組鎖住：不開始拖");
+            Check(Rules.TabDragStarts(true, Rules.KeepOrderBlocks(true, false)), "設定開著、沒鎖（或鎖不算數）：照舊開始拖");
+
+            foreach (bool held in new[] { false, true })
+                foreach (bool past in new[] { false, true })
+                    foreach (bool blocks in new[] { false, true })
+                        Eq(Rules.TabReleaseMoved(held, past, blocks), held || (past && blocks), $"TabReleaseMoved（按著時移動過 {held}、放開時超過門檻 {past}、擋下 {blocks}）");
+            // 放開的規則，照情境逐一核對（設定、鎖、按著時移動過沒有、放開這一幀超過門檻沒有、放開時在不在同一頁上）
+            bool Clicks(bool keep, bool locked, bool movedWhileHeld, bool pastAtRelease, bool overSame) =>
+                Rules.TabReleaseClicks(Rules.TabReleaseMoved(movedWhileHeld, pastAtRelease, Rules.KeepOrderBlocks(keep, locked)), overSame);
+            Check(Clicks(true, true, false, false, false), "沒移動過：照舊是點一下（不看游標在哪）");
+            Check(Clicks(true, true, true, false, true), "決定 122：按著時移動過、放開時還在同一個分頁上：當成點了那頁");
+            Check(!Clicks(true, true, true, false, false), "決定 122：按著時移動過、放在別的地方：什麼都不做");
+            Check(!Clicks(true, true, false, true, false), "很快甩一下（放開這一幀才超過門檻）、放在別的地方：一樣算移動過，什麼都不做");
+            Check(Clicks(true, true, false, true, true), "很快甩一下、放開時還在同一個分頁上：當成點了那頁");
+            Check(Clicks(false, true, false, true, false), "設定關著：很快甩一下照舊是點一下（和 2.8.2 相同）");
+            Check(Clicks(true, false, false, true, false), "沒鎖：很快甩一下照舊是點一下（和 2.8.2 相同）");
+            Check(Rules.TabReleaseClicks(false, false) && Rules.TabReleaseClicks(false, true) && Rules.TabReleaseClicks(true, true) && !Rules.TabReleaseClicks(true, false),
+                  "TabReleaseClicks：沒移動過一律點、移動過要在同一頁上");
+        }
+
+        /// <summary>
+        /// 設定與 Tabs 的接法讀原始碼查（碰 Unity，離線跑不了）：key、排在最後、預設關、標籤與說明的 key、還沒讀設定時當作關著、log；
+        /// PressTab 超過門檻才算擋不擋（KeepOrderBlocks：先看設定、設定開著才算鎖），被擋時留在 PressTab、只記一次 log；
+        /// 放開時補算距離、照 TabReleaseMoved／TabReleaseClicks，同一頁才算；按著與放開用同一支 KeepOrderBlocks；
+        /// 設定關著時那條（DragTab 裡鎖住的組夾在自己的分頁條裡重排）不變。
+        /// </summary>
+        static void KeepOrderSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src");
+            if (root == null) return;
+            string Read(string name) => string.Join("\n", File.ReadAllText(Path.Combine(root, "mod", "src", name)).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            string Body(string src, string signature)
+            {
+                int i = src.IndexOf(signature, StringComparison.Ordinal);
+                if (i < 0) return "";
+                int j = src.IndexOf("\n        }\n", i, StringComparison.Ordinal);
+                return j < 0 ? src.Substring(i) : src.Substring(i, j - i);
+            }
+            string Between(string src, string from, string to)
+            {
+                int a = src.IndexOf(from, StringComparison.Ordinal);
+                int b = a >= 0 ? src.IndexOf(to, a, StringComparison.Ordinal) : -1;
+                return a >= 0 && b > a ? src.Substring(a, b - a) : "";
+            }
+            bool Before(string src, string first, string second)
+            {
+                int a = src.IndexOf(first, StringComparison.Ordinal), b = src.IndexOf(second, StringComparison.Ordinal);
+                return a >= 0 && b > a;
+            }
+
+            var settings = Read("Settings.cs");
+            Check(settings.Contains("internal const string KeepOrderEntry = \"KeepOrderWhenLocked\";"), "Settings：開關的 key 是 KeepOrderWhenLocked");
+            var init = Body(settings, "internal static void Init()");
+            int drop = init.IndexOf("cfg.Define(DropEntry,", StringComparison.Ordinal);
+            int keep = init.IndexOf("cfg.Define(KeepOrderEntry, false,", StringComparison.Ordinal);
+            Check(drop >= 0 && keep > drop && init.IndexOf("cfg.Define(", keep + 1, StringComparison.Ordinal) < 0,
+                  "Settings.Init：固定分頁順序的開關排在最後（直接放進分頁後面）、預設 false");
+            Check(init.Contains("Loc.Get(\"cfg_order\")") && init.Contains("Loc.Get(\"cfg_order_tip\")"), "Settings.Init：標籤與說明用 cfg_order、cfg_order_tip");
+            Check(Regex.Replace(settings, @"\s+", "").Contains("internalstaticboolKeepOrderWhenLocked=>_keepOrder!=null&&_keepOrder.Value;"),
+                  "Settings.KeepOrderWhenLocked：還沒讀設定時當作關著（照預設）");
+            Check(Body(settings, "internal static string Describe()").Contains("鎖住時固定分頁順序"), "Settings.Describe：log 寫出這個開關的狀態");
+
+            var tabs = Read("Tabs.cs");
+            var press = Between(tabs, "case Mode.PressTab:", "case Mode.DragTab:");
+            Check(press.Length > 0, "Tabs：找得到 PressTab 的 case");
+            Check(Before(press, "(mouse - _pressMouse).magnitude > Rules.DragThresholdPixels", "if (Rules.TabDragStarts(true, KeepOrderBlocks(r))) StartTabDrag(mouse);"),
+                  "Tabs 的 PressTab：超過門檻才算擋不擋，照 Rules.TabDragStarts 開始拖");
+            var blocks = Body(tabs, "static bool KeepOrderBlocks(TabRecord r)");
+            Check(Before(blocks, "bool keepOrder = KeepOrderSetting();", "keepOrder && LockHolds(r.Find(_pressId), OwnerId(_pressStrip.Window))")
+                  && blocks.Contains("Rules.KeepOrderBlocks(keepOrder,"),
+                  "Tabs.KeepOrderBlocks：先看設定（便宜），設定開著才算鎖；鎖的判斷和 DragTab 同一個");
+            Check(Regex.Matches(tabs, @"= KeepOrderSetting\(\);").Count == 1 && Regex.Matches(tabs, @"Rules\.KeepOrderBlocks\(").Count == 1,
+                  "Tabs：設定與鎖的判斷只有 KeepOrderBlocks 一份（按著與放開都叫它）");
+            Check(press.Contains("else if (!_pressMoved)") && press.Contains("_pressMoved = true;") && Regex.Matches(press, @"DebugLog\(").Count == 1,
+                  "Tabs 的 PressTab：被擋時記下移動過，除錯 log 只在這次按著第一次被擋時記");
+            Check(press.Contains("ReleasePressedTab(r, mouse);") && !press.Contains("ClickTab("), "Tabs 的 PressTab：放開交給 ReleasePressedTab");
+            Check(!press.Contains("Ghost") && !press.Contains("FindTarget(") && !press.Contains("Reorder(") && !press.Contains("_target"),
+                  "Tabs 的 PressTab：被擋時不出影子、不找目標、不重排（不顯示任何東西）");
+            var release = Body(tabs, "static void ReleasePressedTab(");
+            Check(release.Contains("bool past = !_pressMoved && (mouse - _pressMouse).magnitude > Rules.DragThresholdPixels;")
+                  && release.Contains("bool moved = Rules.TabReleaseMoved(_pressMoved, past, past && KeepOrderBlocks(r));"),
+                  "Tabs.ReleasePressedTab：按著時沒被擋過才補算距離，超過門檻才算擋不擋（很快甩一下，審查 #3）");
+            Check(Before(release, "if (moved)", "var (strip, index) = RaycastTab(mouse, false);"), "Tabs.ReleasePressedTab：移動過才射線看游標底下（沒移動過照舊點一下）");
+            Check(release.Contains("ReferenceEquals(strip, _pressStrip)") && release.Contains("index >= 0") && release.Contains("strip.Spec.Ids[index] == _pressId"),
+                  "Tabs.ReleasePressedTab：要同一條分頁條、同一頁（鏈條小分頁的 index 是負的，被別的視窗蓋住時射線打不到它）");
+            Check(release.Contains("bool click = Rules.TabReleaseClicks(moved, overSame);") && release.Contains("if (click) ClickTab(r, _pressStrip, _pressId);"),
+                  "Tabs.ReleasePressedTab：照 Rules.TabReleaseClicks 決定要不要切頁");
+            var keepSetting = Body(tabs, "static bool KeepOrderSetting()");
+            Check(keepSetting.Contains("Settings.KeepOrderWhenLocked") && keepSetting.Contains("catch") && keepSetting.Contains("return false;"),
+                  "Tabs.KeepOrderSetting：讀設定出錯時當作關著，不讓例外取消按著的分頁");
+            Check(Body(tabs, "static void EndDrag()").Contains("_pressMoved = false;"), "Tabs.EndDrag：清掉移動過");
+            var idle = Between(tabs, "case Mode.Idle:", "case Mode.PressTab:");
+            Check(Before(idle, "_pressId = strip.Spec.Ids[index];", "_pressMoved = false;"), "Tabs 的 Idle：按下分頁時清掉移動過");
+            var dragTab = Between(tabs, "case Mode.DragTab:", "case Mode.PressWindow:");
+            Check(dragTab.Contains("bool srcLocked = LockHolds(gDrag, OwnerId(_pressStrip.Window));") && dragTab.Contains("_pressStrip.ClampToOwn(mouse, _pressId, out at)")
+                  && !dragTab.Contains("KeepOrder") && !dragTab.Contains("_pressMoved"),
+                  "Tabs 的 DragTab：鎖住的組夾在自己的分頁條裡重排照舊（設定關著時還在用），不看新設定");
+        }
+
+        // ── 讀檔的 log 摘要（2.9.0） ──
+
+        /// <summary>
+        /// 讀檔的摘要：不在店裡的分類與句子（Rules.NotInStoreText、IdList、CreatedAfterSave）、整句的各種組合（Rules.LoadSummary）、
+        /// PruneStale 真的丟了幾個與少了幾組（含落在存檔的計數器與讀檔後的計數器之間、不會被丟、算進「存檔之後才有的」的例子）、
+        /// Normalize 拿掉了幾個編號與幾組、Load 填的 TabRecord.Loaded（別場遊戲、沒有檔案）、資料檔不會多出欄位；
+        /// Tabs 的接法讀原始碼查（玩家版也寫、不影響讀檔流程、店裡的物品不經過 Items 的快取、讀檔前記下存檔的計數器）。
+        /// </summary>
+        static void LoadSummaryTest()
+        {
+            // 存檔之後才有的：編號大於存檔的計數器；固定設施是負數
+            Check(Rules.CreatedAfterSave(101, 100) && !Rules.CreatedAfterSave(100, 100) && !Rules.CreatedAfterSave(-102, 100),
+                  "CreatedAfterSave：大於存檔的計數器才算（等於的、固定設施的負數不算）");
+            // 編號清單：「、」分開，最多 20 個，多的寫「…共 N 個」
+            Eq(Rules.IdList(new[] { 12 }), "12", "IdList：一個");
+            Eq(Rules.IdList(new[] { 12, 34, -102 }), "12、34、-102", "IdList：用「、」分開");
+            var twenty = Enumerable.Range(1, 20).ToList();
+            Eq(Rules.IdList(twenty), string.Join("、", twenty), "IdList：剛好 20 個全列");
+            var many = Enumerable.Range(1, 25).ToList();
+            Eq(Rules.IdList(many), string.Join("、", Enumerable.Range(1, 20)) + "…共 25 個", "IdList：超過 20 個只列前 20 個、寫共幾個");
+
+            // 不在店裡那段的各種組合
+            Eq(Rules.NotInStoreText(null, 100), "；店裡的物品列不出來", "不在店裡：店裡的物品列不出來");
+            Eq(Rules.NotInStoreText(null, null), "；店裡的物品列不出來", "不在店裡：列不出來（沒記到計數器也一樣）");
+            Eq(Rules.NotInStoreText(new int[0], 100), "；都在店裡", "不在店裡：都在");
+            Eq(Rules.NotInStoreText(new int[0], null), "；都在店裡", "不在店裡：都在（沒記到計數器也一樣）");
+            Eq(Rules.NotInStoreText(new[] { 120, 130 }, 100), "；不在店裡的 2 頁：存檔之後才有的 2 頁、其他 0 頁", "不在店裡：只有存檔之後才有的（沒有「其他」時括號整個不寫）");
+            Eq(Rules.NotInStoreText(new[] { 12, 34 }, 100), "；不在店裡的 2 頁：存檔之後才有的 0 頁、其他 2 頁（賣掉、丟掉的也算；編號 12、34）", "不在店裡：只有其他");
+            Eq(Rules.NotInStoreText(new[] { 120, 12, 130 }, 100), "；不在店裡的 3 頁：存檔之後才有的 2 頁、其他 1 頁（賣掉、丟掉的也算；編號 12）", "不在店裡：兩種都有");
+            var manyOther = Enumerable.Range(1, 25).Concat(new[] { 150 }).ToList();
+            Eq(Rules.NotInStoreText(manyOther, 100),
+               "；不在店裡的 26 頁：存檔之後才有的 1 頁、其他 25 頁（賣掉、丟掉的也算；編號 " + string.Join("、", Enumerable.Range(1, 20)) + "…共 25 個）",
+               "不在店裡：其他超過 20 個");
+            Eq(Rules.NotInStoreText(new[] { 120, 12, 130 }, null), "；不在店裡的 3 頁（賣掉、丟掉的也算；編號 120、12、130）", "不在店裡：沒記到存檔的計數器時不分兩種");
+
+            // 整句
+            Eq(Rules.LoadSummary(3, false, 0, 0, 0, 0, 0, 0, new int[0], 100), "第 3 槽讀檔：沒有分頁組", "摘要：沒有組、沒丟東西");
+            Eq(Rules.LoadSummary(3, true, 0, 0, 0, 0, 0, 0, new int[0], 100), "第 3 槽讀檔：沒有分頁組（分頁檔是這一槽另一場遊戲的，換成新的一份）", "摘要：同一槽別場遊戲的檔");
+            Eq(Rules.LoadSummary(9, false, 2, 7, 1, 0, 0, 0, new int[0], 100),
+               "第 9 槽讀檔：分頁組 2 組 7 頁（鎖住 1 組）；丟掉的編號：檔案裡不合理的 0 個（0 或重複）、存檔裡還沒有的 0 個；都在店裡",
+               "摘要：有組、沒丟、都在店裡（0 個也寫，看得出確實沒丟）");
+            Eq(Rules.LoadSummary(9, false, 2, 7, 0, 2, 1, 1, new[] { 120, 12, 130 }, 100),
+               "第 9 槽讀檔：分頁組 2 組 7 頁（鎖住 0 組）；丟掉的編號：檔案裡不合理的 2 個（0 或重複）、存檔裡還沒有的 1 個；剩不到兩頁而拿掉的組 1 組；" +
+               "不在店裡的 3 頁：存檔之後才有的 2 頁、其他 1 頁（賣掉、丟掉的也算；編號 12）",
+               "摘要：有丟、有拿掉的組、有不在店裡的");
+            Eq(Rules.LoadSummary(9, false, 1, 2, 1, 0, 0, 0, null, 100),
+               "第 9 槽讀檔：分頁組 1 組 2 頁（鎖住 1 組）；丟掉的編號：檔案裡不合理的 0 個（0 或重複）、存檔裡還沒有的 0 個；店裡的物品列不出來",
+               "摘要：店裡的物品列不出來");
+            Eq(Rules.LoadSummary(4, false, 0, 0, 0, 1, 2, 2, null, null),
+               "第 4 槽讀檔：沒有分頁組；丟掉的編號：檔案裡不合理的 1 個（0 或重複）、存檔裡還沒有的 2 個；剩不到兩頁而拿掉的組 2 組",
+               "摘要：組全拿掉了（看得出組數變少；沒有組時不寫不在店裡的）");
+
+            // 純資料跑一次讀檔後的整理：存檔的計數器 100，讀檔後（解碼時每件物品先發一個新號）的計數器 150。
+            // 160、170 大於讀檔後的計數器，PruneStale 丟掉；120 落在兩個計數器之間（存檔之後才生、沒存檔就讀回來的），不丟，
+            // 店裡也找不到，摘要算進「存檔之後才有的」；12 是存檔裡就有、後來賣掉的，算進「其他」
+            var pr = Rec(new[] { 10, 120, 160, 12 }, new[] { 20, 170 }, new[] { 30, 40 });
+            int before = pr.Groups.Count;
+            int stale = pr.PruneStale(150);
+            Eq(stale, 2, "PruneStale：丟掉大於讀檔後計數器的兩個（160、170）");
+            Eq(before - pr.Groups.Count, 1, "PruneStale：[20, 170] 剩一頁、少了一組");
+            Seq(pr.Groups[0].Members, new[] { 10, 120, 12 }, "PruneStale：落在存檔的計數器與讀檔後的計數器之間的 120 不丟（門檻偏大是已知不改）");
+            var store = new HashSet<int> { 10, 30, 40 }; // 店裡現在有的
+            var notIn = pr.Groups.SelectMany(g => g.Members).Where(id => !store.Contains(id)).ToList();
+            int pages = pr.Groups.Sum(g => g.Members.Count);
+            Eq(Rules.LoadSummary(1, false, pr.Groups.Count, pages, 0, 0, stale, before - pr.Groups.Count, notIn, 100),
+               "第 1 槽讀檔：分頁組 2 組 5 頁（鎖住 0 組）；丟掉的編號：檔案裡不合理的 0 個（0 或重複）、存檔裡還沒有的 2 個；剩不到兩頁而拿掉的組 1 組；" +
+               "不在店裡的 2 頁：存檔之後才有的 1 頁、其他 1 頁（賣掉、丟掉的也算；編號 12）",
+               "摘要：沒被丟的 120 算進存檔之後才有的，12 算進其他");
+
+            // Normalize 拿掉了什麼：0 與重複的編號、剩不到兩頁的組（null 的組不算）
+            var r = new TabRecord
+            {
+                Groups = new List<TabGroup>
+                {
+                    new TabGroup { Members = new List<int> { 1, 0, 2, 1 }, Active = 1 }, // 0 與重複的 1：2 個
+                    new TabGroup { Members = new List<int> { 2, 3 }, Active = 3 },       // 2 已經在第一組：1 個，剩 [3] 拿掉
+                    new TabGroup { Members = new List<int> { 7 } },                      // 本來就一頁：拿掉
+                    null,
+                    new TabGroup { Members = new List<int> { 8, 9 }, Active = 8 },
+                }
+            };
+            var note = TabStore.Normalize(r);
+            Eq(note.BadIds, 3, "Normalize：不合理的編號（0、重複、已經在前面的組裡）");
+            Eq(note.DroppedGroups, 2, "Normalize：剩不到兩頁拿掉的組（null 的組不算）");
+            Check(!note.OtherRun, "Normalize：不是別場遊戲");
+            Eq(r.Groups.Count, 2, "Normalize：留下兩組");
+            var clean = TabStore.Normalize(Rec(new[] { 1, 2 }, new[] { 3, 4, 5 }));
+            Eq((clean.BadIds, clean.DroppedGroups), (0, 0), "Normalize：沒有要拿掉的時候都是 0");
+
+            // Load 填 TabRecord.Loaded
+            var warnings = new List<string>();
+            var files = new MemoryFiles();
+            var tabStore = NewStore(files, warnings);
+            var path = TabStore.FileName(5);
+            files.Files[path] = "{\"version\":1,\"slot\":5,\"runId\":\"run-a\",\"groups\":[" +
+                                "{\"members\":[1,0,2],\"active\":1,\"locked\":true},{\"members\":[2,3],\"active\":3},{\"members\":[4,5],\"active\":4}]}";
+            var loaded = tabStore.Load(5, "run-a");
+            Check(loaded.Loaded != null && loaded.Loaded.BadIds == 2 && loaded.Loaded.DroppedGroups == 1 && !loaded.Loaded.OtherRun,
+                  "Load：Loaded 記下 Normalize 拿掉的（0 與重複的 2：2 個；剩 [3] 的組：1 組）");
+            Eq(loaded.Groups.Count, 2, "Load：整理後兩組");
+            var other = tabStore.Load(5, "run-b");
+            Check(other.Loaded != null && other.Loaded.OtherRun && other.Groups.Count == 0, "Load：同一槽別場遊戲的檔，Loaded 記下 OtherRun");
+            var none = tabStore.Load(6, "run-a");
+            Check(none.Loaded != null && !none.Loaded.OtherRun && none.Loaded.BadIds == 0 && none.Loaded.DroppedGroups == 0, "Load：沒有檔案時 Loaded 都是 0");
+            Check(new TabRecord().Loaded == null, "TabRecord：不是 Load 讀進來的沒有 Loaded");
+
+            // 資料檔不多寫欄位（Loaded 是 JsonIgnore）
+            tabStore.Save(loaded);
+            var saved = JObject.Parse(files.Files[path]);
+            Eq(string.Join(",", saved.Properties().Select(p => p.Name)), "version,slot,runId,groups", "寫回去的最外層只有原本的四個欄位（沒有 Loaded）");
+            Check(saved["groups"] is JArray ga && ga.OfType<JObject>().All(g => g.Properties().All(p => new[] { "members", "active", "x", "y", "numbers", "locked" }.Contains(p.Name))),
+                  "寫回去的每組只有原本的欄位");
+            Check(!files.Files[path].Contains("Loaded") && !files.Files[path].Contains("BadIds") && !files.Files[path].Contains("OtherRun"), "資料檔裡沒有摘要用的欄位");
+            var reread = tabStore.Load(5, "run-a");
+            Check(reread.Loaded != null && reread.Loaded.BadIds == 0 && reread.Loaded.DroppedGroups == 0, "整理過寫回去的檔再讀：沒有要拿掉的");
+
+            // Tabs 的接法（碰 Unity，讀原始碼查）
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src");
+            if (root == null) return;
+            string Read(string name) => string.Join("\n", File.ReadAllText(Path.Combine(root, "mod", "src", name)).Replace("\r\n", "\n")
+                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            string Body(string src, string signature)
+            {
+                int i = src.IndexOf(signature, StringComparison.Ordinal);
+                if (i < 0) return "";
+                int j = src.IndexOf("\n        }\n", i, StringComparison.Ordinal);
+                return j < 0 ? src.Substring(i) : src.Substring(i, j - i);
+            }
+            bool Before(string src, string first, string second)
+            {
+                int a = src.IndexOf(first, StringComparison.Ordinal), b = src.IndexOf(second, StringComparison.Ordinal);
+                return a >= 0 && b > a;
+            }
+            var tabs = Read("Tabs.cs");
+            var prune = Body(tabs, "static void PrunePending(TabRecord r)");
+            Check(Before(prune, "int? saved = _savedCounter;", "ClearPrune();\n            int groupsBefore")
+                  && Before(prune, "int groupsBefore = r.Groups.Count;", "int n = r.PruneStale(counter);")
+                  && Before(prune, "int n = r.PruneStale(counter);", "LogLoadSummary(r, n, groupsBefore - r.Groups.Count, saved);")
+                  && Before(prune, "LogLoadSummary(", "if (n == 0) return;"),
+                  "PrunePending：存檔的計數器在 ClearPrune 之前拿出來，整理完記摘要（沒丟也記），再看要不要寫檔");
+            Check(Before(prune, "if (_pruneKey != null && RunKey(r.Slot, r.RunId) != _pruneKey)", "LogLoadSummary(") && Regex.Matches(prune, @"LogLoadSummary\(").Count == 1,
+                  "PrunePending：讀到的不是讀檔時那一份時不記摘要（照舊只有除錯 log）");
+            Check(!Body(tabs, "static TabRecord Record()").Contains("LogLoadSummary"), "Record：讀不了時照舊只有原本的警告，不記摘要");
+            var summary = Body(tabs, "static void LogLoadSummary(");
+            Check(summary.Contains("WindowTabsMod.Log.Msg(Rules.LoadSummary(") && summary.Contains("notInStore, saved)") && !summary.Contains("DebugLog"),
+                  "LogLoadSummary：玩家版也寫（Log.Msg，不是除錯 log），帶上不在店裡的與存檔的計數器");
+            Check(summary.Contains("catch (Exception e) { LogOnce("), "LogLoadSummary：出錯只記一次、不往外丟（不影響讀檔後的整理）");
+            Check(summary.Contains("r.Loaded ?? new LoadNote()"), "LogLoadSummary：沒有 Loaded 時當成都是 0");
+            var notInStore = Body(tabs, "static List<int> NotInStore(");
+            Check(notInStore.Contains("GameWindows.StoreItems(out _)") && !Regex.IsMatch(notInStore, @"(?<!Store)Items\(") && !notInStore.Contains("_items") && !notInStore.Contains("UseItems"),
+                  "NotInStore：直接列店裡的物品，不經過 Items（不動 _items 與它的快取時間）");
+            Check(Regex.Matches(notInStore, @"return null;").Count == 2, "NotInStore：列不出來（例外或 null）時回傳 null");
+            // 讀檔前記下存檔的計數器：訂閱、取消訂閱照 OnGameLoadedLate；出錯只記一次；和 _pruneCounter 同時清掉，OnGameLoaded 不清
+            var early = Body(tabs, "internal static void OnGameLoadedEarly()");
+            Check(early.Contains("_savedCounter = ps != null ? ps.currentUniqueId : (int?)null;") && early.Contains("LogOnce("), "OnGameLoadedEarly：記下存檔的計數器，出錯只記一次");
+            Check(Body(tabs, "static void ClearPrune()").Contains("_savedCounter = null;"), "ClearPrune：和讀檔後的計數器一起清掉存檔的計數器（整理完、換槽、回主選單）");
+            Check(!Body(tabs, "internal static void OnGameLoaded()").Contains("_savedCounter") && !Body(tabs, "internal static void OnGameLoaded()").Contains("ClearPrune"),
+                  "OnGameLoaded：不清剛記下的存檔計數器");
+            var mod = Read("WindowTabsMod.cs");
+            Check(Body(mod, "public void Init(").Contains("ModHook.OnGameLoadedEarly += Tabs.OnGameLoadedEarly;") || mod.Contains("ModHook.OnGameLoadedEarly += Tabs.OnGameLoadedEarly;"),
+                  "WindowTabsMod.Init：訂閱 OnGameLoadedEarly");
+            Check(Body(mod, "public void OnDisable()").Contains("ModHook.OnGameLoadedEarly -= Tabs.OnGameLoadedEarly;"), "WindowTabsMod.OnDisable：取消訂閱 OnGameLoadedEarly");
         }
 
         static string FindModRoot()
@@ -2053,12 +2352,13 @@ namespace ProbablyStolenWindowTabs.Verify
             int side = init.IndexOf("cfg.Define(Rules.SideEntryName, Rules.SideDefault, Section, () => Loc.Get(\"cfg_side\"), Rules.SideChoices, () => Loc.Get(\"cfg_side_tip\"));", StringComparison.Ordinal);
             Check(side >= 0, "Settings.Init：分頁條位置的選項 Rules.SideChoices、標籤與說明 cfg_side、cfg_side_tip");
             // 設定視窗照 Define 的順序：分頁條位置 → 左側分頁最寬 → 下一頁 → 上一頁 → 合併時變透明 → 物品直接放進分頁
+            // → 鎖住時固定分頁順序（2.9.0 起排在最後）
             var order = new[] { "cfg.Define(Rules.SideEntryName,", "cfg.Define(Rules.LeftWidthEntryName,", "cfg.Define(NextEntry,", "cfg.Define(PrevEntry,",
-                                "cfg.Define(FadeEntry,", "cfg.Define(DropEntry," }
+                                "cfg.Define(FadeEntry,", "cfg.Define(DropEntry,", "cfg.Define(KeepOrderEntry," }
                 .Select(s => init.IndexOf(s, StringComparison.Ordinal)).ToArray();
             Check(order.All(i => i >= 0) && order.Zip(order.Skip(1), (a, c) => a < c).All(x => x),
-                  $"Settings.Init：定義順序是分頁條位置、左側分頁最寬、下一頁、上一頁、變透明、直接放進分頁（{string.Join(",", order)}）");
-            Eq(Regex.Matches(init, @"cfg\.Define\(").Count, 6, "Settings.Init：剛好六個設定");
+                  $"Settings.Init：定義順序是分頁條位置、左側分頁最寬、下一頁、上一頁、變透明、直接放進分頁、固定分頁順序（{string.Join(",", order)}）");
+            Eq(Regex.Matches(init, @"cfg\.Define\(").Count, 7, "Settings.Init：剛好七個設定");
             Check(order[0] >= 0 && init.IndexOf("cfg.Define(", StringComparison.Ordinal) == order[0], "Settings.Init：分頁條位置是第一欄");
             Check(!init.Contains("requiresRestart"), "Settings.Init：不標 requiresRestart，按套用就生效");
             Check(Regex.Replace(settings, @"\s+", "").Contains("internalstaticboolStripOnLeft=>Rules.ParseSide(_side!=null?_side.Value:Rules.SideDefault)==Rules.StripSide.Left;"),

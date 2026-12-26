@@ -11,3 +11,5 @@ cfg_side,Position der Reiterleiste
 cfg_side_tip,Auf welcher Seite des Fensters die Reiterleiste sitzt.\nTop = über dem Fenster\nLeft = links neben dem Fenster
 cfg_maxw,Max. Reiterbreite links
 cfg_maxw_tip,Wie breit ein Reiter werden darf, wenn die Reiterleiste links sitzt. Längere Namen werden mit „…“ abgekürzt. Oben richten sich die Reiter stattdessen nach der Fensterbreite.
+cfg_order,Feste Reihenfolge bei Sperre
+cfg_order_tip,Wenn aktiviert, lassen sich die Reiter eines gesperrten Reiterfensters nicht durch Ziehen umsortieren.\nZum Sperren klickst du mit der rechten Maustaste auf einen beliebigen Reiter des Fensters.

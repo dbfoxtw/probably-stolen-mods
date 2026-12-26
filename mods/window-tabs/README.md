@@ -2,11 +2,11 @@
 
 *Probably Stolen* 的 mod：把店裡的箱子、機器視窗疊成一個有分頁的視窗。抓著一個視窗的標題列拖到另一個視窗的標題列上就合併成分頁，點分頁切換，把分頁拖出來就拆開。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1061)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Window Tabs 的最新版，標記 `window-tabs-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
-程式由 AI（Claude）撰寫，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs)的 Bugs 分頁）。
+程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報（[Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues)，或 [Nexus 頁面](https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs)的 Bugs 分頁）。
 
 > A mod for *Probably Stolen*: stack your container and machine windows into one window with tabs. Drag a window by its title bar onto another window's title bar to merge them, click a tab to switch, drag a tab out to split it off. See [English](#english) below.
 
@@ -22,7 +22,7 @@
 - **拆開、移到別組**：把分頁拖到空的地方放開，它就在那裡變回獨立的視窗；拖到別的視窗的標題列或分頁條上，就移到那一組。只剩一頁時分頁條消失。分頁上沒有 ×。
 - **鎖住整組**：右鍵點組裡任何一個分頁，整組就鎖住，分頁條貼著標題列那排的最左邊多一個鏈條小分頁，其他排從它右邊開始（分頁條放左邊時，在貼著視窗那欄的最上面）；再右鍵點任一頁（或鏈條小分頁）就解鎖。鎖住、解鎖時會「喀」一聲，右鍵不會切頁。
   - 別的視窗、整組或別組的分頁都併不進鎖住的組，拖過去也不出現預告分頁：視窗放開只是移到那裡，分頁放開會回到原本的位置。
-  - 鎖住的組的分頁拖不出分頁條，只能在裡面左右重排；抓標題列拖只會移動，不會併到別人身上。
+  - 鎖住的組的分頁拖不出分頁條，只能在裡面左右重排（打開設定「鎖住時固定分頁順序」後連重排也不行，在同一個分頁上放開照樣切到那頁）；抓標題列拖只會移動，不會併到別人身上。
   - 左鍵點鏈條小分頁只會把視窗拉到最上面。
   - 鎖會記住，關掉再打開、讀檔都還在。組裡只剩一頁在店裡時（其他的賣掉、丟掉或帶出門），那個視窗可以照常併到別組。
 - **分頁的名稱**：物品的名稱（用藍色標籤印表機改過名字的就用改的名字）。同一組裡同名的加編號（儲藏區 1、儲藏區 2），編號跟著箱子走，重排或別的分頁進出都不會變。
@@ -52,7 +52,7 @@
 
 ## 設定
 
-在遊戲主選單的「Mods」（模組）畫面打開這個 mod 的設定，有六個設定，每個旁邊的 i 有說明。設定存在存檔資料夾（`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`）的 `ModConfigs\dbfoxtw.window-tabs.json`。
+在遊戲主選單的「Mods」（模組）畫面打開這個 mod 的設定，有七個設定，每個旁邊的 i 有說明。設定存在存檔資料夾（`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`）的 `ModConfigs\dbfoxtw.window-tabs.json`。
 
 | 設定 | 預設 | 內容 |
 |---|---|---|
@@ -62,6 +62,7 @@
 | 上一個分頁（`PreviousTab`） | 空白 | 切到上一頁的鍵，第一頁之前是最後一頁 |
 | 合併時視窗變透明（`FadeWhileMerging`） | 開 | 抓著標題列把視窗拖到另一個視窗的標題列或分頁條上時，被拖的視窗變透明，看得到分頁會插在哪裡 |
 | 物品直接放進分頁（`DropIntoTabs`） | 關 | 拖著物品停在分頁上不切頁，放開就放進那一頁 |
+| 鎖住時固定分頁順序（`KeepOrderWhenLocked`） | 關 | 鎖住的組不能拖分頁換順序 |
 
 - 按鍵的寫法例如 `Ctrl+Tab`、`Ctrl+Shift+Tab`、`F5`；修飾鍵（Ctrl、Shift、Alt）要完全一樣才算，左右兩邊的都可以。留空＝不使用；寫錯（認不得的鍵名）時那一欄不使用。
 - 滑鼠側鍵也可以，名稱照遊戲「按鍵綁定」的寫法：`Mouse4`、`Mouse5`（例如 `Mouse4`、`Ctrl+Mouse5`）。左鍵、右鍵、中鍵不行。
@@ -142,9 +143,9 @@ Demo 版（v1.0.0，MelonLoader）在正式版不能用。
 
 ## English
 
-A mod for *Probably Stolen*: stack your container and machine windows into one window with tabs. Drag a window by its title bar onto another window's title bar to merge them, click a tab to switch, drag a tab out to split it off. Supported game version: full release 1.0 (VERSION 101-REV5). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1061) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Window Tabs, tagged `window-tabs-v…`).
+A mod for *Probably Stolen*: stack your container and machine windows into one window with tabs. Drag a window by its title bar onto another window's title bar to merge them, click a tab to switch, drag a tab out to split it off. Supported game version: full release 1.0 (VERSION 102-REV2). Get it from the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3829640155), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1061) or the GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Window Tabs, tagged `window-tabs-v…`).
 
-The code was written by AI (Claude); the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs).
+The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author. Bug reports are welcome, via [Issues](https://github.com/dbfoxtw/probably-stolen-mods/issues) or the Bugs tab on the [Nexus page](https://www.nexusmods.com/probablystolen/mods/1061?tab=bugs).
 
 **Features**
 
@@ -158,7 +159,7 @@ The code was written by AI (Claude); the feature design and in-game testing were
 - **Split off or move**: drop a tab on an empty spot and it becomes a window of its own right there; drop it on another window's title bar or tab strip to move it to that set. When only one tab is left, the tab strip disappears. Tabs have no ×.
 - **Lock a tab set**: right-click any tab in a set to lock it; a small chain tab appears at the left end of the tab strip's row next to the title bar, and the other rows start to its right (with the tab strip on the left, it's at the top of the column next to the window). Right-click any tab (or the chain tab) again to unlock. Locking and unlocking make a click sound; right-clicking doesn't switch tabs.
   - Other windows, tab sets and tabs from other sets can't join a locked set, and no preview tab shows: a window you drop there just moves, and a tab goes back where it was.
-  - A locked set's tabs can't be dragged out of its tab strip; you can only reorder them. Dragging the set by its title bar just moves it.
+  - A locked set's tabs can't be dragged out of its tab strip; you can only reorder them (with Keep tab order when locked on, you can't do that either; letting go on the same tab still switches to it). Dragging the set by its title bar just moves it.
   - Left-clicking the chain tab only brings the window to the front.
   - The lock stays when you close and reopen the set or load the save. When only one of its tabs is left in your shop (the rest sold, thrown away or taken out), that window can merge as usual.
 - **Tab names**: the item's name (or the name you gave it with the Blue Labeler). Items with the same name in one set get numbers (Storage Bay 1, Storage Bay 2); a number stays with its container, so reordering or tabs coming and going never change it.
@@ -186,7 +187,7 @@ The code was written by AI (Claude); the feature design and in-game testing were
 
 The tab strips come from this mod, not the base game; please report problems to this mod, not to the game developers.
 
-**Settings:** open this mod's settings on the Mods screen of the main menu; there are six settings, each with an i that explains it. Settings are stored in `ModConfigs\dbfoxtw.window-tabs.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`).
+**Settings:** open this mod's settings on the Mods screen of the main menu; there are seven settings, each with an i that explains it. Settings are stored in `ModConfigs\dbfoxtw.window-tabs.json` in the save folder (`%USERPROFILE%\AppData\LocalLow\Questing Goose Studio\Probably Stolen`).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -196,6 +197,7 @@ The tab strips come from this mod, not the base game; please report problems to 
 | Previous tab (`PreviousTab`) | empty | Key that switches to the previous tab; before the first tab comes the last |
 | Fade window when merging (`FadeWhileMerging`) | on | When you drag a window by its title bar over another window's title bar or tab strip, the dragged window fades so you can see where its tabs will go |
 | Drop items straight into tabs (`DropIntoTabs`) | off | Holding dragged items over a tab doesn't switch to it; releasing puts them into that tab |
+| Keep tab order when locked (`KeepOrderWhenLocked`) | off | Tabs in a locked set can't be dragged to reorder them |
 
 - Write keys like `Ctrl+Tab`, `Ctrl+Shift+Tab` or `F5`; modifiers (Ctrl, Shift, Alt) must match exactly, either the left or the right one. Empty = not used; a field with a key name that isn't recognized is not used.
 - Mouse side buttons work too, named as in the game's Key Binds: `Mouse4` and `Mouse5` (e.g. `Mouse4`, `Ctrl+Mouse5`). The left, right and middle buttons can't be used.
