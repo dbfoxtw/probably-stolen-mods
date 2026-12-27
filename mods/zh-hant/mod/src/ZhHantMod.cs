@@ -366,9 +366,7 @@ namespace ProbablyStolenZhHant
                 catch (Exception e) { Warning($"讀取 {MissesFile} 失敗：{e.Message}"); }
                 var hand = new StringBuilder();
                 foreach (var (table, key, src) in entries)
-                    if (src.Length > 0 && ((table == "Mechanic" && key.StartsWith("note_", StringComparison.Ordinal))
-                                           || (table == "UI" && Array.IndexOf(HandwrittenUiKeys, key) >= 0)))
-                        hand.Append(conv.Convert(src));
+                    if (src.Length > 0 && IsHandwritten(table, key)) hand.Append(conv.Convert(src));
                 _handText = hand.ToString();
             }
             var early = Conv;
@@ -444,13 +442,28 @@ namespace ProbablyStolenZhHant
         bool _handFontFailed, _handTested;
         string _handText; // 除錯模式：簽名與紙條的譯文，給手寫字型自我測試用
 
-        /// <summary>遊戲用手寫字型的字串表條目（另外是 Mechanic/note_* 的紙條）；和 tools/check.py 的 HANDWRITTEN_UI_KEYS 相同。</summary>
         static readonly string[] HandwrittenUiKeys =
-            { "intel_mentor_signature", "intel_mentor_note_appraisal_signature", "ui_exchange_signature1", "ui_exchange_signature2" };
+            { "intel_mentor_signature", "intel_mentor_note_appraisal_signature", "ui_exchange_signature1", "ui_exchange_signature2", "ui_page_indicator" };
+
+        /// <summary>
+        /// 用手寫字型顯示、要給自我測試的字串表條目：紙條（note_*）、客人抱怨藥有問題的紙條（mech_chem_*；精製機的 finisher 除外，另外兩條精製機的字會多測到，沒有害處）、簽名與頁碼。
+        /// 客訴紙條還會代入物品名稱，這裡不收；完整的清單在 text/handwritten-keys.txt，缺字由 tools/check.py 的「手寫字型」查。
+        /// </summary>
+        static bool IsHandwritten(string table, string key)
+        {
+            switch (table)
+            {
+                case "Mechanic":
+                    return key.StartsWith("note_", StringComparison.Ordinal)
+                        || (key.StartsWith("mech_chem_", StringComparison.Ordinal) && !key.StartsWith("mech_chem_finisher_", StringComparison.Ordinal));
+                case "UI": return Array.IndexOf(HandwrittenUiKeys, key) >= 0;
+                default: return false;
+            }
+        }
 
         /// <summary>
         /// 除錯模式的自我測試：請 TMP 用手寫字型產生簽名與紙條用到的每個字，產生失敗的字寫進 log。
-        /// 紙條是隨機出現的，不必等到抽中就能確認每個字（包括補字版拼出來的字）在遊戲裡都生得出來。
+        /// 紙條是隨機出現的，不必等到抽中就能確認每個字在遊戲裡都生得出來。
         /// </summary>
         void HandwrittenSelfTest()
         {
@@ -496,7 +509,7 @@ namespace ProbablyStolenZhHant
                 try { _handFont = CreateFontLike(path, orig); }
                 catch (Exception e) { _handFontFailed = true; Error($"建立手寫字型失敗：{e}"); return; }
                 _origHandName = orig.name;
-                Msg($"手寫字型：{Path.GetFileName(path)} 取代 {orig.name}（取樣 {orig.faceInfo.pointSize}、padding {orig.atlasPadding}、圖集 {orig.atlasWidth}×{orig.atlasHeight}）");
+                Msg($"手寫字型：{Path.GetFileName(path)} 取代 {orig.name}（取樣 {orig.faceInfo.pointSize}、padding {orig.atlasPadding}、圖集 {orig.atlasWidth}×{orig.atlasHeight}、行高 {_handFont.faceInfo.lineHeight / _handFont.faceInfo.pointSize:0.###} 倍字級）");
             }
             int loaded = 0, texts = 0;
             foreach (var l in loaders)

@@ -654,7 +654,7 @@ Mechanic	ins_cig_not_genuine	9effd2493a0f3836	4	5	菸
 Mechanic	handler_btn_unload	e64bd9ea2c5d25d6	1	2	下
 Mechanic	water_rust_client	eba68dfcf434af96	1	3	又怎樣	4	5	好
 Mechanic	water_base_player	3098bc947ac80fd4
-Mechanic	mech_chem_poison_not_finished	03cf2b34be95c393	17	19	事情
+Mechanic	mech_chem_poison_not_finished	0b71c8bd58a3220f
 Mechanic	event_op_food_drive_desc	ce362b8ff61a1a30	46	47	不過	48	52	在作秀
 Mechanic	event_op_raid_bm_desc	42565f127bde7c17	11	12	據	31	33	進行
 Mechanic	handler_btn_consume	34c2a60aefc3f843	0	2	服用
@@ -706,7 +706,7 @@ Mechanic	mech_aug_scanner_status_no_aug	c4ee7e6c8722bbd8
 Mechanic	mech_feature_match	b3b01e2ad1c001a2	1	3	相符
 Mechanic	mech_wine_label_ingredient	95ad52ead511ddc0	1	2	
 Mechanic	mech_wine_no_ingredients	91a80ae5fe370087	1	2	
-Mechanic	mech_chem_synaprest_saved_credit	dab10f87c45b70fb	3	4	存
+Mechanic	mech_chem_synaprest_saved_credit	f7674568d1c573bf
 Mechanic	event_cosmetic_electrical_news	46eac0d03d2bd03e	2	4	定期
 Mechanic	event_normal_power_maintenance_news	d46518230971197e	3	5	定期
 Mechanic	event_cosmetic_nutrifruit_news	dea42a5e2c573408	0	1	營養果人人	2	6	份

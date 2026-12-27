@@ -32,7 +32,7 @@ ModConfigs\dbfoxtw.zh-hant.json 與 ModData\dbfoxtw_zh-hant 資料夾（如果�
 【說明】
 - 只在顯示時轉換：不修改遊戲檔、字串表與存檔。拔掉 mod 就回到原版簡中，存檔可以直接沿用。
 - 簡中缺翻的條目（原版會顯示 Translation Error）會補上譯文。
-- 簽名、紙條等手寫文字，改用書法家片岡佑之的毛筆字型「佑字 肅」（Yuji Syuku），並補上它缺的繁體字，風格接近原版。
+- 簽名、紙條等手寫文字，改用毛筆字型「寒蟬拙楷體」（ChillZhuoKai），風格接近原版。
 - 已知衝突：其他翻譯 mod，以及同樣修改 TextMeshPro 文字或字型的 mod。Demo 時確認過可以和 Enhanced Trade Display v1.2.0 一起用（本 mod v1.1.4 起），正式版還沒測。
 - 其他 mod 顯示的簡體文字也會自動轉成繁體，但沒有逐條潤稿；不是用 TextMeshPro 顯示的文字不會轉換。
 - 遊戲更新後如果有新的文字，仍會自動轉成繁體；只是潤稿修正過的句子，原文變了就會改回自動轉換。
@@ -41,8 +41,8 @@ ModConfigs\dbfoxtw.zh-hant.json 與 ModData\dbfoxtw_zh-hant 資料夾（如果�
 - 本 mod：MIT 授權（LICENSE.txt）。
   原始碼：https://github.com/dbfoxtw/probably-stolen-mods/tree/main/mods/zh-hant
 - 簡繁轉換字典：OpenCC（https://github.com/BYVoid/OpenCC），Apache License 2.0（data\opencc\LICENSE）
-- 手寫字型：佑字 肅（Yuji Syuku，片岡佑之，https://github.com/Kinutafontfactory/Yuji）的補字版
-  Yuji Syuku ZhHant，SIL Open Font License 1.1（data\handwritten-font-LICENSE.txt）
+- 手寫字型：寒蟬拙楷體 ChillZhuoKai（Warren2060，改自佑字 肅；SIL OFL 1.1；以 zi2zi-JiT 生成）的修改版
+  Chill ZhuoKai ZhHant，https://github.com/Warren2060/ChillZhuoKai（授權在 data\handwritten-font-LICENSE.txt）
 - 遊戲的文字、名稱與素材，權利屬於 Questing Goose Studio。
 
 
@@ -90,6 +90,7 @@ Notes
 License
 - This mod: MIT (LICENSE.txt). Source: https://github.com/dbfoxtw/probably-stolen-mods/tree/main/mods/zh-hant
 - OpenCC dictionaries: Apache License 2.0 (data\opencc\LICENSE)
-- Handwritten font: Yuji Syuku ZhHant, a modified Yuji Syuku (Kataoka Yuji, https://github.com/Kinutafontfactory/Yuji)
-  with added Traditional Chinese glyphs. SIL Open Font License 1.1 (data\handwritten-font-LICENSE.txt)
+- Handwritten font: Chill ZhuoKai ZhHant, a modified ChillZhuoKai (Warren2060, based on Yuji Syuku; https://github.com/Warren2060/ChillZhuoKai).
+  SIL Open Font License 1.1 (data\handwritten-font-LICENSE.txt).
+  Created using zi2zi-JiT artifacts (https://github.com/kaonashi-tyc/zi2zi-JiT).
 - The game's text, names, and assets belong to Questing Goose Studio.

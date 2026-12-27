@@ -14,7 +14,7 @@
 
 - 遊戲目前只有簡體中文。這個 mod 在文字要顯示時，把簡體中文轉成繁體中文（台灣用語）。
 - 在主選單右上角的語言選單選「Simplified Chinese」即可；裝了 mod 後，選單上會顯示「Traditional Chinese」。
-- 簽名、紙條等手寫文字，改用書法家片岡佑之的毛筆字型「佑字 肅」（Yuji Syuku），並補上它缺的繁體字，風格接近原版。
+- 簽名、紙條等手寫文字，改用毛筆字型「寒蟬拙楷體」（ChillZhuoKai），風格接近原版。
 
 ## 安裝
 
@@ -96,11 +96,12 @@ OpenCC 字典在建置時由 Python 套件產生（見 `tools/build_mod_data.py`
    - 手寫字型：把支援繁體的 .ttf／.otf 放在 `fonts/handwritten.ttf`，或加上 `--font 字型檔`。
    - 除錯模式：加上 `--debug`，會記錄後備轉換（存檔資料夾的 `ModData\dbfoxtw_zh-hant\misses.tsv`）、每分鐘統計，並做缺翻自我測試。log 在存檔資料夾的 `Player.log`。
 2. 只建置、不安裝：`python tools/install.py build`。
-3. 打包發布用的壓縮檔：`python tools/package.py`（壓縮檔最上層是 `dbfoxtw.zh-hant` 資料夾，Nexus 與 Steam Workshop 用同一包）。發布版附的手寫字型是補字版的佑字 肅（Yuji Syuku ZhHant）：
-   - 從 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/yujisyuku) 下載 `YujiSyuku-Regular.ttf` 與 `OFL.txt`，放到 `fonts/candidates/`，後者改名 `YujiSyuku-OFL.txt`。
+3. 打包發布用的壓縮檔：`python tools/package.py`（壓縮檔最上層是 `dbfoxtw.zh-hant` 資料夾，Nexus 與 Steam Workshop 用同一包）。發布版附的手寫字型是改過的寒蟬拙楷體（Chill ZhuoKai ZhHant）：
+   - 從[寒蟬拙楷體 v1.300](https://github.com/Warren2060/ChillZhuoKai/releases/tag/v1.300) 下載 `ChillZhuoKai_R.ttf`，改名 `ChillZhuoKai_R-1.300.ttf`；再下載它 repo 裡的 `LICENSE`，改名 `ChillZhuoKai-LICENSE.txt`。
+   - 從 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/yujisyuku) 下載 `YujiSyuku-Regular.ttf`（修正幾個字用）。三個檔都放到 `fonts/candidates/`。
    - 執行 `python tools/make_handwritten_font.py`，會產生 `fonts/handwritten.ttf` 與授權檔 `fonts/handwritten.LICENSE.txt`。
    - 用 `--font` 指定別的字型時，要用 `--font-license` 一起指定它的授權檔。
-   - 這支腳本用佑字自己的部件拼出繁中缺的字（例如「你喔嗎汙」「卡垃圾幫撐跑躲韌」），並調整刪節號的間距。
+   - 這支腳本把字放大 15%、只留常用的繁體字，把生成錯的 5 個字換成佑字 肅原本的字，並調整標點的位置。
 
 ## 已知衝突
 
@@ -116,7 +117,7 @@ OpenCC 字典在建置時由 Python 套件產生（見 `tools/build_mod_data.py`
 遊戲的文字、名稱與素材，權利屬於 Questing Goose Studio，不在授權範圍內。第三方元件：
 
 - OpenCC 字典：Apache License 2.0，建置時附上授權文字。
-- 手寫字型（發布版）：佑字 肅（Yuji Syuku，片岡佑之，The Yuji Project Authors）的補字版，SIL Open Font License 1.1。修改版同樣是 OFL，附上授權文字。
+- 手寫字型（發布版）：[寒蟬拙楷體 ChillZhuoKai](https://github.com/Warren2060/ChillZhuoKai)（Warren2060，改自佑字 肅；SIL OFL 1.1；以 [zi2zi-JiT](https://github.com/kaonashi-tyc/zi2zi-JiT) 生成）的修改版。修改版同樣是 OFL，附上授權文字。
 - Harmony：MIT（遊戲自帶，不隨本 mod 散布）。
 
 ## English
@@ -149,6 +150,6 @@ To update, close the game, delete the old `Mods\dbfoxtw.zh-hant` folder and repe
 - **Display-only.** Text is converted right before TextMeshPro displays it. Game files, string tables, and saves are never modified, and removing the mod restores the original Simplified Chinese.
 - **No game files or string tables are included.** Two exceptions: the [glossary](GLOSSARY.md), which lists the game's names (English and Simplified Chinese) next to our translations for reference: names only, no sentences, with the developer's permission (2026-11-07); and `old-items.tsv`, which keeps about 90 item texts (names and descriptions) that game updates since 1.0 have replaced. Items you got before an update keep their old text in the save, so the mod matches these old lines and shows the current translation instead. The mod reads the game's own Simplified Chinese string tables at runtime and converts each entry with OpenCC (s2tw), a glossary, and per-entry corrections. The corrections are stored only as changed fragments and positions. Entries missing from the Simplified Chinese table get our translation, or fall back to the game's English text. A few English lines hard-coded in the game (not in any string table) are kept verbatim in the rules (`hardcoded.tsv`) for matching.
 - The game's official mod loader loads the mod, which hooks the game through the game's bundled Harmony. It declares no capabilities: it reads its translation data from its own mod folder through the game's mod API.
-- Handwritten text (signatures and notes) uses Yuji Syuku, a brush font close to the original, with the few missing Traditional Chinese glyphs added (SIL OFL 1.1).
+- Handwritten text (signatures and notes) uses ChillZhuoKai, a brush font close to the original. It is based on Yuji Syuku and licensed under the SIL OFL 1.1. Created using zi2zi-JiT artifacts (https://github.com/kaonashi-tyc/zi2zi-JiT).
 - Build from source (developers only): clone https://github.com/dbfoxtw/probably-stolen-mods and run `install.bat` in `mods\zh-hant` with the game closed (requires Python 3.10+, the .NET SDK 8+ and the installed game, whose `Probably Stolen_Data\Managed` is referenced at build time).
 - License: MIT for the code and translation rules in this folder (`mods/zh-hant`). The game's text, names, and assets belong to Questing Goose Studio.
