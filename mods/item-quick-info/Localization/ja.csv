@@ -144,9 +144,14 @@ cfg_dna_trait_tip,"DNAデータディスクの特性を表示する（例：「{
 # BloomBerry quality (new in 1.6.0). {0} = one of the quality words below (info_berry_small); the choices are opt_dont_show, opt_berry_quality, opt_berry_wine_score
 cfg_berry_quality,ブルームベリーの品質を表示
 cfg_berry_quality_tip,"ブルームベリーそれぞれの品質を表示する。\n表示しない＝品質を表示しない\n品質＝発酵ガイドの言葉（例：「{0}」）\nワインの点数＝ワインに加わる点数（+2から-1まで）"
-# Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
-cfg_wine_value,ワインの価値を表示
-cfg_wine_value_tip,"完成したワインの推定価値（例：{0}）と、発酵中のワインが完成まであと何日かかるかを表示する。"
+# Show wine status before fermenting (new after 1.14.0, between BloomBerry quality and wine value). {0} = info_reason_no_water, {1} = info_wine_no_berry, {2} = info_wine_ready, {3} = the wine score on the info box ("+7"); the choices are opt_dont_show, opt_wine_missing, opt_wine_missing_score
+cfg_wine_prep,発酵前のワインの状態を表示
+cfg_wine_prep_tip,発酵を始める前のワインの瓶に、足りないものを表示する。\n表示しない＝何も表示しない\n不足＝例：「{0}」「{1}」。足りていれば「{2}」\n不足と点数＝足りていれば、「{2}」の代わりにワインの点数を表示する（例：{3}）
+# Wine value and grade (new in 1.6.0; the grade and three choices after 1.14.0, was on/off). {0} = the line on a finished wine ("175" followed by
+# the game's credit icon), {1} = the grade line of a fermenting wine (info_wine_grade_master), {2} = info_wine_grade_fake;
+# the choices are opt_dont_show, opt_wine_value, opt_wine_value_grade
+cfg_wine_value,ワインの価値と等級を表示
+cfg_wine_value_tip,完成したワインの価値と、発酵中のワインの等級を表示する。\n表示しない＝何も表示しない\n価値＝完成したワインの推定価値（例：{0}）と、発酵中のワインが完成するまでの日数\n価値と等級＝発酵中のワインの等級も表示する（例：「{1}」）。合成酵母で造ったワインは「{2}」
 # Food calories (new in 1.8.0). {0} = the calories line on the info box ("1200kcal": the same unit as the feed lines)
 cfg_calories,カロリーを表示
 cfg_calories_tip,食べ物とエサのカロリーを表示する（例：{0}）。
@@ -311,6 +316,12 @@ opt_always_show,常に表示
 # BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
 opt_berry_quality,品質
 opt_berry_wine_score,ワインの点数
+# Show wine status before fermenting (new after 1.14.0): the Off choice reuses opt_dont_show.
+opt_wine_missing,不足
+opt_wine_missing_score,不足と点数
+# Show wine value and grade (three choices after 1.14.0, was on/off): the Off choice reuses opt_dont_show.
+opt_wine_value,価値
+opt_wine_value_grade,価値と等級
 # Rats tab (new in 1.6.0): Diseased and Prion Disease (the Off choice reuses opt_dont_show), genes or neutering, and which gene value.
 opt_text_only,文字のみ
 opt_text_and_warning,文字と警告
@@ -595,6 +606,20 @@ info_berry_normal,通常
 info_berry_underripe,熟していない
 info_berry_overripe,熟しすぎた
 info_berry_moldy,カビあり
+# A wine bottle before fermenting (new after 1.14.0): info_wine_no_berry is an orange reason (no BloomBerry in it; not enough water reuses info_reason_no_water),
+# info_wine_ready is green (nothing missing). A wine bottle is one slot wide: keep them short. No prefix.
+info_wine_no_berry,実なし
+info_wine_ready,発酵可
+# Wine grade while fermenting (new after 1.14.0), best to worst: short words for the game's mech_condition_wine_* (Master Vintage, Reserve,
+# Production Wine, Homebrew, Bucket Brew, Undrinkable); info_wine_grade_fake = wine made with Synthetic Yeast (no grade). A wine bottle is one slot wide
+# and these don't wrap: keep them short (same width limit as the printer chips). No prefix.
+info_wine_grade_master,マスタ
+info_wine_grade_reserve,レゼル
+info_wine_grade_production,市販
+info_wine_grade_homebrew,自家製
+info_wine_grade_bucket,バケツ
+info_wine_grade_undrinkable,飲不可
+info_wine_grade_fake,偽物
 
 # Music Cassette conditions (new in 1.8.0), from best to worst: the game's item_cassette_pristine, _damaged, _corrupted without the brackets.
 # A two-slot cassette fits about 12 Latin letters per line: shorten only what doesn't fit. info_cassette_have_one is drawn in grey when the store

@@ -346,7 +346,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             v113.Set(SettingDefs.ShowWaterVolume, (int)WaterVolumeMode.ExceptEmpty);
             v113.Set(SettingDefs.ShowBatteryCharge, 0);
             var raw = v113.Entries().Where(e => e.key != "LiquidVolumeUnit" && e.key != "BatteryChargeUnit" && e.key != "InfoBoxPosition"
-                && e.key != "ShowWaterGrade" && e.key != "ModuleText")
+                && e.key != "ShowWaterGrade" && e.key != "ModuleText" && e.key != "ShowWinePrep")
                 .ToDictionary(e => e.key, e => e.kind == SettingKind.Toggle ? (e.value != 0 ? "true" : "false") : e.name);
             Eq(raw.Count, 86, "1.13.1 的設定檔：86 個 key");
             var problems = new List<string>();

@@ -21,7 +21,7 @@ namespace ProbablyStolenItemQuickInfo
 
     /// <summary>
     /// 魚身上寫的狀態：照嚴重程度排（不照遊戲 AquacultureHelper.AddStatusLine 的順序；FishRules.StatusOf 取第一個成立的）。
-    /// 不寫死亡（死魚整個不畫）、成熟、僅可養殖。LowWaterSevere＝水量不足而且低於需水的一半（遊戲的淡紅；LowWater 是黃）：字一樣，顏色、⚠ 與先後不同。
+    /// 不寫死亡（死魚只寫體重和肉量）、成熟、僅可養殖。LowWaterSevere＝水量不足而且低於需水的一半（遊戲的淡紅；LowWater 是黃）：字一樣，顏色、⚠ 與先後不同。
     /// Recovering 要留在最後（FishReader.StatusSlots 照它算快取的大小）。
     /// </summary>
     enum FishStatus { None, NoWater, LowWaterSevere, Toxic, Suffocating, Starving, LowWater, Polluted, Hungry, Fertilized, Unfertilized, Gravid, Recovering }
@@ -33,7 +33,10 @@ namespace ProbablyStolenItemQuickInfo
     struct FishFacts
     {
         public FishForm Form;
-        /// <summary>死魚（FISH_IS_DEAD_TAG）：什麼都不畫，取過名的照舊畫名稱。</summary>
+        /// <summary>
+        /// 死魚（FISH_IS_DEAD_TAG）：資訊框只照「顯示魚的體重和肉量」寫體重、剩餘肉量（1.14.0 以前什麼都不寫），
+        /// 不畫 ⚠ ✓、沒有狀態，取過名的照舊另外畫名稱。只有成魚會有死的（魚卵、魚苗死了直接消失）。
+        /// </summary>
         public bool Dead;
         /// <summary>自己的（GeneralHelper.IsItemOwned）：客人的魚字照寫、不畫 ⚠ ✓（Claude 定的 3）。</summary>
         public bool Owned;
@@ -59,6 +62,7 @@ namespace ProbablyStolenItemQuickInfo
         public int Age, WeightGrams;
         /// <summary>
         /// 肉量（千卡，遊戲 GetMeatKcal 的算法：FishRules.MeatKcal）。只有成魚、而且這一輪要寫肉量時才讀（FishReader.Read 的 meat），其他時候是 0。
+        /// 死魚是剩餘肉量（FISH_CARCASS_KCAL_TAG，FishReader.Carcass）。
         /// </summary>
         public int MeatKcal;
         /// <summary>魚苗還要幾天長成幼魚（遊戲提示框 aquaculture_fry_count 的算法：max(0, 幼年起始日 − 年齡)）。</summary>
@@ -107,7 +111,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 最重要的一個狀態：照嚴重程度，取第一個成立的：
-        /// 死亡（不畫）→ 無水 → 水量不足（低於需水一半）→ 水體有毒 → 窒息中 → 挨餓 → 水量不足（一半以上）→ 水質受汙染 → 飢餓
+        /// 死亡（不寫狀態：死魚只寫體重和肉量）→ 無水 → 水量不足（低於需水一半）→ 水體有毒 → 窒息中 → 挨餓 → 水量不足（一半以上）→ 水質受汙染 → 飢餓
         /// → 魚卵的已受精／未受精 →（成熟、僅可養殖不寫）→ 懷卵 → 恢復中。都沒有回 None。
         /// 為什麼不照遊戲 AddStatusLine（約 2255～2331 行）的順序：遊戲把飢餓、挨餓、水量不足（一半以上）排在無水、水量低於一半、水體有毒前面，
         /// 後三者今晚會讓健康直接歸 0、整缸死（ApplyWaterChecks），照遊戲的話「飢餓又泡在有毒的水裡」的魚只寫橘字「飢餓」。
@@ -260,7 +264,7 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 魚的資訊框（開關是動物頁的四個，「顯示動物的年齡和體重」拆成年齡與魚的體重和肉量）。
-        /// 死魚回 null（不畫，取過名的照舊畫名稱）。
+        /// 死魚另外組（CarcassLines）。
         /// - 成魚第一行：像素 ♂ ♀（「顯示動物的性別」；LineKind.Male／Female，LabelRenderer 在行首畫，字不含符號）＋年齡（「顯示動物的年齡」）
         ///   ＋體重、肉量（「顯示魚的體重和肉量」）＋`HP 45%`（「顯示動物的健康值」，低於 60% 才寫、低於 25% 紅字、其他橘字；
         ///   從狀態那行搬上來）：「♂ 13天 420kcal HP 45%」。年齡、體重、肉量是同一段白字（AgeWeightText），沒有前綴、長短一樣。
@@ -275,7 +279,7 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static List<Line> Lines(Strings s, FishFacts f, FishStatus status, string statusText, Display d, string unit = null)
         {
-            if (f.Dead) return null;
+            if (f.Dead) return CarcassLines(s, f, d, unit);
             var lines = new List<Line>(2);
             string hp = HpSegment(s, f.Health, f.MaxHealth, d, out var hpColor);
             Line? first = null;
@@ -297,6 +301,19 @@ namespace ProbablyStolenItemQuickInfo
             if (state.HasValue) lines.Add(state.Value);
             if (first.HasValue) lines.Add(first.Value);
             return lines;
+        }
+
+        /// <summary>
+        /// 死魚的資訊框：照「顯示魚的體重和肉量」一行白字：體重 `480g`、肉量 `420kcal`、都寫 `480g 420kcal`，不顯示時回 null
+        /// （和 1.14.0 以前一樣不畫；取過名的照舊畫名稱）。和活魚第一行同一個寫法（AgeWeightText，單位同樣照「顯示熱量」那行）。
+        /// 肉量是剩餘肉量（FishFacts.MeatKcal 對死魚讀的是 FISH_CARCASS_KCAL_TAG）：同缸餓了的魚會吃，數字跟著變少，和遊戲提示框「剩餘肉量」對得上。
+        /// 不寫性別、年齡、HP、狀態。不是成魚時（不會有死的）回 null。
+        /// </summary>
+        static List<Line> CarcassLines(Strings s, FishFacts f, Display d, string unit)
+        {
+            if (f.Form != FishForm.Fish) return null;
+            string text = AgeWeightText(s, null, WritesWeight(d) ? f.WeightGrams : (int?)null, WritesMeat(d) ? f.MeatKcal : (int?)null, unit);
+            return text == null ? null : new List<Line>(1) { Line.Of(text, LineColor.White, LineKind.Normal) };
         }
 
         /// <summary>

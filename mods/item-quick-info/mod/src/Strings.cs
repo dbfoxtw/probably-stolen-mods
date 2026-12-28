@@ -110,6 +110,18 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public string BerrySmall, BerryNormal, BerryUnderripe, BerryOverripe, BerryMoldy;
         /// <summary>
+        /// 還沒開始發酵的酒瓶：一顆螢光莓都沒有（缺莓／No berry，橘字原因；缺水沿用 NoWater）、什麼都不缺（可釀／Ready，綠字）。
+        /// 酒瓶一格寬，中字約放得下 3 個字。沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string WineNoBerry, WineReady;
+        /// <summary>
+        /// 發酵中的酒的等級：遊戲等級名稱（mech_condition_wine_*）的短詞，順序照 Rules.WineGradeIndex（瓊漿、臻品、量產、手工、劣釀、難喝）；
+        /// 用合成酵母釀的寫 WineFake（假酒）。酒瓶一格寬、不換行，字寬照印表機晶片的上限（tools/chip_widths.py 的酒的等級那組）。
+        /// 沒有前綴、長短一樣（WithLongPrefixes 不換）。
+        /// </summary>
+        public string[] WineGrades;
+        public string WineFake;
+        /// <summary>
         /// 動物的健康值那段的前綴（1.6.0 第 ② 段）：`HP 45%`。固定一份、不跟「前綴長短」換（和模組加成一樣，WithLongPrefixes 不換）；
         /// 英文、簡中、繁中都是 HP。和狀態併成一行，不拆兩行（FishRules.Lines 用沒有前綴的行）。
         /// </summary>
@@ -414,6 +426,18 @@ namespace ProbablyStolenItemQuickInfo
                 BerryUnderripe = Loc.Get("info_berry_underripe"),
                 BerryOverripe = Loc.Get("info_berry_overripe"),
                 BerryMoldy = Loc.Get("info_berry_moldy"),
+                WineNoBerry = Loc.Get("info_wine_no_berry"),
+                WineReady = Loc.Get("info_wine_ready"),
+                WineGrades = new[]
+                {
+                    Loc.Get("info_wine_grade_master"),
+                    Loc.Get("info_wine_grade_reserve"),
+                    Loc.Get("info_wine_grade_production"),
+                    Loc.Get("info_wine_grade_homebrew"),
+                    Loc.Get("info_wine_grade_bucket"),
+                    Loc.Get("info_wine_grade_undrinkable"),
+                },
+                WineFake = Loc.Get("info_wine_grade_fake"),
                 Hp = Loc.Get("info_prefix_hp"),
                 Genes = new[]
                 {

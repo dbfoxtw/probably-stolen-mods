@@ -7,7 +7,7 @@ namespace ProbablyStolenItemQuickInfo
     /// <summary>
     /// 老鼠身上寫的狀態：照嚴重程度排（RatRules.StatusOf 取第一個成立的）：挨餓 → 生病 → 過度擁擠 2、3 → 朊病毒病 → 免疫力低下 → 過度擁擠 1。
     /// Overcrowding＝過度擁擠 1 級、OvercrowdingSevere＝2、3 級（字一樣、帶等級，先後不同）。懷孕不在這裡（「再幾天會生」的進度不是問題，
-    /// 另外接在狀態後面，RatRules.Lines）。不寫死亡（屍體整隻不畫）、抓痕、成熟、絕育（絕育另外寫在最後一行）、免疫力強、流產。
+    /// 另外接在狀態後面，RatRules.Lines）。不寫死亡（屍體只寫體重與朊病毒病）、抓痕、成熟、絕育（絕育另外寫在最後一行）、免疫力強、流產。
     /// 加狀態時 RatReader 的字快取（遊戲的字：RatReader.SlotOf 的格子、WordSlots 的格數；mod 自己的字：ModWordCache 一組）一起加。
     /// </summary>
     enum RatStatus { None, Starving, Diseased, OvercrowdingSevere, Prion, Immunocompromised, Overcrowding }
@@ -43,7 +43,10 @@ namespace ProbablyStolenItemQuickInfo
     /// </summary>
     struct RatFacts
     {
-        /// <summary>屍體（ANIMAL_IS_DEAD_TAG）：什麼都不畫（照魚），取過名的照舊畫名稱。</summary>
+        /// <summary>
+        /// 屍體（ANIMAL_IS_DEAD_TAG）：資訊框只寫體重，帶朊病毒病的上面多一行「朊病毒病」（1.14.0 以前什麼都不寫），
+        /// 不畫 ⚠，取過名的照舊另外畫名稱。屍體只讀體重、朊病毒病與（有朊病毒病時）性別（RatReader.Carcass），其他欄位是預設值。
+        /// </summary>
         public bool Dead;
         /// <summary>自己的（GeneralHelper.IsItemOwned）：客人的字照寫、不畫 ⚠。</summary>
         public bool Owned;
@@ -107,7 +110,9 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 最重要的一個狀態：照嚴重程度取第一個成立的：
-        /// 挨餓 → 生病 → 過度擁擠 2、3 級 → 朊病毒病 → 免疫力低下 → 過度擁擠 1 級。屍體、都沒有回 None。
+        /// 挨餓 → 生病 → 過度擁擠 2、3 級 → 朊病毒病 → 免疫力低下 → 過度擁擠 1 級。都沒有回 None。
+        /// 屍體只看朊病毒病（切出來的肉也帶病；挨餓、生病、擁擠、免疫力低下死後沒有意義，又生病又有朊病毒病的只寫朊病毒病）：
+        /// 有、而且「顯示朊病毒病」不是不顯示時回 Prion，其他回 None。
         /// 朊病毒病排在它造成的免疫力低下前面（朊病毒病讓免疫永久扣 20%）；選「寫字並顯示警告」時排在它前面的挨餓、生病、擁擠 2、3 本身都是 ⚠，
         /// 畫 ⚠ 的原因一定看得到。生病是個別的，排在整籠的擁擠 2、3 前面（擁擠同籠其他隻和籠子上都看得到）。擁擠 1 級只扣繁殖力、排最後。
         /// 懷孕不在這裡（Lines 另外接在後面）。
@@ -117,7 +122,7 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         internal static RatStatus StatusOf(RatFacts f, RatAlertMode disease, RatAlertMode prion)
         {
-            if (f.Dead) return RatStatus.None;
+            if (f.Dead) return prion != RatAlertMode.Off && f.Prion ? RatStatus.Prion : RatStatus.None;
             if (f.Starving) return RatStatus.Starving;
             if (ShowsDisease(f, disease)) return RatStatus.Diseased;
             if (f.Overcrowding >= SevereCrowding) return RatStatus.OvercrowdingSevere;
@@ -172,7 +177,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 老鼠的 ⚠：一律算挨餓、擁擠 2 級以上、寫出來的 HP 低於 25%；生病照設定（Warning、而且體內沒有免疫血清）、
         /// 朊病毒病照設定（Warning）。⚠ 看每一個條件，不只看寫出來的那一個（照魚的 Claude 定的 8）。沒有 ✓、沒有 💤。
-        /// 不是自己的、屍體、飼料分配器裡的不畫。動物頁四個開關不管 ⚠：「顯示動物的狀態」關掉時生病設成 Warning 照樣畫。
+        /// 不是自己的、屍體、飼料分配器裡的不畫（屍體的朊病毒病選「寫字並顯示警告」也只寫字）。動物頁四個開關不管 ⚠：「顯示動物的狀態」關掉時生病設成 Warning 照樣畫。
         /// </summary>
         internal static ItemStatus Icons(RatFacts f, RatAlertMode disease, RatAlertMode prion)
         {
@@ -185,7 +190,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 老鼠的資訊框。屍體回 null（不畫，取過名的照舊畫名稱）。由上往下〔狀態＋懷孕, 第一行, 基因或絕育〕
+        /// 老鼠的資訊框。屍體另外組（CarcassLines）。由上往下〔狀態＋懷孕, 第一行, 基因或絕育〕
         /// （取代「第二行是狀態」：只把狀態那行移到最上面，基因留在最後一行）：
         /// - 狀態那行：狀態（一個，照順序）後面接懷孕「生病 懷孕 2/3」（兩段都跟著「顯示動物的狀態」、各自的顏色，懷孕綠字）。
         ///   沒有第一行時（性別、年齡、體重都關）HP 照舊接在這一行的最後「生病 懷孕 2/3 HP 45%」（主線定的）。
@@ -202,7 +207,7 @@ namespace ProbablyStolenItemQuickInfo
         internal static List<Line> Lines(Strings s, RatFacts f, RatStatus status, string statusText, string pregnantText, Display d, RatGenes genes, string neuteredText,
             ScannerSet owned = ScannerSet.All)
         {
-            if (f.Dead) return null;
+            if (f.Dead) return CarcassLines(s, f, status, statusText, d);
             var lines = new List<Line>(3);
             string hp = FishRules.HpSegment(s, f.Health, f.MaxHealth, d, out var hpColor);
             bool sex = d.AnimalSex && f.Sex != AnimalSex.None;
@@ -222,6 +227,25 @@ namespace ProbablyStolenItemQuickInfo
             }
             var last = GenesOrNeutered(s, f, d, genes, neuteredText, owned);
             if (last.HasValue) lines.Add(last.Value);
+            return lines;
+        }
+
+        /// <summary>
+        /// 屍體的資訊框：由上往下〔朊病毒病, 體重〕。
+        /// - 體重（「顯示老鼠的體重」）：白字 `350g`，和活老鼠第一行的體重同一個寫法（AgeWeightText）。不寫性別符號、年齡、HP（死了健康是 0，寫出來只會是 HP 0%）、
+        ///   基因、絕育、懷孕：死後沒有用，只寫體重也和活的分得開。生病死的照寫體重、不換成切得到的肉（和遊戲提示框的體重對得上）。
+        /// - 朊病毒病（「顯示動物的狀態」開著、status 是 Prion：StatusOf 照「顯示朊病毒病」判斷）：字與顏色和活老鼠的狀態那行一樣。
+        ///   切出來的肉也帶病、肉塊的提示框不寫有沒有病，切之前是最後看得出來的時候。
+        /// 兩個都沒有時回 null（和 1.14.0 以前一樣不畫；取過名的照舊畫名稱）。
+        /// </summary>
+        static List<Line> CarcassLines(Strings s, RatFacts f, RatStatus status, string statusText, Display d)
+        {
+            bool prion = d.AnimalStatus && status == RatStatus.Prion && !string.IsNullOrEmpty(statusText);
+            string weight = d.RatWeight ? FishRules.AgeWeightText(s, null, f.WeightGrams) : null;
+            if (!prion && weight == null) return null;
+            var lines = new List<Line>(2);
+            if (prion) lines.Add(Line.Of(statusText, StatusColor(RatStatus.Prion), LineKind.Normal));
+            if (weight != null) lines.Add(Line.Of(weight, LineColor.White, LineKind.Normal));
             return lines;
         }
 

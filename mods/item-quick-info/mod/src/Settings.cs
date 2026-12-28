@@ -104,7 +104,9 @@ namespace ProbablyStolenItemQuickInfo
             RuinedStatus = On(SettingDefs.ShowRuinedMachineStatus),
             DnaTrait = On(SettingDefs.ShowDnaTrait),
             BerryQuality = (BerryQualityMode)Get(SettingDefs.ShowBerryQuality),
-            WineValue = On(SettingDefs.ShowWineValue),
+            // 決定 814：還沒開始發酵的酒瓶（只管狀態 0，和「顯示酒的價值和等級」各管各的）
+            WinePrep = (WinePrepMode)Get(SettingDefs.ShowWinePrep),
+            WineValue = (WineValueMode)Get(SettingDefs.ShowWineValue),
             AnimalSex = On(SettingDefs.ShowAnimalSex),
             AnimalAge = On(SettingDefs.ShowAnimalAge),
             // 決定 592～595：拆開以後的魚的體重和肉量、老鼠的體重

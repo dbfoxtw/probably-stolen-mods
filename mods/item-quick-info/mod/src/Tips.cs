@@ -13,7 +13,7 @@ namespace ProbablyStolenItemQuickInfo
     /// 1.11.0 第二段加槍械頁的 7 條（晶片名稱 PrinterChipNames、「已有」PrinterChipHaveOne、彈藥 AmmoCodes、狀態 FirearmCondition、消音器 FirearmSuppressor、
     /// 大小 FirearmSize、槍械模組的加減 GunModEffects；槍械數值的說明沒有例子，46 條）；1.12.0 加液體頁的液體名稱 LiquidName（47 條，例子跟著目前的「顯示純度」位數）、
     /// 第二段加物品頁的違禁品等級 ContrabandLevel、密碼解序器晶片種類 DesequencerChipType（49 條）；1.13.0 加槍械頁的口徑 FirearmCaliber（50 條）；
-    /// 1.14.0 加液體頁的液體量單位 LiquidVolumeUnit、電池頁的電量單位 BatteryChargeUnit（52 條），第 4 段加水的等級 WaterGrade、模組的字 ModuleText（54 條）；
+    /// 1.14.0 加液體頁的液體量單位 LiquidVolumeUnit、電池頁的電量單位 BatteryChargeUnit（52 條），第 4 段加水的等級 WaterGrade、模組的字 ModuleText（54 條）；決定 814 加物品頁的釀酒前的狀態 WinePrep（55 條）；決定 820、824 酒 WineValue 多兩個例子（等級、假酒）、改成三選一的說明；
     /// 打開設定視窗時 Settings 才叫，不是每輪重算）。說明最後的「Short：Out 7」「Long：Output 7」
     /// 這種例子在 csv 裡寫成 {0}、{1}，這裡用目前語言的資訊框字串（Strings）填：前綴、原因、純度的字只寫在資訊框那幾組 key，
     /// 說明和資訊框上畫的字就不會對不上，翻譯的人也不用在說明裡再抄一次前綴。
@@ -282,13 +282,34 @@ namespace ProbablyStolenItemQuickInfo
         internal static string BerryQuality(Strings s) => Loc.Get("cfg_berry_quality_tip", s.BerrySmall);
 
         /// <summary>
-        /// 「顯示酒的價值」：{0} 是釀好的酒那行實際畫的字「175₡」（Rules.ValueText：瓊漿玉液剛釀好的預估價值 175）。
+        /// 「顯示酒的價值和等級」（一句＋三個選項各一行）：{0} 是釀好的酒那行實際畫的字「175₡」（Rules.ValueText：瓊漿玉液剛釀好的預估價值 175）、
+        /// {1} 是發酵中分數 6 的那瓶等級那行（Rules.WineGradeLine：瓊漿）、{2} 是用合成酵母釀的那行（假酒），都用資訊框組行的同一個方法，兩邊才會一樣。
         /// 現組、不存成 static readonly：ValueText 接 Rules.CreditIcon，Init 才設（和 MachinePower 的錢一樣）。
         /// </summary>
-        internal static string WineValue(Strings s) => Loc.Get("cfg_wine_value_tip", Rules.ValueText(ExampleWine));
+        internal static string WineValue(Strings s) => Loc.Get("cfg_wine_value_tip", Rules.ValueText(ExampleWine),
+            Rules.WineGradeLine(s, ExampleWineScore, false).Text, Rules.WineGradeLine(s, ExampleWineScore, true).Text);
 
         /// <summary>酒的價值的例子（瓊漿玉液剛釀好，(100＋0) × 1.75）。</summary>
         const long ExampleWine = 175;
+
+        /// <summary>等級的例子（最高級，和 175₡ 那瓶同一級）。假酒不看分數（Rules.WineGradeLine 先看合成酵母）。</summary>
+        const int ExampleWineScore = 6;
+
+        /// <summary>
+        /// 「顯示釀酒前的狀態」：{0}＝缺水（Strings.NoWater，和機器的原因同一個字）、{1}＝缺莓、{2}＝可釀，
+        /// {3}＝都不缺時資訊框實際畫的分數「+7」（Rules.WinePrepLines 用 ExampleWinePrep 組，和資訊框同一個組法）。
+        /// </summary>
+        internal static string WinePrep(Strings s) =>
+            Loc.Get("cfg_wine_prep_tip", s.NoWater, s.WineNoBerry, s.WineReady, Rules.WinePrepLines(s, ExampleWinePrep(), WinePrepMode.MissingAndScore)[0].Text);
+
+        /// <summary>
+        /// 分數的例子（+7）：兩顆較小（+2 +2）、兩顆以上 +1、放了酵母 +1、裝滿優質水（99.5%，+1）。
+        /// 每次新建：WinePrepInfo 不是唯讀的，說明只在打開設定視窗時組。
+        /// </summary>
+        static WinePrepInfo ExampleWinePrep() => new WinePrepInfo
+        {
+            VolumeUl = 750000, WaterUl = 746250, HasItems = true, Berries = 2, BerryScore = 2 * Rules.BerryWineScore(2), Yeast = true,
+        };
 
         // ── 1.6.0 第 ② 段：動物頁──
 

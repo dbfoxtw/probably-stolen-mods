@@ -661,8 +661,11 @@ namespace ProbablyStolenItemQuickInfo
             }
             else if (item.IsTag(WineTag))
             {
-                // 酒瓶：釀好寫預估價值、發酵中寫剩幾天；空瓶不畫。液體容器的路（ReadWater）照遊戲不收酒瓶
-                if (ctx.D.WineValue) body = OneLine(Rules.WineLine(ctx.S, ReadWine(item)));
+                // 酒瓶：釀好寫預估價值、發酵中寫剩幾天（選「價值和等級」時上面多一行等級）。液體容器的路（ReadWater）照遊戲不收酒瓶。
+                // 還沒開始發酵的跟著「顯示釀酒前的狀態」寫缺什麼或分數；它不顯示時連狀態都不讀，照舊走下面（WineLines 對狀態 0 不畫）。
+                // 兩個設定各管各的：發酵中、釀好的只看「顯示酒的價值和等級」（不顯示時連狀態都不讀）
+                if (ctx.D.WinePrep != WinePrepMode.Off && TagInt(item, WineStateTag) == Rules.WineNotStarted) body = ReadWinePrep(item, ctx);
+                else if (ctx.D.WineValue != WineValueMode.Off) body = Rules.WineLines(ctx.S, ReadWine(item, Rules.WineShowsGrade(ctx.D.WineValue)), ctx.D.WineValue);
             }
             else if (SmallContainers.IsCounted(item.identifier))
             {
@@ -906,6 +909,8 @@ namespace ProbablyStolenItemQuickInfo
         /// 基因與絕育跟著「顯示老鼠的基因和絕育」，不看基因掃描器開沒開；掃描器頁「要求有基因掃描器」勾著時，最佳、最差看店裡擁有沒有
         /// （ScannerRules.GeneValue）。基因每隻快取（RatReader.GenesOf）。
         /// ⚠ 走非機器的圖示路線（MachineLogic.OtherStatus），和常駐那條路、全店快照同一個判斷（生病、朊病毒病當不當 ⚠ 照 ctx）。
+        /// 屍體：RatReader.Read 只讀體重與朊病毒病，狀態只會是朊病毒病或沒有（RatRules.StatusOf），沒讀基因、懷孕、絕育，
+        /// 下面取字與問掃描器的條件自然不成立；RatRules.Lines 只組體重與朊病毒病兩行，不畫 ⚠。
         /// </summary>
         static List<Line> ReadRat(GameItem item, ReadContext ctx, out ItemStatus status)
         {
@@ -966,6 +971,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 狀態字和狀態圖示都用不到時（「顯示動物的狀態」關、這一輪 ctx.Icons 關）只讀魚自己的 tag：不找它在哪裡、不算整缸的事實、
         /// 不叫 RasSuffocates、不碰全店快照（FishReader.Read 的 where）。
         /// ⚠ ✓ 走非機器的圖示路線（MachineLogic.OtherStatus），和常駐那條路同一個判斷。
+        /// 死魚：只寫體重、剩餘肉量（FishReader.Carcass 補讀，FishRules.Lines 組），不畫 ⚠ ✓。
         /// </summary>
         static List<Line> ReadFish(GameItem item, FishSpecies species, ReadContext ctx, out ItemStatus status)
         {
@@ -978,6 +984,8 @@ namespace ProbablyStolenItemQuickInfo
             var f = FishReader.Read(item, species, ctx, d.AnimalStatus || ctx.Icons, meat, out var tank);
             if (ctx.Icons) status = MachineLogic.OtherStatus(OtherKind.Fish, FishReader.Facts(f, tank));
             if (!lines) return null;
+            // 死魚：Read 讀到「死了」就回去，這裡照「顯示魚的體重和肉量」補體重、剩餘肉量（只讀要寫的）
+            if (f.Dead) f = FishReader.Carcass(item, species, f, FishRules.WritesWeight(d), meat);
             var st = d.AnimalStatus ? FishRules.StatusOf(f, tank) : FishStatus.None;
             string text = d.AnimalStatus ? FishReader.StatusText(st, f.Sex) : null;
             return FishRules.Lines(ctx.S, f, st, text, d, meat ? FeedReader.UnitText() : null);
@@ -1486,9 +1494,17 @@ namespace ProbablyStolenItemQuickInfo
         const string DnaDiskTag = "DNA_DISK_TAG", DnaTraitTag = "DNA_DISK_TRAIT_STRING", DnaUsesTag = "DNA_DISK_USES_INT";
         /// <summary>螢光莓（WineHelper：只有螢光莓有 BERRY_TAG）的品級與哪一張圖（−1 時分未熟、過熟）。</summary>
         const string BerryTag = "BERRY_TAG", BerryConditionTag = "BERRY_CONDITION_INT", BerryVariantTag = "BERRY_VISUAL_VARIANT_INT";
-        /// <summary>酒瓶（WineHelper）的狀態、剩下的發酵量、酵母的力道、酒的分數（有它時遊戲提示框才寫剩幾天）。WineTag 在上面。</summary>
+        /// <summary>
+        /// 酒瓶（WineHelper）的狀態、剩下的發酵量、酵母的力道、酒的分數（有它時遊戲提示框才寫剩幾天；發酵中的等級照它）、
+        /// 放了合成酵母（開始發酵時打開；發酵中寫「假酒」）。WineTag 在上面。
+        /// </summary>
         const string WineStateTag = "WINE_CONTAINER_STATE", WineRemainingTag = "FERMENTATION_TIME_REMAINING_INT", WineYeastTag = "WINE_YEAST_POWER_INT",
-            WineScoreTag = "WINE_SCORE_INT";
+            WineScoreTag = "WINE_SCORE_INT", WineCounterfeitTag = "WINE_COUNTERFEIT_TAG";
+        /// <summary>
+        /// 酒瓶原料格裡的東西（WineHelper）：螢光莓（遊戲數原料看 WINE_INGREDIENT_TAG，不是 BERRY_TAG）、任何酵母（加 1 分）、
+        /// 合成酵母（有它就不缺莓、分數固定）。
+        /// </summary>
+        const string WineIngredientTag = "WINE_INGREDIENT_TAG", WineYeastItemTag = "WINE_YEAST_TAG", WineIllegalYeastTag = "WINE_YEAST_ILLEGAL_TAG";
         /// <summary>用過的水質檢測試紙（WaterTestHelper.IS_SPENT）：留在盒子裡也不算還剩的。</summary>
         const string SpentTag = "IS_SPENT";
 
@@ -1548,12 +1564,15 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 酒瓶：狀態、發酵中的剩下的量與酵母（照遊戲提示框 WineHelper.CreateTooltip 讀的 tag），釀好時的預估價值。
+        /// grade（選「價值和等級」）時發酵中另外讀分數的數字與合成酵母的 tag（開始發酵時就寫好、之後不會變），
+        /// 只在發酵中讀，釀好的不讀（釀好時等級看瓶身）；選「價值」時不讀（只寫天數）。
+        /// 不看水質掃描器（釀下去等級就定了，只是提前看）；不叫會 Clone 的 GetTagReadonly，也不叫用它的 WineHelper.GetWineQualityTier。
         /// 價值叫遊戲的 GameItem.GetCurrentValue()（和遊戲提示框的「預估價值」同一個數：特徵沒揭露時用表面值、含陳化、議價時跟著變），
         /// 它會讀 StoreStation.Instance 的事件清單。StoreStation.Instance 沒有實例時會自己建一個（不會是 null），所以照 mod 其他地方的做法
         /// 先看 PlayerStore.HasInstance（在遊戲裡）才叫；不在遊戲裡（照理看不到酒瓶）就不寫價值（HasValue 是 false）。
         /// 數字都用 TagInt 讀（不配置）。
         /// </summary>
-        static WineInfo ReadWine(GameItem item)
+        static WineInfo ReadWine(GameItem item, bool grade)
         {
             var w = new WineInfo { State = TagInt(item, WineStateTag) };
             if (w.State == Rules.WineFermenting)
@@ -1561,6 +1580,11 @@ namespace ProbablyStolenItemQuickInfo
                 w.HasScore = item.IsTag(WineScoreTag);
                 w.Remaining = TagInt(item, WineRemainingTag);
                 w.YeastPower = TagInt(item, WineYeastTag);
+                if (grade)
+                {
+                    w.Score = TagInt(item, WineScoreTag);
+                    w.Counterfeit = item.IsTag(WineCounterfeitTag);
+                }
             }
             else if (w.State == Rules.WineFinished && PlayerStore.HasInstance)
             {
@@ -1568,6 +1592,47 @@ namespace ProbablyStolenItemQuickInfo
                 w.HasValue = true;
             }
             return w;
+        }
+
+        /// <summary>
+        /// 還沒開始發酵的酒瓶：照遊戲 WineHelper.TryStartFermentation、StartFermentation 讀的那幾樣，判斷與分數在 Rules.WinePrepLines。
+        /// - 液體：照 ReadWater 一種一種 TagInt 讀（ReadWater 本身照遊戲提示框不收酒瓶，不動它），加總是全部液體、水另外記（水質的加分看水佔總量，不是主成分）。
+        ///   沒有 LIQUID_CONTAINER_TAG 時照遊戲 GetCurrentCapacityML、GetWaterPurity 當 0（狀態 0 的瓶子照理都有）。
+        /// - 原料格：MachineHelper.GetBodyStorage(瓶子, 0) 的 GameGridInventory（InitWineBottle 建的 6×2 格子），childItems 只讀一次（每次讀都複製一份清單）。
+        ///   遊戲自己用 GraphUtils.FindAllChildrenType 走整棵樹、每次配置好幾個清單，這裡不用（每 0.25 秒對畫面上每個酒瓶叫一次）。拿不到格子就不畫。
+        /// - tag 一律 IsTag／TagInt（不叫會 Clone 的 GetTagReadonly）。
+        /// 只在真的要寫分數時才問成分看不看得到（ReadContext.CompositionKnown：沒勾「要求有水質掃描器」時不碰全店）。
+        /// </summary>
+        static List<Line> ReadWinePrep(GameItem item, ReadContext ctx)
+        {
+            if (!(MachineHelper.GetBodyStorage(item, 0) is GameGridInventory grid)) return null;
+            var p = new WinePrepInfo { BaseScore = TagInt(item, WineScoreTag) };
+            if (item.IsTag(LiquidTag))
+            {
+                var liquids = Liquid.Liquids;
+                for (int i = 0; i < liquids.Count; i++)
+                {
+                    int part = TagInt(item, liquids[i].currentPart);
+                    p.VolumeUl += part;
+                    if (Rules.LiquidIndex(liquids[i].identifier) == 0) p.WaterUl += part;
+                }
+            }
+            var items = grid.childItems;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var child = items[i];
+                if (child == null) continue;
+                p.HasItems = true;
+                if (child.IsTag(WineIngredientTag))
+                {
+                    p.Berries++;
+                    p.BerryScore += Rules.BerryWineScore(TagInt(child, BerryConditionTag));
+                }
+                if (child.IsTag(WineYeastItemTag)) p.Yeast = true;
+                if (child.IsTag(WineIllegalYeastTag)) p.IllegalYeast = true;
+            }
+            if (Rules.WinePrepWritesScore(p, ctx.D.WinePrep)) p.ScoreHidden = !ctx.CompositionKnown();
+            return Rules.WinePrepLines(ctx.S, p, ctx.D.WinePrep);
         }
 
         /// <summary>

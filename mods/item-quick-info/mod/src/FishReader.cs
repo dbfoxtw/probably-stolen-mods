@@ -19,6 +19,8 @@ namespace ProbablyStolenItemQuickInfo
             AgeTag = "FISH_AGE_TAG", HungerTag = "FISH_HUNGER_TAG", GrownTag = "FISH_KCAL_GROWN_TAG", EatenTag = "FISH_KCAL_EATEN_TAG";
         /// <summary>健康、魚卵克數（飼料的模擬也讀：FeedReader 算鱘魚還要長幾克魚卵，CanGrowEggs、GetEggGrams）。</summary>
         internal const string HealthTag = "FISH_HEALTH_TAG", EggTag = "FISH_EGG_GRAMS_TAG";
+        /// <summary>死魚的剩餘肉量（AquacultureHelper.FISH_CARCASS_KCAL_TAG，int）。</summary>
+        const string CarcassKcalTag = "FISH_CARCASS_KCAL_TAG";
         /// <summary>魚缸的格子（MachineRAS.RAS_TANK_GRID_TAG）、循環水養殖系統（RAS_TAG）、飼料分配器（MachineFeedDispenser.FEED_DISPENSER_TAG）。</summary>
         const string TankGridTag = "RAS_TANK_GRID_TAG", RasTag = "RAS_TAG", DispenserTag = "FEED_DISPENSER_TAG";
         /// <summary>雌性（FISH_SEX_TAG 的值；遊戲 GetLocGender 只認這個，其他都是雄）。</summary>
@@ -81,7 +83,8 @@ namespace ProbablyStolenItemQuickInfo
         /// meat＝這一輪要不要寫肉量（「顯示魚的體重和肉量」選肉量或都寫，FishRules.WritesMeat）：只有這時讀吃下的熱量 FISH_KCAL_EATEN_TAG
         /// （照 RatReader 用 lines 決定讀什麼的做法；只要圖示的常駐那條路、全店快照、合併到養殖系統都給 false），照遊戲 GetMeatKcal 算（FishRules.MeatKcal），
         /// 魚卵克數和體重共用同一次讀的。
-        /// 死魚只讀到判斷「死了」為止（什麼都不畫）。
+        /// 死魚只讀到判斷「死了」為止：這裡的呼叫端（全店快照、合併到養殖系統、常駐的圖示）都只要圖示，死魚不畫 ⚠ ✓；
+        /// 資訊框要寫的體重、剩餘肉量由 ItemReader.ReadFish 另外叫 Carcass 補。
         /// </summary>
         internal static FishFacts Read(GameItem item, FishSpecies sp, ReadContext ctx, bool where, bool meat, out TankFacts tank)
         {
@@ -132,6 +135,25 @@ namespace ProbablyStolenItemQuickInfo
                 f.Gravid = target > 0 && egg >= (float)target;
                 f.Recovering = !(f.Health >= sp.maxHealth * sp.eggRegrowHealthRatio);
             }
+            return f;
+        }
+
+        /// <summary>
+        /// 死魚的資訊框要的事實（只有 ItemReader.ReadFish 叫，Read 讀到「死了」以後）：照「顯示魚的體重和肉量」只讀要寫的，其他欄位不動。
+        /// - 體重（weight）：和活魚同一個算式（遊戲 GetWeightGrams 約 269 行死活不分：長進身體的熱量減魚卵克數，再換算）。
+        /// - 肉量（meat）：剩餘肉量 FISH_CARCASS_KCAL_TAG（int，TagInt），不是活魚的 FishRules.MeatKcal：死的時候遊戲把那時的肉量存進這個 tag
+        ///   （OnFishDead 約 835 行），同缸餓了的魚會吃屍體、數字跟著變少（約 1595 行）；提示框「剩餘肉量：N/M千卡」的 N（CreateCarcassTooltip 約 2005 行）。
+        /// 魚卵、魚苗死了直接消失（沒有死的），不是成魚時不讀。性別、年齡、HP、狀態都不寫，不讀。
+        /// </summary>
+        internal static FishFacts Carcass(GameItem item, FishSpecies sp, FishFacts f, bool weight, bool meat)
+        {
+            if (f.Form != FishForm.Fish) return f;
+            if (weight)
+            {
+                float egg = ItemReader.TagFloat(item, EggTag);
+                f.WeightGrams = AquacultureHelper.GetWeightForBodyKcal(sp, Mathf.Max(0f, ItemReader.TagFloat(item, GrownTag) - egg * sp.eggKcalPerGram));
+            }
+            if (meat) f.MeatKcal = ItemReader.TagInt(item, CarcassKcalTag);
             return f;
         }
 

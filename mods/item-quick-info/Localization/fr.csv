@@ -145,9 +145,14 @@ cfg_dna_trait_tip,"Affiche le trait d'une disquette de données ADN, par exemple
 # Qualité des floraisins (nouveau en 1.6.0). {0} = un des mots de qualité ci-dessous (info_berry_small, « Petits grains ») ; les choix sont opt_dont_show, opt_berry_quality, opt_berry_wine_score
 cfg_berry_quality,Afficher la qualité des floraisins
 cfg_berry_quality_tip,"Affiche la qualité de chaque floraisin.\nNe pas afficher = pas de qualité\nQualité = les mots du guide du petit vigneron, par exemple « {0} »\nNote pour le vin = ce qu'il apporte au vin, de +2 à -1"
-# Valeur du vin (nouveau en 1.6.0). {0} = la ligne sur un vin prêt (« 175 » suivi de l'icône de crédit du jeu)
-cfg_wine_value,Afficher la valeur du vin
-cfg_wine_value_tip,"Affiche la valeur estimée du vin prêt, par exemple {0}, et combien de jours il faut encore à un vin en fermentation."
+# Afficher l'état du vin avant fermentation (nouveau après 1.14.0, entre la qualité des floraisins et la valeur du vin). {0} = info_reason_no_water, {1} = info_wine_no_berry, {2} = info_wine_ready, {3} = la note du vin sur l'encadré d'infos (« +7 ») ; les choix sont opt_dont_show, opt_wine_missing, opt_wine_missing_score
+cfg_wine_prep,Afficher l'état du vin avant fermentation
+cfg_wine_prep_tip,"Affiche ce qui manque à une bouteille de vin avant de lancer la fermentation.\nNe pas afficher = rien\nManques = par exemple « {0} » ou « {1} » ; « {2} » s'il ne manque rien\nManques et note = affiche la note du vin au lieu de « {2} », par exemple {3}"
+# Valeur et catégorie du vin (nouveau en 1.6.0 ; la catégorie et les trois choix après 1.14.0, avant c'était oui/non). {0} = la ligne sur un vin prêt
+# (« 175 » suivi de l'icône de crédit du jeu), {1} = la ligne de catégorie d'un vin en fermentation (info_wine_grade_master), {2} = info_wine_grade_fake ;
+# les choix sont opt_dont_show, opt_wine_value, opt_wine_value_grade
+cfg_wine_value,Afficher la valeur et la catégorie du vin
+cfg_wine_value_tip,"Affiche la valeur du vin prêt et la catégorie du vin en fermentation.\nNe pas afficher = rien\nValeur = la valeur estimée du vin prêt, par exemple {0}, et combien de jours il faut encore à un vin en fermentation\nValeur et catégorie = en plus, la catégorie d'un vin en fermentation, par exemple « {1} » ; un vin fait avec de la levure synthétique affiche « {2} »"
 # Food calories (new in 1.8.0). {0} = the calories line on the info box ("1200kcal": the same unit as the feed lines)
 cfg_calories,Afficher les calories
 cfg_calories_tip,"Affiche les calories de la nourriture et des aliments pour animaux, par exemple {0}."
@@ -312,6 +317,12 @@ opt_always_show,Toujours
 # Qualité des floraisins (nouveau en 1.6.0) : le choix Ne pas afficher reprend opt_dont_show.
 opt_berry_quality,Qualité
 opt_berry_wine_score,Note pour le vin
+# Afficher l'état du vin avant fermentation (nouveau après 1.14.0) : le choix Ne pas afficher reprend opt_dont_show.
+opt_wine_missing,Manques
+opt_wine_missing_score,Manques et note
+# Afficher la valeur et la catégorie du vin (trois choix après 1.14.0) : le choix Ne pas afficher reprend opt_dont_show.
+opt_wine_value,Valeur
+opt_wine_value_grade,Valeur et catégorie
 # Onglet Rats (nouveau en 1.6.0) : « Animal malade » et « Maladie à prions » (le choix Ne pas afficher reprend opt_dont_show), gènes ou stérilisation, et quelle valeur de gène.
 opt_text_only,Texte seul
 opt_text_and_warning,Texte et avertissement
@@ -592,6 +603,20 @@ info_berry_normal,Normale
 info_berry_underripe,Cueillie trop tôt
 info_berry_overripe,Trop mûre
 info_berry_moldy,Partiellement moisie
+# Bouteille de vin avant fermentation (nouveau après 1.14.0) : info_wine_no_berry est une raison en orange (aucun floraisin ; pas assez d'eau reprend info_reason_no_water),
+# info_wine_ready est en vert (rien ne manque). Une bouteille de vin fait une case de large : textes courts. Pas de préfixe.
+info_wine_no_berry,Sans fruit
+info_wine_ready,Prêt
+# Catégorie du vin en fermentation (nouveau après 1.14.0), de la meilleure à la pire : mots courts pour les mech_condition_wine_* du jeu (Grand cru,
+# Vin de réserve, Vin de table, Cuvée artisanale, Piquette, Tord-boyaux imbuvable) ; info_wine_grade_fake = vin fait avec de la levure synthétique
+# (pas de catégorie). Une bouteille de vin fait une case de large et ces mots ne passent pas à la ligne : textes courts (même limite que les puces). Pas de préfixe.
+info_wine_grade_master,Gr. cru
+info_wine_grade_reserve,Réserv
+info_wine_grade_production,Table
+info_wine_grade_homebrew,Artis.
+info_wine_grade_bucket,Piquet.
+info_wine_grade_undrinkable,Imbuv.
+info_wine_grade_fake,Frelaté
 
 # Music Cassette conditions (new in 1.8.0), from best to worst: the game's item_cassette_pristine, _damaged, _corrupted without the brackets.
 # A two-slot cassette fits about 12 Latin letters per line: shorten only what doesn't fit. info_cassette_have_one is drawn in grey when the store

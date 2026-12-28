@@ -60,7 +60,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>選項給玩家看的字（跟著遊戲語言）；開關（字是 opt_on／opt_off）、百分比是 null。</summary>
         internal readonly Func<string>[] ChoiceLabels;
         /// <summary>
-        /// 以前是開關、改成選項的設定（ShowWaterPurity，ShowModuleBonus，ShowTurboReadyIcon，ShowGunModEffects）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
+        /// 以前是開關、改成選項的設定（ShowWaterPurity，ShowModuleBonus，ShowTurboReadyIcon，ShowGunModEffects，ShowWineValue）：讀到舊的 true／false 時換成哪個選項的位置；其他設定是 -1。
         /// 1.3.0 以前的 ModConfig 與開發中的 settings.json（顯示模組加成是 1.6.1 以前的 settings.json）存的都是 true／false，key 照舊、值照這個轉，
         /// 玩家關掉的不會被打開。
         /// </summary>
@@ -195,11 +195,11 @@ namespace ProbablyStolenItemQuickInfo
     }
 
     /// <summary>
-    /// 91 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
+    /// 92 個設定（存 ModData，key 與選項名稱照舊；1.4.0 加兩個不透明度，箱子上的圖示，水培礦物質範圍警告，
     /// 藥品純度，顯示反應爐，1.5.0 加忽略沒裝電池的冰箱，顯示模組加成，顯示「沒濾材」，1.6.0 加渦輪增壓器就緒圖示，還剩幾個，DNA 資料碟的特性，螢光莓的品質，酒的價值，
     /// 在箱子上顯示動物圖示，1.8.0 加水分收集器裝滿才打勾，物品頁的熱量、音樂卡帶的曲名與「已有」、心智重編程器，
     /// 動物頁的飼料那行顯示，物品頁的顯示報廢機器狀態，機器頁的顯示模組編程器，
-    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列，1.12.0 液體頁的顯示液體名稱，物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 槍械頁的顯示槍械口徑，一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果，一般頁的文字粗細，1.14.0 液體頁的液體量單位、電池頁的電量單位，一般頁的資訊框位置，液體頁的顯示水的等級、物品頁的模組的字）與分頁的字。
+    /// 動物頁的顯示魚的體重和肉量、老鼠頁的顯示老鼠的體重，掃描器頁的四格，槍械頁的 8 列，1.12.0 液體頁的顯示液體名稱，物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 槍械頁的顯示槍械口徑，一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果，一般頁的文字粗細，1.14.0 液體頁的液體量單位、電池頁的電量單位，一般頁的資訊框位置，液體頁的顯示水的等級、物品頁的模組的字，物品頁的顯示釀酒前的狀態）與分頁的字。
     /// 順序就是視窗裡每頁由上往下的順序（定的段落內順序）。
     /// </summary>
     static class SettingDefs
@@ -492,8 +492,19 @@ namespace ProbablyStolenItemQuickInfo
         internal static readonly SettingDef ShowBerryQuality = Choice("ShowBerryQuality", SettingPage.Items, BerryQualityMode.Quality,
             () => Loc.Get("cfg_berry_quality"), Tips.BerryQuality,
             () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_berry_quality"), () => Loc.Get("opt_berry_wine_score"));
-        internal static readonly SettingDef ShowWineValue = Toggle("ShowWineValue", SettingPage.Items, true,
-            () => Loc.Get("cfg_wine_value"), Tips.WineValue);
+        // 顯示釀酒前的狀態：「顯示螢光莓的品質」和「顯示酒的價值和等級」中間，不顯示／缺料（預設）／缺料和分數；「不顯示」用 opt_dont_show。
+        // 只管還沒開始發酵的酒瓶，發酵中、釀好的照「顯示酒的價值和等級」（兩個各管各的）。說明的 {0}～{3} 由 Tips.WinePrep 照資訊框的字填。
+        // 新的 key（舊的 settings.json 與舊的 ModConfig 沒有，用預設、不記 log）；key 是主線定的。只管資訊框的字，不在 AffectsSnapshot、不變灰
+        internal static readonly SettingDef ShowWinePrep = Choice("ShowWinePrep", SettingPage.Items, WinePrepMode.Missing,
+            () => Loc.Get("cfg_wine_prep"), Tips.WinePrep,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_wine_missing"), () => Loc.Get("opt_wine_missing_score"));
+        // 顯示酒的價值和等級（名稱從「顯示酒的價值」改成這個）：釀好的價值、發酵中的天數與等級都歸它。
+        // 決定 824 起是三選一（1.14.0 以前是開關）：不顯示／價值（1.14.0 開著時的樣子）／價值和等級（預設）。key、位置照舊；舊的 true 搬成價值和等級
+        // （更新後就看得到等級）、false 搬成不顯示（照顯示模組加成的 ChoiceFromToggle）。「不顯示」用 opt_dont_show（和其他下拉一樣），
+        // 另外兩個是新字。說明的 {0}～{2} 由 Tips.WineValue 照資訊框的字填
+        internal static readonly SettingDef ShowWineValue = ChoiceFromToggle("ShowWineValue", SettingPage.Items, WineValueMode.ValueAndGrade,
+            WineValueMode.ValueAndGrade, WineValueMode.Off, () => Loc.Get("cfg_wine_value"), Tips.WineValue,
+            () => Loc.Get("opt_dont_show"), () => Loc.Get("opt_wine_value"), () => Loc.Get("opt_wine_value_grade"));
         // 1.8.0 第 ② 段：酒的價值後面依序是顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（物品頁最後），
         // 位置是主線定的（顯示心智重編程器原本接在最後，搬到機器頁）。舊的 ModConfig 與 1.7.0 以前的 settings.json 沒有這三個 key，用預設（不記 log，照之前新加的設定）。
         // key 是 Claude 照現有 key 的命名風格定的（Show＋遊戲的名詞：Calories、Cassette）。
@@ -624,14 +635,14 @@ namespace ProbablyStolenItemQuickInfo
             () => Loc.Get("cfg_require_plant_analyser"), _ => Loc.Get("cfg_require_plant_analyser_tip"));
 
         /// <summary>
-        /// 全部 91 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
+        /// 全部 92 個（1.6.0 加渦輪增壓器就緒圖示、物品頁的還剩幾個、DNA 資料碟的特性、螢光莓的品質、酒的價值，
         /// 第 ② 段加動物頁的四個，第 ③ 段加老鼠頁的五個，第 ④ 段加動物頁的顯示飼料，第 ④ 段測完加動物頁的在箱子上顯示動物圖示、
         /// 把在箱子上顯示機器圖示與渦輪增壓器就緒圖示搬到機器頁最上面，1.8.0 加機器頁的水分收集器裝滿才打勾、
         /// 水培礦物質範圍警告與忽略沒裝電池的冰箱搬到機器頁最後，1.8.0 第 ② 段在物品頁最後加熱量、卡帶的曲名、卡帶的「已有」、心智重編程器，
         /// 把渦輪增壓器就緒圖示與心智重編程器搬到機器頁「顯示反應爐」下面；在動物頁最後加飼料那行顯示；
         /// 在物品頁「顯示還剩幾個」下面加顯示報廢機器狀態；在機器頁「顯示渦輪增壓器就緒圖示」下面加顯示模組編程器；
         /// 在動物頁「顯示動物的年齡」下面加顯示魚的體重和肉量、在老鼠頁第一列加顯示老鼠的體重；
-        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個，1.13.0 在槍械頁「顯示彈藥的口徑與種類」下面加顯示槍械口徑，變 83 個，1.13.0 第二段在一般頁「長文字換行」下面加顯示1×1物品的資訊、物品頁「顯示模組加成」下面加顯示哪些模組效果，變 85 個，之後在一般頁「文字大小」下面加文字粗細，變 86 個，1.14.0 在液體頁「顯示液體量」下面加液體量單位、電池頁最上面加電量單位，變 88 個，一般頁「資訊框不透明度」上面加資訊框位置，變 89 個，液體頁「顯示液體名稱」下面加顯示水的等級、物品頁「顯示哪些模組效果」下面加模組的字，變 91 個），
+        /// 在最後加掃描器頁的四格，變 71 個；1.11.0 第二段在掃描器頁前面加槍械頁的 8 列，變 79 個，1.12.0 在液體頁「顯示純度」下面加顯示液體名稱，變 80 個，1.12.0 第二段在物品頁「顯示贓物熱度」下面加顯示違禁品等級、「顯示特殊模組名稱」下面加顯示密碼解序器晶片種類，變 82 個，1.13.0 在槍械頁「顯示彈藥的口徑與種類」下面加顯示槍械口徑，變 83 個，1.13.0 第二段在一般頁「長文字換行」下面加顯示1×1物品的資訊、物品頁「顯示模組加成」下面加顯示哪些模組效果，變 85 個，之後在一般頁「文字大小」下面加文字粗細，變 86 個，1.14.0 在液體頁「顯示液體量」下面加液體量單位、電池頁最上面加電量單位，變 88 個，一般頁「資訊框不透明度」上面加資訊框位置，變 89 個，液體頁「顯示液體名稱」下面加顯示水的等級、物品頁「顯示哪些模組效果」下面加模組的字，變 91 個，物品頁「顯示螢光莓的品質」下面加顯示釀酒前的狀態，變 92 個），
         /// 照分頁、頁裡由上往下的順序（上面的欄位都初始化完才建這個清單：靜態欄位照宣告順序初始化）。
         /// </summary>
         internal static readonly IReadOnlyList<SettingDef> All = Build(
@@ -643,7 +654,7 @@ namespace ProbablyStolenItemQuickInfo
             ShowTurboReadyIcon, ShowModuleProgrammer, ShowMindReprogrammer, MineralWarning, IgnoreFridgesWithoutBattery, MoistureFarmFullOnly,
             StatusIcons, StatusIconPosition, StatusIconBackground, StatusIconOpacity, ShowWarningIcon, ShowIdleIcon, ShowDoneIcon,
             ShowStolenHeat, ShowContrabandLevel, ShowUseCount, ShowItemsLeft, ShowRuinedMachineStatus, ShowDurability, ShowIngotPurity, ShowDrugPurity, ShowModuleBonus,
-            ModuleEffectsShown, ModuleText, ShowSpecialModuleNames, ShowDesequencerChipType, ShowDnaTrait, ShowBerryQuality, ShowWineValue,
+            ModuleEffectsShown, ModuleText, ShowSpecialModuleNames, ShowDesequencerChipType, ShowDnaTrait, ShowBerryQuality, ShowWinePrep, ShowWineValue,
             ShowCalories, ShowCassetteTracks, ShowCassetteHaveOne,
             AnimalContainerIcons, ShowAnimalSex, ShowAnimalAge, ShowFishWeightAndMeat, ShowAnimalStatus, ShowAnimalHealth, ShowFeed, FeedLineShows,
             ShowRatWeight, ShowRatDisease, ShowRatPrion, ShowRatGenes, RatGeneValue, RatGenesShown,
@@ -924,6 +935,10 @@ namespace ProbablyStolenItemQuickInfo
             var turbo = SettingDefs.ShowTurboReadyIcon;
             if (turbo.IsOldToggleValue(Raw(turbo.Key)))
                 notes?.Add($"顯示渦輪增壓器就緒圖示的舊值 {Raw(turbo.Key).Trim()} 轉成 {turbo.NameOf(v.Get(turbo))}（改成三選一）");
+            // 顯示酒的價值是 1.6.0 才加的，同上：萬一有也由 TryParse 轉、記一行
+            var wine = SettingDefs.ShowWineValue;
+            if (wine.IsOldToggleValue(Raw(wine.Key)))
+                notes?.Add($"顯示酒的價值的舊值 {Raw(wine.Key).Trim()} 轉成 {wine.NameOf(v.Get(wine))}（改成三選一）");
             return v;
         }
 

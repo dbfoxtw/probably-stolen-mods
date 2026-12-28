@@ -42,8 +42,10 @@ namespace ProbablyStolenItemQuickInfo
     /// 比物品寬時（不看「長文字換行」）拆成兩行（Rules.SplitLiquidNames），名稱那段再照「長文字換行」換行（只有認不得的液體：寫遊戲的全名，
     /// 短名表的不換，Line.NameWraps；這行本身不標 Wraps，拆了才換）。
     /// 沒有前綴、長短一樣，不觸發 ChooseForm 的換短、拆兩行（同一框的熱度、濾材這些有前綴的行不會被牽連）。加在最後：排版快取的 Key 用的是列舉的數字。
+    /// Words＝換行時一個詞不從字母中間斷的行（酒瓶的「No water」「No berry」：一格寬，拆成兩行，一個詞還放不下就伸出去）；換不換照 Line.Wraps。
+    /// 加在最後：排版快取的 Key 用的是列舉的數字。
     /// </summary>
-    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect, Columns, Items, LiquidNameBefore, LiquidNameAfter }
+    enum LineKind { Normal, RechargerBattery, Rich, ModuleBonus, Male, Female, ModuleEffect, Columns, Items, LiquidNameBefore, LiquidNameAfter, Words }
 
     /// <summary>
     /// 標籤的一行。有前綴的行（成品數、熱度、使用次數、耐久度、濾材、反應爐的完好度；液量、純度、電那行沒有前綴）另外帶短的寫法與拆兩行用的前綴、數值：
@@ -122,6 +124,12 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>原因行（IsReason）：沒有前綴、長短一樣，預設橘字（機器的原因、飼料吃不到、耐久低、礦物質）；今晚爆炸是紅字。</summary>
         public static Line Reason(string text, LineColor color = LineColor.Orange) => new Line(text, text, null, null, color, LineKind.Normal, false, false, true);
+
+        /// <summary>
+        /// 比物品寬時換行的原因行（酒瓶的缺水、缺莓）：和 Reason 一樣是橘字的原因，另外照「長文字換行」從空白換行、一個詞不切開（LineKind.Words）。
+        /// 酒瓶一格寬，英文這類語言的「No water」整行伸出去會蓋到隔壁那瓶。機器的原因照舊不換（Reason）。
+        /// </summary>
+        public static Line ReasonWrapping(string text) => new Line(text, text, null, null, LineColor.Orange, LineKind.Words, true, false, true);
 
         /// <summary>同一行標成原因（IsReason）：濾材 ⚠ 那行這種本來就有前綴、另外組好的行。</summary>
         public Line AsReason() => new Line(Text, Short, Prefix, Value, Color, Kind, Wraps, RichText, true, ValueHead, ValueTail, NameWraps);
@@ -613,10 +621,53 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>發酵中：遊戲提示框寫剩幾天的條件（有 WINE_SCORE_INT，WineHelper.CreateTooltip）、剩下的發酵量與酵母的力道。</summary>
         public bool HasScore;
         public int Remaining, YeastPower;
+        /// <summary>
+        /// 發酵中：開始發酵時算好的 WINE_SCORE_INT（之後不會變，等級照它；Rules.WineGradeIndex），
+        /// 和放了合成酵母的 WINE_COUNTERFEIT_TAG。假酒發酵中的分數是照瓶裡東西算的、沒有意義（釀好時才改成 3），所以先看 Counterfeit。
+        /// </summary>
+        public int Score;
+        public bool Counterfeit;
         /// <summary>釀好：預估價值（GameItem.GetCurrentValue，和遊戲提示框的「預估價值」同一個數）；讀不到（不在遊戲裡）時 HasValue 是 false、不寫。</summary>
         public bool HasValue;
         public long Value;
     }
+
+    /// <summary>
+    /// 還沒開始發酵的酒瓶（WINE_CONTAINER_STATE 0，ItemReader.ReadWinePrep 從遊戲讀，離線測試直接填）：
+    /// 照遊戲 WineHelper.TryStartFermentation（按「開始發酵」會不會被擋）與 StartFermentation（酒的分數）讀的那幾樣。
+    /// </summary>
+    sealed class WinePrepInfo
+    {
+        /// <summary>全部液體加起來（µl，和遊戲 WaterHelper.GetCurrentCapacityML 同一個加法，還沒除 1000）、其中水的量（µl）。</summary>
+        public int VolumeUl, WaterUl;
+        /// <summary>原料格裡有沒有任何東西（全空、又沒有液體的瓶子不畫）。</summary>
+        public bool HasItems;
+        /// <summary>原料格裡有幾個 WINE_INGREDIENT_TAG 的物品（螢光莓），與它們的加分加總（每顆 Rules.BerryWineScore）。</summary>
+        public int Berries, BerryScore;
+        /// <summary>有任何 WINE_YEAST_TAG 的物品（放幾個都只加一次 1 分）；有任何 WINE_YEAST_ILLEGAL_TAG 的物品（合成酵母）。</summary>
+        public bool Yeast, IllegalYeast;
+        /// <summary>瓶子本身原本的 WINE_SCORE_INT（平常是 0；遊戲從它往上加）。</summary>
+        public int BaseScore;
+        /// <summary>
+        /// 掃描器頁「要求有水質掃描器」勾著又沒有水質掃描器或成分光譜儀：分數含水質，寫了等於說出水質，改寫「可釀」。
+        /// ItemReader 只在真的要寫分數時才問（Rules.WinePrepWritesScore），沒勾的玩家不多拿全店快照。
+        /// </summary>
+        public bool ScoreHidden;
+    }
+
+    /// <summary>
+    /// 「顯示釀酒前的狀態」（設定 ShowWinePrep）：Off＝不顯示；Missing（預設）＝缺什麼寫什麼、都不缺寫「可釀」；
+    /// MissingAndScore＝都不缺時改寫釀酒分數。存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum WinePrepMode { Off, Missing, MissingAndScore }
+
+    /// <summary>
+    /// 「顯示酒的價值和等級」（設定 ShowWineValue；當天以前是開關）：Off＝發酵中、釀好的都不寫（連狀態都不讀）；
+    /// Value＝釀好的預估價值、發酵中的剩幾天（1.14.0 開著時的樣子；假酒也只寫天數）；ValueAndGrade（預設）＝發酵中另外多一行等級或假酒。
+    /// 舊的 true 搬成 ValueAndGrade（更新後就看得到等級）、false 搬成 Off（SettingDefs.ChoiceFromToggle）。
+    /// 存名稱，不要改；宣告順序就是下拉選單的順序。
+    /// </summary>
+    enum WineValueMode { Off, Value, ValueAndGrade }
 
     /// <summary>
     /// 螢光莓的品質怎麼寫（設定 ShowBerryQuality）：Off＝不顯示；Quality（預設）＝發酵指南的詞（較小、正常、未熟、過熟、發黴）；
@@ -783,10 +834,14 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public bool SpecialModuleNames = true;
         /// <summary>
-        /// 1.6.0：藥瓶與種子包還剩幾個、DNA 資料碟的特性、酒的價值（發酵中的天數也歸它）。
-        /// DNA 資料碟的次數照「顯示使用次數」（UseCount）。
+        /// 1.6.0：藥瓶與種子包還剩幾個、DNA 資料碟的特性。DNA 資料碟的次數照「顯示使用次數」（UseCount）。
         /// </summary>
-        public bool ItemsLeft = true, DnaTrait = true, WineValue = true;
+        public bool ItemsLeft = true, DnaTrait = true;
+        /// <summary>
+        /// 「顯示酒的價值和等級」（以前是開關「顯示酒的價值」）：釀好的價值、發酵中的天數，選價值和等級時另外寫發酵中的等級。
+        /// Off＝酒瓶不讀、不寫（還沒開始發酵的照 WinePrep）。
+        /// </summary>
+        public WineValueMode WineValue = WineValueMode.ValueAndGrade;
         /// <summary>
         /// 「顯示報廢機器狀態」：報廢機器的三種行（淡藍的「未開」那行、卡名、白字的零件數）都跟著它；
         /// 2026-12-12 試用的開發版跟 ItemsLeft，決定 561 起 ItemsLeft 只管小容器、壓塊、壓塊機。名稱照舊跟名稱的開關。
@@ -794,6 +849,10 @@ namespace ProbablyStolenItemQuickInfo
         public bool RuinedStatus = true;
         /// <summary>螢光莓的品質怎麼寫（Off＝不寫）。</summary>
         public BerryQualityMode BerryQuality = BerryQualityMode.Quality;
+        /// <summary>
+        /// 還沒開始發酵的酒瓶寫什麼（Off＝不讀、不寫）。和 WineValue 各管各的：這個只管狀態 0，發酵中、釀好的照 WineValue。
+        /// </summary>
+        public WinePrepMode WinePrep = WinePrepMode.Missing;
         /// <summary>
         /// 動物頁的四個開關（1.6.0 第 ② 段，魚，第 ③ 段的老鼠共用）：性別（♂ ♀）、年齡（魚苗的天數也是；以前是年齡和體重）、
         /// 狀態（魚卵的受精也是）、健康值（HP）。⚠ ✓ 不受它們影響，照狀態圖示的設定。
@@ -856,7 +915,7 @@ namespace ProbablyStolenItemQuickInfo
             StolenHeat = false, UseCount = false, Durability = false, IngotPurity = false, DrugPurity = false, ModuleBonus = ModuleBonusMode.Off, SpecialModuleNames = false,
             ModuleEffectsShown = 0, OneCellShown = 0,
             Contraband = ContrabandMode.Off, DesequencerChipType = false,
-            NoFilter = false, ItemsLeft = false, RuinedStatus = false, DnaTrait = false, WineValue = false, BerryQuality = BerryQualityMode.Off,
+            NoFilter = false, ItemsLeft = false, RuinedStatus = false, DnaTrait = false, WineValue = WineValueMode.Off, BerryQuality = BerryQualityMode.Off, WinePrep = WinePrepMode.Off,
             AnimalSex = false, AnimalAge = false, AnimalStatus = false, AnimalHealth = false, RatWeight = false, FishWeight = FishWeightMode.Off,
             RatDisease = RatAlertMode.Off, RatPrion = RatAlertMode.Off, RatGenes = RatGenesMode.Off, RatGenesShown = 0, Feed = FeedMode.Off,
             Calories = false, CassetteTracks = false, CassetteHave = CassetteHaveMode.Off, ModuleProgrammer = false,
@@ -1642,10 +1701,10 @@ namespace ProbablyStolenItemQuickInfo
                 {
                     bool rich = r.RichText;
                     // 一串項目的行（槍械模組的加減）只在項目之間斷（WrapItems）；其他照舊
-                    // 模組效果（「模組的字」一般）只從空白斷，一個詞比一行寬就伸出去（WrapName 的 keepWords）
+                    // 模組效果（「模組的字」一般）、酒瓶的缺什麼只從空白斷，一個詞比一行寬就伸出去（WrapName 的 keepWords）
                     parts = r.Kind == LineKind.Items ? WrapItems(r.Text, available, x => measure(x, rich))
                         : rich ? WrapRich(r.Text, available, x => measure(x, true))
-                        : WrapName(r.Text, available, x => measure(x, rich), r.Kind == LineKind.ModuleEffect);
+                        : WrapName(r.Text, available, x => measure(x, rich), r.Kind == LineKind.ModuleEffect || r.Kind == LineKind.Words);
                 }
                 if (parts == null || parts.Count <= 1)
                 {
@@ -2965,31 +3024,159 @@ namespace ProbablyStolenItemQuickInfo
         internal const int BerryOverripeVariant = 2;
 
         /// <summary>
-        /// 酒瓶的那一行（開關「顯示酒的價值」，呼叫端看）：
-        /// - 釀好（2）：預估價值「175₡」（ValueText；和電流轉換器的錢那行一樣打開格式標籤 LineKind.Rich），白字；0（難以下嚥）「0₡」紅字；
-        ///   陰光莓果釀照寫。不寫等級、陳化天數。讀不到價值（HasValue 是 false）時不寫。
-        /// - 發酵中（1）：剩幾天「剩3天」（和進度一樣的字，照「前綴長短」；WineDays），不寫價值與等級（等級開始發酵時就定了，寫了等於提早洩漏）。
-        ///   條件照遊戲提示框：有 WINE_SCORE_INT 才寫。
+        /// 酒瓶的行（設定「顯示酒的價值和等級」三選一，Off 時呼叫端連狀態都不讀，這裡也回 null）：
+        /// - 釀好（2）：一行預估價值「175₡」（ValueText；和電流轉換器的錢那行一樣打開格式標籤 LineKind.Rich），白字；0（難以下嚥）「0₡」紅字；
+        ///   陰光莓果釀照寫。不寫等級（看瓶身）、陳化天數。讀不到價值（HasValue 是 false）時不寫。價值、價值和等級一樣。
+        /// - 發酵中（1）：剩幾天「剩3天」（和進度一樣的字，照「前綴長短」；WineDays）。選「價值和等級」時上面另外一行等級的短詞（WineGradeLine，
+        ///   等級開始發酵時就定了，釀好前不會變；釀之前就看得到分數）；選「價值」時只有天數，
+        ///   假酒也一樣（「假酒」算等級那一行）。不寫價值。條件照遊戲提示框：有 WINE_SCORE_INT 才寫（都不寫）。
         /// - 空瓶（0）、其他：不畫（回 null）。
         /// </summary>
-        internal static Line? WineLine(Strings s, WineInfo w)
+        internal static List<Line> WineLines(Strings s, WineInfo w, WineValueMode mode)
         {
-            if (w == null) return null;
+            if (w == null || mode == WineValueMode.Off) return null;
             if (w.State == WineFinished)
             {
                 if (!w.HasValue) return null;
-                return Line.Of(ValueText(w.Value), w.Value <= 0 ? LineColor.Red : LineColor.White, LineKind.Rich);
+                return new List<Line>(1) { Line.Of(ValueText(w.Value), w.Value <= 0 ? LineColor.Red : LineColor.White, LineKind.Rich) };
             }
             if (w.State != WineFermenting || !w.HasScore) return null;
             long days = WineDays(w.Remaining, w.YeastPower);
-            return new Line(s.DaysText(days), s.Short.DaysText(days));
+            var daysLine = new Line(s.DaysText(days), s.Short.DaysText(days));
+            if (!WineShowsGrade(mode)) return new List<Line>(1) { daysLine };
+            return new List<Line>(2) { WineGradeLine(s, w.Score, w.Counterfeit), daysLine };
         }
 
-        /// <summary>WINE_CONTAINER_STATE：1 發酵中、2 釀好（WineHelper.IsFermentingOrFinished、IsFinishedWine）。</summary>
-        internal const int WineFermenting = 1, WineFinished = 2;
+        /// <summary>
+        /// 發酵中要寫等級嗎（只有「價值和等級」）。ItemReader.ReadWine 只在這時才讀分數的數字與假酒的 tag。
+        /// </summary>
+        internal static bool WineShowsGrade(WineValueMode mode) => mode == WineValueMode.ValueAndGrade;
 
         /// <summary>
-        /// 發酵還要幾天：照遊戲提示框 WineHelper.CreateTooltip 的「剩 N 天」：剩下的發酵量 ÷ 酵母的力道（&lt; 1 當 1），有餘數進一。
+        /// 發酵中的酒的等級那行：遊戲等級名稱的短詞（Strings.WineGrades，順序照 WineGradeIndex），顏色照分數那套（WineScoreColor）；
+        /// 放了合成酵母的寫「假酒」（Strings.WineFake），用違禁品那行的淺紅 GameRed（釀好就是中級違禁品）。
+        /// 假酒一定先看：它發酵中的分數是照瓶裡東西算的、沒有意義（遊戲釀好時才改成 3）。
+        /// 一般的行：沒有前綴、長短一樣、不換行（一格寬放不下就伸出去），不是原因，所以不牽動 ChooseForm 讓天數換短，熱度照舊插在最上面。
+        /// 資訊框（WineLines，選「價值和等級」時）和「顯示酒的價值和等級」說明的例子（Tips.WineValue）都用這個，兩邊才會一樣。
+        /// </summary>
+        internal static Line WineGradeLine(Strings s, int score, bool counterfeit) =>
+            counterfeit ? new Line(s.WineFake, LineColor.GameRed) : new Line(s.WineGrades[WineGradeIndex(score)], WineScoreColor(score));
+
+        /// <summary>
+        /// 分數是第幾個等級（照遊戲 WineHelper.GetWineQualityTier 的邊界）：0 瓊漿玉液（6 以上）、1 臻品窖藏（5）、2 量產酒液（3～4）、3 手工自釀（2）、
+        /// 4 粗桶劣釀（1）、5 難以下嚥（0 以下）。Strings.WineGrades 照這個順序。
+        /// </summary>
+        internal static int WineGradeIndex(int score) =>
+            score >= 6 ? 0 : score == 5 ? 1 : score >= 3 ? 2 : score == 2 ? 3 : score == 1 ? 4 : 5;
+
+        /// <summary>
+        /// WINE_CONTAINER_STATE：0 還沒開始發酵（另外寫，WinePrepLines）、1 發酵中（寫等級與天數）、2 釀好
+        /// （WineHelper.IsFermentingOrFinished、IsFinishedWine）。
+        /// </summary>
+        internal const int WineNotStarted = 0, WineFermenting = 1, WineFinished = 2;
+
+        /// <summary>按「開始發酵」要的最少水量（ml；遊戲 WineHelper.FERMENTATION_MIN_ML，比瓶子的 750ml 少 1，所以裝滿算夠）。</summary>
+        internal const int WineMinMl = 749;
+
+        /// <summary>
+        /// 水不夠：照遊戲 TryStartFermentation 的 WaterHelper.GetCurrentCapacityML(瓶子) &lt; 749。那是**所有液體**加起來（不只水）、
+        /// µl 整數除 1000（捨去）以後比，所以 748.999ml 還是不夠。
+        /// </summary>
+        internal static bool WineNoWater(WinePrepInfo p) => p.VolumeUl / 1000 < WineMinMl;
+
+        /// <summary>
+        /// 沒有螢光莓：照遊戲 TryStartFermentation：WINE_INGREDIENT_TAG 一個都沒有、又沒有合成酵母才擋。放了合成酵母的不算缺。
+        /// </summary>
+        internal static bool WineNoBerry(WinePrepInfo p) => p.Berries < 1 && !p.IllegalYeast;
+
+        /// <summary>
+        /// 一顆螢光莓對酒的加分（遊戲 StartFermentation：BERRY_CONDITION_INT，負的先 +1）：較小 2→+2、正常 1→+1、未熟與過熟 −1→0、發黴 −2→−1。
+        /// 和螢光莓那行的「釀酒加分」同一個規則（BerryLine）；這裡照遊戲的算式，認不得的品級也照算（遊戲就是這樣加）。
+        /// </summary>
+        internal static int BerryWineScore(int condition) => condition < 0 ? condition + 1 : condition;
+
+        /// <summary>
+        /// 水質對酒的加分（遊戲 WineHelper.WATER_QUALITY_SCORE）：純水 1、優質水 1、基礎水 0、幽靈水 −1、鐵鏽水 −2、溝渠水 −3，順序同 WaterPurities。
+        /// 低於 3500 遊戲找不到等級時也算最後一級（−3）。
+        /// </summary>
+        static readonly int[] WineWaterScores = { 1, 1, 0, -1, -2, -3 };
+
+        /// <summary>
+        /// 水質的加分（遊戲 GetWaterQualityScore）：用**水**佔全部液體的萬分比（遊戲 WaterHelper.GetWaterPurity：水 × 10000 ÷ 總量，捨去），
+        /// 不是主成分的比例（MainLiquidPick.Ratio）：酒精比水多時兩個不一樣。總量 0 時遊戲的純度是 0（照樣是最後一級）。
+        /// </summary>
+        internal static int WineWaterScore(int waterUl, int totalUl)
+        {
+            int purity = totalUl <= 0 ? 0 : (int)((long)waterUl * 10000L / totalUl);
+            int g = WaterGradeIndex(purity);
+            return WineWaterScores[g < 0 ? WineWaterScores.Length - 1 : g];
+        }
+
+        /// <summary>
+        /// 開始發酵時會得到的分數（照遊戲 StartFermentation 的算式）：瓶子原本的 WINE_SCORE_INT＋每顆螢光莓的加分＋（2 顆以上 +1）
+        /// ＋（有任何酵母 +1，放幾個都只加一次）＋水質的加分。合成酵母的酒遊戲最後一律改成 3（FinishCounterfeitWine），不用這個。
+        /// </summary>
+        internal static int WinePrepScore(WinePrepInfo p) =>
+            p.BaseScore + p.BerryScore + (p.Berries >= 2 ? 1 : 0) + (p.Yeast ? 1 : 0) + WineWaterScore(p.WaterUl, p.VolumeUl);
+
+        /// <summary>
+        /// 分數的字：`+7`、`0`、`-2`，和螢光莓的「釀酒加分」同一個樣子；數字用 InvariantCulture（負號一律是 ASCII 的 -，不受系統語系影響）。
+        /// 資訊框（WinePrepLines）和「顯示釀酒前的狀態」說明的例子（Tips.WinePrep）都用這個，兩邊才會一樣。
+        /// </summary>
+        internal static string WineScoreText(int score) =>
+            score > 0 ? "+" + score.ToString(CultureInfo.InvariantCulture) : score.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// 分數的顏色（照釀出來的等級 WineHelper.GetWineQualityTier）：+6 以上綠（最高級）、+3～+5 白、+1～+2 橘、0 以下紅。
+        /// 發酵中的等級那行（WineGradeLine）也用這個。
+        /// </summary>
+        internal static LineColor WineScoreColor(int score) =>
+            score >= 6 ? LineColor.Green : score >= 3 ? LineColor.White : score >= 1 ? LineColor.Orange : LineColor.Red;
+
+        /// <summary>全空的酒瓶（沒有液體、原料格也沒東西）：不畫（備用的空瓶才不會全部是橘字）。</summary>
+        static bool WinePrepEmpty(WinePrepInfo p) => p.VolumeUl <= 0 && !p.HasItems;
+
+        /// <summary>
+        /// 這一瓶要寫分數嗎（選「缺料和分數」、不是全空、沒有合成酵母、什麼都不缺）：ItemReader 只在這時才問成分看不看得到，
+        /// 沒勾「要求有水質掃描器」的玩家、其他情況都不碰全店快照。
+        /// </summary>
+        internal static bool WinePrepWritesScore(WinePrepInfo p, WinePrepMode mode) =>
+            p != null && mode == WinePrepMode.MissingAndScore && !WinePrepEmpty(p) && !p.IllegalYeast && !WineNoWater(p) && !WineNoBerry(p);
+
+        /// <summary>
+        /// 還沒開始發酵的酒瓶的行（開關「顯示釀酒前的狀態」）：
+        /// - Off、null、全空（沒液體、原料格也沒東西）：不畫。
+        /// - 放了合成酵母：只看水。不夠寫橘字原因「缺水」，夠了寫綠字「可釀」（兩種選項都一樣：釀出來一定是陰光莓果釀，和莓、水質無關）。
+        /// - 其他：缺的照遊戲擋下來的條件寫橘字原因行，由上往下「缺水」「缺莓」；缺任何一樣都不寫分數。
+        ///   都不缺時「缺料」寫綠字「可釀」，「缺料和分數」寫分數（WineScoreText、WineScoreColor）；成分看不到（ScoreHidden）時改寫「可釀」。
+        /// 原因用 Line.ReasonWrapping（熱度、違禁品插在原因下面；從空白換行、一個詞不切開）；「可釀」與分數是一般的行、不換行：
+        /// 各語言都只有一個詞，換行會從字母中間切開（波蘭文「Gotow／e」），所以伸出去。不畫狀態圖示。
+        /// </summary>
+        internal static List<Line> WinePrepLines(Strings s, WinePrepInfo p, WinePrepMode mode)
+        {
+            if (p == null || mode == WinePrepMode.Off || WinePrepEmpty(p)) return null;
+            bool noWater = WineNoWater(p);
+            var lines = new List<Line>(2);
+            if (p.IllegalYeast)
+            {
+                lines.Add(noWater ? Line.ReasonWrapping(s.NoWater) : new Line(s.WineReady, LineColor.Green));
+                return lines;
+            }
+            bool noBerry = WineNoBerry(p);
+            if (noWater) lines.Add(Line.ReasonWrapping(s.NoWater));
+            if (noBerry) lines.Add(Line.ReasonWrapping(s.WineNoBerry));
+            if (noWater || noBerry) return lines;
+            if (mode == WinePrepMode.MissingAndScore && !p.ScoreHidden)
+            {
+                int score = WinePrepScore(p);
+                lines.Add(new Line(WineScoreText(score), WineScoreColor(score)));
+            }
+            else lines.Add(new Line(s.WineReady, LineColor.Green));
+            return lines;
+        }
+
+        /// <summary>
+        /// 發酵還要幾天（寫在等級那行下面）：照遊戲提示框 WineHelper.CreateTooltip 的「剩 N 天」：剩下的發酵量 ÷ 酵母的力道（&lt; 1 當 1），有餘數進一。
         /// 遊戲每晚扣一次力道、扣到 ≤ 0 就釀好，所以剩 1＝今晚釀好。剩下的量已經 ≤ 0（照理不會：那晚就釀好了）時算 1 天，和 DaysLeft 一樣。
         /// </summary>
         internal static long WineDays(int remaining, int yeastPower)
@@ -2999,7 +3186,7 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
-        /// 預估價值的字：數字後面緊接遊戲的信用點圖示（CreditIcon），「175₡」。資訊框（WineLine）和「顯示酒的價值」說明的例子（Tips.WineValue）
+        /// 預估價值的字：數字後面緊接遊戲的信用點圖示（CreditIcon），「175₡」。資訊框（WineLines）和「顯示酒的價值和等級」說明的例子（Tips.WineValue）
         /// 都用這個，兩邊才會一樣。負數（照理不會）照寫。
         /// </summary>
         internal static string ValueText(long value) => value.ToString(CultureInfo.InvariantCulture) + CreditIcon;

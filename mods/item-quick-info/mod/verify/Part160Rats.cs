@@ -40,6 +40,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             RatTips();
             RatWrap();
             RatSource();
+            // 決定 801～807：死老鼠寫體重、朊病毒病
+            RatCarcass();
         }
 
         /// <summary>沒事的成鼠：自己的、雄性 5 天 322g、健康滿（上限 100）、免疫 30、不擠。</summary>
@@ -75,7 +77,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("朊病毒病的懷孕鼠寫朊病毒病", WithRat(ok, f => { f.Pregnant = true; f.Prion = true; return f; }), RatStatus.Prion, LineColor.Red),
                 ("朊病毒病又免疫力低下（朊病毒病造成的）：朊病毒病", WithRat(ok, f => { f.Prion = true; f.Immunity = 24f; return f; }), RatStatus.Prion, LineColor.Red),
                 ("挨餓又全部都有：挨餓", WithRat(ok, f => { f.Starving = true; f.Diseased = true; f.Overcrowding = 3; f.Immunity = 1f; f.Pregnant = true; f.Prion = true; return f; }), RatStatus.Starving, LineColor.Orange),
-                ("屍體什麼都不寫", WithRat(ok, f => { f.Dead = true; f.Starving = true; f.Diseased = true; return f; }), RatStatus.None, LineColor.White),
+                ("屍體不寫挨餓、生病（屍體只看朊病毒病）", WithRat(ok, f => { f.Dead = true; f.Starving = true; f.Diseased = true; return f; }), RatStatus.None, LineColor.White),
+                ("屍體又生病又有朊病毒病：只寫朊病毒病", WithRat(ok, f => { f.Dead = true; f.Starving = true; f.Diseased = true; f.Prion = true; return f; }), RatStatus.Prion, LineColor.Red),
                 ("絕育不是狀態（另外寫在最後一行）", WithRat(ok, f => { f.Neutered = true; return f; }), RatStatus.None, LineColor.White),
             };
             foreach (var (what, f, st, color) in cases)
@@ -181,6 +184,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 // 客人的、屍體
                 ("客人的挨餓老鼠：不畫", WithRat(ok, f => { f.Owned = false; f.Starving = true; f.Overcrowding = 3; return f; }), RatAlertMode.Warning, RatAlertMode.Warning, "無"),
                 ("屍體：不畫", WithRat(ok, f => { f.Dead = true; f.Starving = true; f.Health = 0f; return f; }), RatAlertMode.Warning, RatAlertMode.Warning, "無"),
+                ("帶朊病毒病的屍體、寫字並畫 ⚠：也只寫字、不畫", WithRat(ok, f => { f.Dead = true; f.Prion = true; return f; }), RatAlertMode.Warning, RatAlertMode.Warning, "無"),
             };
             foreach (var (what, f, disease, prion, icons) in cases)
             {
@@ -317,8 +321,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 string got = lines[0].Text.Length > 0 ? $"{lines[0].Text}[{lines[0].Color}]" : "-";
                 Eq(got, line, $"老鼠 HP {health}/{max}");
             }
-            // 屍體：什麼都不畫（取過名的照舊畫名稱）
-            Eq(RatRules.Lines(EnL, WithRat(ok, f => { f.Dead = true; return f; }), RatStatus.None, null, null, All, Genes(1.12f, 3.2f, 33f), "Neutered"), null, "屍體：null");
+            // 屍體：預設只寫體重一行白字（不寫 ♂、年齡、HP、基因、絕育）；各種組合在 RatCarcass
+            Eq(RatRows(RatRules.Lines(EnL, WithRat(ok, f => { f.Dead = true; f.Neutered = true; return f; }), RatStatus.None, null, null, All, Genes(1.12f, 3.2f, 33f), "Neutered")),
+                "322g[Normal,White]", "屍體、預設：只有體重");
             // 年齡體重那行：沒有前綴、長短一樣、不換行（有 HP 時也是）
             var first = L(EnL, ok)[0];
             Check(first.Prefix == null && first.Short == first.Text && !first.Wraps && !first.RichText, "年齡體重那行：沒有前綴、長短一樣、不換行、一種顏色時不打開格式標籤");
@@ -1175,7 +1180,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string read = Body(ratCode, "internal static RatFacts Read(");
             Check(Regex.Matches(read, @"\bnew\b").Count == 1 && read.Contains("new RatFacts") && !read.Contains("=>"), "RatReader.Read：沒有配置（只有值型別的 RatFacts）、沒有 lambda");
             Check(ratCode.Contains("internal static RatFacts Read(GameItem item, ReadContext ctx, Display lines, bool icons, out RatGenes genes)"), "Read 的參數：資訊框的開關（null＝只要圖示）與要不要圖示");
-            Check(read.IndexOf("if (f.Dead) return f;", StringComparison.Ordinal) < read.IndexOf("GenesOf", StringComparison.Ordinal), "Read：屍體判斷完就回去（不讀基因與其他 tag）");
+            int deadAt = read.IndexOf("if (f.Dead) return lines == null ? f : Carcass(item, lines, f);", StringComparison.Ordinal);
+            Check(deadAt > 0 && deadAt < read.IndexOf("bool text = lines != null;", StringComparison.Ordinal) && deadAt < read.IndexOf("GenesOf", StringComparison.Ordinal),
+                "Read：屍體判斷完就回去（只要圖示時不多讀；要字時只讀 Carcass 的體重與朊病毒病，不讀基因與其他 tag）");
             // 三種情況（只要字、只要圖示、兩個都要）的旗標：lines 是 null 時 text、status、geneLine 都是 false
             Check(read.Contains("bool text = lines != null;") && read.Contains("bool status = text && lines.AnimalStatus, neutered = text && lines.RatGenes != RatGenesMode.Off;")
                 && read.Contains("bool health = icons || text && lines.AnimalHealth;") && read.Contains("bool alerts = icons || status;")
@@ -1314,6 +1321,126 @@ namespace ProbablyStolenItemQuickInfo.Verify
             string settings = Src("Settings.cs");
             Check(settings.Contains("RatDisease = (RatAlertMode)Get(SettingDefs.ShowRatDisease),") && settings.Contains("RatGenesShown = Get(SettingDefs.RatGenesShown),")
                 && settings.Contains("RatGeneValue = (RatGeneValueMode)Get(SettingDefs.RatGeneValue),"), "Settings.ReadDisplay 讀老鼠頁的五個");
+        }
+
+        /// <summary>
+        /// 死老鼠：體重（「顯示老鼠的體重」）、帶朊病毒病的在體重上面多一行「朊病毒病」（跟著「顯示動物的狀態」與「顯示朊病毒病」；
+        /// 選寫字並顯示警告也只寫字）。挨餓、生病、擁擠、免疫力低下、懷孕、絕育、性別符號、年齡、HP、基因都不寫，⚠ 一律不畫；飼料分配器裡、不是自己的照寫。
+        /// 碰 Unity 那一半（原始碼查）：只要圖示時判斷完「死了」就回去，要字時只讀體重、朊病毒病與（有朊病毒病時）性別。預期值自己寫。
+        /// </summary>
+        static void RatCarcass()
+        {
+            // 死的時候的樣子：雌、350g、健康 0（死了遊戲把健康歸 0）
+            var dead = WithRat(AdultRat(), f => { f.Dead = true; f.Sex = AnimalSex.Female; f.WeightGrams = 350; f.Health = 0f; return f; });
+            var genes = Genes(1.12f, 3.2f, 33f);
+            const string PrionWord = "Prion Disease";
+            // 體重開／關 × 朊病毒病有／沒有 ×「顯示朊病毒病」三種 ×「顯示動物的狀態」開／關
+            foreach (bool weight in new[] { true, false })
+                foreach (bool prion in new[] { true, false })
+                    foreach (var mode in AlertModes)
+                        foreach (bool status in new[] { true, false })
+                        {
+                            var d = new Display { RatWeight = weight, AnimalStatus = status, RatPrion = mode };
+                            var f = WithRat(dead, x => { x.Prion = prion; return x; });
+                            string what = $"死老鼠：體重{(weight ? "開" : "關")}、朊病毒病{(prion ? "有" : "沒有")}、顯示朊病毒病 {mode}、狀態{(status ? "開" : "關")}";
+                            // 照 ItemReader.ReadRat 的取法：狀態開著才判斷，是朊病毒病才有字
+                            var st = status ? RatRules.StatusOf(f, d.RatDisease, d.RatPrion) : RatStatus.None;
+                            bool writesPrion = prion && status && mode != RatAlertMode.Off;
+                            Eq(st, writesPrion ? RatStatus.Prion : RatStatus.None, $"{what}：狀態");
+                            var rows = new List<string>();
+                            if (writesPrion) rows.Add(PrionWord + "[Normal,Red]");
+                            if (weight) rows.Add("350g[Normal,White]");
+                            string want = rows.Count == 0 ? "null" : string.Join(" / ", rows);
+                            Eq(RatRows(RatRules.Lines(EnL, f, st, st == RatStatus.Prion ? PrionWord : null, "Pregnant", d, genes, "Neutered")), want, $"{what}：資訊框");
+                            // ⚠：照哪種設定都不畫
+                            Check(RatRules.Icons(f, RatAlertMode.Warning, mode).IsEmpty, $"{what}：沒有 ⚠");
+                        }
+            // 「顯示動物的狀態」關著時，呼叫端塞了朊病毒病的字也不寫（Lines 自己也看開關）
+            var prionDead = WithRat(dead, f => { f.Prion = true; return f; });
+            Eq(RatRows(RatRules.Lines(EnL, prionDead, RatStatus.Prion, PrionWord, null, new Display { AnimalStatus = false }, null, null)), "350g[Normal,White]",
+                "死老鼠、狀態關著：給了朊病毒病的字也只寫體重");
+            Eq(RatRows(RatRules.Lines(EnL, prionDead, RatStatus.Prion, null, null, All, null, null)), "350g[Normal,White]", "死老鼠：朊病毒病的字拿不到（null）時只寫體重");
+            Eq(RatRows(RatRules.Lines(HantL, prionDead, RatStatus.Prion, "朊病毒病", null, All, null, null)), "朊病毒病[Normal,Red] / 350g[Normal,White]", "繁中：朊病毒病在體重上面");
+            Eq(RatRows(RatRules.Lines(EnL, prionDead, RatStatus.Prion, PrionWord, null, new Display { RatWeight = false }, null, null)), PrionWord + "[Normal,Red]",
+                "體重關著、帶朊病毒病：只有朊病毒病那行");
+            Eq(RatRules.Lines(EnL, dead, RatStatus.None, null, null, new Display { RatWeight = false }, genes, "Neutered"), null, "體重關著、沒有朊病毒病：null（取過名的照舊只畫名稱）");
+            // 其他狀態屍體都不寫：狀態判斷不出來，呼叫端塞了字也不寫；生病又有朊病毒病只寫朊病毒病
+            var others = new (string what, Func<RatFacts, RatFacts> change)[]
+            {
+                ("挨餓", f => { f.Starving = true; return f; }),
+                ("生病", f => { f.Diseased = true; return f; }),
+                ("擁擠 3 級", f => { f.Overcrowding = 3; return f; }),
+                ("擁擠 1 級", f => { f.Overcrowding = 1; return f; }),
+                ("免疫力低下", f => { f.Immunity = 1f; return f; }),
+                ("懷孕", f => { f.Pregnant = true; f.PregnancyDays = 2; f.GestationDays = 3; return f; }),
+                ("絕育", f => { f.Neutered = true; return f; }),
+                ("全部都有", f => { f.Starving = true; f.Diseased = true; f.Overcrowding = 3; f.Immunity = 1f; f.Pregnant = true; f.PregnancyDays = 2; f.GestationDays = 3; f.Neutered = true; return f; }),
+            };
+            foreach (var (what, change) in others)
+            {
+                var f = change(dead);
+                foreach (var mode in AlertModes)
+                    Eq(RatRules.StatusOf(f, mode, mode), RatStatus.None, $"死老鼠又{what}（{mode}）：沒有狀態");
+                Eq(RatRows(RatRules.Lines(EnL, f, RatStatus.Starving, "Starving", "Pregnant", All, genes, "Neutered")), "350g[Normal,White]", $"死老鼠又{what}：只有體重");
+                Check(RatRules.Icons(f, RatAlertMode.Warning, RatAlertMode.Warning).IsEmpty, $"死老鼠又{what}：沒有 ⚠");
+                var sickPrion = WithRat(f, x => { x.Prion = true; return x; });
+                Eq(RatRules.StatusOf(sickPrion, RatAlertMode.Warning, RatAlertMode.Text), RatStatus.Prion, $"死老鼠又{what}、有朊病毒病：只寫朊病毒病");
+                Eq(RatRows(RatRules.Lines(EnL, sickPrion, RatStatus.Prion, PrionWord, "Pregnant", All, genes, "Neutered")), PrionWord + "[Normal,Red] / 350g[Normal,White]",
+                    $"死老鼠又{what}、有朊病毒病：朊病毒病＋體重");
+            }
+            // 不寫 HP：死了健康是 0，不能出現 HP 0%（健康值、性別、年齡都開著也一樣；行首不畫 ♂ ♀）
+            foreach (var (health, max) in new[] { (0f, 100f), (0f, 0f), (10f, 100f) })
+            {
+                string rows = RatRows(RatRules.Lines(EnL, WithRat(dead, f => { f.Health = health; f.MaxHealth = max; return f; }), RatStatus.None, null, null,
+                    new Display { AnimalHealth = true, AnimalSex = true, AnimalAge = true }, genes, null));
+                Eq(rows, "350g[Normal,White]", $"死老鼠 HP {health}/{max}：不寫 HP、♀、年齡");
+                Check(!rows.Contains("HP"), $"死老鼠 HP {health}/{max}：沒有 HP");
+            }
+            // 飼料分配器裡、不是自己的：照寫，⚠ 不畫
+            foreach (var (what, f) in new[]
+            {
+                ("飼料分配器裡", WithRat(prionDead, x => { x.InDispenser = true; return x; })),
+                ("不是自己的", WithRat(prionDead, x => { x.Owned = false; return x; })),
+            })
+            {
+                Eq(RatRows(RatRules.Lines(EnL, f, RatRules.StatusOf(f, RatAlertMode.Text, RatAlertMode.Warning), PrionWord, null, All, null, null)),
+                    PrionWord + "[Normal,Red] / 350g[Normal,White]", $"死老鼠、{what}：照寫");
+                Check(RatRules.Icons(f, RatAlertMode.Warning, RatAlertMode.Warning).IsEmpty, $"死老鼠、{what}：沒有 ⚠");
+            }
+            // 經非機器的圖示路線（常駐那條路、全店快照）：屍體沒有 ⚠，箱子不算
+            var box = MachineLogic.OtherStatus(OtherKind.Rat, new OtherFacts { Owned = true, RatWarning = RatRules.Icons(prionDead, RatAlertMode.Warning, RatAlertMode.Warning).Icon == StatusIcon.Warning });
+            Check(box.IsEmpty, "死老鼠：經 OtherStatus 也是空的（全店快照的箱子不算）");
+
+            // 碰 Unity 那一半（原始碼查）
+            string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
+            string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
+            string Code(string raw) => Regex.Replace(Regex.Replace(Regex.Replace(raw, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", ""), @"""(?:[^""\\\n]|\\.)*""", @"""""");
+            string rat = Code(Src("RatReader.cs"));
+            string read = Body(rat, "internal static RatFacts Read(");
+            int deadAt = read.IndexOf("if (f.Dead) return lines == null ? f : Carcass(item, lines, f);", StringComparison.Ordinal);
+            string head = deadAt > 0 ? read.Substring(0, deadAt) : read;
+            Check(deadAt > 0 && !head.Contains("ItemReader.") && Regex.Matches(head, @"\bIsTag\(").Count == 1 && head.Contains("f.Dead = item.IsTag(DeadTag);"),
+                "Read：判斷「死了」之前只讀擁有權與 ANIMAL_IS_DEAD_TAG；lines 是 null（只要圖示）時屍體到這裡就回去、不多讀 tag");
+            string carcass = Body(rat, "static RatFacts Carcass(");
+            Check(Regex.IsMatch(carcass, @"if \(lines\.RatWeight\) f\.WeightGrams = Mathf\.RoundToInt\(ItemReader\.TagFloat\(item, WeightTag\)\);"),
+                "屍體的體重：跟著「顯示老鼠的體重」、和活老鼠同一個讀法（Mathf.RoundToInt）");
+            Check(Regex.IsMatch(carcass, @"if \(lines\.AnimalStatus && lines\.RatPrion != RatAlertMode\.Off\)\s*\{\s*f\.Prion = item\.IsTag\(PrionTag\);\s*if \(f\.Prion\) f\.Sex = ItemReader\.TagString\(item, SexTag\) == MaleValue \? AnimalSex\.Male : AnimalSex\.Female;\s*\}"),
+                "屍體的朊病毒病：狀態開著、「顯示朊病毒病」不是不顯示時才讀；真的有時才讀性別（字照性別取）");
+            foreach (var m in new[] { "GenesOf", "CurrentStat", "CrowdOf", "ParentOf", "HealthTag", "AgeTag", "StarvingTag", "DiseasedTag", "SerumTag", "NeuteredTag", "PregnantTag", "DispenserTag" })
+                Check(!Regex.IsMatch(carcass, $@"\b{m}\b"), $"屍體不讀 {m}");
+            Check(carcass.Length > 0 && Regex.Matches(carcass, @"\bnew\b").Count == 0 && !carcass.Contains("=>"), "RatReader.Carcass：不配置、沒有 lambda");
+            Eq(Regex.Matches(rat, @"\bCarcass\(").Count, 2, "RatReader.Carcass 只在 Read 叫（加宣告共 2 處）");
+            // RatRules：屍體另外組，不走 HP、基因、懷孕那些段；StatusOf 對屍體只看朊病毒病
+            string rules = Code(Src("RatRules.cs"));
+            string lines = Body(rules, "internal static List<Line> Lines(");
+            int carcassAt = lines.IndexOf("if (f.Dead) return CarcassLines(s, f, status, statusText, d);", StringComparison.Ordinal);
+            Check(carcassAt > 0 && carcassAt < lines.IndexOf("HpSegment", StringComparison.Ordinal), "RatRules.Lines：屍體在算 HP 之前就交給 CarcassLines");
+            string cl = Body(rules, "static List<Line> CarcassLines(");
+            Check(cl.Length > 0 && !cl.Contains("HpSegment") && !cl.Contains("GenesOrNeutered") && !cl.Contains("PregnancyWord") && !cl.Contains("LineKind.Male") && !cl.Contains("LineKind.Female"),
+                "CarcassLines：不寫 HP、基因、絕育、懷孕、性別符號");
+            Check(Body(rules, "internal static RatStatus StatusOf(").Contains("if (f.Dead) return prion != RatAlertMode.Off && f.Prion ? RatStatus.Prion : RatStatus.None;"),
+                "StatusOf：屍體只可能是朊病毒病或沒有");
+            Check(Body(rules, "internal static ItemStatus Icons(").Contains("if (f.Dead || !f.Owned || f.InDispenser) return default;"), "Icons：屍體照舊不畫");
         }
     }
 }

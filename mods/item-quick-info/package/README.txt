@@ -52,14 +52,14 @@ ModData\dbfoxtw_item-quick-info 資料夾；用過 1.3.0 以前版本的，還�
 - 模組：性能、效率、品質三項裡最高的加成（例如 性能 +16%）、附帶的效果（例如 過載），可以在設定改成縮寫（例如 側掛 性 +16%）；
   機器專用的模組（例如DNA編輯器的模組）寫短名（例如 穩定）。節點也寫最高的加成。自學習模組寫會長的那一項，還沒長出數值時寫 +0（例如 性能 +0%）。
 - 任何物品：耐久度（水罐、循環水養殖系統顯示濾材的耐久）、金屬錠的純度等級、藥品的純度、還能用幾次、贓物的熱度（排在最上面；貼著今晚會運作的再包裝機時，後面用綠字寫今晚會降多少）、違禁品的等級（淺紅字，在熱度下面，例如 違禁 高）。
-- 個別物品：藥瓶和試劑盒還剩幾個（例如 5/9）、DNA資料碟的特性、螢光莓的品質、酒的預估價值（發酵中寫還要幾天）、
+- 個別物品：藥瓶和試劑盒還剩幾個（例如 5/9）、DNA資料碟的特性、螢光莓的品質、酒的預估價值（發酵中寫等級和還要幾天；還沒開始發酵的寫缺什麼，例如 缺水）、
   食物和飼料的熱量（例如 1200kcal）、壓塊裡有幾份（例如 12/20）、壓塊機裡放了什麼（例如 廢金屬 25/40）、密碼解序器晶片是哪一種（例如 指揮）。
 - 音樂卡帶：曲名和狀態（完好、受損、損壞）；客人賣的卡帶，店裡（含卡帶播放器、停放的隱蔽儲物格）已經有同一首時寫灰字「已有」。
 - 報廢機器：哪一處還沒打開（例如 暗格未開）、鎖住暗格的刷卡器要哪張卡（例如 工程卡）、還有幾個零件沒拆（例如 零件 12）。
 - 槍械與彈藥（「槍械」分頁）：槍械的狀態、消音器、口徑、大小（例如 10mm 大小 14）與六項數值（比原本的值高綠字、低橘字）；
   槍械模組讓哪幾項變好、變差（例如 風格+精準+、工學-）；3D印表機晶片印的東西的短名（例如 紅點、.22槍），
   客人賣的晶片，店裡已經有同一種時寫灰字「已有」；彈藥、彈頭、彈殼的口徑與種類（例如 .22AP、12G、10mm）。
-- 魚和老鼠：性別、年齡、魚的肉量（宰殺時拿到的肉的熱量，例如 420kcal；可以改成寫體重）、老鼠的體重、偏低的 HP、最要緊的狀態（例如挨餓、懷孕 2/3）、魚卵有沒有受精、魚苗還要幾天長大；
+- 魚和老鼠：性別、年齡、魚的肉量（宰殺時拿到的肉的熱量，例如 420kcal；可以改成寫體重）、老鼠的體重（死掉的魚和老鼠也寫）、偏低的 HP、最要緊的狀態（例如挨餓、懷孕 2/3）、魚卵有沒有受精、魚苗還要幾天長大；
   老鼠的基因（比一般好時綠色、差時紅色）或「絕育」。需要照顧時畫 ⚠，動物籠、背包這些箱子上也畫。
   動物籠寫耐久，捕鼠夾抓到老鼠時畫 ✓。
 - 飼料：牲畜飼料分配器、循環水養殖系統、動物籠寫動物吃得到的熱量和還撐幾晚（例如 12000kcal (15天)），
@@ -177,7 +177,8 @@ Features
   how much it will drop tonight follows in green), and the level of contraband (light red, below the heat,
   e.g. Contra High).
 - Specific items: what's left in bottles and kits (e.g. 5/9), DNA Data Disk traits, BloomBerry quality,
-  the estimated value of wine (the days left while it ferments), the calories of food and animal feed
+  the estimated value of wine (its grade and the days left while it ferments; what's missing before that, e.g. No water),
+  the calories of food and animal feed
   (e.g. 1200kcal), the units in compacted materials (e.g. 12/20) and what's inside a compactor
   (e.g. Scrap 25/40), and the type of a Cryptographic Desequencer Chip (e.g. Cmd).
 - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted); cassettes a customer is selling
@@ -191,7 +192,7 @@ Features
   is selling when your store already has the same chip; the caliber and type of ammo, projectiles and
   casings (e.g. .22AP, 12G, 10mm).
 - Fish and rats: sex, age, a fish's meat (the calories of meat you get when you slaughter it, e.g. 420kcal;
-  it can show weight instead), a rat's weight, HP when low, the most important status (e.g. Starving, Pregnant 2/3),
+  it can show weight instead), a rat's weight (dead fish and rats show these too), HP when low, the most important status (e.g. Starving, Pregnant 2/3),
   whether roe are fertilized and how many days until fry grow up; rat genes (green when better than usual,
   red when worse) or Neutered. ⚠ when they need attention, also on cages, backpacks and other containers.
   Animal Cages show their durability, and Mouse Traps get ✓ when they caught a rat.

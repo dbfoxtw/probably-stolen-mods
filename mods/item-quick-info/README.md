@@ -53,7 +53,7 @@
   - 壓塊（廢金屬壓塊、垃圾壓塊、螺絲盒…）寫裡面有幾份，例如 `12/20`；廢料壓塊機、零件整理器、繞線器寫裡面放了什麼，一種一行，例如 `廢金屬 25/40`（還有散裝的材料時接著寫 `+3`，空的寫「空」）。
   - DNA資料碟：特性（顏色照遊戲的提示框），下一行是剩餘次數。
   - 螢光莓：品質（發酵指南裡的說法，例如「過熟」），也可以在設定改成對酒的加分 `+2`～`-1`。
-  - 酒：釀好的寫預估價值，例如 `175₡`；發酵中的寫還要幾天。
+  - 酒：還沒開始發酵的酒瓶寫缺什麼（「缺水」「缺莓」），都不缺寫「可釀」，可以在設定改成寫釀酒分數，例如 `+7`；發酵中的寫等級（遊戲等級名稱的簡稱，由好到差是瓊漿、臻品、量產、手工、劣釀、難喝；用合成酵母釀的寫「假酒」）和還要幾天，可以在設定改成只寫天數；釀好的寫預估價值，例如 `175₡`。
   - 食物和飼料：熱量，例如 `1200kcal`（魚卵、魚苗不寫）。
   - 音樂卡帶：曲名和狀態（完好、受損、損壞），曲名在最下面一行。客人擺在檯面上賣的卡帶，店裡（含卡帶播放器、停放的隱蔽儲物格）已經有同一首時寫灰字「已有」；可以在設定改成要狀態一樣才算，或不顯示。
   - 密碼解序器晶片：是哪一種（指揮、治安、醫療、工程、補給、服務）。
@@ -64,7 +64,7 @@
   - 3D印表機晶片：它印的東西的短名（淡藍字），例如 `紅點`、`.22槍`（一次印 2 把的下一行寫 `×2`）；彈藥零件的晶片寫兩行，例如 `彈頭`／`.22AP`。可編程晶片寫選用中的配方。客人擺在檯面上賣的晶片，店裡（含印表機裡、停放的隱蔽儲物格）已經有同一種時，在短名上面寫灰字「已有」；可以在設定改成只算實體的晶片（不算可編程晶片存著的配方），或不顯示。
   - 彈藥：口徑與種類的代碼（淡藍字），例如 `.22AP`、`10NL`、`12G`、`25HE`（AP＝穿甲、NL＝非致命或低致命、HE＝高爆、AB＝空炸、G＝號）；彈頭寫它會做成的子彈的代碼，彈殼箱和用過的彈殼寫口徑，都在「剩餘 N」上面。
 - **魚和老鼠**：
-  - 性別（藍色 ♂、粉色 ♀）、年齡；魚寫肉量（宰殺時拿到的肉的熱量，例如 `420kcal`；也可以在設定改成寫體重或都寫），老鼠寫體重；健康值低於 60% 時接著寫 HP（低於 25% 紅字）。
+  - 性別（藍色 ♂、粉色 ♀）、年齡；魚寫肉量（宰殺時拿到的肉的熱量，例如 `420kcal`；也可以在設定改成寫體重或都寫），老鼠寫體重；健康值低於 60% 時接著寫 HP（低於 25% 紅字）。死掉的老鼠只寫體重（有朊病毒病的多一行「朊病毒病」），死掉的魚只寫剩餘的肉量或體重。
   - 那行上面寫最要緊的一個狀態，例如挨餓、水體有毒、過度擁擠 2；懷孕的老鼠接著寫進度，例如 `懷孕 2/3`。魚卵寫已受精或未受精，魚苗寫還要幾天長成幼魚。
   - 老鼠的最後一行：勾選的基因（一開始是生長速度、預期產仔數、免疫力，例如 `長1.12 仔3.2 免33`），比一般好時綠色、差時紅色；絕育的老鼠改寫灰字「絕育」。
   - ⚠：魚是遊戲提示框裡紅字、橘字的狀態（例如挨餓、窒息中；恢復中除外）；老鼠是挨餓、過度擁擠 2 級以上、HP 低於 25%（生病、朊病毒病可以在設定改成也畫 ⚠）。懷卵的鱘魚畫 ✓。
@@ -107,7 +107,7 @@
 | 電池 | 電量單位（kJ／%）、顯示電池電量、顯示今晚會充多少電 |
 | 機器 | 在箱子上顯示機器圖示（不顯示／只有警告／警告和閒置／全部）、顯示電量、顯示今晚的電力收支、顯示今晚不會運作的原因（不顯示／1 個／最多 2 個／最多 3 個）、顯示進度、顯示輸出區的成品數、顯示反應爐、顯示渦輪增壓器就緒圖示（不顯示／高級與超科技／全部）、顯示模組編程器、顯示心智重編儀、水培礦物質範圍警告、忽略沒裝電池的冰箱、水分收集器裝滿才打勾 |
 | 狀態圖示 | 狀態圖示（不顯示／按鍵時／一直顯示）、圖示位置（右上角／右下角）、圖示底色（深色／淺色）、圖示底色不透明度、顯示警告圖示、顯示閒置圖示（不顯示／空機器除外／全部）、顯示完成圖示 |
-| 物品 | 顯示贓物熱度、顯示違禁品等級（不顯示／全部／中級以上／高級以上）、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示哪些模組效果（清單）、模組的字（一般／縮寫）、顯示特殊模組名稱、顯示密碼解序器晶片種類、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示酒的價值、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
+| 物品 | 顯示贓物熱度、顯示違禁品等級（不顯示／全部／中級以上／高級以上）、顯示使用次數、顯示還剩幾個、顯示報廢機器狀態、顯示耐久度、顯示金屬錠純度、顯示藥品純度、顯示模組加成（不顯示／數值／數值＋效果）、顯示哪些模組效果（清單）、模組的字（一般／縮寫）、顯示特殊模組名稱、顯示密碼解序器晶片種類、顯示DNA資料碟的特性、顯示螢光莓的品質（不顯示／品質／釀酒加分）、顯示釀酒前的狀態（不顯示／缺料／缺料和分數）、顯示酒的價值和等級（不顯示／價值／價值和等級）、顯示熱量、顯示音樂卡帶的曲名、顯示音樂卡帶的「已有」（不顯示／一樣或更好／同一狀態） |
 | 動物 | 在箱子上顯示動物圖示（不顯示／只有警告／全部）、顯示動物的性別、顯示動物的年齡、顯示魚的體重和肉量（不顯示／體重／肉量／都寫）、顯示動物的狀態、顯示動物的健康值、顯示飼料（不顯示／只有警告／全部）、飼料那行顯示（熱量和天數／熱量／天數） |
 | 老鼠 | 顯示老鼠的體重、顯示生病的老鼠（不顯示／只寫字／寫字並顯示警告）、顯示朊病毒病（同左）、顯示老鼠的基因和絕育（不顯示／只顯示絕育／顯示基因或絕育）、基因顯示哪個值（平均／最佳／最差）、顯示哪些基因（清單） |
 | 槍械 | 顯示3D印表機晶片名稱、顯示3D印表機晶片的「已有」（不顯示／只算晶片／含可編程）、顯示彈藥的口徑與種類、顯示槍械口徑、顯示槍械數值、顯示槍械狀態、顯示槍械的消音器、顯示槍械大小、顯示槍械模組的加減（不顯示／只寫最好的／全部） |
@@ -236,7 +236,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Compacted materials (Compacted Scrap Metal, Compacted Junk, Screw Box…) show how many units they hold, e.g. `12/20`; the Scrap Compactor, Parts Organizer and Wire Spooler show what's inside, one line per material, e.g. `Scrap 25/40` (with `+3` for loose material, or Empty).
   - DNA Data Disks: the trait (in the tooltip's colors), with uses left on the next line.
   - BloomBerries: the quality (the words from the Fermenting Guide, e.g. Overripe), or the wine score from `+2` to `-1` in the settings.
-  - Wine: the estimated value of finished wine, e.g. `175₡`, or the days left while it ferments.
+  - Wine: before you start fermenting, what a bottle still needs (No water, No berry), or Ready when nothing is missing (the settings can show the wine score instead, e.g. `+7`); while it ferments, its grade (short forms of the game's names, best to worst: Master, Resrv., Prod., Home, Bucket, Bad; Fake when made with Synthetic Yeast) and the days left (the settings can show only the days); when finished, its estimated value, e.g. `175₡`.
   - Food and animal feed: calories, e.g. `1200kcal` (not on roe and fry).
   - Music Cassettes: the track and condition (Pristine, Damaged, Corrupted), with the track on the last line. Cassettes a customer is selling show a gray Have one when your store, Cassette Player and parked Hidden Stash included, already has the same track; in the settings you can make only the same condition count, or turn it off.
   - Cryptographic Desequencer Chips: their type (Cmd, Sec, Med, Eng, Sup or Svc).
@@ -247,7 +247,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - 3D Printer Chips: a short name of what they print, in light blue, e.g. `RDS` or `Pistol` (`×2` below for the chip that prints two); ammo part chips show two lines, e.g. `Proj` / `.22AP`. A Programmable 3D Printer Chip shows its active recipe. Chips a customer is selling show a gray Have above the name when your store (3D Printers and your parked Hidden Stash included) already has the same chip; in the settings you can count only actual chips (not recipes saved on Programmable 3D Printer Chips), or turn it off.
   - Ammo: a caliber and type code in light blue, e.g. `.22AP`, `10NL`, `12G` or `25HE` (AP = armor-piercing, NL = non-lethal or less-than-lethal, HE = high explosive, AB = airburst, G = gauge); projectiles show the code of the ammo they make, and casing boxes and used casings their caliber, above Uses N.
 - **Fish and rats**:
-  - Sex (blue ♂, pink ♀) and age; fish show their meat (the calories of meat you get when you slaughter them, e.g. `420kcal`; the settings can show weight or both instead) and rats their weight; HP when it's below 60% (red below 25%).
+  - Sex (blue ♂, pink ♀) and age; fish show their meat (the calories of meat you get when you slaughter them, e.g. `420kcal`; the settings can show weight or both instead) and rats their weight; HP when it's below 60% (red below 25%). Dead rats show only their weight (plus Prion Disease if they have it), and dead fish only the meat left or their weight.
   - Above that line, the most important status, e.g. Starving, Toxic Water, Overcrowding 2; pregnant rats also show how far along they are, e.g. `Pregnant 2/3`. Roe show Fertilized or Unfertilized, and fry show how many days until they grow into juveniles.
   - The last line of a rat: the genes you pick (Growth Rate, Expected Litter Size and Immunity at first, e.g. `G1.12 L3.2 I33`), green when better than usual and red when worse; neutered rats show Neutered in gray instead.
   - ⚠: for fish, the statuses the game's tooltip shows in red or orange (e.g. Starving, Suffocating; not Recovering); for rats, Starving, Overcrowding 2 or more, and HP below 25% (Diseased and Prion Disease can also get ⚠ in the settings). A gravid Sturgeon gets ✓.
@@ -282,7 +282,7 @@ The names, info boxes and status icons come from this mod, not the base game; pl
 | Batteries | Battery charge unit (kJ / %), Show battery charge, Show tonight's charge |
 | Machines | Show machine icons on containers (Off / Warning only / Warning and idle / All), Show machine power, Show tonight's net energy, Show why a machine won't run tonight (Off / 1 reason / Up to 2 / Up to 3), Show machine progress, Show output count, Show reactor, Show Turbo Booster ready icon (Off / Advanced and Hypertech / All), Show Module Programmer, Show Mind Reprogrammer, Hydroponic mineral range warning, Ignore Fridges without a battery, Moisture Farm check mark only when full |
 | Status icons | Status icons (Off / With key / Always), Icon position (Top right / Bottom right), Icon background (Dark / Light), Icon background opacity, Show warning icon, Show idle icon (Off / Except empty / All), Show done icon |
-| Items | Show stolen heat, Show contraband level (Off / All / Mid and up / High and up), Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Module effects to show (a list), Module text (Normal / Abbreviated), Show special module names, Show Desequencer chip type, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine value, Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
+| Items | Show stolen heat, Show contraband level (Off / All / Mid and up / High and up), Show uses left, Show how many are left, Show Ruined Machine status, Show durability, Show ingot purity, Show drug purity, Show module bonuses (Off / Values / Values + effects), Module effects to show (a list), Module text (Normal / Abbreviated), Show special module names, Show Desequencer chip type, Show DNA Data Disk traits, Show BloomBerry quality (Off / Quality / Wine score), Show wine status before fermenting (Off / Missing / Missing and score), Show wine value and grade (Off / Value / Value and grade), Show calories, Show Music Cassette tracks, Show "Have one" on Music Cassettes (Off / Same or better / Same condition) |
 | Animals | Show animal icons on containers (Off / Warning only / All), Show animal sex, Show animal age, Show fish weight and meat (Off / Weight / Meat / Both), Show animal status, Show animal health, Show feed (Off / Warning only / All), Feed line shows (Calories and days / Calories / Days) |
 | Rats | Show rat weight, Show diseased rats (Off / Text only / Text and warning), Show prion disease (same), Show rat genes and neutering (Off / Neutered only / Genes or Neutered), Gene value (Average / Best / Worst), Genes to show (a list) |
 | Firearms | Show 3D Printer Chip names, Show "Have" on 3D Printer Chips (Off / Chips only / + Programmable), Show ammo caliber and type, Show firearm caliber, Show firearm stats, Show firearm condition, Show firearm suppressor, Show firearm size, Show gun mod effects (Off / Best only / All) |

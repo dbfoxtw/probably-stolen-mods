@@ -28,6 +28,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             FishSource();
             // 決定 592～598：魚的肉量與「顯示動物的年齡和體重」拆成三個（放在這個檔的最後；沒另外開檔：公開 repo 的同步清單照檔名列）
             FishMeat592();
+            // 決定 805～807：死魚寫體重、剩餘肉量（同上，沒另外開檔）
+            FishCarcass();
         }
 
         /// <summary>沒事的成魚：自己的、在缸裡、吃飽、健康滿、雄性 13 天 480g、肉量 420 千卡（羅非魚的數字；預設寫肉量）。</summary>
@@ -103,7 +105,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("缸裡的魚卵：窒息中排在受精前", With(ok, f => { f.Form = FishForm.Roe; f.Fertilized = true; return f; }), new TankFacts { Suffocates = true, HasWaterTank = true, WaterMl = 4000, NeedMl = 1000 }, FishStatus.Suffocating, LineColor.Red),
                 ("缸裡的魚卵：受汙染排在受精前", With(ok, f => { f.Form = FishForm.Roe; return f; }), new TankFacts { HasWaterTank = true, WaterMl = 4000, NeedMl = 1000, WastePercent = 5f }, FishStatus.Polluted, LineColor.Orange),
                 ("魚苗的水量低於一半排在飢餓前", With(ok, f => { f.Form = FishForm.Fry; f.Hunger = 0f; return f; }), new TankFacts { HasWaterTank = true, WaterMl = 100, NeedMl = 1000 }, FishStatus.LowWaterSevere, LineColor.Red),
-                ("死魚什麼都不寫", With(ok, f => { f.Dead = true; f.Starving = true; f.InTank = false; return f; }), default, FishStatus.None, LineColor.White),
+                ("死魚不寫狀態（只寫體重和肉量；缸外又挨餓也不寫窒息中、挨餓）", With(ok, f => { f.Dead = true; f.Starving = true; f.InTank = false; return f; }), default, FishStatus.None, LineColor.White),
                 ("魚苗不寫懷卵", With(ok, f => { f.Form = FishForm.Fry; f.Gravid = true; f.Recovering = true; return f; }), t, FishStatus.None, LineColor.White),
             };
             foreach (var (what, f, tank, st, color) in cases)
@@ -167,6 +169,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 ("水量不足（一半以上）：寫水量不足、不畫", ok, new TankFacts { HasWaterTank = true, WaterMl = 600, NeedMl = 1000 }, "無"),
                 ("客人的：不畫", With(ok, f => { f.Owned = false; f.Starving = true; f.Gravid = true; return f; }), suff, "無"),
                 ("死魚：不畫", With(ok, f => { f.Dead = true; return f; }), suff, "無"),
+                ("死魚又挨餓、懷卵、HP 0、缸外：不畫 ⚠ ✓", With(ok, f => { f.Dead = true; f.Starving = true; f.Gravid = true; f.Health = 0f; f.InTank = false; return f; }), default, "無"),
                 ("分配器裡等著混合：不畫 ⚠", With(ok, f => { f.InTank = false; f.InDispenser = true; f.Starving = true; return f; }), default, "無"),
                 ("分配器裡的懷卵鱘魚：✓ 照畫", With(ok, f => { f.InTank = false; f.InDispenser = true; f.Gravid = true; return f; }), default, "完成"),
                 ("魚卵沒有 ✓", With(ok, f => { f.Form = FishForm.Roe; f.Gravid = true; return f; }), t, "無"),
@@ -296,8 +299,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 "<color=#AAEBAA>Fertilized</color> <color=#FF6E64>HP 20%</color>[Rich,Green]", "魚卵：沒有第一行，受精＋HP 一行");
             Eq(Rows(FishRules.Lines(EnL, With(roe, f => { f.Health = 20f; return f; }), FishStatus.Fertilized, "Fertilized", new Display { AnimalStatus = false })),
                 "HP 20%[Normal,Red]", "魚卵、狀態關掉：只有 HP");
-            // 死魚：什麼都不畫
-            Eq(FishRules.Lines(EnL, With(ok, f => { f.Dead = true; return f; }), FishStatus.None, null, All), null, "死魚：null（取過名的照舊畫名稱）");
+            // 死魚：預設（肉量）只寫一行白字的剩餘肉量，不寫性別、年齡、HP、狀態；四種模式在 FishCarcass
+            Eq(Rows(FishRules.Lines(EnL, With(ok, f => { f.Dead = true; f.Health = 0f; return f; }), FishStatus.None, null, All)), "420kcal[Normal,White]",
+                "死魚、預設：只有剩餘肉量（不寫 ♂、年齡、HP 0%）");
             // 換行、換短：年齡、體重、肉量那行沒有前綴、長短一樣
             var first = FishRules.Lines(EnL, ok, FishStatus.None, null, All)[0];
             Check(first.Prefix == null && first.Short == first.Text && !first.Wraps, "年齡體重那行：沒有前綴、長短一樣、不換行（不觸發換短、拆兩行）");
@@ -503,7 +507,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(SettingDefs.ShowFeed.Index, defs[3].Index + 1, "顯示飼料接在健康值後面（第 ④ 段，動物頁最後）");
             Eq(SettingDefs.ShowRatWeight.Index, SettingDefs.FeedLineShows.Index + 1, "老鼠頁接在動物頁後面（第 ③ 段，1.8.0 起動物頁最後是飼料那行顯示；老鼠頁第一列是老鼠的體重）");
             Eq(SettingDefs.All.Count(d => d.Page == SettingPage.Animals), 8, "動物頁 8 個（第 ④ 段加顯示飼料、測完在最上面加在箱子上顯示動物圖示，加飼料那行顯示，加魚的體重和肉量）");
-            Eq(SettingDefs.All.Count, 91, "設定共 91 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示，加特殊模組名稱，1.8.0 加水分收集器裝滿才打勾、物品頁四個與飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 加槍械頁的顯示槍械口徑，1.13.0 第二段加一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果；加文字粗細；1.14.0 加液體量單位、電量單位；1.14.0 第 3 段加資訊框位置；1.14.0 第 4 段加顯示水的等級、模組的字）");
+            Eq(SettingDefs.All.Count, 92, "設定共 92 個（第 ③ 段加老鼠頁五個，第 ④ 段加顯示飼料、在箱子上顯示動物圖示，加特殊模組名稱，1.8.0 加水分收集器裝滿才打勾、物品頁四個與飼料那行顯示，加顯示報廢機器狀態，加顯示模組編程器，加魚的體重和肉量、老鼠的體重，加掃描器頁的四格，1.11.0 第二段加槍械頁的 8 列，1.12.0 加液體頁的顯示液體名稱，1.12.0 第二段加物品頁的顯示違禁品等級、顯示密碼解序器晶片種類，1.13.0 加槍械頁的顯示槍械口徑，1.13.0 第二段加一般頁的顯示1×1物品的資訊、物品頁的顯示哪些模組效果；加文字粗細；1.14.0 加液體量單位、電量單位；1.14.0 第 3 段加資訊框位置；1.14.0 第 4 段加顯示水的等級、模組的字；加物品頁的顯示釀酒前的狀態）");
             Eq(SettingDefs.PageCount, 11, "分頁 11 個（第 ③ 段加老鼠，1.8.0 拿掉特殊，加掃描器；1.11.0 第二段加槍械）");
             Eq(((int)SettingPage.Items, (int)SettingPage.Animals, (int)SettingPage.Rats), (6, 7, 8),
                 "物品 6、動物 7、老鼠 8（1.5.0 存的 7 讀進來是動物頁，主線定的 7）");
@@ -532,7 +536,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             foreach (var d in defs) r.Set(d, 0);
             r.Set(SettingDefs.ShowWineValue, 0);
             Eq(r.ResetPage(SettingPage.Animals), 4, "恢復動物頁：4 個（魚的體重和肉量沒動過，照搬法已經是肉量）");
-            Check(!r.On(SettingDefs.ShowWineValue) && r.PageIsDefault(SettingPage.Animals) && !r.PageIsDefault(SettingPage.Items), "恢復動物頁不動物品頁");
+            Check(r.Get(SettingDefs.ShowWineValue) == (int)WineValueMode.Off && r.PageIsDefault(SettingPage.Animals) && !r.PageIsDefault(SettingPage.Items), "恢復動物頁不動物品頁");
             // 分頁的字
             foreach (var (lang, tab) in new[] { (Lang.En, "Animals"), (Lang.ZhHans, "动物"), (Lang.ZhHant, "動物") })
             {
@@ -741,7 +745,10 @@ namespace ProbablyStolenItemQuickInfo.Verify
             int pCache = parentOf.IndexOf("ReferenceEquals(_parentInv[i], inv)", StringComparison.Ordinal), pCall = parentOf.IndexOf("inv.GetParentItem()", StringComparison.Ordinal);
             Check(pCache > 0 && pCall > pCache && Regex.Matches(parentOf, @"GetParentItem").Count == 1 && parentOf.Contains("_parentItem[_parentCount++] = parent;"),
                 "ReadContext.ParentOf：先查快取、沒有才找、記下");
-            Check(read.IndexOf("if (f.Dead) return f;", StringComparison.Ordinal) < read.IndexOf("TagFloat", StringComparison.Ordinal), "Read：死魚判斷完就回去（不讀其他 tag）");
+            // 先要找得到那一行：少了它時 IndexOf 是 -1，只比先後會照樣過（審查抓到）
+            int deadAt = read.IndexOf("if (f.Dead) return f;", StringComparison.Ordinal);
+            Check(deadAt > 0 && deadAt < read.IndexOf("TagFloat", StringComparison.Ordinal),
+                "Read：死魚判斷完就回去（只要圖示的呼叫端不多讀；資訊框的體重、剩餘肉量由 ReadFish 另外叫 Carcass）");
             Check(fish.Contains("internal const int StatusSlots = (int)FishStatus.Recovering + 1;") && !fishCode.Contains("Enum.GetValues"), "狀態字快取的大小照 enum（不用 Enum.GetValues）");
             string statusText = Body(fishCode, "internal static string StatusText(");
             Check(statusText.Contains("if (_status[i] != null) return _status[i];") && statusText.Contains("string word = GameWord(key, sex);")
@@ -855,7 +862,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
 
         /// <summary>
         /// 魚的第一行：♂ ♀＋年齡＋體重＋肉量＋HP，年齡、體重、肉量照這個順序用半形空白接、同一段白字；
-        /// 四種模式 × 性別 × 年齡 × HP 的組合；魚苗、魚卵、死魚不寫體重和肉量；肉量 0 照寫；單位照資訊框的熱量寫法。
+        /// 四種模式 × 性別 × 年齡 × HP 的組合；魚苗、魚卵不寫體重和肉量（死魚只寫體重和肉量，細的在 FishCarcass）；肉量 0 照寫；單位照資訊框的熱量寫法。
         /// </summary>
         static void FishMeatLines()
         {
@@ -920,7 +927,8 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(FishRules.Lines(EnL, fry, FishStatus.None, null, new Display { AnimalAge = false, FishWeight = FishWeightMode.Both }).Count, 0, "魚苗、年齡關：沒有第一行（不寫體重、肉量）");
             var roe = With(fish, x => { x.Form = FishForm.Roe; x.Sex = AnimalSex.None; return x; });
             Eq(Rows592(FishRules.Lines(EnL, roe, FishStatus.Fertilized, "Fertilized", bothDisplay)), "Fertilized", "魚卵、都寫：只有受精");
-            Eq(FishRules.Lines(EnL, With(fish, x => { x.Dead = true; return x; }), FishStatus.None, null, bothDisplay), null, "死魚照舊不畫");
+            Eq(Rows592(FishRules.Lines(EnL, With(fish, x => { x.Dead = true; return x; }), FishStatus.None, null, bothDisplay)), "480g 420kcal",
+                "死魚、都寫：體重和剩餘肉量（改掉不畫；不寫年齡）");
             // 放不下照舊伸出去：不觸發換短、拆兩行
             var wide = FishRules.Lines(EnL, hurtFish, FishStatus.None, null, bothDisplay);
             Eq(Rules.ChooseForm(wide, 1f, (x, rich) => 999f), LabelForm.Normal, "幼魚放不下：不換短、不拆兩行（伸出物品一點）");
@@ -1196,6 +1204,89 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 && parse.IndexOf("ShowNoFilter", StringComparison.Ordinal) < parse.IndexOf("ShowRatWeight", StringComparison.Ordinal),
                 "Parse：搬法寫在最後一步（照 ShowNoFilter 的先例）");
             Check(!Regex.IsMatch(Code(Src("Tips.cs")), @"AgeWeightText\(s, ExampleAge, ExampleGrams\)"), "年齡的說明不再舉體重");
+        }
+
+        /// <summary>
+        /// 死魚：照「顯示魚的體重和肉量」一行白字（體重、剩餘肉量、都寫；不顯示是 null），不寫性別、年齡、HP、狀態，不畫 ⚠ ✓；
+        /// 飼料分配器裡、不是自己的、缸外照寫；剩餘肉量 0 照寫；單位照「顯示熱量」那行。
+        /// 碰 Unity 那一半（原始碼查）：剩餘肉量讀 FISH_CARCASS_KCAL_TAG（不走活魚的 MeatKcal），只在 ReadFish 要字的那一輪、照設定只讀要寫的。預期值自己寫。
+        /// </summary>
+        static void FishCarcass()
+        {
+            string Rows(List<Line> lines) => lines == null ? "null" : string.Join(" / ", lines.Select(l => $"{l.Text}[{l.Kind}{(l.RichText && l.Kind != LineKind.Rich ? "+Rich" : "")},{l.Color}]"));
+            // 死的時候的樣子（體重、剩餘肉量由 FishReader.Carcass 讀好）：雌、480g、剩 420 千卡，健康 0（死了遊戲把健康歸 0）
+            var dead = With(Adult(), x => { x.Dead = true; x.Health = 0f; x.Sex = AnimalSex.Female; x.WeightGrams = 480; x.MeatKcal = 420; return x; });
+            var modes = new (FishWeightMode mode, string want)[]
+            {
+                (FishWeightMode.Off, "null"), (FishWeightMode.Weight, "480g[Normal,White]"), (FishWeightMode.Meat, "420kcal[Normal,White]"), (FishWeightMode.Both, "480g 420kcal[Normal,White]"),
+            };
+            foreach (var (mode, want) in modes)
+                foreach (bool others in new[] { true, false })
+                {
+                    // 性別、年齡、狀態、健康值開或關都一樣（死魚不寫這些）
+                    var d = new Display { FishWeight = mode, AnimalSex = others, AnimalAge = others, AnimalStatus = others, AnimalHealth = others };
+                    string what = $"死魚、{mode}、其他動物開關{(others ? "開" : "關")}";
+                    var lines = FishRules.Lines(EnL, dead, FishRules.StatusOf(dead, GoodTank), null, d);
+                    Eq(Rows(lines), want, $"{what}：資訊框");
+                    if (lines != null)
+                        Check(lines.Count == 1 && lines[0].Prefix == null && lines[0].Short == lines[0].Text && !lines[0].Wraps && !lines[0].RichText,
+                            $"{what}：一行、沒有前綴、長短一樣、不換行、不打開格式標籤");
+                    // 呼叫端塞了狀態字也不寫（ReadFish 照 StatusOf 是 None 本來就不取字）
+                    Eq(Rows(FishRules.Lines(EnL, dead, FishStatus.Starving, "Starving", d)), want, $"{what}：給了狀態字也不寫");
+                }
+            Eq(FishRules.StatusOf(dead, new TankFacts { Suffocates = true }), FishStatus.None, "死魚：沒有狀態（缸裡缺電也不寫窒息中）");
+            // 剩餘肉量 0（換算後不到 1 kcal；被吃完的遊戲當場刪掉）照寫 0kcal，和活魚的肉量 0 一樣
+            var eaten = With(dead, x => { x.MeatKcal = 0; return x; });
+            Eq(Rows(FishRules.Lines(EnL, eaten, FishStatus.None, null, new Display { FishWeight = FishWeightMode.Meat })), "0kcal[Normal,White]", "死魚的剩餘肉量 0：照寫 0kcal");
+            Eq(Rows(FishRules.Lines(EnL, eaten, FishStatus.None, null, new Display { FishWeight = FishWeightMode.Both })), "480g 0kcal[Normal,White]", "死魚的剩餘肉量 0、都寫：480g 0kcal");
+            // 單位照「顯示熱量」那行；中文一律 kcal
+            Eq(Rows(FishRules.Lines(EnL, dead, FishStatus.None, null, new Display { FishWeight = FishWeightMode.Meat }, "ккал")), "420ккал[Normal,White]", "死魚：俄文的單位");
+            Eq(Rows(FishRules.Lines(HantL, dead, FishStatus.None, null, new Display { FishWeight = FishWeightMode.Both }, FeedRules.UnitFor("zh", "千卡"))), "480g 420kcal[Normal,White]",
+                "死魚、繁中：480g 420kcal");
+            // 飼料分配器裡、不是自己的、缸外：字照寫，⚠ ✓ 一律不畫、箱子不算
+            foreach (var (what, f) in new[]
+            {
+                ("飼料分配器裡", With(dead, x => { x.InTank = false; x.InDispenser = true; x.Starving = true; return x; })),
+                ("不是自己的", With(dead, x => { x.Owned = false; return x; })),
+                ("缸外", With(dead, x => { x.InTank = false; return x; })),
+                ("懷卵", With(dead, x => { x.Gravid = true; return x; })),
+            })
+            {
+                Eq(Rows(FishRules.Lines(EnL, f, FishStatus.None, null, new Display { FishWeight = FishWeightMode.Both })), "480g 420kcal[Normal,White]", $"死魚、{what}：照寫");
+                Check(FishRules.Icons(f, default).IsEmpty && FishRules.Icons(f, new TankFacts { Suffocates = true }).IsEmpty, $"死魚、{what}：沒有 ⚠ ✓");
+                Check(FishRules.BoxStatus(f).IsEmpty, $"死魚、{what}：箱子不算");
+            }
+            // 魚卵、魚苗死了直接消失（不會有死的）：萬一有也不寫
+            var both = new Display { FishWeight = FishWeightMode.Both };
+            Eq(FishRules.Lines(EnL, With(dead, x => { x.Form = FishForm.Roe; return x; }), FishStatus.None, null, both), null, "死的魚卵（不會有）：不寫");
+            Eq(FishRules.Lines(EnL, With(dead, x => { x.Form = FishForm.Fry; x.FryDays = 2; return x; }), FishStatus.None, null, both), null, "死的魚苗（不會有）：不寫");
+
+            // 碰 Unity 那一半（原始碼查）
+            string root = Path.GetFullPath(Path.Combine(SourceDir(), "..", ".."));
+            string Src(string name) => File.ReadAllText(Path.Combine(root, "mod", "src", name));
+            string Code(string raw) => Regex.Replace(Regex.Replace(Regex.Replace(raw, @"/\*.*?\*/", "", RegexOptions.Singleline), @"//.*", ""), @"""(?:[^""\\\n]|\\.)*""", @"""""");
+            string fish = Src("FishReader.cs"), fishCode = Code(fish);
+            Check(fish.Contains("CarcassKcalTag = \"FISH_CARCASS_KCAL_TAG\""), "剩餘肉量的 tag 照遊戲的常數（AquacultureHelper.FISH_CARCASS_KCAL_TAG）");
+            string carcass = Body(fishCode, "internal static FishFacts Carcass(");
+            Check(carcass.StartsWith("internal static FishFacts Carcass(GameItem item, FishSpecies sp, FishFacts f, bool weight, bool meat)", StringComparison.Ordinal), "Carcass 的參數");
+            Check(carcass.Contains("if (meat) f.MeatKcal = ItemReader.TagInt(item, CarcassKcalTag);"), "死魚的肉量：只在 meat 時讀剩餘肉量（int，TagInt）");
+            Check(!carcass.Contains("MeatKcal(") && !Regex.IsMatch(carcass, @"\bEatenTag\b") && !carcass.Contains("conversionEfficiency"),
+                "死魚的肉量不走活魚的 FishRules.MeatKcal（吃下的熱量 × 轉換率：同缸的魚吃屍體時不會跟著變少）");
+            Check(Regex.IsMatch(carcass, @"if \(weight\)\s*\{\s*float egg = ItemReader\.TagFloat\(item, EggTag\);\s*f\.WeightGrams = AquacultureHelper\.GetWeightForBodyKcal\(sp, Mathf\.Max\(0f, ItemReader\.TagFloat\(item, GrownTag\) - egg \* sp\.eggKcalPerGram\)\);\s*\}"),
+                "死魚的體重：只在 weight 時讀、和活魚同一個算式（遊戲 GetWeightGrams 死活不分）");
+            Check(carcass.Contains("if (f.Form != FishForm.Fish) return f;"), "Carcass：不是成魚不讀");
+            foreach (var m in new[] { "HealthTag", "HungerTag", "AgeTag", "SexTag", "StarvingTag", "FertilizedTag", "TankOf", "ParentOf", "StatusText", "GetTagReadonly" })
+                Check(!Regex.IsMatch(carcass, $@"\b{m}\b"), $"Carcass 不讀 {m}（死魚不寫性別、年齡、HP、狀態）");
+            Check(Regex.Matches(carcass, @"\bnew\b").Count == 0 && !carcass.Contains("=>"), "Carcass：不配置、沒有 lambda");
+            // 只有 ReadFish 要字的那一輪叫（只要圖示的 Facts、合併到養殖系統、全店快照的箱子照舊讀到「死了」就回去）
+            string readFish = Body(Code(Src("ItemReader.cs")), "static List<Line> ReadFish(");
+            int linesAt = readFish.IndexOf("if (!lines) return null;", StringComparison.Ordinal),
+                carcassAt = readFish.IndexOf("if (f.Dead) f = FishReader.Carcass(item, species, f, FishRules.WritesWeight(d), meat);", StringComparison.Ordinal),
+                rulesAt = readFish.IndexOf("return FishRules.Lines(", StringComparison.Ordinal);
+            Check(linesAt > 0 && carcassAt > linesAt && rulesAt > carcassAt, "ReadFish：只要圖示的那一輪不讀；要字時死魚照設定補體重、剩餘肉量，再組行");
+            int calls = Directory.GetFiles(Path.Combine(root, "mod", "src"), "*.cs").Sum(file => Regex.Matches(Code(File.ReadAllText(file)), @"FishReader\.Carcass\(").Count);
+            Eq(calls, 1, "FishReader.Carcass 只在 ReadFish 叫");
+            Check(Body(Code(Src("FishRules.cs")), "internal static List<Line> Lines(").Contains("if (f.Dead) return CarcassLines(s, f, d, unit);"), "FishRules.Lines：死魚另外組（CarcassLines）");
         }
     }
 }

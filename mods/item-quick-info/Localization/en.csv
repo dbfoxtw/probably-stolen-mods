@@ -146,9 +146,14 @@ cfg_dna_trait_tip,"Show the trait on a DNA Data Disk, for example {0}."
 # BloomBerry quality (new in 1.6.0). {0} = one of the quality words below (info_berry_small); the choices are opt_dont_show, opt_berry_quality, opt_berry_wine_score
 cfg_berry_quality,Show BloomBerry quality
 cfg_berry_quality_tip,"Show each BloomBerry's quality.\nOff = don't show\nQuality = the words from the Fermenting Guide, for example {0}\nWine score = how much it adds to the wine, from +2 to -1"
-# Wine value (new in 1.6.0). {0} = the line on a finished wine ("175" followed by the game's credit icon)
-cfg_wine_value,Show wine value
-cfg_wine_value_tip,"Show the estimated value of finished wine, for example {0}, and how many days a fermenting wine still needs."
+# Show wine status before fermenting (new after 1.14.0, between BloomBerry quality and wine value). {0} = info_reason_no_water, {1} = info_wine_no_berry, {2} = info_wine_ready, {3} = the wine score on the info box ("+7"); the choices are opt_dont_show, opt_wine_missing, opt_wine_missing_score
+cfg_wine_prep,Show wine status before fermenting
+cfg_wine_prep_tip,"Show what a wine bottle still needs before you start fermenting.\nOff = don't show\nMissing = for example {0} or {1}; {2} when nothing is missing\nMissing and score = show the wine score instead of {2}, for example {3}"
+# Wine value and grade (new in 1.6.0; the grade and three choices after 1.14.0, was on/off). {0} = the line on a finished wine ("175" followed by
+# the game's credit icon), {1} = the grade line of a fermenting wine (info_wine_grade_master), {2} = info_wine_grade_fake;
+# the choices are opt_dont_show, opt_wine_value, opt_wine_value_grade
+cfg_wine_value,Show wine value and grade
+cfg_wine_value_tip,"Show the value of finished wine and the grade of fermenting wine.\nOff = don't show\nValue = the estimated value of finished wine, for example {0}, and how many days a fermenting wine still needs\nValue and grade = also the grade of a fermenting wine, for example {1}; wine made with synthetic yeast shows {2}"
 # Food calories (new in 1.8.0). {0} = the calories line on the info box ("1200kcal": the same unit as the feed lines)
 cfg_calories,Show calories
 cfg_calories_tip,"Show how many calories food and animal feed have, for example {0}."
@@ -317,6 +322,12 @@ opt_always_show,Always
 # BloomBerry quality (new in 1.6.0): the Off choice reuses opt_dont_show.
 opt_berry_quality,Quality
 opt_berry_wine_score,Wine score
+# Show wine status before fermenting (new after 1.14.0): the Off choice reuses opt_dont_show.
+opt_wine_missing,Missing
+opt_wine_missing_score,Missing and score
+# Show wine value and grade (three choices after 1.14.0, was on/off): the Off choice reuses opt_dont_show.
+opt_wine_value,Value
+opt_wine_value_grade,Value and grade
 # Rats tab (new in 1.6.0): Diseased and Prion Disease (the Off choice reuses opt_dont_show), genes or neutering, and which gene value.
 opt_text_only,Text only
 opt_text_and_warning,Text and warning
@@ -620,6 +631,20 @@ info_berry_normal,Normal
 info_berry_underripe,Underripe
 info_berry_overripe,Overripe
 info_berry_moldy,Moldy
+# A wine bottle before fermenting (new after 1.14.0): info_wine_no_berry is an orange reason (no BloomBerry in it; not enough water reuses info_reason_no_water),
+# info_wine_ready is green (nothing missing). A wine bottle is one slot wide: keep them short. No prefix.
+info_wine_no_berry,No berry
+info_wine_ready,Ready
+# Wine grade while fermenting (new after 1.14.0), best to worst: short words for the game's mech_condition_wine_* (Master Vintage, Reserve,
+# Production Wine, Homebrew, Bucket Brew, Undrinkable); info_wine_grade_fake = wine made with Synthetic Yeast (no grade). A wine bottle is one slot wide
+# and these don't wrap: keep them short (same width limit as the printer chips). No prefix.
+info_wine_grade_master,Master
+info_wine_grade_reserve,Resrv.
+info_wine_grade_production,Prod.
+info_wine_grade_homebrew,Home
+info_wine_grade_bucket,Bucket
+info_wine_grade_undrinkable,Bad
+info_wine_grade_fake,Fake
 
 # Music Cassette conditions (new in 1.8.0), from best to worst: the game's item_cassette_pristine, _damaged, _corrupted without the brackets.
 # A two-slot cassette fits about 12 Latin letters per line: shorten only what doesn't fit. info_cassette_have_one is drawn in grey when the store

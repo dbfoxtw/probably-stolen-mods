@@ -143,9 +143,12 @@ cfg_dna_trait_tip,顯示DNA資料碟上的特性，例如{0}。
 # 螢光莓的品質（1.6.0 加）。{0}＝下面的一個品質詞（info_berry_small）；選項的字是 opt_dont_show、opt_berry_quality、opt_berry_wine_score
 cfg_berry_quality,顯示螢光莓的品質
 cfg_berry_quality_tip,顯示每顆螢光莓的品質。\n不顯示＝不顯示\n品質＝發酵指南裡的說法，例如{0}\n釀酒加分＝對酒的加分，+2 到 -1
-# 酒的價值（1.6.0 加）。{0}＝釀好的酒那行（175 後面接遊戲的信用點圖示）
-cfg_wine_value,顯示酒的價值
-cfg_wine_value_tip,顯示釀好的酒的預估價值，例如{0}；發酵中的酒顯示還要幾天。
+# 顯示釀酒前的狀態（1.14.0 之後加，在螢光莓的品質和酒的價值中間）。{0}＝info_reason_no_water、{1}＝info_wine_no_berry、{2}＝info_wine_ready、{3}＝資訊框上的釀酒分數（+7）；選項的字是 opt_dont_show、opt_wine_missing、opt_wine_missing_score
+cfg_wine_prep,顯示釀酒前的狀態
+cfg_wine_prep_tip,酒瓶開始發酵前，顯示還缺什麼。\n不顯示＝不顯示\n缺料＝例如{0}、{1}；都不缺時顯示{2}\n缺料和分數＝都不缺時改成顯示釀酒分數，例如 {3}
+# 酒的價值和等級（1.6.0 加；等級與三選一 1.14.0 之後加，以前是開關）。{0}＝釀好的酒那行（175 後面接遊戲的信用點圖示）、{1}＝發酵中的酒的等級那行（info_wine_grade_master）、{2}＝info_wine_grade_fake；選項的字是 opt_dont_show、opt_wine_value、opt_wine_value_grade
+cfg_wine_value,顯示酒的價值和等級
+cfg_wine_value_tip,顯示釀好的酒的價值和發酵中的酒的等級。\n不顯示＝不顯示\n價值＝釀好的酒的預估價值，例如{0}；發酵中的酒還要幾天\n價值和等級＝發酵中的酒另外顯示等級，例如{1}；用合成酵母釀的顯示{2}
 # 食物的熱量（1.8.0 加）。{0}＝資訊框的熱量那行（1200kcal：和飼料那行同一個單位）
 cfg_calories,顯示熱量
 cfg_calories_tip,顯示食物和飼料的熱量，例如{0}。
@@ -305,6 +308,12 @@ opt_always_show,一直顯示
 # 螢光莓的品質（1.6.0 加）：不顯示用 opt_dont_show
 opt_berry_quality,品質
 opt_berry_wine_score,釀酒加分
+# 顯示釀酒前的狀態（1.14.0 之後加）：「不顯示」沿用 opt_dont_show。
+opt_wine_missing,缺料
+opt_wine_missing_score,缺料和分數
+# 顯示酒的價值和等級（1.14.0 之後改成三選一）：「不顯示」沿用 opt_dont_show。
+opt_wine_value,價值
+opt_wine_value_grade,價值和等級
 # 老鼠頁（1.6.0 新增）：生病、朊病毒病（「不顯示」沿用 opt_dont_show）、寫基因還是絕育、顯示哪個值。
 opt_text_only,只寫字
 opt_text_and_warning,寫字並顯示警告
@@ -570,6 +579,17 @@ info_berry_normal,正常
 info_berry_underripe,未熟
 info_berry_overripe,過熟
 info_berry_moldy,發黴
+# 還沒開始發酵的酒瓶（1.14.0 之後加）：缺莓是橘字的原因（水不夠沿用 info_reason_no_water），可釀是綠字（都不缺）。酒瓶一格寬，中字約放得下 3 個字。沒有前綴。
+info_wine_no_berry,缺莓
+info_wine_ready,可釀
+# 發酵中的酒的等級（1.14.0 之後加），從好到差：遊戲 mech_condition_wine_*（瓊漿玉液、臻品窖藏、量產酒液、手工自釀、粗桶劣釀、難以下嚥）的短詞；info_wine_grade_fake＝用合成酵母釀的（沒有等級）。酒瓶一格寬、不換行，中字約放得下 3 個字（字寬上限同印表機晶片）。沒有前綴。
+info_wine_grade_master,瓊漿
+info_wine_grade_reserve,臻品
+info_wine_grade_production,量產
+info_wine_grade_homebrew,手工
+info_wine_grade_bucket,劣釀
+info_wine_grade_undrinkable,難喝
+info_wine_grade_fake,假酒
 
 # 音樂卡帶的狀態（1.8.0 加），從好到差：遊戲的 item_cassette_pristine、_damaged、_corrupted 去掉括號（繁中照繁中 mod 的譯文）。
 # info_cassette_have_one＝店裡已經有另一卷時的灰字；避開遊戲的「擁有」（未擁有指客人的東西）。

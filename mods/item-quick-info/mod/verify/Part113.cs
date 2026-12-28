@@ -295,7 +295,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 v112.Set(SettingDefs.TextSize, (int)TextSize.Large);
                 var raw = v112.Entries().Where(e => e.key != "ShowFirearmCaliber" && e.key != "ModuleEffectsShown" && e.key != "OneCellInfo" && e.key != "TextWeight"
                         && e.key != "LiquidVolumeUnit" && e.key != "BatteryChargeUnit" && e.key != "InfoBoxPosition"
-                && e.key != "ShowWaterGrade" && e.key != "ModuleText")
+                && e.key != "ShowWaterGrade" && e.key != "ModuleText" && e.key != "ShowWinePrep")
                     .ToDictionary(e => e.key, e => e.kind == SettingKind.Toggle ? (e.value != 0 ? "true" : "false") : e.name);
                 raw["ShowGunModEffects"] = old;
                 Eq(raw.Count, 82, "1.12.0 的設定檔：82 個 key");

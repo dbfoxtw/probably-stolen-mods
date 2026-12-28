@@ -1,5 +1,23 @@
 # 版本紀錄（Changelog）
 
+## v1.15.0（2026-12-28）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 發酵中的酒在還要幾天的上面多寫一行等級，由好到差是瓊漿、臻品、量產、手工、劣釀、難喝（遊戲等級名稱的簡稱）；用合成酵母釀的寫「假酒」。
+- 「顯示酒的價值」改名「顯示酒的價值和等級」，從開關改成三選一：不顯示／價值／價值和等級（預設）。「價值」和以前開著時一樣，發酵中只寫還要幾天。更新前開著的是「價值和等級」、關著的是「不顯示」。
+- 還沒開始發酵的酒瓶寫缺什麼：水不夠寫「缺水」，沒放螢光莓寫「缺莓」（放了合成酵母的不寫），都不缺寫「可釀」；沒裝水也沒放東西的空瓶不寫。新設定「顯示釀酒前的狀態」（物品頁，「顯示螢光莓的品質」下面）：不顯示／缺料（預設）／缺料和分數。選「缺料和分數」時，都不缺的改寫釀酒分數，例如 `+7`；放了合成酵母的、或勾了「要求有水質掃描器」卻沒有水質掃描器或成分光譜儀時，照寫「可釀」。
+- 死掉的老鼠寫體重（照「顯示老鼠的體重」），有朊病毒病的上面多一行「朊病毒病」（照「顯示動物的狀態」和「顯示朊病毒病」）；死掉的魚照「顯示魚的體重和肉量」寫剩餘的肉量或體重。以前死掉的都不寫。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- Fermenting wine shows its grade above the days left, in short forms of the game's grade names, best to worst: Master (Master Vintage), Resrv. (Reserve), Prod. (Production Wine), Home (Homebrew), Bucket (Bucket Brew), Bad (Undrinkable); wine made with Synthetic Yeast shows Fake.
+- Show wine value is now called Show wine value and grade, and is a choice of three instead of a switch: Off / Value / Value and grade (default). Value works like the old setting when it was on: fermenting wine shows only the days left. If it was on before updating, it's Value and grade now; if it was off, it's Off.
+- Wine bottles show what they still need before you start fermenting: No water when there isn't enough, No berry without a BloomBerry (unless there's Synthetic Yeast in it), or Ready when nothing is missing; bottles with no water and nothing in them show nothing. New setting Show wine status before fermenting (Items tab, below Show BloomBerry quality): Off / Missing (default) / Missing and score. With Missing and score, bottles that have everything show their wine score instead, e.g. `+7`; they still say Ready with Synthetic Yeast in them, or when Require AquaScan is on and you own neither an AquaScan nor a Composition Spectrometer.
+- Dead rats show their weight (with Show rat weight), and Prion Disease on the line above if they have it (with Show animal status and Show prion disease); dead fish show the meat left or their weight, following Show fish weight and meat. They used to show nothing.
+
 ## v1.14.0（2026-12-26）
 
 對應遊戲版本：正式版 1.0（VERSION 102-REV2）

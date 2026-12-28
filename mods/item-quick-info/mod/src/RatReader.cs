@@ -58,7 +58,7 @@ namespace ProbablyStolenItemQuickInfo
         internal static bool IsMouseTrap(GameItem item) => item != null && item.identifier == MachineLogic.MouseTrapId && item.IsTag(TrapTag);
 
         /// <summary>
-        /// 一隻老鼠的事實（基因另外從 genes 拿，活的才有；屍體只讀到判斷「死了」為止）。照遊戲 CreateItemTooltip（HusbandryHelper.cs 約 1305～1428 行）：
+        /// 一隻老鼠的事實（基因另外從 genes 拿，活的才有；屍體另外由 Carcass 讀）。照遊戲 CreateItemTooltip（HusbandryHelper.cs 約 1305～1428 行）：
         /// - 性別：ANIMAL_SEXE_TAG 是 MALE 是雄、其他是雌（GetSexeDisplay 約 1127 行；用 TagString）。
         /// - 年齡 ANIMAL_AGE_TAG（新生鼠沒有這個 tag：先看 IsTag，沒有是 0；1.8.1 以前 Rev13 的退路要先看才不會替物品建 tag；遊戲寫年齡時一律 Enable）、
         ///   體重 ANIMAL_WEIGHT_TAG（Mathf.RoundToInt，提示框約 1317 行）。
@@ -83,7 +83,8 @@ namespace ProbablyStolenItemQuickInfo
             genes = null;
             var f = new RatFacts { Owned = GeneralHelper.IsItemOwned(item) };
             f.Dead = item.IsTag(DeadTag);
-            if (f.Dead) return f;
+            // 屍體：只要圖示（lines 是 null：常駐那條路、全店快照）時判斷完就回去，屍體不畫 ⚠；要字時只讀體重與朊病毒病
+            if (f.Dead) return lines == null ? f : Carcass(item, lines, f);
             bool text = lines != null;
             bool status = text && lines.AnimalStatus, neutered = text && lines.RatGenes != RatGenesMode.Off;
             bool health = icons || text && lines.AnimalHealth;
@@ -123,6 +124,23 @@ namespace ProbablyStolenItemQuickInfo
             {
                 f.PregnancyDays = Mathf.RoundToInt(ItemReader.TagFloat(item, ProgressTag));
                 f.GestationDays = Mathf.RoundToInt(ItemReader.TagFloat(item, GestationTag));
+            }
+            return f;
+        }
+
+        /// <summary>
+        /// 屍體要寫的事實（RatRules.Lines 照這些組）：只讀資訊框用得到的兩樣，其他欄位留預設值。
+        /// - 體重（「顯示老鼠的體重」）：和活老鼠同一個讀法（ANIMAL_WEIGHT_TAG，Mathf.RoundToInt）。死了以後體重不再變，切肉也照它算。
+        /// - 朊病毒病（「顯示動物的狀態」開著、「顯示朊病毒病」不是不顯示）：ANIMAL_PRION_TAG；真的有時才讀性別（朊病毒病的字照性別取，RatReader.StatusText）。
+        /// 挨餓、生病、擁擠、免疫力、懷孕、絕育、健康、基因都不讀（屍體不寫），也不找飼料分配器（屍體不畫 ⚠，RatRules.Icons）。
+        /// </summary>
+        static RatFacts Carcass(GameItem item, Display lines, RatFacts f)
+        {
+            if (lines.RatWeight) f.WeightGrams = Mathf.RoundToInt(ItemReader.TagFloat(item, WeightTag));
+            if (lines.AnimalStatus && lines.RatPrion != RatAlertMode.Off)
+            {
+                f.Prion = item.IsTag(PrionTag);
+                if (f.Prion) f.Sex = ItemReader.TagString(item, SexTag) == MaleValue ? AnimalSex.Male : AnimalSex.Female;
             }
             return f;
         }

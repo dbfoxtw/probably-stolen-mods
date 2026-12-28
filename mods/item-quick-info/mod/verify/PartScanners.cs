@@ -285,7 +285,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(string.Join(",", page.Select(d => d.Key)), "RequireAquaScan,RequireChemScanner,RequireGeneScanner,RequirePlantAnalyser", "四格的順序與 key");
             Eq(page[0].Index, SettingDefs.ShowGunModEffects.Index + 1, "接在槍械頁最後一列後面（1.11.0 第二段）");
             Eq(page[3].Index, SettingDefs.All.Count - 1, "掃描器頁是最後一頁");
-            Eq(SettingDefs.All.Count, 91, "設定 91 個（1.12.0 加顯示液體名稱，第二段加顯示違禁品等級、顯示密碼解序器晶片種類；1.13.0 加顯示槍械口徑，第二段加顯示1×1物品的資訊、顯示哪些模組效果；加文字粗細；1.14.0 加液體量單位、電量單位；1.14.0 第 3 段加資訊框位置；1.14.0 第 4 段加顯示水的等級、模組的字）");
+            Eq(SettingDefs.All.Count, 92, "設定 92 個（1.12.0 加顯示液體名稱，第二段加顯示違禁品等級、顯示密碼解序器晶片種類；1.13.0 加顯示槍械口徑，第二段加顯示1×1物品的資訊、顯示哪些模組效果；加文字粗細；1.14.0 加液體量單位、電量單位；1.14.0 第 3 段加資訊框位置；1.14.0 第 4 段加顯示水的等級、模組的字；加物品頁的顯示釀酒前的狀態）");
             var snapshot = new Dictionary<string, bool> { ["RequireAquaScan"] = true, ["RequireChemScanner"] = false, ["RequireGeneScanner"] = false, ["RequirePlantAnalyser"] = true };
             foreach (var d in page)
             {
