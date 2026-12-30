@@ -34,35 +34,18 @@ namespace ProbablyStolenExchangePreview.Verify
 
         /// <summary>
         /// 照某份 csv 建 Strings（和遊戲裡 GameState.S 一樣：zh-Hant 標名稱的邊界，中日文補的空白用不斷行空白）。假的 Loc 一次只看一份 csv，
-        /// 單複數的函式又是呼叫時才取字，所以每個函式包一層：呼叫時換成這份 csv、用完換回去。
+        /// 建完換回原本那份。
         /// </summary>
         static Strings L(string lang)
         {
             Tables.TryGetValue(lang, out var table);
             var old = Loc.Use(lang, table);
-            try
-            {
-                var s = Strings.Build(lang == "zh-Hant", Strings.UsesNoBreakSpaces(lang));
-                foreach (var f in PluralFields)
-                {
-                    var inner = (Func<int, string>)f.GetValue(s);
-                    f.SetValue(s, (Func<int, string>)(n =>
-                    {
-                        var prev = Loc.Use(lang, table);
-                        try { return inner(n); }
-                        finally { Loc.Use(prev.lang, prev.table); }
-                    }));
-                }
-                return s;
-            }
+            try { return Strings.Build(lang == "zh-Hant", Strings.UsesNoBreakSpaces(lang)); }
             finally { Loc.Use(old.lang, old.table); }
         }
 
         static IEnumerable<FieldInfo> StringFields =>
             typeof(Strings).GetFields(BindingFlags.Public | BindingFlags.Instance).Where(f => f.FieldType == typeof(string));
-
-        static IEnumerable<FieldInfo> PluralFields =>
-            typeof(Strings).GetFields(BindingFlags.Public | BindingFlags.Instance).Where(f => f.FieldType == typeof(Func<int, string>));
 
         static int Main()
         {
@@ -85,6 +68,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Rules101();
             Rules102();
             BayWarningTest();
+            ValuablesTest();
             Store();
             ReportLogTest();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
@@ -98,9 +82,12 @@ namespace ProbablyStolenExchangePreview.Verify
         /// Rev15 以前：走私者暗格（改進）本身與直接放在它裡面的東西；Rev16 起再加上放在暗格裡任何一層的、裡面任何一層裝著暗格的。
         /// 暗格本身與直接放在暗格裡的兩版都算，只用到這些的測試不分版本。
         /// parent：直接裝著它的容器（遊戲裡由 ExchangeReader.ToSims 接上）；清單順序照遊戲的廣度優先，容器排在裡面的東西前面。
+        /// value：自己的預估價值（遊戲裡由 ExchangeReader.ToSims 讀，不含裡面的東西；值錢的東西用）。
+        /// locked：上鎖的箱子（遊戲裡由 LockHelper.IsCurrentlyLocked 判定）。
         /// </summary>
-        static SimItem I(string id, string name = null, bool hazard = false, double purity = 0, bool kept = false, SimItem parent = null) =>
-            new SimItem { Id = id, Name = name ?? id, Hazardous = hazard, Purity = purity, Kept = kept, Parent = parent };
+        static SimItem I(string id, string name = null, bool hazard = false, double purity = 0, bool kept = false, SimItem parent = null,
+            long value = 0, bool locked = false) =>
+            new SimItem { Id = id, Name = name ?? id, Hazardous = hazard, Purity = purity, Kept = kept, Parent = parent, Value = value, Locked = locked };
 
         /// <summary>n 件同樣的東西，裝在 parent 裡（名稱是 tag＋編號，方便看收走的是哪幾件；parent 是 null 就是直接放在垃圾桶裡）。</summary>
         static List<SimItem> In(SimItem parent, string id, string tag, int n) =>
@@ -282,11 +269,11 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(PreviewText.PartialText(s, r.Partial[0]), $"{MedCard}\u00A01/4（還差\u00A03\u00A0個\u00A0→\u00A0醫療艙物資箱）", "一疊 4 張（沒載入）：差一點 1/4");
             Eq(r.Cleared.Count, 1, "一疊 4 張（沒載入）：一疊算 1 件會被清掉");
 
-            // 有載入：一疊 3 張差一點，提示整份照張數（差一點 3/4、垃圾桶裡的 3 件、含差一點的 ×3）
+            // 有載入：一疊 3 張差一點，提示整份照張數（差一點 3/4、差一點的 ×3 會被清掉）
             r = ExchangeSim.Run(Stack("med_keycard", MedCard, 3, true), new[] { MedCrate() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
             Eq(string.Join("|", lines.Select(l => l.Text)),
-                $"地下交易所・今晚|沒有可換的|{MedCard}\u00A03/4（還差\u00A01\u00A0個\u00A0→\u00A0醫療艙物資箱）|垃圾桶裡的\u00A03\u00A0件會被清掉（含差一點的{Z}{MedCard}\u00A0×3）",
+                $"地下交易所・今晚|沒有可換的|{MedCard}\u00A03/4（還差\u00A01\u00A0個\u00A0→\u00A0醫療艙物資箱）|差一點的{Z}{MedCard}\u00A0×3\u00A0會被清掉",
                 "一疊 3 張（有載入）：提示照張數");
             Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Normal,Partial,Warn", "一疊 3 張（有載入）：提示的顏色");
 
@@ -348,7 +335,8 @@ namespace ProbablyStolenExchangePreview.Verify
             var hCard = new object();
             var hNews = new object();
             bag.Handle = hBag;
-            var card = new SimItem { Id = "med_keycard", Name = MedCard, Hazardous = true, Kept = true, Purity = 12.5, Parent = bag, Handle = hCard, Locked = true, Machine = true };
+            var card = new SimItem { Id = "med_keycard", Name = MedCard, Hazardous = true, Kept = true, Purity = 12.5, Parent = bag, Handle = hCard, Locked = true, Machine = true,
+                Value = 46 };
             var news = new SimItem { Id = "newspaper", Name = "報紙", Handle = hNews };
             var items = new List<SimItem> { bag, card, news };
 
@@ -365,10 +353,22 @@ namespace ProbablyStolenExchangePreview.Verify
                 Check(c.Locked && c.Machine, $"拆疊：第 {i} 個複本的 Locked、Machine 照抄");
                 Check(ReferenceEquals(c.Parent, bag), $"拆疊：第 {i} 個複本的 Parent 照抄");
                 Check(ReferenceEquals(c.Handle, hCard), $"拆疊：第 {i} 個複本的 Handle 照抄");
+                Check(ReferenceEquals(c.Origin, card), $"拆疊：第 {i} 個複本的 Origin 指向原本那件");
+                // 2.8.0 值錢的東西：整疊的價格分給每張，餘數放在原本那件
+                Eq(c.Value, 15L, $"拆疊：第 {i} 個複本分到整疊的 1/3");
             }
+            Eq(card.Value, 16L, "拆疊：除不盡的餘數放在原本那件");
+            Eq(r.Skip(1).Take(3).Sum(x => x.Value), 46L, "拆疊：三張加起來等於整疊");
             Check(!ReferenceEquals(items, r) && items.Count == 3, "拆疊：回傳新清單，原清單不變");
+            // 除得盡、整疊 0：每張一樣
+            var even = new SimItem { Id = "blank_keycard", Value = 45 };
+            Check(ExchangeSim.ExpandStacks(new[] { even }, new[] { 3 }).All(x => x.Value == 15), "拆疊：整疊 45、3 張各 15");
+            var free = new SimItem { Id = "blank_keycard" };
+            Check(ExchangeSim.ExpandStacks(new[] { free }, new[] { 2 }).All(x => x.Value == 0), "拆疊：整疊 0 時每張 0");
+            Eq(ExchangeSim.ExpandStacks(new[] { new SimItem { Value = 7 } }, new[] { 1 })[0].Value, 7L, "拆疊：沒拆的價格不變");
 
             // 張數 1 不加複本；0 與負數當 1
+            card.Value = 46;
             r = ExchangeSim.ExpandStacks(items, new[] { 1, 1, 1 });
             Check(r.Count == 3 && r.Zip(items, ReferenceEquals).All(x => x), "拆疊：張數都是 1 時原樣");
             r = ExchangeSim.ExpandStacks(items, new[] { 0, -1, int.MinValue });
@@ -652,66 +652,71 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(PreviewText.Group(s, new[] { "A", "B", "A" }), "A\u00A0×2、B", "合併同名");
             Eq(PreviewText.Group(L("en"), new[] { "A", "A" }), "A\u00A0x2", "英文的數量");
 
-            // 會成交＋差一點＋會被清掉
+            // 會成交＋差一點＋會被清掉（2.8.0 起差一點的自己一行，便宜的空瓶不提）
             var r = ExchangeSim.Run(new[] { I("ammo_a", "10毫米彈藥"), I("ammo_b", "10毫米彈藥"), I("water_filter", "濾水器"), I("water_filter", "濾水器"), I("bottle", "空瓶") },
                 new[] { Bullet(), Filter() });
             var lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
             Eq(string.Join("|", lines.Select(l => l.Text)),
-                $"地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|濾水器\u00A02/3（還差\u00A01\u00A0個\u00A0→\u00A0全新濾水器）|其餘\u00A03\u00A0件會被清掉（含差一點的{Z}濾水器\u00A0×2）", "提示：會成交（其餘點明差一點的）");
+                $"地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|濾水器\u00A02/3（還差\u00A01\u00A0個\u00A0→\u00A0全新濾水器）|差一點的{Z}濾水器\u00A0×2\u00A0會被清掉", "提示：會成交（差一點的會被清掉）");
             Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Good,Partial,Warn", "提示：會成交的顏色");
 
-            // 只有差一點的：垃圾桶裡的 1 件（含差一點的…）；英文
+            // 只有差一點的：差一點的那行；英文
             r = ExchangeSim.Run(new[] { I("ammo_a", "10毫米彈藥") }, new[] { Bullet() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
-            Eq(lines.Last().Text, "垃圾桶裡的\u00A01\u00A0件會被清掉（含差一點的10毫米彈藥）", "提示：只有差一點的");
+            Eq(lines.Last().Text, $"差一點的10毫米彈藥{Z}會被清掉", "提示：只有差一點的");
             lines = PreviewText.Tooltip(L("en"), new PreviewInput { JanitorialOn = true, Result = r });
-            Eq(lines.Last().Text, "The 1 item in the trash can will be cleared, including 10毫米彈藥 from incomplete trades", "提示：只有差一點的（英文）");
+            Eq(lines.Last().Text, "10毫米彈藥 from incomplete trades will be cleared", "提示：只有差一點的（英文）");
 
-            // 沒有可換的
+            // 沒有可換的：便宜的報紙不提；值錢的列出來
             r = ExchangeSim.Run(new[] { I("newspaper", "報紙") }, new[] { Bullet() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
-            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|沒有可換的|垃圾桶裡的\u00A01\u00A0件會被清掉", "提示：沒有可換的");
+            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|沒有可換的", "提示：沒有可換的、只有便宜的");
+            r = ExchangeSim.Run(new[] { I("newspaper", "報紙"), I("water_filter", "濾水器", value: 40) }, new List<SimBarter>());
+            lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
+            Eq(string.Join("|", lines.Select(l => l.Text)), $"地下交易所・今晚|沒有可換的|值錢的{Z}濾水器{Z}會被清掉", "提示：沒有可換的、值錢的列出來");
+            Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Normal,Warn", "提示：值錢的是橘字");
 
-            // 走私者暗格（改進）和裡面的東西留著：件數不算它們；只剩它們時不說會被清掉
-            r = ExchangeSim.Run(new[] { I("ammo_a", "10毫米彈藥"), I("ammo_b", "10毫米彈藥"), I("newspaper", "報紙"), I("smuggler_bay_mod", "走私者暗格（改進）", kept: true), I("bottle", "空瓶", kept: true) },
+            // 走私者暗格（改進）和裡面的東西留著：值錢的也不列；只剩它們時不說會被清掉
+            r = ExchangeSim.Run(new[] { I("ammo_a", "10毫米彈藥"), I("ammo_b", "10毫米彈藥"), I("newspaper", "報紙"), I("smuggler_bay_mod", "走私者暗格（改進）", kept: true, value: 900), I("bottle", "空瓶", kept: true, value: 50) },
                 new[] { Bullet() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
-            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|其餘\u00A01\u00A0件會被清掉", "提示：走私者暗格（改進）不算在會被清掉的件數裡");
+            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物", "提示：走私者暗格（改進）與裡面值錢的不算會被清掉");
             r = ExchangeSim.Run(new[] { I("smuggler_bay_mod", "走私者暗格（改進）", kept: true), I("bottle", "空瓶", kept: true) }, new[] { Bullet() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
             Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|沒有可換的", "提示：只有走私者暗格（改進）時不說會被清掉");
-            // 差一點的彈藥在暗格裡：留著，件數後面不寫「含差一點的」
+            // 差一點的彈藥在暗格裡：留著，沒有「差一點的會被清掉」那行
             r = ExchangeSim.Run(new[] { I("newspaper", "報紙"), I("smuggler_bay_mod", "走私者暗格（改進）", kept: true), I("ammo_a", "10毫米彈藥", kept: true) },
                 new[] { Bullet() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
-            Eq(lines.Last().Text, "垃圾桶裡的\u00A01\u00A0件會被清掉", "提示：差一點的東西在暗格裡，不算在會被清掉裡");
-            // Rev16：暗格（改進）裡的物資箱裡的彈藥 Kept：收剩的留著，沒有多放那行，其餘只算外面的報紙
+            Check(lines.Last().Tone == Tone.Partial && lines.All(l => !l.Text.StartsWith("差一點的")), "提示：差一點的東西在暗格裡，不說會被清掉");
+            // Rev16：暗格（改進）裡的物資箱裡的彈藥 Kept：收剩的留著，沒有多放那行，也不說會被清掉
             var tBay = I("smuggler_bay_mod", "走私者暗格（改進）", kept: true);
             var tCrate = I("sec_box", "治安部物資箱", kept: true, parent: tBay);
             r = ExchangeSim.Run(new[] { I("newspaper", "報紙"), tBay, tCrate, I("ammo_a", "10毫米彈藥", kept: true, parent: tCrate),
                 I("ammo_b", "10毫米彈藥", kept: true, parent: tCrate), I("ammo_c", "10毫米彈藥", kept: true, parent: tCrate) }, new[] { Bullet() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
-            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|其餘\u00A01\u00A0件會被清掉",
+            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物",
                 "提示（Rev16）：暗格（改進）裡的物資箱裡收剩的彈藥不算多放、不算在會被清掉裡");
-            // 裝著暗格（改進）的背包：Rev16 背包本身留著，只清外面的報紙和背包裡的報紙；Rev15 以前背包被清掉，裡面全部跟著不見。
+            // 裝著暗格（改進）的背包：Rev16 背包本身留著，只清外面的報紙和背包裡的報紙；Rev15 以前背包被清掉，裡面全部跟著不見
+            // （暗格裡值錢的空瓶 30 也跟著不見，所以列出來）。
             // 遊戲裡做不到（背包不收暗格（改進）：ContainerHelper.InitContainerItem 拒收帶 CONTAINER_TAG、又沒有可巢狀標籤的東西），這裡只測規則。
             // 清單照廣度優先：報紙、背包、背包裡的（暗格、報紙）、暗格裡的空瓶
             List<SimItem> BagWithBay(bool rev16)
             {
                 var b = I("backpack", "背包", kept: rev16);
                 var m = I("smuggler_bay_mod", "走私者暗格（改進）", kept: true, parent: b);
-                return new List<SimItem> { I("newspaper", "報紙"), b, m, I("newspaper", "報紙", parent: b), I("bottle", "空瓶", kept: true, parent: m) };
+                return new List<SimItem> { I("newspaper", "報紙"), b, m, I("newspaper", "報紙", parent: b), I("bottle", "空瓶", kept: true, parent: m, value: 30) };
             }
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = ExchangeSim.Run(BagWithBay(true), new[] { Bullet() }) });
-            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|沒有可換的|垃圾桶裡的\u00A02\u00A0件會被清掉", "提示（Rev16）：裝著暗格（改進）的背包留著，只算 2 件");
+            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|沒有可換的", "提示（Rev16）：裝著暗格（改進）的背包留著，裡面值錢的不列");
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = ExchangeSim.Run(BagWithBay(false), new[] { Bullet() }) });
-            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|沒有可換的|垃圾桶裡的\u00A05\u00A0件會被清掉", "提示（Rev15 以前）：裝著暗格（改進）的背包被清掉，裡面全部算進去");
+            Eq(string.Join("|", lines.Select(l => l.Text)), $"地下交易所・今晚|沒有可換的|值錢的{Z}空瓶{Z}會被清掉", "提示（Rev15 以前）：裝著暗格（改進）的背包被清掉，裡面值錢的列出來");
 
             // Rev16：實機測試布置的情境（本週促銷清空，只有常駐的）。清單照廣度優先，同一層照放進去的順序
             // （物品欄拖進垃圾桶時先暗格、再外面那包）：暗格（改進）、外面的種子包；暗格裡的物資箱、暗格裡的種子包；外面包裡的 2 顆；
             // 物資箱裡的彈藥 3 發、奧克西莫注射器 2 支；暗格裡那包的 3 顆。暗格以下全部 Kept，外面那包和包裡的不 Kept。
-            // 彈藥那筆收走箱子裡 2 發，收剩的 1 發留著、不算多放；走私者暗格那筆差一點，配到的注射器留著，所以那行後面沒有「含差一點的」；
-            // 會被清掉的只有外面那包和包裡 2 顆。
+            // 彈藥那筆收走箱子裡 2 發，收剩的 1 發留著、不算多放；走私者暗格那筆差一點，配到的注射器留著，所以沒有「差一點的會被清掉」；
+            // 會被清掉的只有外面那包和包裡 2 顆（便宜的，不提）。
             var kBay = I("smuggler_bay_mod", "走私者暗格（改進）", kept: true);
             var kOutPack = I("seed_packet", "一包營養果種子");
             var kCrate = I("sec_box", "治安部物資箱", kept: true, parent: kBay);
@@ -733,9 +738,9 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(r.Surplus().Count, 0, "Rev16 實機情境：沒有多放的");
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
             Eq(string.Join("|", lines.Select(l => l.Text)),
-                "地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|走私者暗格\u00A00/1、奧克西莫注射器\u00A02/8（還差\u00A07\u00A0個\u00A0→\u00A0走私者暗格（改進）＋隨機附贈）|其餘\u00A03\u00A0件會被清掉",
-                "提示（Rev16 實機情境）：其餘只算外面那包 3 件，沒有多放的，差一點那行不附註");
-            Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Good,Partial,Warn", "提示（Rev16 實機情境）的顏色");
+                "地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|走私者暗格\u00A00/1、奧克西莫注射器\u00A02/8（還差\u00A07\u00A0個\u00A0→\u00A0走私者暗格（改進）＋隨機附贈）",
+                "提示（Rev16 實機情境）：沒有多放的，差一點的留在暗格裡不說會被清掉");
+            Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Good,Partial", "提示（Rev16 實機情境）的顏色");
 
             // 今晚沒用清潔服務：照樣預覽，灰色，不說會被清掉
             r = ExchangeSim.Run(new[] { I("ammo_a", "10毫米彈藥"), I("ammo_b", "10毫米彈藥"), I("newspaper", "報紙") }, new[] { Bullet() });
@@ -747,10 +752,13 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所・今晚|還沒有清潔服務，不會交換|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物", "提示：清潔服務還沒開放");
             Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Warn,Dim", "提示：清潔服務還沒開放的顏色");
 
-            // 被禁用
-            r = ExchangeSim.Run(new[] { I("ammo_a"), I("toxic", hazard: true) }, new List<SimBarter>());
+            // 被禁用：不交換，值錢的照樣列
+            r = ExchangeSim.Run(new[] { I("ammo_a", value: 20), I("toxic", hazard: true, value: 90) }, new List<SimBarter>());
             lines = PreviewText.Tooltip(s, new PreviewInput { Distrusted = true, Rep = -97, Threshold = -40, BannedText = "（遊戲的說明）", JanitorialOn = true, Result = r });
-            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所|（遊戲的說明）|黑市聲望\u00A0-97（需要高於\u00A0-40）|垃圾桶裡的\u00A01\u00A0件會被清掉", "提示：被禁用");
+            Eq(string.Join("|", lines.Select(l => l.Text)), "地下交易所|（遊戲的說明）|黑市聲望\u00A0-97（需要高於\u00A0-40）|值錢的ammo_a\u00A0會被清掉", "提示：被禁用");
+            Eq(lines.Last().Tone, Tone.Warn, "提示：被禁用時值錢的是橘字");
+            lines = PreviewText.Tooltip(s, new PreviewInput { Distrusted = true, Rep = -97, Threshold = -40, JanitorialOn = true, Result = r, ValuablesMin = 21 });
+            Eq(lines.Count, 3, "提示：被禁用、沒有值錢的時不加行");
             lines = PreviewText.Tooltip(s, new PreviewInput { Distrusted = true, Rep = -97, Threshold = -40, JanitorialOn = false, Result = r });
             Eq(lines.Count, 3, "提示：被禁用、沒用清潔服務時不說會被清掉");
             Eq(lines[1].Text, s.BannedShort, "提示：遊戲字串讀不到時用 mod 的說明");
@@ -793,14 +801,14 @@ namespace ProbablyStolenExchangePreview.Verify
                 "<color=#6E3F78>地下交易所：黑市聲望\u00A0+25。</color><size=80%><color=#88948A>（交易所預覽\u00A0mod）</color></size>", "報告：句尾加 mod 標示");
             Check(PreviewText.ReportLine(L("en"), "x", "a", "b").EndsWith("<color=#b> (Exchange Preview mod)</color></size>"), "報告：英文的標示前面空一格");
 
-            // 多放的：放在差一點後面、「其餘」前面，「其餘」不再算多放的
+            // 多放的：放在差一點後面、「差一點的會被清掉」前面
             r = ExchangeSim.Run(new[] { I("ammo_a", "10毫米彈藥"), I("ammo_b", "10毫米彈藥"), I("ammo_c", "10毫米彈藥"), I("ammo_d", "10毫米彈藥"),
                 I("water_filter", "濾水器"), I("newspaper", "報紙") }, new[] { Bullet(), Filter() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
             Eq(string.Join("|", lines.Select(l => l.Text)),
-                $"地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|濾水器\u00A01/3（還差\u00A02\u00A0個\u00A0→\u00A0全新濾水器）|多放的10毫米彈藥\u00A0×2\u00A0會被清掉（每晚只換一次）|其餘\u00A02\u00A0件會被清掉（含差一點的{Z}濾水器）", "提示：多放的");
+                $"地下交易所・今晚|10毫米彈藥\u00A0×2\u00A0→\u00A0隨機食物|濾水器\u00A01/3（還差\u00A02\u00A0個\u00A0→\u00A0全新濾水器）|多放的10毫米彈藥\u00A0×2\u00A0會被清掉（每晚只換一次）|差一點的{Z}濾水器{Z}會被清掉", "提示：多放的");
             Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Good,Partial,Warn,Warn", "提示：多放的是警告色");
-            // 只有多放的：沒有「其餘」那行
+            // 只有多放的：沒有「差一點的」那行
             r = ExchangeSim.Run(new[] { I("ammo_a", "甲彈"), I("ammo_b", "甲彈"), I("ammo_c", "乙彈") }, new[] { Bullet() });
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
             Eq(string.Join("|", lines.Select(l => l.Text)), $"地下交易所・今晚|甲彈\u00A0×2\u00A0→\u00A0隨機食物|多放的{Z}乙彈{Z}會被清掉（每晚只換一次）", "提示：只有多放的、名稱結尾是中文不補空白（前後加零寬空白）");
@@ -865,7 +873,7 @@ namespace ProbablyStolenExchangePreview.Verify
             var enAll = Sentences(en, "Blackmarket Reputation");
             Check(enAll.Any(t => t.StartsWith("濾水器 1/3 (")), "英文：差一點的名稱和 1/3 之間是半形空白");
             Check(enAll.Any(t => t.Contains("Blackmarket Reputation +25")), "英文：聲望和數字之間是半形空白");
-            Check(enAll.Any(t => t.Contains(" other item")), "英文：句子裡的單字之間是半形空白");
+            Check(enAll.Any(t => t.Contains(" from incomplete trades")), "英文：句子裡的單字之間是半形空白");
             Check(enAll.All(t => !t.Contains(" ") || t.Contains(" x")), "英文：不斷行空白只在數量（x2）前面");
         }
 
@@ -875,9 +883,10 @@ namespace ProbablyStolenExchangePreview.Verify
             var all = new List<string>();
             void Add(IEnumerable<Line> lines) => all.AddRange(lines.Select(l => l.Text).Where(t => t.Length > 0));
 
-            // 會成交＋差一點＋多放的＋其餘（含差一點的）
+            // 會成交＋差一點＋多放的＋差一點的會被清掉＋值錢的（超過 3 種，接件數）
             var r = ExchangeSim.Run(new[] { I("ammo_a", "10毫米彈藥"), I("ammo_b", "10毫米彈藥"), I("ammo_c", "10毫米彈藥"), I("ammo_d", "10毫米彈藥"),
-                I("water_filter", "濾水器"), I("newspaper", "報紙") }, new[] { Bullet(), Filter() });
+                I("water_filter", "濾水器"), I("newspaper", "報紙"), I("v1", "撬棍", value: 90), I("v2", "繃帶", value: 18), I("v3", "代乳", value: 16),
+                I("v4", "線纜", value: 17), I("v4", "線纜", value: 17) }, new[] { Bullet(), Filter() });
             var on = new PreviewInput { JanitorialOn = true, Result = r };
             var promos = new List<SimBarter>
             {
@@ -916,8 +925,12 @@ namespace ProbablyStolenExchangePreview.Verify
             all.Add(PreviewText.ReportLine(s, PreviewText.Report(s, deals, repLabel), "6E3F78", "88948A"));
             all.Add(PreviewText.Report(s, new[] { new NightDeal { BarterId = "bm_rep_barter", RepDelta = 25 } }, repLabel));
             all.Add(PreviewText.Report(s, new[] { new NightDeal { BarterId = "bm_rep_barter", Taken = { "拾荒者信物" }, NoOutput = true } }, repLabel));
-            // 結束一天的提醒（兩行都有）
-            all.AddRange(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }).Split('\n'));
+            // 結束一天的提醒（換來的、多放的、差一點的）與值錢的那行（兩種說法）
+            all.AddRange(PreviewText.Reminder(s, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }, null, false, new[] { "濾水器" }).Split('\n'));
+            all.Add(PreviewText.Reminder(s, null, null, null, false, new[] { "濾水器" }));
+            var vals = ExchangeSim.Valuables(r, 16, null);
+            all.Add(PreviewText.ValuablesReminder(s, vals, false));
+            all.Add(PreviewText.ValuablesReminder(s, vals, true));
             // 地下交易所加次：合併的成交行、多放的（次數用完）、本週促銷的次數、疊著換不到、夢塵最低的純度、提醒的三種
             var card = "一次性鑰匙卡（治安）";
             var secNightly = P(B("sec_crate_barter", 3, "治安部物資箱", Repeat(() => ById("sec_keycard", card), 3)));
@@ -1064,13 +1077,12 @@ namespace ProbablyStolenExchangePreview.Verify
 
         /// <summary>
         /// public/Localization 的每份 csv（之後加的語言也自動算進來）建出來的字串都填了：Strings.Build 用到的 key 那份都有、
-        /// 不是空的、格式化不會丟例外（漏了 {0} 之類的）；單複數的兩條對各種數字都回傳含那個數字的整句。
+        /// 不是空的、格式化不會丟例外（漏了 {0} 之類的）。
         /// 手寫繁中沒有簡體字（繁中 mod 才不會再轉）、簡中沒有繁體字。
         /// </summary>
         static void StringsComplete()
         {
             Check(Tables.ContainsKey("en") && Tables.ContainsKey("zh") && Tables.ContainsKey("zh-Hant"), "有 en、zh、zh-Hant 三份 csv");
-            int[] counts = { 0, 1, 2, 5, 11, 21, 22, 25 };
             foreach (var lang in Tables.Keys.OrderBy(k => k, StringComparer.Ordinal))
             {
                 Loc.Missing.Clear();
@@ -1082,18 +1094,13 @@ namespace ProbablyStolenExchangePreview.Verify
                     try { string.Format(v ?? "", "a", "b"); }
                     catch (FormatException) { Check(false, $"{lang}.{f.Name} 的格式不對：{v}"); }
                 }
-                foreach (var f in PluralFields)
-                {
-                    var fn = (Func<int, string>)f.GetValue(s);
-                    foreach (var n in counts)
-                    {
-                        var v = fn(n);
-                        Check(!string.IsNullOrEmpty(v) && v.Contains(n.ToString()), $"{lang}.{f.Name}({n}) 要是含 {n} 的整句：{v}");
-                    }
-                }
                 Check(Loc.Missing.Count == 0, $"{lang}.csv 有 Strings.Build 用到的每個 key（少了：{string.Join("、", Loc.Missing)}）");
+                // fmt.more_count 只能是 total 或 rest（不認得的當 rest，但寫錯多半是翻譯時把它也翻了）；中文、日文是 total
+                Check(s.MoreCount == "total" || s.MoreCount == "rest", $"{lang}.fmt.more_count 是 total 或 rest：{s.MoreCount}");
+                Eq(s.MoreCountsTotal, lang == "zh" || lang == "zh-Hant" || lang == "ja", $"{lang}：fmt.more 的件數寫總數（中文、日文）或剩下的（其他）");
             }
-            Check(PluralFields.Count() == 2, $"單複數的欄位只有 OthersCleared、AllCleared 兩條（實際 {PluralFields.Count()}）");
+            // 2.8.0 拿掉「其餘 N 件」後沒有照數字挑單複數的欄位了（Loc.Plural 跟著拿掉）
+            Check(!typeof(Strings).GetFields(BindingFlags.Public | BindingFlags.Instance).Any(f => f.FieldType == typeof(Func<int, string>)), "Strings 沒有單複數的欄位");
 
             var hant = L("zh-Hant");
             var hans = L("zh");
@@ -1101,15 +1108,19 @@ namespace ProbablyStolenExchangePreview.Verify
             // 2.0.0 起新加的句子（純度、設定視窗、本週促銷）：繁中沒有簡體字、簡中沒有繁體字
             var newFields = StringFields.Where(f => f.Name.StartsWith("Purity") || f.Name.StartsWith("Cfg") || f.Name.StartsWith("Promo")).ToList();
             // 純度 5 個、設定 7 組 14 個、本週促銷的標題 1 個；2.5.0 加了地下交易所加次用的純度 5 個、本週促銷的標題 1 個；
-            // 2.6.0 加了走私者暗格（改進）防呆的設定 1 組 2 個
-            Check(newFields.Count == 28, $"純度、設定與促銷的字串有 28 個（實際 {newFields.Count}）");
+            // 2.6.0 加了走私者暗格（改進）防呆的設定 1 組 2 個；2.8.0 加了值錢東西的設定 2 組 4 個
+            Check(newFields.Count == 32, $"純度、設定與促銷的字串有 32 個（實際 {newFields.Count}）");
             // 2.5.0 地下交易所加次用的其他句子（多放的、疊著換不到、提醒）也查
             var nightlyNames = new[] { "SurplusLineNightly", "StackedBlocked", "ReminderSurplusNightly", "ReminderSurplusAlsoNightly", "ReminderStacked", "ReminderStackedAlso" };
             newFields.AddRange(StringFields.Where(f => nightlyNames.Contains(f.Name)));
-            Check(newFields.Count == 34, $"加上加次 mod 的句子共 34 個（實際 {newFields.Count}）");
+            Check(newFields.Count == 38, $"加上加次 mod 的句子共 38 個（實際 {newFields.Count}）");
             // 2.6.0 走私者暗格（改進）防呆的句子
             newFields.AddRange(StringFields.Where(f => f.Name == "Bay" || f.Name == "BayIn" || f.Name == "BaySep"));
-            Check(newFields.Count == 37, $"加上暗格防呆的句子共 37 個（實際 {newFields.Count}）");
+            Check(newFields.Count == 41, $"加上暗格防呆的句子共 41 個（實際 {newFields.Count}）");
+            // 2.8.0 差一點的、值錢的
+            var valuableNames = new[] { "PartialCleared", "Valuables", "ReminderPartial", "ReminderPartialAlso", "ReminderValuables", "ReminderValuablesAlso", "More" };
+            newFields.AddRange(StringFields.Where(f => valuableNames.Contains(f.Name)));
+            Check(newFields.Count == 48, $"加上值錢的東西的句子共 48 個（實際 {newFields.Count}）");
             const string simplifiedOnly = "们这会过还说个里么为后对没换获见纯级标显红声间报写进结画洁东贴纸条灯盖状闪开单笔销丢变宽";
             const string traditionalOnly = "們這會過還說個裡麼為後對沒換獲見純級標顯紅聲間報寫進結畫潔東貼紙條燈蓋狀閃開單筆銷丟變寬";
             foreach (var f in newFields)
@@ -1124,7 +1135,7 @@ namespace ProbablyStolenExchangePreview.Verify
         }
 
         /// <summary>
-        /// 2.2.0 的多語系：csv 的 key 與佔位符各語言一樣、單複數的字形照各語言、英文單複數的定稿、
+        /// 2.2.0 的多語系：csv 的 key 與佔位符各語言一樣、2.8.0 的英文、簡中、繁中定稿、
         /// 手寫繁中句子裡名稱旁的零寬空白（簡中、英文不加）、同一行兩句的接法、西文的字串沒有箭頭。
         /// 8 種語言齊不齊、缺字由根目錄的 tools/locale_check.py 查。
         /// </summary>
@@ -1142,14 +1153,11 @@ namespace ProbablyStolenExchangePreview.Verify
             string Keys(Dictionary<string, string> tb) => string.Join(",", tb.Keys.Select(Base).Distinct().OrderBy(k => k, StringComparer.Ordinal));
             foreach (var (lang, tb) in Tables)
                 if (lang != "en") Eq(Keys(tb), Keys(en), $"{lang} 的 key 和英文一樣");
-            // 每個語言該有的字形照 LocPick.PluralCategory 實際會查的（0～200 涵蓋各規則的全部字形）
-            string Forms(string lang) => string.Join("、", suffixes.Where(x => Enumerable.Range(0, 201).Any(n => LocPick.PluralCategory(lang, n) == x)));
-            foreach (var pl in new[] { "tip.others_cleared", "tip.all_cleared" })
+            // 2.8.0 拿掉的「其餘 N 件」三條，每份 csv 都不留
+            foreach (var (lang, tb) in Tables)
             {
-                Check(en.ContainsKey(pl + ".one") && en.ContainsKey(pl + ".other") && !en.ContainsKey(pl), $"英文的 {pl} 有 one、other");
-                foreach (var (lang, tb) in Tables)
-                    Eq(string.Join("、", suffixes.Where(x => tb.ContainsKey(pl + "." + x))) + (tb.ContainsKey(pl) ? "＋沒有字形的 base" : ""), Forms(lang),
-                        $"{lang} 的 {pl} 的字形");
+                var left = tb.Keys.Where(k => Base(k) == "tip.others_cleared" || Base(k) == "tip.all_cleared" || k == "tip.partial_included").ToList();
+                Check(left.Count == 0, $"{lang} 沒有拿掉的 key（還有：{string.Join("、", left)}）");
             }
             // 佔位符：單複數組的每個字形和 en 的 .other 比，其他照同一個 key
             static string Holes(string v) => string.Join(",", System.Text.RegularExpressions.Regex.Matches(v, @"\{\d+\}").Select(m => m.Value).OrderBy(x => x));
@@ -1168,23 +1176,41 @@ namespace ProbablyStolenExchangePreview.Verify
             var enS = L("en");
             var hans = L("zh");
             var hant = L("zh-Hant");
-            // 英文的單複數定稿；中文只有一種字形，句子不變
-            Eq(enS.OthersCleared(1), "1 other item will be cleared", "英文：其餘 1 件");
-            Eq(enS.OthersCleared(3), "3 other items will be cleared", "英文：其餘 3 件");
-            Eq(enS.OthersCleared(0), "0 other items will be cleared", "英文：0 用複數");
-            Eq(enS.AllCleared(1), "The 1 item in the trash can will be cleared", "英文：垃圾桶裡的 1 件");
-            Eq(enS.AllCleared(3), "The 3 items in the trash can will be cleared", "英文：垃圾桶裡的 3 件");
-            Eq(hans.OthersCleared(1), "其余\u00A01\u00A0件会被清掉", "簡中：其餘");
-            Eq(hans.AllCleared(3), "垃圾桶里的\u00A03\u00A0件会被清掉", "簡中：垃圾桶裡的");
-            Eq(hant.OthersCleared(3), "其餘\u00A03\u00A0件會被清掉", "繁中：其餘");
-            Eq(hant.AllCleared(1), "垃圾桶裡的\u00A01\u00A0件會被清掉", "繁中：垃圾桶裡的");
-            var r = ExchangeSim.Run(new[] { I("ammo_a", "Ammo"), I("ammo_b", "Ammo"), I("paper", "Paper"), I("paper", "Paper"), I("paper", "Paper") }, new[] { Bullet() });
-            Eq(PreviewText.Tooltip(enS, new PreviewInput { JanitorialOn = true, Result = r }).Last().Text, "3 other items will be cleared", "提示（英文）：其餘 3 件");
-            r = ExchangeSim.Run(new[] { I("ammo_a", "Ammo"), I("ammo_b", "Ammo"), I("paper", "Paper") }, new[] { Bullet() });
-            Eq(PreviewText.Tooltip(enS, new PreviewInput { JanitorialOn = true, Result = r }).Last().Text, "1 other item will be cleared", "提示（英文）：其餘 1 件");
-            r = ExchangeSim.Run(new[] { I("ammo_a"), I("toxic", hazard: true) }, new List<SimBarter>());
+            // 2.8.0 的英文、簡中、繁中定稿（定稿）
+            var finals = new (string Key, string En, string Zh, string Hant)[]
+            {
+                ("tip.partial_cleared", "{0} from incomplete trades will be cleared", "差一点的{0}会被清掉", "差一點的{0}會被清掉"),
+                ("tip.valuables", "Valuables will be cleared: {0}", "值钱的{0}会被清掉", "值錢的{0}會被清掉"),
+                ("remind.partial", "{0} from incomplete trades will be cleared tonight", "差一点的{0}今晚会被清掉", "差一點的{0}今晚會被清掉"),
+                ("remind.partial_also", "{0} from incomplete trades will also be cleared tonight", "差一点的{0}今晚也会被清掉", "差一點的{0}今晚也會被清掉"),
+                ("remind.valuables", "Valuables will be cleared tonight: {0}", "值钱的{0}今晚会被清掉", "值錢的{0}今晚會被清掉"),
+                ("remind.valuables_also", "Valuables will also be cleared tonight: {0}", "值钱的{0}今晚也会被清掉", "值錢的{0}今晚也會被清掉"),
+                ("fmt.more", "{0} and {1} more", "{0}\u00A0等\u00A0{1}\u00A0件", "{0}\u00A0等\u00A0{1}\u00A0件"),
+                ("fmt.more_count", "rest", "total", "total"),
+                ("cfg.valuables", "Valuables reminder", "值钱东西的提醒", "值錢東西的提醒"),
+                ("cfg.valuables_tip", "On the End of Day screen, warn when the Janitorial Service will clear valuables in the trash can",
+                    "结束一天的画面，清洁服务会清掉垃圾桶里值钱的东西时提醒", "結束一天的畫面，清潔服務會清掉垃圾桶裡值錢的東西時提醒"),
+                ("cfg.valuables_min", "Minimum value for valuables", "值钱东西的最低价格", "值錢東西的最低價格"),
+                ("cfg.valuables_min_tip", "Items with an Est. Value of this or more count as valuables, in the trash can tooltip and on the End of Day screen\n0 = everything counts",
+                    "预估价值在这个数字以上才算值钱，垃圾桶提示和结束一天都照这个\n0＝全部都算", "預估價值在這個數字以上才算值錢，垃圾桶提示和結束一天都照這個\n0＝全部都算"),
+                ("cfg.reminder_tip", "On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, extra items the Exchange won't take, or items from incomplete trades",
+                    "结束一天的画面，清洁服务会清掉还在垃圾桶里的交易所换来的东西、多放的或差一点的东西时提醒",
+                    "結束一天的畫面，清潔服務會清掉還在垃圾桶裡的交易所換來的東西、多放的或差一點的東西時提醒"),
+            };
+            foreach (var (key, fe, fz, fh) in finals)
+            {
+                Eq(en.TryGetValue(key, out var ve) ? ve : null, fe, $"英文定稿：{key}");
+                Eq(Tables["zh"].TryGetValue(key, out var vz) ? vz : null, fz, $"簡中定稿：{key}");
+                Eq(Tables["zh-Hant"].TryGetValue(key, out var vh) ? vh : null, fh, $"繁中定稿：{key}");
+            }
+            Check(finals.All(f => f.En.All(c => c < 128)), "2.8.0 的英文字串只用 ASCII（正式版英文字型缺符號）");
+            // 提示（英文）：差一點的、值錢的
+            var r = ExchangeSim.Run(new[] { I("ammo_a", "Ammo"), I("paper", "Paper"), I("crowbar", "Crowbar", value: 40) }, new[] { Bullet() });
+            Eq(string.Join("|", PreviewText.Tooltip(enS, new PreviewInput { JanitorialOn = true, Result = r }).Skip(3).Select(l => l.Text)),
+                "Ammo from incomplete trades will be cleared|Valuables will be cleared: Crowbar", "提示（英文）：差一點的、值錢的");
+            r = ExchangeSim.Run(new[] { I("ammo_a", value: 20), I("toxic", hazard: true) }, new List<SimBarter>());
             Eq(PreviewText.Tooltip(enS, new PreviewInput { Distrusted = true, Rep = -97, Threshold = -40, JanitorialOn = true, Result = r }).Last().Text,
-                "The 1 item in the trash can will be cleared", "提示（英文）：被禁用時垃圾桶裡的 1 件");
+                "Valuables will be cleared: ammo_a", "提示（英文）：被禁用時值錢的");
 
             // 零寬空白：只在手寫繁中、名稱的頭尾是漢字而且緊貼漢字的那一側
             Check(hant.MarkNameEdges && !hans.MarkNameEdges && !enS.MarkNameEdges, "只有 zh-Hant 標名稱的邊界");
@@ -1196,7 +1222,8 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(PreviewText.Report(hant, new[] { new NightDeal { Destroyed = { "撬棍" } } }, "黑市聲望"), $"垃圾桶放不下，撬棍{Z}被銷毀了。", "零寬空白：名稱＋被銷毀了");
             Eq(PreviewText.Fill(hant, hant.Adjective, "全新", "濾水器"), $"全新{Z}濾水器", "零寬空白：兩個遊戲名詞緊貼在一起（全新＋濾水器）");
             Eq(PreviewText.Fill(hant, hant.ReportRepOnly, "黑市聲望 +25"), "地下交易所：黑市聲望 +25。", "零寬空白：全形冒號後不加");
-            Eq(PreviewText.Fill(hant, hant.PartialIncluded, "濾水器"), $"（含差一點的{Z}濾水器）", "零寬空白：差一點的");
+            Eq(PreviewText.Fill(hant, hant.PartialCleared, "濾水器"), $"差一點的{Z}濾水器{Z}會被清掉", "零寬空白：差一點的");
+            Eq(PreviewText.Fill(hant, hant.Valuables, "撬棍"), $"值錢的{Z}撬棍{Z}會被清掉", "零寬空白：值錢的");
             Eq(PreviewText.Fill(hant, hant.ReminderSurplusAlso, "撬棍"), $"多放的{Z}撬棍{Z}今晚也會被清掉（每晚只換一次）", "零寬空白：提醒的也會");
             Eq(PreviewText.Fill(true, true, "{0}會", "撬棍"), $"撬棍{Z}會", "零寬空白：格式開頭不加");
             Eq(PreviewText.Fill(true, true, "會{0}", "撬棍"), $"會{Z}撬棍", "零寬空白：格式結尾不加");
@@ -1646,7 +1673,7 @@ namespace ProbablyStolenExchangePreview.Verify
             r = ExchangeSim.Run(Enumerable.Range(0, 5).Select(_ => I("dream_dust", "一小瓶「夢塵」", purity: 72)).ToList(), new[] { DreamDust(), ImprovedDreamDust() });
             var lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r });
             Eq(string.Join("|", lines.Select(l => l.Text)),
-                $"地下交易所・今晚|一小瓶「夢塵」\u00A0×4\u00A0→\u00A0隨機醫療用品（平均純度\u00A072，80\u00A0以上更好）|dream_dust\u00A01/2（還差\u00A01\u00A0個\u00A0→\u00A0隨機合法商品）|其餘\u00A01\u00A0件會被清掉（含差一點的{Z}一小瓶「夢塵」）",
+                $"地下交易所・今晚|一小瓶「夢塵」\u00A0×4\u00A0→\u00A0隨機醫療用品（平均純度\u00A072，80\u00A0以上更好）|dream_dust\u00A01/2（還差\u00A01\u00A0個\u00A0→\u00A0隨機合法商品）|差一點的{Z}一小瓶「夢塵」會被清掉",
                 "提示：加強版夢塵的整行，差一點的常駐不加");
             lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = Regular(42.7, 42.9) });
             Eq(lines[1].Text, "一小瓶「夢塵」\u00A0×2\u00A0→\u00A0隨機合法商品（純度合計\u00A084，120\u00A0以上更好）", "提示：常駐夢塵的整行");
@@ -1687,6 +1714,329 @@ namespace ProbablyStolenExchangePreview.Verify
         /// <summary>BayTaken 的分組換成 PreviewText.BayWarning 的輸入（和 EndOfDayReminder.Collect 一樣）。</summary>
         static List<(string Container, IEnumerable<string> Items)> BayNames(IEnumerable<SimBayGroup> groups) =>
             groups.Select(g => (g.Container.Name, (IEnumerable<string>)g.Items.Select(x => x.Name).ToList())).ToList();
+
+        /// <summary>
+        /// 今晚會被清掉的值錢東西與差一點的（2.8.0，ExchangeSim.Valuables、PartialCleared，PreviewText.ValuableList、
+        /// Tooltip、Reminder、ValuablesReminder）：門檻的邊界、容器加總、上鎖的箱子、走私者暗格（改進）、已經列在別行的不重複、
+        /// 一疊鑰匙卡、清單的寫法（3 種、件數、排序）、提示與結束一天的行序。
+        /// </summary>
+        static void ValuablesTest()
+        {
+            var hant = L("zh-Hant");
+            var en = L("en");
+            SimResult Clear(params SimItem[] items) => ExchangeSim.Run(items, new List<SimBarter>());
+            string Picked(SimResult r, long min, ICollection<SimItem> listed = null) =>
+                string.Join(",", ExchangeSim.Valuables(r, min, listed).Select(v => $"{v.Item.Name}={v.Value}"));
+
+            // 1. 門檻的邊界：15 不列、16 列；0 全部都算（價格 0 的報紙也是）；負數當 0
+            var r = Clear(I("toothpaste", "牙膏", value: 15), I("milk", "代乳", value: 16), I("newspaper", "報紙"));
+            Eq(Picked(r, 16), "代乳=16", "值錢：15 不列、16 列");
+            Eq(Picked(r, 0), "牙膏=15,代乳=16,報紙=0", "值錢：門檻 0 全部都算");
+            Eq(Picked(r, -5), "牙膏=15,代乳=16,報紙=0", "值錢：門檻是負的當 0");
+            Eq(ExchangeSim.DefaultValuablesMin, 16, "值錢：預設的門檻是 16");
+            Eq(new PreviewInput().ValuablesMin, 16L, "值錢：提示的門檻預設照設定的預設");
+            Eq(Picked(r, 17), "", "值錢：門檻 17 時 16 也不列");
+
+            // 2. 打開過的空物資箱 15 裝一件 1 元的雜物：容器自己的價格不加進去，不列
+            var crate = I("opened_crate", "打開過的物資箱", value: 15);
+            r = Clear(crate, I("junk", "雜物", parent: crate, value: 1));
+            Eq(Picked(r, 16), "", "值錢：空物資箱 15＋1 元雜物不列");
+
+            // 3. 滿的紅魔鬼啤酒箱（箱 1、8 瓶各 18）：門檻 20 列箱子一件（裡面加起來 144），門檻 16 列啤酒 ×8、不列箱子
+            var beerBox = I("beer_crate", "紅魔鬼啤酒箱", value: 1);
+            var beerItems = new List<SimItem> { beerBox };
+            beerItems.AddRange(Enumerable.Range(0, 8).Select(_ => I("beer", "紅魔鬼啤酒", parent: beerBox, value: 18)));
+            r = ExchangeSim.Run(beerItems, new List<SimBarter>());
+            Eq(Picked(r, 20), "紅魔鬼啤酒箱=144", "值錢：滿的啤酒箱（門檻 20）列箱子、不列啤酒");
+            Eq(Picked(r, 16), string.Join(",", Enumerable.Repeat("紅魔鬼啤酒=18", 8)), "值錢：滿的啤酒箱（門檻 16）列啤酒、不列箱子");
+            Eq(PreviewText.ValuableList(hant, ExchangeSim.Valuables(r, 16, null)), "紅魔鬼啤酒\u00A0×8", "值錢：啤酒 ×8 合併計數");
+
+            // 4. 一瓶淨水錠（瓶 1＋9 錠各 6）：裡面加起來 54，列瓶子
+            var bottle = I("purify_bottle", "淨水錠", value: 1);
+            var tabs = new List<SimItem> { bottle };
+            tabs.AddRange(Enumerable.Range(0, 9).Select(_ => I("purify_tab", "淨水錠片", parent: bottle, value: 6)));
+            r = ExchangeSim.Run(tabs, new List<SimBarter>());
+            Eq(Picked(r, 16), "淨水錠=54", "值錢：淨水錠瓶列瓶子");
+
+            // 5. 兩層容器只列一次：裡層的到門檻就列裡層，外層不再算它；裡層不到時連同裡層自己的價格往外加，只列外層
+            var bag = I("backpack", "背包");
+            var inner = I("box", "盒子", parent: bag, value: 1);
+            var two = new List<SimItem> { bag, inner };
+            two.AddRange(Enumerable.Range(0, 8).Select(_ => I("bolt", "螺栓", parent: inner, value: 3)));
+            r = ExchangeSim.Run(two, new List<SimBarter>());
+            Eq(Picked(r, 16), "盒子=24", "值錢：兩層容器，裡層到門檻只列裡層");
+            bag = I("backpack", "背包");
+            inner = I("box", "盒子", parent: bag, value: 2);
+            two = new List<SimItem> { bag, inner, I("rope", "繩子", parent: bag, value: 5) };
+            two.AddRange(Enumerable.Range(0, 3).Select(_ => I("bolt", "螺栓", parent: inner, value: 4)));
+            r = ExchangeSim.Run(two, new List<SimBarter>());
+            Eq(Picked(r, 16), "背包=19", "值錢：兩層容器，裡層 2＋12 不到，往外加上繩子 5 列背包一次");
+
+            // 6. 容器自己值錢時照價格列，裡面便宜的不加總、也不往外加；裡面自己值錢的照樣列
+            var outer = I("backpack", "背包");
+            var toolbox = I("toolbox", "工具箱", parent: outer, value: 50);
+            var tb = new List<SimItem> { outer, toolbox, I("crowbar", "撬棍", parent: toolbox, value: 30) };
+            tb.AddRange(Enumerable.Range(0, 5).Select(_ => I("screw", "螺絲", parent: toolbox, value: 4)));
+            r = ExchangeSim.Run(tb, new List<SimBarter>());
+            Eq(Picked(r, 16), "工具箱=50,撬棍=30", "值錢：容器自己值錢時不加總裡面便宜的、也不往外加");
+
+            // 7. 裝著留下的東西（101 起的駭客門卡）的背包不會被清掉：不能寫背包會被清掉，裡面便宜的不提，值錢的照列
+            var keptBag = I("backpack", "背包", kept: true);
+            var withCard = new List<SimItem> { keptBag, I("hacked_blank_keycard", "駭客門卡", kept: true, parent: keptBag, value: 80),
+                I("medkit", "急救包", parent: keptBag, value: 40) };
+            withCard.AddRange(Enumerable.Range(0, 5).Select(_ => I("bandage", "繃帶片", parent: keptBag, value: 5)));
+            r = ExchangeSim.Run(withCard, new List<SimBarter>());
+            Eq(Picked(r, 16), "急救包=40", "值錢：留下的背包不列名稱，裡面便宜的不提");
+
+            // 8. 上鎖的箱子只看箱子：裡面不列、也不加進箱子
+            var locked = I("sec_box", "治安部物資箱", locked: true, value: 60);
+            r = Clear(locked, I("gun", "手槍", parent: locked, value: 300), I("ammo", "彈藥", parent: locked, value: 10));
+            Eq(Picked(r, 16), "治安部物資箱=60", "值錢：上鎖的箱子只列箱子");
+            Eq(Picked(r, 0), "治安部物資箱=60", "值錢：門檻 0 時上鎖的箱子裡面也不列");
+            var cheapLock = I("sec_box", "治安部物資箱", locked: true, value: 10);
+            var deeper = I("pouch", "小包", parent: cheapLock);
+            r = Clear(cheapLock, deeper, I("gun", "手槍", parent: deeper, value: 300));
+            Eq(Picked(r, 16), "", "值錢：上鎖的箱子便宜時，裡面（任何一層）值錢的也不列、不加總");
+
+            // 9. 走私者暗格（改進）與裡面的東西不清：值錢的不列，差一點的也不列；濾水器一個在暗格、一個在外面，只列外面那個
+            var bay = I("smuggler_bay_mod", "走私者暗格（改進）", kept: true, value: 500);
+            r = ExchangeSim.Run(new[] { bay, I("water_filter", "濾水器", kept: true, parent: bay, value: 40), I("gold", "金條", kept: true, parent: bay, value: 900) },
+                new[] { Filter() });
+            Eq(Picked(r, 16), "", "值錢：走私者暗格（改進）和裡面的東西不列");
+            Check(ExchangeSim.PartialCleared(r).Count == 0, "差一點的：在走私者暗格（改進）裡的不列");
+            var outside = I("water_filter", "濾水器", value: 40);
+            bay = I("smuggler_bay_mod", "走私者暗格（改進）", kept: true);
+            r = ExchangeSim.Run(new[] { outside, bay, I("water_filter", "濾水器", kept: true, parent: bay, value: 40) }, new[] { Filter() });
+            Check(ExchangeSim.PartialCleared(r).SequenceEqual(new[] { outside }), "差一點的：一個在暗格、一個在外面，只列外面那個");
+            var lines = PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r });
+            Eq(string.Join("|", lines.Skip(2).Select(l => l.Text)), $"濾水器\u00A02/3（還差\u00A01\u00A0個\u00A0→\u00A0全新濾水器）|差一點的{Z}濾水器{Z}會被清掉",
+                "提示：差一點的只列外面那個，值錢的不重複");
+            // 沒改進的走私者暗格會被清掉：暗格與裡面值錢的照列
+            var plain = I("smuggler_bay", "走私者暗格", value: 100);
+            r = Clear(plain, I("gold", "金條", parent: plain, value: 900), I("ammo", "彈藥", parent: plain, value: 5));
+            Eq(Picked(r, 16), "走私者暗格=100,金條=900", "值錢：沒改進的走私者暗格與裡面值錢的照列");
+
+            // 10. 已經列在別行的不重複：多放的、疊著的、差一點的（Tooltip 的 listed）；listed 是 null 或空的照價格列
+            r = ExchangeSim.Run(new[] { I("ammo_a", "彈藥", value: 20), I("ammo_b", "彈藥", value: 20), I("ammo_c", "彈藥", value: 20), I("ammo_d", "彈藥", value: 20),
+                I("water_filter", "濾水器", value: 40), I("crowbar", "撬棍", value: 30) }, new[] { Bullet(), Filter() });
+            lines = PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r });
+            Eq(string.Join("|", lines.Skip(3).Select(l => l.Text)),
+                $"多放的{Z}彈藥\u00A0×2\u00A0會被清掉（每晚只換一次）|差一點的{Z}濾水器{Z}會被清掉|值錢的{Z}撬棍{Z}會被清掉", "提示：多放的、差一點的不在值錢的那行重複");
+            Eq(string.Join(",", lines.Select(l => l.Tone)), "Header,Good,Partial,Warn,Warn,Warn", "提示：多放的、差一點的、值錢的都是橘字");
+            // 已經列在別行的（ExchangeSim.Listed，EndOfDayReminder.Collect 與 Tooltip 都用它）：
+            // 交易所東西的提醒開著時扣掉紫字的四種（換來的、多放的、疊著的、差一點的），關掉時紫字不出現、一件都不扣
+            var outA = I("crate", "治安部物資箱", value: 200);
+            var stackA = I("sec_keycard", SecCard, value: 30);
+            var on4 = ExchangeSim.Listed(true, new[] { outA }, r.Surplus(), new[] { stackA }, ExchangeSim.PartialCleared(r));
+            Check(on4.SetEquals(new[] { outA, stackA }.Concat(r.Surplus()).Concat(ExchangeSim.PartialCleared(r))), "已經列在別行的：提醒開著時四種都扣");
+            Eq(on4.Count, 5, "已經列在別行的：換來的 1、多放的 2、疊著的 1、差一點的 1");
+            Check(ExchangeSim.Listed(false, new[] { outA }, r.Surplus(), new[] { stackA }, ExchangeSim.PartialCleared(r)).Count == 0, "已經列在別行的：提醒關掉時都不扣");
+            Check(ExchangeSim.Listed(true, null, new SimItem[] { null }).Count == 0 && ExchangeSim.Listed(true, null).Count == 0, "已經列在別行的：null 的清單與項目略過");
+            Eq(Picked(r, 16, ExchangeSim.Listed(false, r.Surplus(), ExchangeSim.PartialCleared(r))), "彈藥=20,彈藥=20,濾水器=40,撬棍=30", "值錢：交易所東西的提醒關掉時多放的、差一點的照價格列");
+            Eq(Picked(r, 16, ExchangeSim.Listed(true, r.Surplus(), ExchangeSim.PartialCleared(r))), "撬棍=30", "值錢：交易所東西的提醒開著時扣掉紫字列過的");
+            // 清潔服務沒開：不會清，兩行都不列
+            lines = PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = false, Result = r });
+            Check(lines.All(l => !l.Text.StartsWith("差一點的") && !l.Text.StartsWith("值錢的")), "提示：清潔服務沒開時不列差一點的、值錢的");
+            lines = PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = false, JanitorialLocked = true, Result = r });
+            Check(lines.All(l => !l.Text.StartsWith("差一點的") && !l.Text.StartsWith("值錢的")), "提示：清潔服務還沒開放時不列差一點的、值錢的");
+            // 被禁止交易、清潔服務沒開：不列值錢的
+            r = Clear(I("crowbar", "撬棍", value: 30));
+            lines = PreviewText.Tooltip(hant, new PreviewInput { Distrusted = true, Rep = -97, Threshold = -40, JanitorialOn = false, Result = r });
+            Eq(lines.Count, 3, "提示：被禁止交易、清潔服務沒開時不列值錢的");
+            lines = PreviewText.Tooltip(hant, new PreviewInput { Distrusted = true, Rep = -97, Threshold = -40, JanitorialOn = true, Result = r });
+            Eq(lines.Last().Text, $"值錢的{Z}撬棍{Z}會被清掉", "提示：被禁止交易時照樣列值錢的");
+            // 門檻照 PreviewInput 傳進去的
+            Eq(PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r, ValuablesMin = 31 }).Count, 2, "提示：門檻 31 時撬棍 30 不列");
+
+            // 11. 同一件是兩筆的差一點只算一次：1 瓶夢塵同時是加強版 1/4、普通 1/2
+            r = ExchangeSim.Run(new[] { I("dream_dust", "一小瓶「夢塵」", purity: 50) }, new[] { DreamDust(), ImprovedDreamDust() });
+            Eq(r.Partial.Count, 2, "差一點的：1 瓶夢塵是兩筆的差一點");
+            Eq(ExchangeSim.PartialCleared(r).Count, 1, "差一點的：同一瓶只算一次");
+            Eq(PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r }).Last().Text, $"差一點的{Z}一小瓶「夢塵」會被清掉", "提示：同一瓶不寫 ×2");
+            // 差一點的扣掉疊著換不到的（它們自己有一行）、照垃圾桶的順序
+            var a1 = I("a", "甲");
+            var a2 = I("b", "乙");
+            var a3 = I("c", "丙");
+            var manual = new SimResult();
+            manual.Cleared.AddRange(new[] { a1, a2, a3 });
+            manual.Partial.Add(new SimPartial { Barter = Bullet(), Matched = new List<bool> { true, false }, Taken = new List<SimItem> { a3, a1 } });
+            manual.Partial.Add(new SimPartial { Barter = Filter(), Matched = new List<bool> { true, false, false }, Taken = new List<SimItem> { a2 } });
+            manual.StackBlocked.Add(new SimStackBlocked { Barter = Filter(), Items = new List<SimItem> { a2 } });
+            Check(ExchangeSim.PartialCleared(manual).SequenceEqual(new[] { a1, a3 }), "差一點的：扣掉疊著換不到的、照垃圾桶的順序");
+            Check(ExchangeSim.PartialCleared(null).Count == 0 && ExchangeSim.Valuables(null, 16, null).Count == 0, "差一點的、值錢的：沒有結果時是空的");
+
+            // 12. 一疊 3 張空白鑰匙卡（Stackable Keycards 讓整疊是 45）：門檻 16 整疊算值錢、每張算一件；被收走 2 張時只看剩下的 1 張（15）
+            const string Blank = "空白鑰匙卡";
+            List<SimItem> BlankStack() => ExchangeSim.ExpandStacks(new[] { I("blank_keycard", Blank, value: 45) }, new[] { ExchangeSim.StackCount("blank_keycard", 3, true) });
+            r = ExchangeSim.Run(BlankStack(), new List<SimBarter>());
+            Eq(PreviewText.ValuableList(hant, ExchangeSim.Valuables(r, 16, null)), $"{Blank}\u00A0×3", "值錢：一疊 3 張整疊 45，列 ×3");
+            var twoBlank = B("blank_barter", 1, "測試產出", Repeat(() => ById("blank_keycard", Blank), 2));
+            r = ExchangeSim.Run(BlankStack(), new[] { twoBlank });
+            Eq(r.Accepted.Count, 1, "值錢：一疊收走 2 張");
+            Eq(r.Cleared.Count, 1, "值錢：剩 1 張會被清掉");
+            Eq(Picked(r, 16, new HashSet<SimItem>()), "", "值錢：一疊被收走一部分時只看剩下的（15 不列）");
+
+            // 13. 清單的寫法：同名合併、照單件的價格由高到低（同價照垃圾桶的順序），3 種以內不寫件數
+            r = Clear(I("milk", "代乳", value: 16), I("crowbar", "撬棍", value: 90), I("cable", "線纜", value: 17), I("cable", "線纜", value: 17));
+            Eq(PreviewText.ValuableList(hant, ExchangeSim.Valuables(r, 16, null)), "撬棍、線纜\u00A0×2、代乳", "清單：3 種、照價格排、同名合併");
+            Eq(PreviewText.ValuableList(en, ExchangeSim.Valuables(r, 16, null)), "撬棍, 線纜\u00A0x2, 代乳", "清單（英文）：3 種不寫件數");
+            r = Clear(I("x1", "甲", value: 20), I("x2", "乙", value: 20), I("x3", "丙", value: 20));
+            Eq(PreviewText.ValuableList(hant, ExchangeSim.Valuables(r, 16, null)), "甲、乙、丙", "清單：同價照垃圾桶的順序");
+            // 4 種：中文、日文寫總數，其他語言寫剩下的；容器加總的用總和排
+            var box4 = I("beer_crate", "紅魔鬼啤酒箱", value: 1);
+            var four = new List<SimItem> { I("milk", "代乳", value: 16), box4, I("crowbar", "撬棍", value: 90), I("cable", "線纜", value: 17), I("cable", "線纜", value: 17), I("bandage", "繃帶", value: 18) };
+            four.AddRange(Enumerable.Range(0, 8).Select(_ => I("beer", "紅魔鬼啤酒", parent: box4, value: 10)));
+            r = ExchangeSim.Run(four, new List<SimBarter>());
+            var vals = ExchangeSim.Valuables(r, 16, null);
+            Eq(string.Join(",", vals.Select(v => v.Item.Name)), "代乳,紅魔鬼啤酒箱,撬棍,線纜,線纜,繃帶", "清單：挑出來的照垃圾桶的順序");
+            Eq(PreviewText.ValuableList(hant, vals), "撬棍、紅魔鬼啤酒箱、繃帶\u00A0等\u00A06\u00A0件", "清單：5 種列 3 種、中文寫總數（容器加總的照總和 80 排）");
+            Eq(PreviewText.ValuableList(L("zh"), vals), "撬棍、紅魔鬼啤酒箱、繃帶\u00A0等\u00A06\u00A0件", "清單（簡中）：寫總數");
+            Eq(PreviewText.ValuableList(en, vals), "撬棍, 紅魔鬼啤酒箱, 繃帶 and 3 more", "清單（英文）：寫剩下的件數");
+            r = Clear(I("a", "A", value: 40), I("b", "B", value: 30), I("b", "B", value: 30), I("c", "C", value: 20), I("d", "D", value: 16));
+            vals = ExchangeSim.Valuables(r, 16, null);
+            Eq(PreviewText.ValuableList(hant, vals), "A、B\u00A0×2、C\u00A0等\u00A05\u00A0件", "清單：4 種、總數含合併計數的");
+            Eq(PreviewText.ValuableList(en, vals), "A, B\u00A0x2, C and 1 more", "清單（英文）：4 種、剩下 1 件");
+            Eq(PreviewText.Fill(hant, hant.Valuables, PreviewText.ValuableList(hant, vals)), $"值錢的A、B\u00A0×2、C\u00A0等\u00A05\u00A0件{Z}會被清掉", "清單代進句子");
+            Eq(PreviewText.Fill(en, en.Valuables, PreviewText.ValuableList(en, vals)), "Valuables will be cleared: A, B\u00A0x2, C and 1 more", "清單代進句子（英文）");
+            // 同名的取最高的價格排（耐久不同）
+            r = Clear(I("a", "A", value: 30), I("k", "K", value: 20), I("k", "K", value: 50));
+            Eq(PreviewText.ValuableList(hant, ExchangeSim.Valuables(r, 16, null)), "K\u00A0×2、A", "清單：同名的照最高的價格排");
+            Check(PreviewText.ValuableList(hant, new List<SimValuable>()) == null && PreviewText.ValuableList(hant, null) == null, "清單：沒有東西是 null");
+            Eq(PreviewText.MaxValuableKinds, 3, "清單：最多列 3 種");
+            // fmt.more_count 不認得的值當 rest
+            var odd = L("en");
+            odd.MoreCount = "Total ";
+            Check(odd.MoreCountsTotal, "fmt.more_count：不分大小寫、去空白");
+            odd.MoreCount = "gesamt";
+            Check(!odd.MoreCountsTotal, "fmt.more_count：不認得的當 rest");
+            Eq(PreviewText.ValuableList(odd, vals), "A, B\u00A0x2, C and 1 more", "fmt.more_count：不認得的照剩下的件數寫");
+
+            // 14. 結束一天：紫字的順序（換來的、多放的、疊著的、差一點的）、第二行以後「也會」；值錢的那行上面有紫字時「也會」
+            Eq(PreviewText.Reminder(hant, null, null, null, false, new[] { "濾水器" }), $"差一點的{Z}濾水器{Z}今晚會被清掉", "提醒：只有差一點的");
+            Eq(PreviewText.Reminder(hant, new[] { "治安部物資箱" }, new[] { "彈藥", "彈藥" }, new[] { SecCard }, false, new[] { "濾水器", "濾水器" }),
+                $"交易所換來的{Z}治安部物資箱{Z}還在垃圾桶裡，今晚會被清掉\n多放的{Z}彈藥\u00A0×2\u00A0今晚也會被清掉（每晚只換一次）\n疊著的{Z}{SecCard}今晚也會被清掉（拆開再放）\n差一點的{Z}濾水器\u00A0×2\u00A0今晚也會被清掉",
+                "提醒：四種的順序與「也會」");
+            Eq(PreviewText.Reminder(en, null, null, null, false, new[] { "Water Filter" }), "Water Filter from incomplete trades will be cleared tonight", "提醒（英文）：只有差一點的");
+            Eq(PreviewText.Reminder(en, new[] { "Crate" }, null, null, false, new[] { "Water Filter" }).Split('\n')[1], "Water Filter from incomplete trades will also be cleared tonight",
+                "提醒（英文）：差一點的在第二行說 also");
+            r = Clear(I("crowbar", "撬棍", value: 30));
+            vals = ExchangeSim.Valuables(r, 16, null);
+            Eq(PreviewText.ValuablesReminder(hant, vals, false), $"值錢的{Z}撬棍{Z}今晚會被清掉", "提醒：值錢的（上面沒有紫字）");
+            Eq(PreviewText.ValuablesReminder(hant, vals, true), $"值錢的{Z}撬棍{Z}今晚也會被清掉", "提醒：值錢的（上面有紫字）");
+            Eq(PreviewText.ValuablesReminder(en, vals, false), "Valuables will be cleared tonight: 撬棍", "提醒（英文）：值錢的");
+            Eq(PreviewText.ValuablesReminder(en, vals, true), "Valuables will also be cleared tonight: 撬棍", "提醒（英文）：值錢的（also）");
+            Check(PreviewText.ValuablesReminder(hant, new List<SimValuable>(), true) == null, "提醒：沒有值錢的是 null");
+
+            // 16. 上鎖的箱子裡的東西不列進差一點的（玩家看不到裡面，箱子自己照價格列）；上面那行「N/M（還差…）」照舊
+            var lockBox = I("sec_box", "治安部物資箱", locked: true, value: 60);
+            r = ExchangeSim.Run(new[] { lockBox, I("water_filter", "濾水器", parent: lockBox, value: 40) }, new[] { Filter() });
+            Eq(r.Partial.Count, 1, "上鎖的箱子：裡面的濾水器照樣配到差一點");
+            Check(ExchangeSim.PartialCleared(r).Count == 0, "上鎖的箱子：裡面差一點的不列");
+            lines = PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r });
+            Eq(string.Join("|", lines.Skip(2).Select(l => l.Text)), $"濾水器\u00A01/3（還差\u00A02\u00A0個\u00A0→\u00A0全新濾水器）|值錢的{Z}治安部物資箱{Z}會被清掉",
+                "提示：上鎖的箱子裡差一點的不列，箱子照價格列，N/M 那行照舊");
+            // 結束一天：紫字沒有差一點的，值錢的列箱子（照 EndOfDayReminder.Collect 的組法）
+            var pc = ExchangeSim.PartialCleared(r);
+            Check(PreviewText.Reminder(hant, null, null, null, false, pc.Select(x => x.Name).ToList()) == null, "提醒：上鎖的箱子裡差一點的不列");
+            Eq(PreviewText.ValuablesReminder(hant, ExchangeSim.Valuables(r, 16, ExchangeSim.Listed(true, pc)), false), $"值錢的{Z}治安部物資箱{Z}今晚會被清掉", "提醒：箱子照價格列");
+            // 打開過的（Locked=false）照列
+            var openBox = I("sec_box", "治安部物資箱", value: 15);
+            var inOpen = I("water_filter", "濾水器", parent: openBox, value: 40);
+            r = ExchangeSim.Run(new[] { openBox, inOpen }, new[] { Filter() });
+            Check(ExchangeSim.PartialCleared(r).SequenceEqual(new[] { inOpen }), "打開過的箱子：裡面差一點的照列");
+            Eq(PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r }).Last().Text, $"差一點的{Z}濾水器{Z}會被清掉", "提示：打開過的箱子裡差一點的照列、值錢的不重複");
+            // 箱子裡一個、外面一個：只列外面的
+            lockBox = I("sec_box", "治安部物資箱", locked: true, value: 60);
+            var outFilter = I("water_filter", "濾水器", value: 40);
+            r = ExchangeSim.Run(new[] { lockBox, outFilter, I("water_filter", "濾水器", parent: lockBox, value: 40) }, new[] { Filter() });
+            Check(ExchangeSim.PartialCleared(r).SequenceEqual(new[] { outFilter }), "上鎖的箱子：箱子裡一個、外面一個，只列外面的");
+            lines = PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r });
+            Eq(string.Join("|", lines.Skip(3).Select(l => l.Text)), $"差一點的{Z}濾水器{Z}會被清掉|值錢的{Z}治安部物資箱{Z}會被清掉", "提示：只列外面的濾水器，箱子照價格列");
+
+            // 21. 結束一天的紫字四種（WillBeCleared）：換來的箱子還上鎖時只列箱子，裡面的（任何一層）不列、也不會跑到別行
+            var got = I("sec_box", "治安部物資箱", locked: true, value: 60);
+            var pouch = I("pouch", "小包", parent: got, value: 5);
+            var food = I("cat_bar", "貓咪巧克力棒", value: 15);
+            var myAmmo = Enumerable.Range(0, 3).Select(_ => I("ammo_10mm", "10毫米彈藥", value: 20)).ToList();
+            var myFilter = I("water_filter", "濾水器", value: 40);
+            var night = new List<SimItem> { got, food, pouch, I("taser", "電擊槍", parent: got, value: 200), I("ammo_10mm", "10毫米彈藥", parent: got, value: 20),
+                I("water_filter", "濾水器", parent: pouch, value: 40) };
+            var fresh = new HashSet<SimItem>(night); // 晚上放完產出後新出現的每一件都算換來的，箱子裡的也是（NightReport）
+            var all = myAmmo.Concat(new[] { myFilter }).Concat(night).ToList();
+            r = ExchangeSim.Run(all, new[] { Bullet(), Filter() });
+            Eq(string.Join(",", r.Accepted.Select(x => x.Barter.Id)), "bullet_barter", "紫字：彈藥成交、濾水器差一點");
+            var purple = ExchangeSim.WillBeCleared(r, fresh.Contains);
+            Eq(Names(purple.Outputs), "治安部物資箱,貓咪巧克力棒", "紫字：換來的箱子還上鎖時只列箱子");
+            Eq(Names(purple.Surplus), "10毫米彈藥", "紫字：多放的只有自己放的那個，箱子裡的不會跑過來");
+            Eq(Names(purple.Partial), "濾水器", "紫字：差一點的只有自己放的那個");
+            Check(purple.Partial.SequenceEqual(new[] { myFilter }), "紫字：差一點的是外面那個濾水器");
+            Eq(Picked(r, 16, ExchangeSim.Listed(true, purple.Outputs, purple.Surplus, purple.Stacked, purple.Partial)), "", "紫字：箱子裡值錢的不會跑到值錢的那行");
+            // 沒有上鎖（打開過）：裡面的照列
+            got.Locked = false;
+            r = ExchangeSim.Run(all, new[] { Bullet(), Filter() });
+            Eq(Names(ExchangeSim.WillBeCleared(r, fresh.Contains).Outputs), "治安部物資箱,貓咪巧克力棒,小包,電擊槍,10毫米彈藥,濾水器", "紫字：打開過的箱子裡的照列");
+            got.Locked = true;
+            // 沒有換來的：全部照多放的、差一點的列；會被收走的、清潔服務不清的不算
+            r = ExchangeSim.Run(myAmmo.Concat(new[] { myFilter }).ToList(), new[] { Bullet(), Filter() });
+            purple = ExchangeSim.WillBeCleared(r, _ => false);
+            Eq($"{Names(purple.Outputs)}|{Names(purple.Surplus)}|{Names(purple.Partial)}", "|10毫米彈藥|濾水器", "紫字：沒有換來的");
+            r = ExchangeSim.Run(new[] { I("sec_box", "治安部物資箱", locked: true, kept: true), I("ammo_10mm", "10毫米彈藥"), I("ammo_10mm", "10毫米彈藥") }, new[] { Bullet() });
+            Eq(Names(ExchangeSim.WillBeCleared(r, _ => true).Outputs), "", "紫字：換來的會留著或又被收走的不列");
+            // 疊著換不到的：會被清掉的才列，換來的只列在換來的
+            var s1 = I("b", "乙");
+            var s2 = I("c", "丙");
+            var s3 = I("d", "丁");
+            var stackRes = new SimResult();
+            stackRes.Cleared.AddRange(new[] { s1, s2 });
+            stackRes.StackBlocked.Add(new SimStackBlocked { Barter = Filter(), Items = new List<SimItem> { s1, s2, s3 } });
+            purple = ExchangeSim.WillBeCleared(stackRes, x => x == s2);
+            Eq($"{Names(purple.Outputs)}|{Names(purple.Stacked)}", "丙|乙", "紫字：疊著換不到的，留著的與換來的不列");
+            var none = ExchangeSim.WillBeCleared(null, _ => true);
+            Check(none.Outputs.Count + none.Surplus.Count + none.Stacked.Count + none.Partial.Count == 0, "紫字：沒有結果時是空的");
+
+            // 17. 跟著被收走的容器不見：走私者暗格成交，裡面貴的照列，暗格的名稱與裡面便宜的（加起來也到門檻）不列
+            var sBay = I("smuggler_bay", "走私者暗格", value: 100);
+            var gone = new List<SimItem> { sBay };
+            gone.AddRange(Enumerable.Range(0, 8).Select(_ => I("pink_injector", "奧克西莫注射器")));
+            gone.Add(I("gold", "金條", parent: sBay, value: 900));
+            gone.AddRange(Enumerable.Range(0, 4).Select(_ => I("scrap", "廢金屬", parent: sBay, value: 5)));
+            r = ExchangeSim.Run(gone, new[] { Smuggler() });
+            Eq(string.Join(",", Ids(r.Accepted)), "smuggler_barter", "跟著容器不見：走私者暗格成交");
+            Eq(r.Cleared.Count, 5, "跟著容器不見：裡面 5 件跟著不見");
+            Eq(Picked(r, 16), "金條=900", "值錢：跟著容器不見的只列貴的，不列暗格、不加總便宜的");
+
+            // 18. 容器已經列在別行（差一點的走私者暗格）：裡面便宜的不提（加起來到門檻也一樣），貴的照列，暗格不重複
+            sBay = I("smuggler_bay", "走私者暗格", value: 100);
+            var part = new List<SimItem> { sBay, I("pink_injector", "奧克西莫注射器"), I("pink_injector", "奧克西莫注射器"),
+                I("gold", "金條", parent: sBay, value: 900) };
+            part.AddRange(Enumerable.Range(0, 4).Select(_ => I("scrap", "廢金屬", parent: sBay, value: 5)));
+            r = ExchangeSim.Run(part, new[] { Smuggler() });
+            Check(ExchangeSim.PartialCleared(r).Contains(sBay), "容器已列在別行：暗格是差一點的");
+            lines = PreviewText.Tooltip(hant, new PreviewInput { JanitorialOn = true, Result = r });
+            Eq(lines.Last().Text, $"值錢的{Z}金條{Z}會被清掉", "提示：差一點的暗格裡便宜的不提、貴的照列、暗格不重複");
+            Eq(Picked(r, 16, ExchangeSim.Listed(true, ExchangeSim.PartialCleared(r))), "金條=900", "值錢：容器已列在別行時只列裡面貴的");
+
+            // 19. 一疊卡只有一部分在 listed（例如多放 1 張）：只加總剩下的
+            List<SimItem> Stack3(long total) => ExchangeSim.ExpandStacks(new[] { I("blank_keycard", Blank, value: total) }, new[] { 3 });
+            var st3 = Stack3(45);
+            r = ExchangeSim.Run(st3, new List<SimBarter>());
+            Eq(Picked(r, 16, new HashSet<SimItem> { st3[2] }), $"{Blank}=15,{Blank}=15", "值錢：一疊扣掉 1 張，剩 30 照列 2 張");
+            Eq(Picked(r, 16, new HashSet<SimItem> { st3[1], st3[2] }), "", "值錢：一疊扣掉 2 張，剩 15 不列（不把扣掉的算進去）");
+
+            // 20. 一疊便宜的卡裝在容器裡：整疊不到門檻時算進容器加總
+            var holder = I("card_case", "卡夾", value: 1);
+            var inCase = new List<SimItem> { holder, I("note", "便條", parent: holder, value: 5) };
+            inCase.AddRange(ExchangeSim.ExpandStacks(new[] { I("blank_keycard", Blank, parent: holder, value: 12) }, new[] { 3 }));
+            r = ExchangeSim.Run(inCase, new List<SimBarter>());
+            Eq(Picked(r, 16), "卡夾=17", "值錢：容器裡一疊 12 的卡＋便條 5，列容器");
+
+            // 15. 提示的行序：成交 → 差一點 → 多放的 → 差一點的會被清掉 → 值錢的 → 空一行、本週促銷 → mod 標示
+            r = ExchangeSim.Run(new[] { I("ammo_a", "彈藥"), I("ammo_b", "彈藥"), I("ammo_c", "彈藥"), I("water_filter", "濾水器"), I("crowbar", "撬棍", value: 30) },
+                new[] { Bullet(), Filter() });
+            var full = PreviewText.TooltipFull(hant, new PreviewInput { JanitorialOn = true, Result = r }, new List<SimBarter> { Filter() });
+            Eq(string.Join(",", full.Select(l => l.Tone)), "Header,Good,Partial,Warn,Warn,Warn,Blank,Header,Normal,Dim", "提示：整份的行序");
+            Check(full[4].Text.StartsWith("差一點的") && full[5].Text.StartsWith("值錢的"), "提示：差一點的在值錢的前面");
+        }
 
         /// <summary>
         /// 走私者暗格（改進）防呆（ExchangeSim.BayTaken、PreviewText.BayWarning）：暗格裡上鎖的箱子、機器裡的東西今晚會被交易所收走，
@@ -2295,7 +2645,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(Text(en, r).Split('|')[2], "Extra 乙彈 will be cleared (no trades left)", "文字（英文）：多放的（no trades left）");
             r = ExchangeSim.Run(ammo, new List<SimBarter> { Bullet() });
             Eq(Text(s, r).Split('|')[2], $"多放的{Z}乙彈{Z}會被清掉（每晚只換一次）", "文字：沒裝照舊（每晚只換一次）");
-            // 其餘會被清掉的件數照舊，疊著換不到的算在裡面
+            // 疊著換不到的會被清掉，但已經有自己那行，值錢的那行不重複列
 
             // 本週促銷的標題：裝了寫每晚的次數
             var week = new List<SimBarter> { SecCrate() };
@@ -2314,14 +2664,16 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(PreviewText.Promos(s, week, NT(promo: 25))[0].Text, $"本週促銷（每晚{Nb}20{Nb}次）", "文字：本週促銷的次數也夾在 20");
             Eq(PreviewText.Promos(s, week)[0].Text, "本週促銷", "文字：Promos 不給規則照舊");
 
-            // 疊著換不到：每筆一行橘字，件數照舊算在「會被清掉」裡
-            r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, true), new List<SimBarter> { SecCrate() }, NT());
-            Eq(Text(s, r), $"地下交易所・今晚|沒有可換的|疊著的{Z}{SecCard}{Nb}×3{Nb}換不到（拆開再放）|垃圾桶裡的{Nb}3{Nb}件會被清掉", "文字：疊著換不到");
-            Eq(Tones(s, r), "Header,Normal,Warn,Warn", "文字：疊著換不到是橘色");
+            // 疊著換不到：每筆一行橘字；值錢的那行不重複列它們
+            var secStack = Stack("sec_keycard", SecCard, 3, true);
+            foreach (var x in secStack) x.Value = 30;
+            r = ExchangeSim.Run(secStack, new List<SimBarter> { SecCrate() }, NT());
+            Eq(Text(s, r), $"地下交易所・今晚|沒有可換的|疊著的{Z}{SecCard}{Nb}×3{Nb}換不到（拆開再放）", "文字：疊著換不到（值錢也不重複列）");
+            Eq(Tones(s, r), "Header,Normal,Warn", "文字：疊著換不到是橘色");
             r = ExchangeSim.Run(Stack("sec_keycard", "Disposable Keycard (Security)", 3, true), new List<SimBarter> { enCrate }, NT());
             Eq(Text(en, r).Split('|')[2], $"Stacked Disposable Keycard (Security){Nb}x3 can't be traded (unstack them first)", "文字（英文）：疊著換不到");
             r = ExchangeSim.Run(Stack("cmd_keycard", CmdCard, 3, true), new List<SimBarter> { CmdBarter() }, NT(regular: 3));
-            Eq(Text(s, r), $"地下交易所・今晚|{CmdCard}{arrow}隨機鑰匙卡{Nb}×2|疊著的{Z}{CmdCard}{Nb}×2{Nb}換不到（拆開再放）|其餘{Nb}2{Nb}件會被清掉", "文字：一疊指揮卡換 1 次、剩的疊著換不到");
+            Eq(Text(s, r), $"地下交易所・今晚|{CmdCard}{arrow}隨機鑰匙卡{Nb}×2|疊著的{Z}{CmdCard}{Nb}×2{Nb}換不到（拆開再放）", "文字：一疊指揮卡換 1 次、剩的疊著換不到");
             // 沒用清潔服務時灰色
             var off = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = false, Result = r });
             Check(off.Where(l => l.Text.StartsWith("疊著的")).All(l => l.Tone == Tone.Dim), "文字：沒用清潔服務時疊著換不到也變灰");
@@ -2404,7 +2756,8 @@ namespace ProbablyStolenExchangePreview.Verify
                     $"csv：{lang} 的 cfg.reminder_tip 拿掉了每晚一次");
             }
             Check(Tables["es"]["cfg.list_warning_tip"].Contains("en la directiva del mercado clandestino"), "csv：西文 cfg.list_warning_tip 句中的遊戲名詞改小寫");
-            Eq(L("en").CfgReminderTip, "On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, or extra items the Exchange won't take", "csv：英文 cfg.reminder_tip");
+            // 2.8.0 補上差一點的
+            Eq(L("en").CfgReminderTip, "On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, extra items the Exchange won't take, or items from incomplete trades", "csv：英文 cfg.reminder_tip");
             Check(L("en").SurplusLineNightly.All(c => c < 128) && L("en").StackedBlocked.All(c => c < 128) && L("en").PromoHeaderNightly.All(c => c < 128),
                 "csv：英文的新字串只用 ASCII（正式版英文字型缺符號）");
         }
@@ -2431,7 +2784,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(r.Surplus().Count, 0, "沒用完次數 A：剩的不算多放");
             Check(!r.Exhausted.Contains(r.Accepted[0].Barter), "沒用完次數 A：不算用完次數");
             Eq(Note(r), IndicatorState.Ready, "沒用完次數 A：紙條是可交易、不是多放了");
-            Eq(Text(s, r), $"地下交易所・今晚|暗格、針{Nb}×8{arrow}走私者暗格（改進）＋隨機附贈|smuggler_bay{Nb}0/1、pink_injector{Nb}8/8（還差{Nb}1{Nb}個{arrow}走私者暗格（改進）＋隨機附贈）|其餘{Nb}12{Nb}件會被清掉（含差一點的{Z}針{Nb}×8）",
+            Eq(Text(s, r), $"地下交易所・今晚|暗格、針{Nb}×8{arrow}走私者暗格（改進）＋隨機附贈|smuggler_bay{Nb}0/1、pink_injector{Nb}8/8（還差{Nb}1{Nb}個{arrow}走私者暗格（改進）＋隨機附贈）|差一點的{Z}針{Nb}×8{Nb}會被清掉",
                 "沒用完次數 A：提示沒有「次數用完」");
             // 對照：常駐 1 次時剩的 12 支是多放的（次數用完）
             r = ExchangeSim.Run(items, new List<SimBarter> { Smuggler() }, NT(regular: 1));
@@ -2447,7 +2800,7 @@ namespace ProbablyStolenExchangePreview.Verify
             Eq(Names(r.Cleared), "種5,種6,種7,種8,種9", "沒用完次數 B：剩 5 顆跟著包不見");
             Eq(r.Surplus().Count, 0, "沒用完次數 B：跟著包不見的不算多放");
             Eq(Note(r), IndicatorState.Ready, "沒用完次數 B：紙條是可交易");
-            Eq(Text(s, r), $"地下交易所・今晚|種子包、種1、種2、種3、種4{arrow}能量電池|其餘{Nb}5{Nb}件會被清掉", "沒用完次數 B：提示沒有「次數用完」");
+            Eq(Text(s, r), $"地下交易所・今晚|種子包、種1、種2、種3、種4{arrow}能量電池", "沒用完次數 B：提示沒有「次數用完」");
             // 對照：促銷 1 次時跟著包不見的 5 顆是種子那筆多放的
             r = ExchangeSim.Run(items, new List<SimBarter> { P(Seed()) }, NT(promo: 1));
             Eq(r.Accepted[0].Surplus.Count, 5, "沒用完次數 B（對照）：促銷 1 次時跟著包不見的是多放的");
@@ -2505,7 +2858,7 @@ namespace ProbablyStolenExchangePreview.Verify
             // 同一筆既成交又差一點：普通夢塵 5 瓶、常駐 3 次 → 換 2 次＋差一點 1/2
             r = ExchangeSim.Run(new[] { 50.0, 50, 70, 70, 40 }.Select(x => I("dream_dust", "一小瓶「夢塵」", purity: x)).ToList(), new List<SimBarter> { DreamDust() }, NT(regular: 3));
             Check(r.Accepted.Count == 2 && r.Partial.Count == 1 && r.Surplus().Count == 0, "夢塵 5 瓶、常駐 3 次：換 2 次、差一點");
-            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×4{arrow}隨機合法商品{Nb}×2（純度合計最低{Nb}100，120{Nb}以上更好）|dream_dust{Nb}1/2（還差{Nb}1{Nb}個{arrow}隨機合法商品）|其餘{Nb}1{Nb}件會被清掉（含差一點的{Z}一小瓶「夢塵」）",
+            Eq(Text(s, r), $"地下交易所・今晚|一小瓶「夢塵」{Nb}×4{arrow}隨機合法商品{Nb}×2（純度合計最低{Nb}100，120{Nb}以上更好）|dream_dust{Nb}1/2（還差{Nb}1{Nb}個{arrow}隨機合法商品）|差一點的{Z}一小瓶「夢塵」會被清掉",
                 "夢塵 5 瓶、常駐 3 次：提示");
             Eq(Tones(r), "Header,Good,Partial,Warn", "夢塵 5 瓶、常駐 3 次：提示的顏色");
         }
@@ -2878,7 +3231,7 @@ namespace ProbablyStolenExchangePreview.Verify
             var r = Run102(N("med_keycard", MedCard, 3).Append(H("LOCK_ID_COMMAND=2")).ToList(), new[] { Cmd101(), Med101() });
             var lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r, LockName = LockNameHant });
             Eq(string.Join("|", lines.Select(l => l.Text)),
-                $"地下交易所・今晚|{Hacked}[扣{Z}指揮]{arrow}隨機鑰匙卡{Nb}×2|{MedCard}{Nb}3/4（還差{Nb}1{Nb}個{arrow}醫療艙物資箱）|其餘{Nb}3{Nb}件會被清掉（含差一點的{Z}{MedCard}{Nb}×3）",
+                $"地下交易所・今晚|{Hacked}[扣{Z}指揮]{arrow}隨機鑰匙卡{Nb}×2|{MedCard}{Nb}3/4（還差{Nb}1{Nb}個{arrow}醫療艙物資箱）|差一點的{Z}{MedCard}{Nb}×3{Nb}會被清掉",
                 "102 文字：指揮只付指揮那筆，醫療差一點、3 張會被清掉");
 
             Eq(PreviewText.Report(s, new[]
@@ -2963,8 +3316,8 @@ namespace ProbablyStolenExchangePreview.Verify
             r = ExchangeSim.Run(Stack("sec_keycard", SecCard, 3, true).Concat(new[] { H("LOCK_ID_SEC=3") }).ToList(), new List<SimBarter> { Sec101() }, nt, true);
             var lines = PreviewText.Tooltip(s, new PreviewInput { JanitorialOn = true, Result = r }).Select(l => l.Text).ToList();
             int hackedAt = lines.FindIndex(t => t.StartsWith(Hacked));
-            Check(hackedAt > 0 && lines[hackedAt - 1].StartsWith("疊著的") && lines.Last().StartsWith("垃圾桶裡的"),
-                $"101 文字：加次那行緊接在疊著換不到之後、會被清掉的件數之前（{string.Join(" / ", lines)}）");
+            Check(hackedAt > 0 && lines[hackedAt - 1].StartsWith("疊著的") && hackedAt == lines.Count - 1,
+                $"101 文字：加次那行緊接在疊著換不到之後，疊著的不再列進會被清掉（{string.Join(" / ", lines)}）");
 
             // 英文的新字串只用 ASCII（正式版英文字型缺符號）
             Check(en.HackedPaid.All(c => c < 128) && en.HackedNightly.All(c => c < 128), "101 文字：英文的新字串只用 ASCII");

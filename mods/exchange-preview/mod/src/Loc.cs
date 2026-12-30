@@ -11,7 +11,7 @@ namespace ProbablyStolenExchangePreview
     ///    遊戲維持英文跑一輪就涵蓋全部西文的版面（它們共用同一個字型）。
     /// 2. 遊戲是中文、繁中 mod（dbfoxtw.zh-hant）有跑、zh-Hant.csv 有這個 key：用手寫的繁中。
     /// 3. 其他：遊戲的 GetLocalized（目前語言的 csv，沒有就英文，再沒有回傳 key 並警告一次）。
-    /// 有數量的字串用 <see cref="Plural"/>（csv 拆成「key.one」「key.other」這類字形）。
+    /// 2.8.0 起沒有要照數字挑單複數的字串了（「其餘 N 件」拿掉了），簡易待辦的 Plural 不抄；挑字形的規則還留在共用寫法的 LocPick。
     /// Strings.Build 取的是原字（不帶參數），代入由 PreviewText 自己做（要在名稱旁補空白、零寬空白）。
     /// 讀 ModLoader.Mods 與 LoadedMod 是直接呼叫載入器的公開成員，不是反射，不必宣告權限（偵測繁中 mod 本來就這樣讀）。
     /// </summary>
@@ -61,52 +61,6 @@ namespace ProbablyStolenExchangePreview
                 _failed = true;
             }
             return ModHelper.GetLocalized(ExchangePreviewMod.ModId, key, args);
-        }
-
-        /// <summary>
-        /// 有數量的字串：照 n 挑這個語言的單複數字形（LocPick.PluralCategory），csv 的 key 是「key.字形」。
-        /// 1. 最長字串模式：en、de、fr、es、ru、pl 各自照自己的規則挑字形，再比最寬的。
-        /// 2. 遊戲是中文、繁中 mod 有跑、zh-Hant.csv 有「key.other」：用手寫的繁中。
-        /// 3. 目前語言的 csv 有那個字形：用它。
-        /// 4. 都沒有：用英文的字形（遊戲的 GetLocalized 查「key.英文的字形」：目前語言沒有就用 en.csv）。
-        /// args 照 Get 代入（n 通常也在 args 裡，由呼叫的人自己傳）。
-        /// </summary>
-        internal static string Plural(string key, int n, params object[] args)
-        {
-            try
-            {
-                var self = Self();
-                if (self != null)
-                {
-                    if (Longest())
-                    {
-                        var texts = new Dictionary<string, string>();
-                        foreach (var lang in LocPick.Western)
-                            if (self.Localization.TryGetValue(lang, out var table)
-                                && table.TryGetValue(LocPick.PluralKey(key, LocPick.PluralCategory(lang, n)), out var v)) texts[lang] = v;
-                        var pick = LocPick.Widest(texts, Width);
-                        if (pick != null)
-                        {
-                            if (ExchangePreviewMod.Debug && _loggedPicks.Add(key + "#" + LocPick.PluralCategory(pick, n))) ExchangePreviewMod.Log.Msg($"最長字串：{key}（{n}）→ {pick}");
-                            return LocPick.Format(texts[pick], args);
-                        }
-                    }
-                    string code = LocHelper.GetCurrentLocaleCode();
-                    string zh = null;
-                    bool zhLocale = code != null && code.StartsWith("zh", StringComparison.Ordinal);
-                    bool hasZh = zhLocale && self.Localization.TryGetValue(ZhHantFile, out var zt)
-                        && zt.TryGetValue(LocPick.PluralKey(key, "other"), out zh);
-                    if (LocPick.UseZhHant(code, zhLocale && ModRunning(ZhHantModId), hasZh)) return LocPick.Format(zh, args);
-                    if (code != null && self.Localization.TryGetValue(code, out var cur)
-                        && cur.TryGetValue(LocPick.PluralKey(key, LocPick.PluralCategory(code, n)), out var text)) return LocPick.Format(text, args);
-                }
-            }
-            catch (Exception e)
-            {
-                if (!_failed) ExchangePreviewMod.Log.Warning($"取介面字串 {key}（{n}）時出錯，改用遊戲的查法（只記這一次）：{e.Message}");
-                _failed = true;
-            }
-            return ModHelper.GetLocalized(ExchangePreviewMod.ModId, LocPick.PluralKey(key, LocPick.PluralCategory("en", n)), args);
         }
 
         /// <summary>

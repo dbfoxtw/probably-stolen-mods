@@ -11,7 +11,8 @@ namespace ProbablyStolenExchangePreview
     /// 結束一天的畫面（EndOfDayUIManager）：清潔服務有勾、垃圾桶裡還有交易所換來的東西時，
     /// 在清潔服務那一列正下方加一行紫色小字。只提醒交易所換來的（用物品編號分辨），玩家自己丟的雜物不提醒；
     /// 例外是多放的（每晚只成交一次，多的會被清掉），那是玩家想拿去換的，另起一行提醒；
-    /// 裝了地下交易所加次時還有疊著換不到的鑰匙卡（加次 mod 把一疊算一件），也是玩家想拿去換的，再起一行。
+    /// 裝了地下交易所加次時還有疊著換不到的鑰匙卡（加次 mod 把一疊算一件），也是玩家想拿去換的，再起一行；
+    /// 2.8.0 起差一點的那幾筆配到的也一行（不看價格）。這四種都歸「交易所東西的提醒」管。
     ///
     /// 掛在 RefreshUI 之後（攔截在 Patches.cs）：打開畫面（InitUI）與切換勾選（OnToggled）都會呼叫它。
     /// 正式版的結束一天改成平板（TabletUI）：服務列表是 frame.content 底下一列一列的 RowRoot（高 30、靠 LayoutElement 排），
@@ -19,9 +20,13 @@ namespace ProbablyStolenExchangePreview
     /// 插在清潔服務那一列後面、高度照字的行數算，下面的列由版面自己往下推（Demo 時要照字和列的錯位換算位置，這裡不用）。
     /// 顏色、字級（名稱的 0.8 倍）照 Demo；平板上的位置要實機再看。
     ///
-    /// 2.6.0 起同一列多一行橘字：走私者暗格（改進）防呆，暗格裡上鎖的箱子、機器裡的東西今晚會被交易所收走時提醒。
-    /// 設定和上面的提醒各管各的（Settings.BayWarning），模擬只跑一次、兩種一起算；橘字是同一列裡的第二個字，放在紫字下面，
-    /// 只有防呆時紫字藏起來、橘字放在最上面。
+    /// 同一列有三段字，由上往下：
+    /// 1. 紫字：上面那四種（Settings.EndOfDayReminder）。
+    /// 2. 橘字：今晚會被清掉的值錢東西（2.8.0，Settings.ValuablesReminder）。紫的混在一起不顯眼，所以用和防呆同一個橘色。
+    ///    已經列在紫字的不重複，但只扣掉真的會顯示的：交易所東西的提醒關掉時紫字不出現，就照價格列。上面有紫字時說「也會」。
+    ///    交易所還沒解鎖、被禁止交易時也提醒（清潔服務照樣清；句子不提交易所，不爆雷）。
+    /// 3. 橘字：走私者暗格（改進）防呆（2.6.0，Settings.BayWarning），暗格裡上鎖的箱子、機器裡的東西今晚會被交易所收走時提醒。
+    /// 三個設定各管各的，模擬只跑一次、一起算；沒有的那段藏起來，下面的往上補（Place）。清潔服務沒解鎖或沒勾時整列不顯示。
     /// </summary>
     static class EndOfDayReminder
     {
@@ -36,13 +41,13 @@ namespace ProbablyStolenExchangePreview
         /// <summary>字的上下各留的空隙。</summary>
         const float Gap = 2f;
         static readonly Color Purple = new Color(0x6E / 255f, 0x3F / 255f, 0x78 / 255f);
-        /// <summary>走私者暗格（改進）防呆的顏色：遊戲的 Orange（看示意圖選的）。</summary>
+        /// <summary>值錢的東西與走私者暗格（改進）防呆的顏色：遊戲的 Orange（看示意圖選的）。</summary>
         static readonly Color Orange = new Color(0xAD / 255f, 0x61 / 255f, 0x07 / 255f);
 
         /// <summary>提醒那一列與它接在哪一列後面。InitUI 重建服務列時會把舊的列（包括這一列）排進 Destroy，清潔服務那一列換了新物件就重建。</summary>
         static GameObject _row;
-        /// <summary>紫字（結束一天的提醒）與橘字（走私者暗格（改進）防呆），都在 _row 底下。</summary>
-        static TextMeshProUGUI _text, _bayText;
+        /// <summary>紫字（交易所東西的提醒）、橘字（值錢的東西）、橘字（走私者暗格（改進）防呆），都在 _row 底下。</summary>
+        static TextMeshProUGUI _text, _valText, _bayText;
         static Transform _anchor;
 
         // 由遊戲那邊呼叫（攔截），例外不能丟回去
@@ -64,22 +69,22 @@ namespace ProbablyStolenExchangePreview
                 UnityEngine.Object.Destroy(_row);
                 _row = null;
                 _text = null;
+                _valText = null;
                 _bayText = null;
             }
 
-            var outputs = new List<string>();
-            var surplus = new List<string>();
-            var stacked = new List<string>();
-            var bay = new List<(string Container, IEnumerable<string> Items)>();
-            bool reminderOn = Settings.EndOfDayReminder, bayOn = Settings.BayWarning;
-            bool nightly = false;
-            // 模擬只跑一次，兩種要提醒的一起算
-            if (reminderOn || bayOn) nightly = Collect(reminderOn, bayOn, outputs, surplus, stacked, bay);
+            var c = new Collected();
+            bool reminderOn = Settings.EndOfDayReminder, valOn = Settings.ValuablesReminder, bayOn = Settings.BayWarning;
+            // 模擬只跑一次，三種要提醒的一起算
+            if (reminderOn || valOn || bayOn) Collect(reminderOn, valOn, bayOn, Settings.ValuablesMinValue, c);
             var s = GameState.S;
-            var text = reminderOn ? PreviewText.Reminder(s, outputs, surplus, stacked, nightly) : null;
-            var bayText = bayOn ? PreviewText.BayWarning(s, bay) : null;
+            var text = reminderOn
+                ? PreviewText.Reminder(s, Names(c.Purple.Outputs), Names(c.Purple.Surplus), Names(c.Purple.Stacked), c.Nightly, Names(c.Purple.Partial))
+                : null;
+            var valText = valOn ? PreviewText.ValuablesReminder(s, c.Valuables, text != null) : null;
+            var bayText = bayOn ? PreviewText.BayWarning(s, c.Bay) : null;
             var jan = StoreService.GetJanitorialService();
-            bool show = janRow != null && (text != null || bayText != null) && jan != null && jan.unlocked && jan.isUsing;
+            bool show = janRow != null && (text != null || valText != null || bayText != null) && jan != null && jan.unlocked && jan.isUsing;
             if (!show)
             {
                 if (_row != null && _row.activeSelf)
@@ -92,7 +97,7 @@ namespace ProbablyStolenExchangePreview
 
             float x = NameX + Indent;
             float width = RightEdge - x;
-            if (_row == null || _text == null || _bayText == null)
+            if (_row == null || _text == null || _valText == null || _bayText == null)
             {
                 if (_row != null) UnityEngine.Object.Destroy(_row);
                 // 和遊戲的服務列同一套做法：RowRoot 建一列（帶 LayoutElement），NewText 建字（依語言換字型的元件也一起掛上）
@@ -100,7 +105,11 @@ namespace ProbablyStolenExchangePreview
                 _text = TabletUI.NewText(frame, root, "Text", x, Gap, width, 30f, FontLoader.FontRole.Noto_Sans, NameSize * FontScale,
                                          Purple, TextAlignmentOptions.TopLeft, wrap: true);
                 _text.richText = false; // 物品名稱照原樣顯示
-                // 走私者暗格（改進）防呆：同一列的第二個字，位置在 Place 時才定
+                // 值錢的東西：同一列的第二段字（橘色，和防呆同色），位置在 Place 時才定
+                _valText = TabletUI.NewText(frame, root, "Valuables", x, Gap, width, 30f, FontLoader.FontRole.Noto_Sans, NameSize * FontScale,
+                                            Orange, TextAlignmentOptions.TopLeft, wrap: true);
+                _valText.richText = false;
+                // 走私者暗格（改進）防呆：同一列的第三段字，位置在 Place 時才定
                 _bayText = TabletUI.NewText(frame, root, "BayWarning", x, Gap, width, 30f, FontLoader.FontRole.Noto_Sans, NameSize * FontScale,
                                             Orange, TextAlignmentOptions.TopLeft, wrap: true);
                 _bayText.richText = false;
@@ -114,9 +123,10 @@ namespace ProbablyStolenExchangePreview
             // 先打開列再放字、量：取消勾清潔服務時列藏起來過，在沒打開的上層底下量字不保險
             // （遊戲的 TabletUI.MeasureWidth 遇到這種情形會警告寬度會錯；審查時提的）
             _row.SetActive(true);
-            // 紫字在上、橘字在下；沒有的那個藏起來，下一個往上補。列高＝看得到的字高加總＋上下空隙
+            // 紫字、值錢的橘字、防呆的橘字由上往下；沒有的藏起來，下一個往上補。列高＝看得到的字高加總＋上下空隙
             float y = Gap;
             float textH = Place(_text, text, x, ref y, width);
+            float valH = Place(_valText, valText, x, ref y, width);
             float bayH = Place(_bayText, bayText, x, ref y, width);
             float h = y + Gap;
             var rt = _row.GetComponent<RectTransform>();
@@ -129,7 +139,7 @@ namespace ProbablyStolenExchangePreview
             }
             Rebuild(content);
             if (ExchangePreviewMod.Debug)
-                ExchangePreviewMod.Log.Msg($"結束一天的提醒：「{text}」字高 {textH:0}；暗格防呆：「{bayText}」字高 {bayH:0}；x {x:0} 寬 {width:0} 列高 {h:0}（第 {_row.transform.GetSiblingIndex()} 列，清潔服務在第 {el} 列）");
+                ExchangePreviewMod.Log.Msg($"結束一天的提醒：「{text}」字高 {textH:0}；值錢的：「{valText}」字高 {valH:0}；暗格防呆：「{bayText}」字高 {bayH:0}；x {x:0} 寬 {width:0} 列高 {h:0}（第 {_row.transform.GetSiblingIndex()} 列，清潔服務在第 {el} 列）");
         }
 
         /// <summary>
@@ -168,42 +178,49 @@ namespace ProbablyStolenExchangePreview
             return null;
         }
 
+        /// <summary>Collect 收集到的：紫字那四種、值錢的、暗格防呆的分組，與這次是不是照加次 mod 的規則算的（多放那句要寫「次數用完」）。</summary>
+        sealed class Collected
+        {
+            public SimReminder Purple = new SimReminder();
+            public List<SimValuable> Valuables = new List<SimValuable>();
+            public readonly List<(string Container, IEnumerable<string> Items)> Bay = new List<(string Container, IEnumerable<string> Items)>();
+            public bool Nightly;
+        }
+
+        static List<string> Names(List<SimItem> items) => items.Select(x => x.Name).ToList();
+
         /// <summary>
-        /// 模擬今晚一次，收集要提醒的：reminder 是結束一天的提醒那三種（WillBeCleared），bay 是走私者暗格（改進）防呆
+        /// 模擬今晚一次，收集要提醒的：reminder 是交易所東西的提醒那四種（WillBeCleared），valuables 是值錢的東西
+        /// （門檻 min，ExchangeSim.Valuables），bay 是走私者暗格（改進）防呆
         /// （暗格裡上鎖的箱子、機器裡今晚會被交易所收走的東西，照容器分組；ExchangeSim.BayTaken）。
-        /// 回傳這次是不是照加次 mod 的規則算的（多放那句要寫「次數用完」）。取不到垃圾桶時什麼都不加、回傳 false。
+        /// 交易所還沒解鎖、被禁止交易時模擬照樣跑（ExchangeReader.Run 不給交換，只算清潔服務會清掉哪些），值錢的照樣算。
+        /// 取不到垃圾桶時什麼都不加。
         /// </summary>
-        static bool Collect(bool reminder, bool bay, List<string> outputs, List<string> surplus, List<string> stacked,
-            List<(string Container, IEnumerable<string> Items)> bayGroups)
+        static void Collect(bool reminder, bool valuables, bool bay, int min, Collected c)
         {
             var st = ExchangeReader.ReadState();
             var result = ExchangeReader.Simulate(st, GameState.S, out var items);
-            if (result == null) return false;
+            if (result == null) return;
+            c.Nightly = result.Nightly != null;
             if (bay)
                 foreach (var g in ExchangeSim.BayTaken(result, items))
-                    bayGroups.Add((g.Container.Name, g.Items.Select(x => x.Name).ToList()));
-            if (reminder) WillBeCleared(result, outputs, surplus, stacked);
-            return result.Nightly != null;
+                    c.Bay.Add((g.Container.Name, g.Items.Select(x => x.Name).ToList()));
+            if (reminder) c.Purple = WillBeCleared(result);
+            // 已經列在紫字的不重複；交易所東西的提醒關掉時紫字不出現，一件都不扣、照價格列（ExchangeSim.Listed）
+            if (valuables)
+                c.Valuables = ExchangeSim.Valuables(result, min, ExchangeSim.Listed(reminder, c.Purple.Outputs, c.Purple.Surplus, c.Purple.Stacked, c.Purple.Partial));
         }
 
         /// <summary>
-        /// 今晚真的會被清掉、要提醒的東西（名稱照目前的語言重新取），照模擬的「會被清掉」過濾：
-        /// 會被交易所收走去換別的、或是清潔服務不清的（危險廢棄物、走私者暗格（改進）與裡面的東西，哪些算照 ExchangeReader.KeptInTrash）都不算。
-        /// - outputs：交易所換來、還在垃圾桶裡的（拿出來過的不算）。
-        /// - surplus：多放的；交易所換來的已經列在 outputs，不重複。
-        /// - stacked：地下交易所加次的件數算法擋住、今晚會被清掉的疊著的卡（SimResult.StackBlocked）；交易所換來的不重複。
+        /// 交易所東西的提醒那四種（ExchangeSim.WillBeCleared）。交易所換來的用物品編號認（SlotRecord.Tracked），白天拿出來過的不算；
+        /// 名稱照目前的語言重新取。
         /// </summary>
-        static void WillBeCleared(SimResult result, List<string> outputs, List<string> surplus, List<string> stacked)
+        static SimReminder WillBeCleared(SimResult result)
         {
             var rec = ExchangePreviewMod.CurrentRecord();
             var ids = rec == null ? new HashSet<int>()
                 : new HashSet<int>(rec.Tracked.Where(t => !ExchangePreviewMod.TakenOut.Contains(t.Id)).Select(t => t.Id));
-            bool Tracked(SimItem x) => x.Handle is GameItem g && ids.Contains(g.uniqueId);
-            outputs.AddRange(result.Cleared.Where(Tracked).Select(x => x.Name));
-            surplus.AddRange(result.Surplus().Where(x => !Tracked(x)).Select(x => x.Name));
-            // 疊著換不到的不一定都會被清掉（放在走私者暗格（改進）裡的留著），照 Cleared 過濾
-            var cleared = new HashSet<SimItem>(result.Cleared);
-            stacked.AddRange(result.StackBlocked.SelectMany(b => b.Items).Where(x => cleared.Contains(x) && !Tracked(x)).Select(x => x.Name));
+            return ExchangeSim.WillBeCleared(result, x => x.Handle is GameItem g && ids.Contains(g.uniqueId));
         }
 
         static void Rebuild(RectTransform content) => LayoutRebuilder.ForceRebuildLayoutImmediate(content);

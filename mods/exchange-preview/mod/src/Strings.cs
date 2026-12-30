@@ -19,12 +19,10 @@ namespace ProbablyStolenExchangePreview
         /// <summary>清潔服務還沒開放（正式版 Fence 開局的第 1～9 天）：和「今晚沒用」分開，免得玩家去平板找勾選。</summary>
         public string NoJanitorialService;
         /// <summary>
-        /// 會被清掉的件數：傳件數、回傳整句（照各語言的文法挑單複數）。
-        /// 其他欄位是格式字串，這兩條要先知道數字才挑得了字形，所以是函式。
+        /// 今晚會被清掉的（2.8.0 起取代「其餘 N 件會被清掉」，橘字，只在清潔服務有開時）：
+        /// PartialCleared：{0}＝差一點的那幾筆配到的東西（不看價格）；Valuables：{0}＝值錢的東西（PreviewText.ValuableList 組的清單）。
         /// </summary>
-        public Func<int, string> OthersCleared, AllCleared;
-        /// <summary>接在上面那句後面：{0}＝差一點的那幾筆配到的東西（它們也會被清掉）。</summary>
-        public string PartialIncluded;
+        public string PartialCleared, Valuables;
         /// <summary>夢塵純度不夠：{0}＝純度合計、{1}＝門檻。</summary>
         public string PurityFail;
         /// <summary>
@@ -75,6 +73,18 @@ namespace ProbablyStolenExchangePreview
         /// 以前是兩句之間的分隔字串，中文是空字串；csv 的值不能是空的（遊戲有 key 就用它的值，空的不會退回英文），所以改成格式。
         /// </summary>
         public string Sentences;
+        /// <summary>
+        /// 值錢的東西超過 3 種時：{0}＝列出的那幾種、{1}＝件數。件數是總數還是剩下的看 MoreCount。
+        /// </summary>
+        public string More;
+        /// <summary>
+        /// More 的 {1} 填什麼：「total」＝全部的件數（中文、日文「A、B、C 等 5 件」），「rest」＝沒列出來的件數（英文「A, B, C and 2 more」）。
+        /// 不認得的值當 rest（MoreCountsTotal）。不是格式字串，沒有佔位符：csv 的佔位符要和英文一樣（tools/locale_check.py），所以分成兩個 key。
+        /// </summary>
+        public string MoreCount;
+
+        /// <summary>More 的 {1} 是全部的件數（MoreCount 是 total；不分大小寫、去頭尾空白）。</summary>
+        public bool MoreCountsTotal => string.Equals(MoreCount?.Trim(), "total", StringComparison.OrdinalIgnoreCase);
 
         // ── 隨機產出與條件的分類（遊戲的交易所清單多半是圖示，沒有對應的字串；有字串的「隨機合法商品」直接用遊戲的） ──
         public string RandomModule, RandomMedical, RandomFood, RandomKeycard, Unknown;
@@ -108,6 +118,12 @@ namespace ProbablyStolenExchangePreview
         public string ReminderSurplusNightly, ReminderSurplusAlsoNightly;
         /// <summary>疊著換不到、今晚會被清掉的卡：{0}＝那些卡。上面已經有別的行時用 Also。</summary>
         public string ReminderStacked, ReminderStackedAlso;
+        /// <summary>差一點的那幾筆配到、今晚會被清掉的：{0}＝那些東西。上面已經有別的行時用 Also。</summary>
+        public string ReminderPartial, ReminderPartialAlso;
+        /// <summary>
+        /// 值錢的東西今晚會被清掉（紫字下面的橘字）：{0}＝值錢的東西（PreviewText.ValuableList）。上面有紫字時用 Also。
+        /// </summary>
+        public string ReminderValuables, ReminderValuablesAlso;
         /// <summary>
         /// 走私者暗格（改進）防呆（結束一天的畫面的橘字）：Bay 是整行，{0}＝各組用 BaySep 接起來；
         /// BayIn 是一組，{0}＝上鎖的箱子或機器的名稱、{1}＝裡面會被收走的東西。
@@ -116,7 +132,8 @@ namespace ProbablyStolenExchangePreview
 
         // ── 遊戲的 mod 設定視窗（ModConfig）：每個開關的標籤與說明（滑鼠移到 i 圖示上顯示） ──
         public string CfgTooltip, CfgTooltipTip, CfgPromos, CfgPromosTip, CfgListWarning, CfgListWarningTip, CfgNightReport, CfgNightReportTip,
-            CfgReminder, CfgReminderTip, CfgBayWarning, CfgBayWarningTip, CfgNote, CfgNoteTip, CfgLed, CfgLedTip;
+            CfgReminder, CfgReminderTip, CfgValuables, CfgValuablesTip, CfgValuablesMin, CfgValuablesMinTip,
+            CfgBayWarning, CfgBayWarningTip, CfgNote, CfgNoteTip, CfgLed, CfgLedTip;
 
         /// <summary>
         /// 手寫繁中（zh-Hant.csv）的這份：把遊戲名稱代進句子時，名稱碰到漢字的那一側加零寬空白（PreviewText.Fill）。
@@ -157,10 +174,8 @@ namespace ProbablyStolenExchangePreview
             NoJanitorial = Loc.Get("tip.no_janitorial"),
             NoJanitorialService = Loc.Get("tip.no_janitorial_service"),
             Nothing = Loc.Get("tip.nothing"),
-            // 每次呼叫才挑字形：件數每次不一樣；n 同時是 {0}
-            OthersCleared = n => Loc.Plural("tip.others_cleared", n, n),
-            AllCleared = n => Loc.Plural("tip.all_cleared", n, n),
-            PartialIncluded = Loc.Get("tip.partial_included"),
+            PartialCleared = Loc.Get("tip.partial_cleared"),
+            Valuables = Loc.Get("tip.valuables"),
             PurityFail = Loc.Get("tip.purity_fail"),
             PuritySumNext = Loc.Get("tip.purity_sum_next"),
             PuritySumMax = Loc.Get("tip.purity_sum_max"),
@@ -188,6 +203,8 @@ namespace ProbablyStolenExchangePreview
             Paren = Loc.Get("fmt.paren"),
             Adjective = Loc.Get("fmt.adjective"),
             Sentences = Loc.Get("fmt.sentences"),
+            More = Loc.Get("fmt.more"),
+            MoreCount = Loc.Get("fmt.more_count"),
             RandomModule = Loc.Get("cat.random_module"),
             RandomMedical = Loc.Get("cat.random_medical"),
             RandomFood = Loc.Get("cat.random_food"),
@@ -216,6 +233,10 @@ namespace ProbablyStolenExchangePreview
             ReminderSurplusAlsoNightly = Loc.Get("remind.surplus_also_nightly"),
             ReminderStacked = Loc.Get("remind.stacked_blocked"),
             ReminderStackedAlso = Loc.Get("remind.stacked_blocked_also"),
+            ReminderPartial = Loc.Get("remind.partial"),
+            ReminderPartialAlso = Loc.Get("remind.partial_also"),
+            ReminderValuables = Loc.Get("remind.valuables"),
+            ReminderValuablesAlso = Loc.Get("remind.valuables_also"),
             Bay = Loc.Get("remind.bay"),
             BayIn = Loc.Get("remind.bay_in"),
             BaySep = Loc.Get("remind.bay_sep"),
@@ -229,6 +250,10 @@ namespace ProbablyStolenExchangePreview
             CfgNightReportTip = Loc.Get("cfg.night_report_tip"),
             CfgReminder = Loc.Get("cfg.reminder"),
             CfgReminderTip = Loc.Get("cfg.reminder_tip"),
+            CfgValuables = Loc.Get("cfg.valuables"),
+            CfgValuablesTip = Loc.Get("cfg.valuables_tip"),
+            CfgValuablesMin = Loc.Get("cfg.valuables_min"),
+            CfgValuablesMinTip = Loc.Get("cfg.valuables_min_tip"),
             CfgBayWarning = Loc.Get("cfg.bay_warning"),
             CfgBayWarningTip = Loc.Get("cfg.bay_warning_tip"),
             CfgNote = Loc.Get("cfg.note"),

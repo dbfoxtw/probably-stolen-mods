@@ -1,5 +1,27 @@
 # 版本紀錄（Changelog）
 
+## v2.8.0（2026-12-30）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 垃圾桶提示的「其餘 N 件會被清掉」換成兩行：差一點的，和值錢的（預估價值 16 以上，寫出最貴的 3 種，其他寫件數）。便宜的東西不再提。（預設行為改變）
+- 營業結束時也用橘字提醒值錢的東西今晚會被清掉，交易所還沒解鎖時也會提醒；差一點的東西也列進提醒。
+- 成瓶成盒的便宜東西（例如一瓶淨水錠、水質檢測試劑盒）看裡面加起來的價格；上鎖的箱子只看箱子本身；走私者暗格（改進）裡的不會被清掉，不列。
+- 新設定「值錢東西的提醒」「值錢東西的最低價格」（填 0 就全部都算）；「結束一天的提醒」改名「交易所東西的提醒」，原本的設定會保留。
+- 修正：交易所換來的物資箱還沒打開時，結束一天的提醒會把箱子裡的東西也列出來。現在只寫箱子。
+- 模組畫面的預覽圖換成和 Workshop 一樣的。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- The tooltip's "N other items will be cleared" is now two lines: items from incomplete trades, and valuables (Est. Value 16 or more; the 3 most valuable are named and the rest are counted). Cheap items are no longer mentioned. (default changed)
+- The End of Day screen now also warns in orange when valuables will be cleared tonight, even before the Exchange is unlocked. Items from incomplete trades are now part of the reminder too.
+- Cheap items in a bottle or box (e.g. a Bottle of Water Purification Tablets or a Water Testing Kit) count by their total value; for locked crates, only the crate itself counts; items in a Smuggler's Bay (Modified) aren't cleared, so they aren't listed.
+- New settings: "Valuables reminder" and "Minimum value for valuables" (0 includes everything). "End of day reminder" is now called "Exchange items reminder"; your choice is kept.
+- Fixed: the end of day reminder listed what was inside a supply crate from the Exchange before you opened it. Now it only names the crate.
+- The preview image on the Mods screen is now the same as on the Workshop.
+
 ## v2.7.3（2026-12-23）
 
 對應遊戲版本：正式版 1.0（VERSION 102-REV2）

@@ -48,6 +48,32 @@ namespace ProbablyStolenExchangePreview
         /// 模擬時不改它：扣掉的次數另外記（Run101 的 spent），同一份 SimItem 可以重複模擬。
         /// </summary>
         public Dictionary<string, int> Charges;
+        /// <summary>
+        /// 這件東西自己的預估價值（遊戲提示框的「預估價值」，但不含裡面的東西：GetCurrentValue 的 withChild 是 false），挑值錢的東西用
+        /// （ExchangeSim.Valuables）。只有要顯示文字時讀（ExchangeReader.ToSims 的 name 是 true），垃圾桶標示是 0。
+        /// 讀不到、負數都是 0。一疊鑰匙卡拆開時每張分到整疊的 1/n（ExpandStacks）。
+        /// </summary>
+        public long Value;
+    }
+
+    /// <summary>
+    /// 今晚會被清掉的值錢東西的一件（ExchangeSim.Valuables）：要列出名稱的東西，與排序用的價格
+    /// （自己就值錢的是自己的價格；容器裡便宜的東西加起來才到門檻的，是裡面加起來的總和，不含容器自己）。
+    /// </summary>
+    sealed class SimValuable
+    {
+        public SimItem Item;
+        public long Value;
+    }
+
+    /// <summary>
+    /// 結束一天的紫字要列的四種，都是今晚會被清掉的（ExchangeSim.WillBeCleared）：交易所換來的、多放的、疊著換不到的、差一點的。
+    /// 交易所換來的只列在 Outputs，其他三種不重複。
+    /// </summary>
+    sealed class SimReminder
+    {
+        public readonly List<SimItem> Outputs = new List<SimItem>(), Surplus = new List<SimItem>(), Stacked = new List<SimItem>(),
+            Partial = new List<SimItem>();
     }
 
     /// <summary>
@@ -166,7 +192,7 @@ namespace ProbablyStolenExchangePreview
         public NightlyTrades Nightly;
         /// <summary>
         /// 照加次 mod 的規則跑時，今晚真的用完次數的那幾筆（RunNightly 記）。多放的只算給它們：同一筆成交過、次數卻沒用完的
-        /// （缺別的條件、收走的容器帶走了剩下的），剩下的東西不是「次數用完」才沒換到，只算在其餘會被清掉的裡面。
+        /// （缺別的條件、收走的容器帶走了剩下的），剩下的東西不是「次數用完」才沒換到，只是會被清掉（不寫成多放的）。
         /// </summary>
         public readonly HashSet<SimBarter> Exhausted = new HashSet<SimBarter>();
         /// <summary>
@@ -260,6 +286,9 @@ namespace ProbablyStolenExchangePreview
         /// 複本照抄全部欄位，Parent、Handle 也一樣：拆出來的都是同一件 GameItem，遊戲的條件比對、追蹤的編號照樣對得上；
         /// 物件本身要分開，Run 才會把它們當成不同的幾張（used、remaining 比的是物件）。
         /// 會拆的只有鑰匙卡，卡不是容器，不會有東西把複本當成上層，所以上層只接原本那個就夠。
+        /// 價格（Value）例外：讀到的是整疊的價格（Stackable Keycards 讓一疊的 GetCurrentValue 變成整疊的，等於提示框的「以物易物總價值」），拆開後每張分到整疊的 1/n，
+        /// 除不盡的餘數放在原本那件，加起來等於整疊（原本那件的 Value 會被改掉；ToSims 每次都建新的，不會拆兩次）。
+        /// 這樣一疊被收走一部分時，剩下的照剩下的張數算值不值錢（ExchangeSim.Valuables）。
         /// counts[i] 小於 1 一律當 1（不讓東西消失）。兩個清單長度不同丟 ArgumentException。
         /// </summary>
         public static List<SimItem> ExpandStacks(IList<SimItem> items, IList<int> counts)
@@ -271,14 +300,25 @@ namespace ProbablyStolenExchangePreview
             var result = new List<SimItem>(items.Count);
             for (int i = 0; i < items.Count; i++)
             {
-                result.Add(items[i]);
-                for (int k = 1; k < counts[i]; k++) result.Add(Copy(items[i]));
+                var item = items[i];
+                result.Add(item);
+                int n = counts[i];
+                if (n <= 1) continue;
+                long total = item.Value;
+                long each = total / n;
+                item.Value = total - each * (n - 1);
+                for (int k = 1; k < n; k++)
+                {
+                    var copy = Copy(item);
+                    copy.Value = each;
+                    result.Add(copy);
+                }
             }
             return result;
         }
 
         /// <summary>
-        /// 拆開一疊時的另一張：全部欄位照抄，名稱也不用再查一次。
+        /// 拆開一疊時的另一張：全部欄位照抄，名稱也不用再查一次（價格也照抄，ExpandStacks 再改成每張分到的）。
         /// Charges 抄一份新的字典（會拆的只有鑰匙卡，駭客門卡不在 StackableKeycardIds 裡，正常是 null；照抄是防呆）。
         /// </summary>
         static SimItem Copy(SimItem s) => new SimItem
@@ -294,6 +334,7 @@ namespace ProbablyStolenExchangePreview
             Locked = s.Locked,
             Machine = s.Machine,
             Charges = s.Charges == null ? null : new Dictionary<string, int>(s.Charges),
+            Value = s.Value,
         };
 
         // ── 遊戲 101：駭客門卡與鑰匙卡條件 ──
@@ -450,7 +491,7 @@ namespace ProbablyStolenExchangePreview
                 if (gone)
                 {
                     // 跟著容器不見的，只有帶走它的那筆可能是「每晚只換一次」才沒換到（暗格裡收剩的注射器、種子包裡收剩的種子）；
-                    // 別筆的條件符合也不算（暗格裡的彈藥：彈藥那筆一晚換兩次也拿不到），只算在其餘會被清掉的裡面。
+                    // 別筆的條件符合也不算（暗格裡的彈藥：彈藥那筆一晚換兩次也拿不到），只是會被清掉（不寫成多放的）。
                     // 照加次 mod 的規則時，帶走它的那筆還要用完次數才算（沒用完的話，是容器沒了才換不到，不是次數用完）
                     owner = carrier.Barter.Conditions.Any(c => c.Match(item)) && CountsSurplus(result, carrier.Barter) ? carrier : null;
                 }
@@ -783,6 +824,150 @@ namespace ProbablyStolenExchangePreview
                 if (trash[i] != null && !index.ContainsKey(trash[i])) index[trash[i]] = i;
             int Pos(SimBayGroup g) => index.TryGetValue(g.Container, out var i) ? i : int.MaxValue;
             return groups.OrderBy(Pos).ToList(); // OrderBy 是穩定排序
+        }
+
+        // ── 今晚會被清掉的：差一點的、值錢的（2.8.0） ──
+
+        /// <summary>值錢東西的最低價格的預設（設定 ValuablesMinValue）：16～19 是賣得掉的東西，15 的打開過的空物資箱、0 的報紙與糞便濾得掉。</summary>
+        public const int DefaultValuablesMin = 16;
+
+        /// <summary>
+        /// 差一點的那幾筆配到、今晚會被清掉的東西：SimPartial.Taken 裡在 Cleared 的，同一件只算一次
+        /// （同一瓶夢塵可能同時是兩筆的差一點），扣掉加次 mod 的件數算法擋住的（SimStackBlocked，它們自己有一行），照垃圾桶的順序。
+        /// 不看價格：玩家本來想拿去換的，便宜的也提。放在走私者暗格（改進）裡的不在 Cleared，不會列。
+        /// 任何一層上層是上鎖的箱子的不列（和 Valuables 同一個原則：玩家看不到裡面，箱子自己照價格列）；提示上面那行「N/M（還差…）」照舊。
+        /// 垃圾桶提示與結束一天共用。
+        /// </summary>
+        public static List<SimItem> PartialCleared(SimResult result)
+        {
+            var list = new List<SimItem>();
+            if (result == null) return list;
+            var taken = new HashSet<SimItem>(result.Partial.SelectMany(p => p.Taken));
+            taken.ExceptWith(result.StackBlocked.SelectMany(b => b.Items));
+            if (taken.Count == 0) return list;
+            // Cleared 照垃圾桶的順序、每件一次
+            foreach (var item in result.Cleared)
+                if (taken.Remove(item) && !BehindLock(item)) list.Add(item);
+            return list;
+        }
+
+        /// <summary>
+        /// 結束一天的紫字：今晚真的會被清掉、要提醒的東西，照模擬的「會被清掉」過濾。會被交易所收走去換別的、或是清潔服務不清的
+        /// （危險廢棄物、走私者暗格（改進）與裡面的東西，哪些算照 ExchangeReader.KeptInTrash）都不算。
+        /// fromExchange 是「交易所換來、還沒拿出來過的」（EndOfDayReminder 照物品編號認），這些只列在 Outputs，其他三種不重複。
+        /// - Outputs：交易所換來、還在垃圾桶裡的。任何一層上層是上鎖的箱子的不列：換來的物資箱裡面的東西也都記成
+        ///   換來的，玩家還沒打開就先說出裡面有什麼；箱子自己照列。打開過的箱子裡的照列。
+        /// - Surplus：多放的。
+        /// - Stacked：地下交易所加次的件數算法擋住、今晚會被清掉的疊著的卡（SimResult.StackBlocked）。
+        /// - Partial：差一點的那幾筆配到、今晚會被清掉的（PartialCleared）。
+        /// </summary>
+        public static SimReminder WillBeCleared(SimResult result, Func<SimItem, bool> fromExchange)
+        {
+            var r = new SimReminder();
+            if (result == null) return r;
+            r.Outputs.AddRange(result.Cleared.Where(x => fromExchange(x) && !BehindLock(x)));
+            r.Surplus.AddRange(result.Surplus().Where(x => !fromExchange(x)));
+            // 疊著換不到的不一定都會被清掉（放在走私者暗格（改進）裡的留著），照 Cleared 過濾
+            var cleared = new HashSet<SimItem>(result.Cleared);
+            r.Stacked.AddRange(result.StackBlocked.SelectMany(b => b.Items).Where(x => cleared.Contains(x) && !fromExchange(x)));
+            r.Partial.AddRange(PartialCleared(result).Where(x => !fromExchange(x)));
+            return r;
+        }
+
+        /// <summary>
+        /// 已經列在別行、值錢的那行不重複列的東西（Valuables 的 listed）：垃圾桶提示是多放的、疊著換不到的、差一點的（PartialCleared）；
+        /// 結束一天是紫字的四種（交易所換來的、多放的、疊著的、差一點的）。
+        /// shown 是那些行真的會顯示（結束一天：「交易所東西的提醒」開著）；false 時一件都不扣，照價格列：
+        /// 關掉提醒的人看不到紫字，扣掉的話那些東西就哪裡都沒提到。null 的清單當成空的。
+        /// </summary>
+        public static HashSet<SimItem> Listed(bool shown, params IEnumerable<SimItem>[] lines)
+        {
+            var set = new HashSet<SimItem>();
+            if (!shown || lines == null) return set;
+            foreach (var line in lines)
+                if (line != null) set.UnionWith(line.Where(x => x != null));
+            return set;
+        }
+
+        /// <summary>
+        /// 今晚會被清掉的值錢東西：預估價值（SimItem.Value）在 min 以上的，照垃圾桶的順序。
+        /// listed 是已經列在別行的（多放的、疊著換不到的、差一點的、結束一天的交易所換來的），不重複列；null 當成沒有。
+        /// 1. 候選只從 Cleared 來（清潔服務會清掉、或跟著被收走的容器不見的），扣掉 listed。走私者暗格（改進）與裡面的東西本來就不在 Cleared。
+        ///    任何一層上層是上鎖的箱子（SimItem.Locked）的不算候選、也不加進容器：玩家看不到裡面。上鎖的箱子自己照價格算。
+        /// 2. 一疊拆開的鑰匙卡用「原本那件或自己」分組，組內還在候選裡的加總到門檻就整組算值錢，每張算一件
+        ///    （一疊被收走一部分時只看剩下的）；其他東西一件一組。
+        /// 3. min 小於 0 當 0；是 0 時候選全部都算，不做下一步。
+        /// 4. 容器加總（一瓶淨水錠 9 錠各 6、水質檢測試劑盒 10 張各 3，每件都不到門檻）：由最裡層往外，
+        ///    容器自己不到門檻時，把它直接裝的、不到門檻的候選（裡面的容器沒列出來時連同它往上帶的）加起來，不含容器自己的價格：
+        ///    到門檻就列這個容器（一件，排序用這個總和），裡面的不另外列、也不再往外加；不到時連同容器自己的價格往上一層加。
+        ///    只把容器裡的加總，不把容器自己加進去：打開過的空物資箱 15 裡丟一件 1 元的雜物，不能說箱子值錢。
+        ///    容器自己就值錢的照價格列，裡面便宜的不再處理、也不往外加；裡面自己就值錢的照樣各自列。
+        ///    容器不是候選（不會被清掉，例如裝著駭客門卡的背包、已經被交易所收走的；或已經列在別行）時不能寫它的名稱，便宜的內容就不提。
+        ///    直接放在垃圾桶裡的不加總（散放的幾個廢金屬、一堆空瓶不算）。
+        /// </summary>
+        public static List<SimValuable> Valuables(SimResult result, long min, ICollection<SimItem> listed)
+        {
+            var found = new List<SimValuable>();
+            if (result == null) return found;
+            if (min < 0) min = 0;
+            var candidates = new List<SimItem>();
+            foreach (var item in result.Cleared)
+                if (item != null && (listed == null || !listed.Contains(item)) && !BehindLock(item)) candidates.Add(item);
+            if (min == 0)
+            {
+                foreach (var item in candidates) found.Add(new SimValuable { Item = item, Value = item.Value });
+                return found;
+            }
+            var isCandidate = new HashSet<SimItem>(candidates);
+            // 一疊拆開的算整組（原本那件或自己），其他一件一組
+            var groupSum = new Dictionary<SimItem, long>();
+            foreach (var item in candidates)
+            {
+                var key = item.Origin ?? item;
+                groupSum.TryGetValue(key, out long had);
+                groupSum[key] = had + item.Value;
+            }
+            bool Self(SimItem x) => groupSum[x.Origin ?? x] >= min;
+            // 由最裡層往外：子樹的總和先算完，才輪到裝著它的容器
+            var depth = new Dictionary<SimItem, int>();
+            foreach (var item in candidates)
+            {
+                int d = 0;
+                for (var p = item.Parent; p != null; p = p.Parent) d++;
+                depth[item] = d;
+            }
+            var content = new Dictionary<SimItem, long>(); // 容器直接裝的便宜東西（含它們往上帶的）加起來
+            var picked = new Dictionary<SimItem, long>();  // 要列的 → 排序用的價格
+            foreach (var item in candidates.OrderByDescending(x => depth[x])) // OrderBy 是穩定排序
+            {
+                if (Self(item))
+                {
+                    picked[item] = item.Value;
+                    continue;
+                }
+                content.TryGetValue(item, out long inside);
+                if (inside >= min)
+                {
+                    picked[item] = inside;
+                    continue;
+                }
+                // 不到門檻：連同自己的價格算成上一層的內容；上一層不是候選或自己就值錢時就停在這裡
+                var parent = item.Parent;
+                if (parent == null || !isCandidate.Contains(parent) || Self(parent)) continue;
+                content.TryGetValue(parent, out long had);
+                content[parent] = had + item.Value + inside;
+            }
+            foreach (var item in candidates)
+                if (picked.TryGetValue(item, out long v)) found.Add(new SimValuable { Item = item, Value = v });
+            return found;
+        }
+
+        /// <summary>item 的上層（任何一層）有上鎖的箱子：玩家看不到它（Valuables 不列、也不加進容器；PartialCleared 與 WillBeCleared 的 Outputs 也不列）。</summary>
+        static bool BehindLock(SimItem item)
+        {
+            for (var p = item.Parent; p != null; p = p.Parent)
+                if (p.Locked) return true;
+            return false;
         }
 
         /// <summary>沿 Parent 往上最近的一層上鎖的箱子或機器；沒有回傳 null。</summary>

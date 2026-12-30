@@ -3,16 +3,14 @@
 # 遊戲是中文、繁中 mod 有跑時，mod 的 Loc.Get 改用手寫的 zh-Hant.csv，其他時候用這份；zh-Hant.csv 沒有的條目照樣用這份，由繁中 mod 轉成繁體。
 # 值的前後空白讀的時候會去掉，需要空白的值用英文雙引號括起來（" → "）。
 # 句子裡的空白是不斷行空白（U+00A0，看起來和一般空白一樣）：遊戲的提示只在半形空白斷行，改字時要保留。
-# 有數量的字串拆成單複數的字形（key.one／key.other…），中文只寫 .other。
 
 tip.header,地下交易所・今晚
 tip.header_plain,地下交易所
 tip.no_janitorial,今晚没有使用清洁服务，不会交换
 tip.no_janitorial_service,还没有清洁服务，不会交换
 tip.nothing,没有可换的
-tip.others_cleared.other,其余 {0} 件会被清掉
-tip.all_cleared.other,垃圾桶里的 {0} 件会被清掉
-tip.partial_included,（含差一点的{0}）
+tip.partial_cleared,差一点的{0}会被清掉
+tip.valuables,值钱的{0}会被清掉
 tip.purity_fail,纯度合计 {0}，不到 {1}，会被收走但换不到东西
 tip.purity_sum_next,纯度合计 {0}，{1} 以上更好
 tip.purity_sum_max,纯度合计 {0}，最高级
@@ -49,6 +47,9 @@ fmt.times," ×{0}"
 fmt.paren,（{0}）
 fmt.adjective,{0}{1}
 fmt.sentences,{0}{1}
+# 值錢的東西超過 3 種時：{0}＝列出的 3 種、{1}＝件數；fmt.more_count 寫 total（{1} 是全部的件數）或 rest（沒列出來的件數）
+fmt.more,{0} 等 {1} 件
+fmt.more_count,total
 
 cat.random_module,随机模组
 cat.random_medical,随机医疗用品
@@ -83,6 +84,10 @@ remind.surplus_nightly,多放的{0}今晚会被清掉（次数用完）
 remind.surplus_also_nightly,多放的{0}今晚也会被清掉（次数用完）
 remind.stacked_blocked,叠着的{0}今晚会被清掉（拆开再放）
 remind.stacked_blocked_also,叠着的{0}今晚也会被清掉（拆开再放）
+remind.partial,差一点的{0}今晚会被清掉
+remind.partial_also,差一点的{0}今晚也会被清掉
+remind.valuables,值钱的{0}今晚会被清掉
+remind.valuables_also,值钱的{0}今晚也会被清掉
 # 走私者暗格（改进）防呆（提醒下面的橘字）：{0}＝各组用 remind.bay_sep 接起来；一组的 {0}＝上锁的箱子或机器、{1}＝里面会被收走的东西
 remind.bay,交易所今晚会从走私者暗格（改进）收走东西：{0}
 remind.bay_in,{0}里的{1}
@@ -96,8 +101,12 @@ cfg.list_warning,清单红字
 cfg.list_warning_tip,黑市声望太低被禁止使用时，在地下交易所清单右下角用红字显示
 cfg.night_report,夜间报告
 cfg.night_report_tip,夜间报告加一行，写出交易所在垃圾桶里留下了什么（不会写进存档）
-cfg.reminder,结束一天的提醒
-cfg.reminder_tip,结束一天的画面，清洁服务会清掉还在垃圾桶里的交易所换来的东西、或多放的东西时提醒
+cfg.reminder,交易所东西的提醒
+cfg.reminder_tip,结束一天的画面，清洁服务会清掉还在垃圾桶里的交易所换来的东西、多放的或差一点的东西时提醒
+cfg.valuables,值钱东西的提醒
+cfg.valuables_tip,结束一天的画面，清洁服务会清掉垃圾桶里值钱的东西时提醒
+cfg.valuables_min,值钱东西的最低价格
+cfg.valuables_min_tip,预估价值在这个数字以上才算值钱，垃圾桶提示和结束一天都照这个\n0＝全部都算
 cfg.bay_warning,走私者暗格（改进）防呆
 cfg.bay_warning_tip,在结束一天的画面提醒：走私者暗格（改进）里，上锁的箱子、机器里有东西今晚会被交易所收走\n游戏 VERSION 100-REV16 起才有作用
 cfg.note,垃圾桶纸条

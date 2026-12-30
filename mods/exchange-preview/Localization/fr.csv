@@ -1,16 +1,13 @@
 # Exchange Preview, French (fr): texts of the mod's own interface (read by ModHelper.GetLocalized). Translated from en.csv with AI help, not checked by a native speaker.
-# Same keys and order as en.csv (see its comments for where each text appears and what {0}, {1} are). Plural groups use .one (0 and 1) and .other.
+# Same keys and order as en.csv (see its comments for where each text appears and what {0}, {1} are).
 
 tip.header,Échange clandestin · cette nuit
 tip.header_plain,Échange clandestin
 tip.no_janitorial,Pas de service d'entretien cette nuit : aucun échange
 tip.no_janitorial_service,Pas encore de service d'entretien : aucun échange
 tip.nothing,Rien à échanger
-tip.others_cleared.one,{0} autre objet sera jeté
-tip.others_cleared.other,{0} autres objets seront jetés
-tip.all_cleared.one,{0} objet dans la poubelle sera jeté
-tip.all_cleared.other,Les {0} objets dans la poubelle seront jetés
-tip.partial_included,", objets d'échanges incomplets compris : {0}"
+tip.partial_cleared,Les objets des échanges incomplets seront jetés : {0}
+tip.valuables,Des objets de valeur seront jetés : {0}
 tip.purity_fail,pureté totale {0} inférieure à {1} ; tout est pris, rien n'est donné
 tip.purity_sum_next,pureté totale {0}, palier supérieur dès {1}
 tip.purity_sum_max,pureté totale {0}, palier maximal
@@ -47,6 +44,8 @@ fmt.times," x{0}"
 fmt.paren," ({0})"
 fmt.adjective,{1} ({0})
 fmt.sentences,{0} {1}
+fmt.more,{0} et {1} de plus
+fmt.more_count,rest
 
 cat.random_module,Module aléatoire
 cat.random_medical,Fournitures médicales aléatoires
@@ -81,6 +80,10 @@ remind.surplus_nightly,Le surplus sera jeté cette nuit (plus aucun échange pos
 remind.surplus_also_nightly,Le surplus sera aussi jeté cette nuit (plus aucun échange possible) : {0}
 remind.stacked_blocked,Les objets empilés seront jetés cette nuit (séparez-les d'abord) : {0}
 remind.stacked_blocked_also,Les objets empilés seront aussi jetés cette nuit (séparez-les d'abord) : {0}
+remind.partial,Les objets des échanges incomplets seront jetés cette nuit : {0}
+remind.partial_also,Les objets des échanges incomplets seront aussi jetés cette nuit : {0}
+remind.valuables,Des objets de valeur seront jetés cette nuit : {0}
+remind.valuables_also,Des objets de valeur seront aussi jetés cette nuit : {0}
 # Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
 remind.bay,Cette nuit, l'échange clandestin prendra des objets dans votre grand casier de contrebandier : {0}
 remind.bay_in,{0} : {1}
@@ -94,8 +97,12 @@ cfg.list_warning,Avertissement sur le catalogue
 cfg.list_warning_tip,Texte en rouge sur le catalogue d'échange clandestin quand vous êtes banni pour une réputation trop basse auprès du marché noir
 cfg.night_report,Bilan nocturne
 cfg.night_report_tip,Ajoute au bilan nocturne une ligne indiquant ce que l'échange clandestin a laissé dans la poubelle (jamais écrite dans votre sauvegarde)
-cfg.reminder,Rappel de fin de journée
-cfg.reminder_tip,Sur l'écran Fin de la journée, prévient quand le service d'entretien va jeter des objets de l'échange clandestin restés dans la poubelle, ou des objets en trop que l'échange clandestin ne prendra pas
+cfg.reminder,Rappel des objets de l'échange clandestin
+cfg.reminder_tip,Sur l'écran Fin de la journée, prévient quand le service d'entretien va jeter des objets de l'échange clandestin restés dans la poubelle, des objets en trop que l'échange clandestin ne prendra pas, ou les objets des échanges incomplets
+cfg.valuables,Rappel des objets de valeur
+cfg.valuables_tip,Sur l'écran Fin de la journée, prévient quand le service d'entretien va jeter des objets de valeur restés dans la poubelle
+cfg.valuables_min,Valeur minimale des objets de valeur
+cfg.valuables_min_tip,Les objets dont la valeur estimée atteint ce nombre comptent comme objets de valeur, dans l'infobulle de la poubelle et sur l'écran Fin de la journée\n0 = tout compte
 cfg.bay_warning,Alerte du grand casier de contrebandier
 cfg.bay_warning_tip,Sur l'écran Fin de la journée, prévient quand l'échange clandestin va prendre cette nuit des objets dans des caisses verrouillées ou des machines placées dans un grand casier de contrebandier\nFonctionne à partir de la VERSION 100-REV16 du jeu
 cfg.note,Note sur la poubelle

@@ -1,5 +1,5 @@
 # Exchange Preview: Spanish (es) translation of en.csv, made with AI help (not checked by a native speaker). Format: key,value
-# See en.csv for where each text appears and how much space it has. Keys and order are the same as en.csv. Plural groups for es: .one and .other.
+# See en.csv for where each text appears and how much space it has. Keys and order are the same as en.csv.
 # Game names put into a sentence come after a colon ("lo siguiente: {0}"), so they stay in their base form without an article.
 
 # Trash can tooltip
@@ -8,11 +8,8 @@ tip.header_plain,Mercado clandestino
 tip.no_janitorial,Esta noche no hay servicio de limpieza: no habrá intercambio
 tip.no_janitorial_service,Aún no hay servicio de limpieza: no habrá intercambio
 tip.nothing,Nada que intercambiar
-tip.others_cleared.one,Se retirará {0} objeto más
-tip.others_cleared.other,Se retirarán {0} objetos más
-tip.all_cleared.one,Se retirará {0} objeto del cubo de basura
-tip.all_cleared.other,Se retirarán los {0} objetos del cubo de basura
-tip.partial_included,", incluido lo de los intercambios incompletos: {0}"
+tip.partial_cleared,Se retirarán objetos de intercambios incompletos: {0}
+tip.valuables,Se retirarán objetos de valor: {0}
 tip.purity_fail,pureza total {0}, menos de {1}: se lo llevan sin dar nada
 tip.purity_sum_next,pureza total {0}, mejor con {1} o más
 tip.purity_sum_max,pureza total {0}, nivel máximo
@@ -49,6 +46,8 @@ fmt.times," x{0}"
 fmt.paren," ({0})"
 fmt.adjective,{1} ({0})
 fmt.sentences,{0} {1}
+fmt.more,{0} y {1} más
+fmt.more_count,rest
 
 # What the exchanges give and need
 cat.random_module,módulo al azar
@@ -88,6 +87,10 @@ remind.surplus_nightly,Esta noche se retirará lo que sobra: {0} (no quedan inte
 remind.surplus_also_nightly,Esta noche también se retirará lo que sobra: {0} (no quedan intercambios)
 remind.stacked_blocked,Esta noche se retirará lo apilado: {0} (sepáralo primero)
 remind.stacked_blocked_also,Esta noche también se retirará lo apilado: {0} (sepáralo primero)
+remind.partial,Esta noche se retirarán objetos de intercambios incompletos: {0}
+remind.partial_also,Esta noche también se retirarán objetos de intercambios incompletos: {0}
+remind.valuables,Esta noche se retirarán objetos de valor: {0}
+remind.valuables_also,Esta noche también se retirarán objetos de valor: {0}
 # Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
 remind.bay,Esta noche el mercado clandestino se llevará objetos de tu depósito de contrabandista (modificado): {0}
 remind.bay_in,{0}: {1}
@@ -102,8 +105,12 @@ cfg.list_warning,Aviso en la directiva
 cfg.list_warning_tip,Texto en rojo en la directiva del mercado clandestino cuando te vetan por tener poca reputación en el mercado negro
 cfg.night_report,Informe nocturno
 cfg.night_report_tip,Añade al informe nocturno una línea con lo que el mercado clandestino dejó en el cubo de basura (nunca se escribe en tu partida guardada)
-cfg.reminder,Recordatorio de fin del día
-cfg.reminder_tip,En la pantalla «Fin del día», avisa cuando el servicio de limpieza vaya a retirar objetos del mercado clandestino que siguen en el cubo de basura, o lo que sobra y que el mercado clandestino no se llevará
+cfg.reminder,Recordatorio de objetos del mercado clandestino
+cfg.reminder_tip,En la pantalla «Fin del día», avisa cuando el servicio de limpieza vaya a retirar objetos del mercado clandestino que siguen en el cubo de basura, lo que sobra y que el mercado clandestino no se llevará, u objetos de intercambios incompletos
+cfg.valuables,Recordatorio de objetos de valor
+cfg.valuables_tip,En la pantalla «Fin del día», avisa cuando el servicio de limpieza vaya a retirar objetos de valor del cubo de basura
+cfg.valuables_min,Precio mínimo de los objetos de valor
+cfg.valuables_min_tip,Los objetos con un precio estimado igual o superior a este número cuentan como objetos de valor, en la descripción del cubo de basura y en la pantalla «Fin del día»\n0 = cuenta todo
 cfg.bay_warning,Aviso del depósito de contrabandista (modificado)
 cfg.bay_warning_tip,En la pantalla «Fin del día», avisa cuando el mercado clandestino vaya a llevarse esta noche objetos de cajas cerradas o máquinas dentro de un depósito de contrabandista (modificado)\nFunciona a partir de la VERSION 100-REV16 del juego
 cfg.note,Nota en el cubo de basura

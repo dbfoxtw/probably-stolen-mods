@@ -37,6 +37,11 @@ namespace ProbablyStolenExchangePreview
         /// null 時直接寫門禁 id（離線測試不給就是這樣）。
         /// </summary>
         public Func<string, string> LockName;
+        /// <summary>
+        /// 值錢東西的最低價格（設定 ValuablesMinValue，PreviewText 不直接讀設定）。
+        /// 小於 0 當 0、0 是全部都算（ExchangeSim.Valuables）。
+        /// </summary>
+        public long ValuablesMin = ExchangeSim.DefaultValuablesMin;
     }
 
     /// <summary>一晚實際成交的一筆（夜間報告用）。</summary>
@@ -70,7 +75,10 @@ namespace ProbablyStolenExchangePreview
             return string.Join(s.ListSep, order.Select(n => count[n] > 1 ? n + string.Format(s.Times, count[n]) : n));
         }
 
-        /// <summary>垃圾桶提示要加的行。</summary>
+        /// <summary>
+        /// 垃圾桶提示要加的行：成交 → 差一點 → 疊著換不到 → 駭客門卡（加次 mod）→ 多放的 →
+        /// 差一點的會被清掉 → 值錢的會被清掉（後兩行 2.8.0 起）。
+        /// </summary>
         public static List<Line> Tooltip(Strings s, PreviewInput p)
         {
             var lines = new List<Line>();
@@ -80,9 +88,12 @@ namespace ProbablyStolenExchangePreview
                 lines.Add(new Line(s.HeaderPlain, Tone.Header));
                 lines.Add(new Line(string.IsNullOrEmpty(p.BannedText) ? s.BannedShort : p.BannedText, Tone.Bad));
                 lines.Add(new Line(string.Format(s.RepLine, p.Rep, p.Threshold), Tone.Bad));
-                // 被禁用時不交換，但清潔服務照樣清垃圾桶
-                if (p.JanitorialOn && r != null && r.Cleared.Count > 0)
-                    lines.Add(new Line(s.AllCleared(r.Cleared.Count), Tone.Warn));
+                // 被禁用時不交換，但清潔服務照樣清垃圾桶：照樣列值錢的。沒有交換，就沒有別行列過的東西
+                if (p.JanitorialOn && r != null)
+                {
+                    var list = ValuableList(s, ExchangeSim.Valuables(r, p.ValuablesMin, null));
+                    if (list != null) lines.Add(new Line(Fill(s, s.Valuables, list), Tone.Warn));
+                }
                 return lines;
             }
 
@@ -117,17 +128,58 @@ namespace ProbablyStolenExchangePreview
             if (surplus.Count > 0)
                 lines.Add(new Line(Fill(s, r.Nightly != null ? s.SurplusLineNightly : s.SurplusLine, Group(s, surplus.Select(x => x.Name))), warn));
 
-            int others = r.Cleared.Count - surplus.Count;
-            if (p.JanitorialOn && others > 0)
+            // 今晚會被清掉的（取代 2.7.x 的「其餘 N 件會被清掉」）：差一點的一行、值錢的一行，都是橘字。
+            // 門檻以下的完全不提（每天都會丟的報紙、糞便不吵）；清潔服務沒開時不會清，不列
+            if (p.JanitorialOn)
             {
-                var text = (r.Accepted.Count > 0 ? s.OthersCleared : s.AllCleared)(others);
-                // 差一點的東西也會被清掉，點明它算在裡面，免得以為件數算錯（2026-10-09 實機時使用者看不懂）
-                var cleared = new HashSet<SimItem>(r.Cleared);
-                var partialNames = r.Partial.SelectMany(pp => pp.Taken).Where(cleared.Contains).Select(x => x.Name).ToList();
-                if (partialNames.Count > 0) text += Fill(s, s.PartialIncluded, Group(s, partialNames));
-                lines.Add(new Line(text, Tone.Warn));
+                // 差一點的不看價格：玩家本來想拿去換的
+                var partialCleared = ExchangeSim.PartialCleared(r);
+                if (partialCleared.Count > 0)
+                    lines.Add(new Line(Fill(s, s.PartialCleared, Group(s, partialCleared.Select(x => x.Name))), Tone.Warn));
+                // 已經列在別行的不重複：多放的、疊著換不到的、差一點的
+                var listed = ExchangeSim.Listed(true, surplus, r.StackBlocked.SelectMany(b => b.Items), partialCleared);
+                var list = ValuableList(s, ExchangeSim.Valuables(r, p.ValuablesMin, listed));
+                if (list != null) lines.Add(new Line(Fill(s, s.Valuables, list), Tone.Warn));
             }
             return lines;
+        }
+
+        /// <summary>值錢的東西最多列幾種（想過做成設定，選固定 3 種）；超過的收成件數。</summary>
+        public const int MaxValuableKinds = 3;
+
+        /// <summary>
+        /// 值錢的東西寫成一串：同名合併計數（照 Group 的「×N」），種類照單件的價格由高到低
+        /// （同名的取最高的；容器加總的用裡面的總和），同價照垃圾桶的順序。最多列 MaxValuableKinds 種，超過時照 fmt.more 接上件數：
+        /// 中文、日文是全部的總數（「A、B、C 等 5 件」），其他語言是剩下的件數（「A, B, C and 2 more」），看 Strings.MoreCountsTotal。
+        /// 代入照 Fill（中文名稱旁的空白、零寬空白）。沒有東西回傳 null（不加行）。
+        /// </summary>
+        public static string ValuableList(Strings s, IList<SimValuable> items)
+        {
+            if (items == null || items.Count == 0) return null;
+            var order = new List<string>();
+            var count = new Dictionary<string, int>();
+            var price = new Dictionary<string, long>();
+            foreach (var v in items)
+            {
+                var name = v.Item?.Name ?? "";
+                if (count.TryGetValue(name, out int c))
+                {
+                    count[name] = c + 1;
+                    if (v.Value > price[name]) price[name] = v.Value;
+                }
+                else
+                {
+                    count[name] = 1;
+                    price[name] = v.Value;
+                    order.Add(name);
+                }
+            }
+            var kinds = order.OrderByDescending(k => price[k]).ToList(); // OrderBy 是穩定排序：同價照垃圾桶的順序
+            string Kind(string k) => count[k] > 1 ? k + string.Format(s.Times, count[k]) : k;
+            if (kinds.Count <= MaxValuableKinds) return string.Join(s.ListSep, kinds.Select(Kind));
+            var shown = string.Join(s.ListSep, kinds.Take(MaxValuableKinds).Select(Kind));
+            int more = s.MoreCountsTotal ? items.Count : kinds.Skip(MaxValuableKinds).Sum(k => count[k]);
+            return Fill(s, s.More, shown, more.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>同一筆連續的成交分成一組（照成交順序）；原版每筆最多一次，每組就是一個。</summary>
@@ -492,10 +544,11 @@ namespace ProbablyStolenExchangePreview
         }
 
         /// <summary>
-        /// 結束一天的提醒：交易所換來的一行、多放的一行、疊著換不到的一行（地下交易所加次＋Stackable Keycards），
-        /// 照這個順序；第二行以後說「也會」。nightly（照加次 mod 的規則算的）時多放那句寫「次數用完」。都沒有回傳 null。
+        /// 結束一天的提醒（紫字）：交易所換來的一行、多放的一行、疊著換不到的一行（地下交易所加次＋Stackable Keycards）、
+        /// 差一點的一行（2.8.0），照這個順序；第二行以後說「也會」。nightly（照加次 mod 的規則算的）時多放那句寫「次數用完」。都沒有回傳 null。
         /// </summary>
-        public static string Reminder(Strings s, IList<string> outputs, IList<string> surplus, IList<string> stacked = null, bool nightly = false)
+        public static string Reminder(Strings s, IList<string> outputs, IList<string> surplus, IList<string> stacked = null, bool nightly = false,
+            IList<string> partial = null)
         {
             var parts = new List<string>();
             if (outputs != null && outputs.Count > 0) parts.Add(Fill(s, s.Reminder, Group(s, outputs)));
@@ -505,7 +558,18 @@ namespace ProbablyStolenExchangePreview
                     : (nightly ? s.ReminderSurplusNightly : s.ReminderSurplus), Group(s, surplus)));
             if (stacked != null && stacked.Count > 0)
                 parts.Add(Fill(s, parts.Count > 0 ? s.ReminderStackedAlso : s.ReminderStacked, Group(s, stacked)));
+            if (partial != null && partial.Count > 0)
+                parts.Add(Fill(s, parts.Count > 0 ? s.ReminderPartialAlso : s.ReminderPartial, Group(s, partial)));
             return parts.Count == 0 ? null : string.Join("\n", parts);
+        }
+
+        /// <summary>
+        /// 結束一天的值錢東西那一行（橘字）：清單照 ValuableList；also（上面有紫字）時說「也會」。沒有東西回傳 null。
+        /// </summary>
+        public static string ValuablesReminder(Strings s, IList<SimValuable> items, bool also)
+        {
+            var list = ValuableList(s, items);
+            return list == null ? null : Fill(s, also ? s.ReminderValuablesAlso : s.ReminderValuables, list);
         }
 
         /// <summary>

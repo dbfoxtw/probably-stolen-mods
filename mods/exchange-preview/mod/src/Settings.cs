@@ -19,7 +19,8 @@ namespace ProbablyStolenExchangePreview
         const string Section = "Exchange Preview";
         /// <summary>垃圾桶紙條的 key：2.4.0 從開關換成下拉選單，key 沿用（MigrateTrashNote 的探測用同一個字串）。</summary>
         const string NoteKey = "TrashNote";
-        static ConfigEntry<bool> _tooltip, _promos, _listWarning, _nightReport, _reminder, _bay, _led;
+        static ConfigEntry<bool> _tooltip, _promos, _listWarning, _nightReport, _reminder, _valuables, _bay, _led;
+        static ConfigEntry<int> _valuablesMin;
         static ConfigEntry<NotePlace> _note;
 
         internal static bool TrashTooltip => _tooltip == null || _tooltip.Value;
@@ -27,8 +28,23 @@ namespace ProbablyStolenExchangePreview
         internal static bool TrashPromos => _promos == null || _promos.Value;
         internal static bool ExchangeListWarning => _listWarning == null || _listWarning.Value;
         internal static bool NightReport => _nightReport == null || _nightReport.Value;
+        /// <summary>交易所東西的提醒（結束一天的紫字）：2.8.0 以前叫「結束一天的提醒」，同一個畫面有了三個開關才改名，key 沿用。</summary>
         internal static bool EndOfDayReminder => _reminder == null || _reminder.Value;
-        /// <summary>走私者暗格（改進）防呆：和結束一天的提醒各管各的，預設開。</summary>
+        /// <summary>結束一天的值錢東西提醒：和交易所東西的提醒各管各的，預設開；只管結束一天，垃圾桶提示照樣列。</summary>
+        internal static bool ValuablesReminder => _valuables == null || _valuables.Value;
+        /// <summary>
+        /// 值錢東西的最低價格：垃圾桶提示與結束一天都照它。還沒讀設定時照預設；
+        /// 設定視窗是輸入框（不給 min、max），負數照存，這裡當 0（0＝全部都算）。
+        /// </summary>
+        internal static int ValuablesMinValue
+        {
+            get
+            {
+                int v = _valuablesMin != null ? _valuablesMin.Value : ExchangeSim.DefaultValuablesMin;
+                return v < 0 ? 0 : v;
+            }
+        }
+        /// <summary>走私者暗格（改進）防呆：和交易所東西的提醒各管各的，預設開。</summary>
         internal static bool BayWarning => _bay == null || _bay.Value;
         /// <summary>垃圾桶紙條貼在哪裡；還沒讀設定時照預設 Front。</summary>
         internal static NotePlace TrashNotePlace => _note != null ? _note.Value : NotePlace.Front;
@@ -47,7 +63,11 @@ namespace ProbablyStolenExchangePreview
             _listWarning = cfg.Define("ExchangeListWarning", true, Section, () => S.CfgListWarning, () => S.CfgListWarningTip);
             _nightReport = cfg.Define("NightReport", true, Section, () => S.CfgNightReport, () => S.CfgNightReportTip);
             _reminder = cfg.Define("EndOfDayReminder", true, Section, () => S.CfgReminder, () => S.CfgReminderTip);
-            // 緊接在結束一天的提醒後面：同一個畫面的同一塊
+            // 值錢東西的提醒與最低價格：接在交易所東西的提醒後面。數字不給 min、max，設定視窗才是輸入框（給了是滑桿）
+            _valuables = cfg.Define("ValuablesReminder", true, Section, () => S.CfgValuables, () => S.CfgValuablesTip);
+            _valuablesMin = cfg.Define("ValuablesMinValue", ExchangeSim.DefaultValuablesMin, Section, () => S.CfgValuablesMin,
+                                       tooltip: () => S.CfgValuablesMinTip);
+            // 緊接在交易所東西的提醒後面：同一個畫面的同一塊
             _bay = cfg.Define("BayWarning", true, Section, () => S.CfgBayWarning, () => S.CfgBayWarningTip);
             // 2.3.0 以前是開關（存 true／false）：DefineEnum 讀值之前先探測舊值，之後再轉（MigrateTrashNote）
             _note = MigrateTrashNote(cfg, () => cfg.DefineEnum(NoteKey, NotePlace.Front, Section, () => S.CfgNote, () => S.CfgNoteTip));
@@ -104,6 +124,6 @@ namespace ProbablyStolenExchangePreview
         }
 
         internal static string Describe() =>
-            $"垃圾桶提示={TrashTooltip}、本週促銷={TrashPromos}、清單紅字={ExchangeListWarning}、夜間報告={NightReport}、結束一天的提醒={EndOfDayReminder}、走私者暗格（改進）防呆={BayWarning}、垃圾桶紙條={TrashNotePlace}、垃圾桶 LED={TrashLed}";
+            $"垃圾桶提示={TrashTooltip}、本週促銷={TrashPromos}、清單紅字={ExchangeListWarning}、夜間報告={NightReport}、交易所東西的提醒={EndOfDayReminder}、值錢東西的提醒={ValuablesReminder}、值錢東西的最低價格={ValuablesMinValue}、走私者暗格（改進）防呆={BayWarning}、垃圾桶紙條={TrashNotePlace}、垃圾桶 LED={TrashLed}";
     }
 }

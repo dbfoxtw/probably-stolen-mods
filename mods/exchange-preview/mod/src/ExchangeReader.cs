@@ -84,7 +84,7 @@ namespace ProbablyStolenExchangePreview
         /// <summary>
         /// 整份垃圾桶清單（TrashItems）轉成模擬的輸入，順序照原清單，並接上 SimItem.Parent
         /// （交換收走容器時，裡面的東西跟著不見，見 ExchangeSim）。
-        /// name 是 false 時不取名稱（垃圾桶標示只要判定，不用顯示的文字，省掉遊戲的本地化查詢）。
+        /// name 是 false 時不取名稱與價格（垃圾桶標示只要判定，不用顯示的文字，省掉遊戲的本地化查詢與算價格）。
         /// Stackable Keycards 有載入時，疊著的鑰匙卡一張拆成一個 SimItem、連續排在原本的位置（ExchangeSim.StackCount、ExpandStacks）；
         /// 垃圾桶標示與提示都走這裡，一起照張數算。
         /// </summary>
@@ -127,7 +127,40 @@ namespace ProbablyStolenExchangePreview
             Machine = ContainerFlag(item, false),
             // 遊戲 101 的駭客門卡存的門禁次數（Rev13 沒有這個標籤，一律 null）
             Charges = HackedCharges(item),
+            // 值錢的東西只在要顯示文字時用：垃圾桶標示不讀，省掉遊戲算價格的工夫
+            Value = name ? ItemValue(item) : 0,
         };
+
+        /// <summary>讀物品的價格出過錯了沒：警告只記一次（提示每 0.5 秒重讀）。</summary>
+        static bool _valueWarned;
+
+        /// <summary>
+        /// 這件東西自己的預估價值（SimItem.Value）：遊戲提示框「預估價值」的 GetCurrentValue（GameItemElement.GetTooltipBasic），
+        /// 但 withChild 是 false、不含裡面的東西（容器裡的由 ExchangeSim.Valuables 另外加總）。
+        /// 會隨耐久、市場事件、裝的液體變，和玩家在提示框看到的一樣。
+        /// 疊著的東西（一疊鑰匙卡）提示框不印「預估價值」，印「單件以物易物價值」與「以物易物總價值」（GetTooltipBasic 在
+        /// GetValue（乘 unitCount）和 GetCurrentValue 不同時走另一條）。Stackable Keycards 載入時它讓 GetCurrentValue 變成整疊的價格，
+        /// 我們讀到的就是那個總價值，不能再乘張數（拆開後由 ExchangeSim.ExpandStacks 分）；它沒載入、卡還疊著時讀到的是一張的價格
+        /// （提示框照樣印單件與總價），模擬也只把一疊當一件。出錯時當 0、log 記一次；負數當 0。
+        /// </summary>
+        static long ItemValue(GameItem item)
+        {
+            try
+            {
+                long v = item.GetCurrentValue(false, false, true, false, 0L);
+                return v < 0 ? 0 : v;
+            }
+            catch (Exception e)
+            {
+                if (!_valueWarned)
+                {
+                    _valueWarned = true;
+                    try { ExchangePreviewMod.Log.Warning($"讀物品的預估價值出錯，這件當成 0（只記這一次）：{e.GetType().Name}：{e.Message}"); }
+                    catch { }
+                }
+                return 0;
+            }
+        }
 
         /// <summary>駭客門卡的標籤與存次數的標籤（遊戲 101-Rev4 的 HackedKeycardHelper.HACKED_KEYCARD_TAG、HACKED_KEYCARD_CHARGES_STRING）。</summary>
         const string HackedKeycardTag = "HACKED_KEYCARD_TAG", HackedChargesTag = "HACKED_KEYCARD_CHARGES_STRING";

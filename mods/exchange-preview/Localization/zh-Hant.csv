@@ -2,7 +2,6 @@
 # 每條在哪裡、空間多大、{0}、{1} 是什麼看 en.csv 的註解。{0}、{1} 由 mod 代入，要和 en.csv 一樣。
 # 值的前後空白讀的時候會去掉，需要空白的值用英文雙引號括起來（" → "）。
 # 句子裡的空白是不斷行空白（U+00A0，看起來和一般空白一樣）：遊戲的提示只在半形空白斷行，改字時要保留。
-# 有數量的字串拆成單複數的字形（key.one／key.other…），中文只寫 .other。
 # 遊戲名稱代進句子時，名稱碰到漢字的那一側由 mod 加零寬空白（繁中 mod 才認得出名稱的詞邊界），這裡不用寫。
 
 tip.header,地下交易所・今晚
@@ -10,9 +9,8 @@ tip.header_plain,地下交易所
 tip.no_janitorial,今晚沒有使用清潔服務，不會交換
 tip.no_janitorial_service,還沒有清潔服務，不會交換
 tip.nothing,沒有可換的
-tip.others_cleared.other,其餘 {0} 件會被清掉
-tip.all_cleared.other,垃圾桶裡的 {0} 件會被清掉
-tip.partial_included,（含差一點的{0}）
+tip.partial_cleared,差一點的{0}會被清掉
+tip.valuables,值錢的{0}會被清掉
 tip.purity_fail,純度合計 {0}，不到 {1}，會被收走但換不到東西
 tip.purity_sum_next,純度合計 {0}，{1} 以上更好
 tip.purity_sum_max,純度合計 {0}，最高級
@@ -49,6 +47,9 @@ fmt.times," ×{0}"
 fmt.paren,（{0}）
 fmt.adjective,{0}{1}
 fmt.sentences,{0}{1}
+# 值錢的東西超過 3 種時：{0}＝列出的 3 種、{1}＝件數；fmt.more_count 寫 total（{1} 是全部的件數）或 rest（沒列出來的件數）
+fmt.more,{0} 等 {1} 件
+fmt.more_count,total
 
 cat.random_module,隨機模組
 cat.random_medical,隨機醫療用品
@@ -83,6 +84,10 @@ remind.surplus_nightly,多放的{0}今晚會被清掉（次數用完）
 remind.surplus_also_nightly,多放的{0}今晚也會被清掉（次數用完）
 remind.stacked_blocked,疊著的{0}今晚會被清掉（拆開再放）
 remind.stacked_blocked_also,疊著的{0}今晚也會被清掉（拆開再放）
+remind.partial,差一點的{0}今晚會被清掉
+remind.partial_also,差一點的{0}今晚也會被清掉
+remind.valuables,值錢的{0}今晚會被清掉
+remind.valuables_also,值錢的{0}今晚也會被清掉
 # 走私者暗格（改進）防呆（提醒下面的橘字）：{0}＝各組用 remind.bay_sep 接起來；一組的 {0}＝上鎖的箱子或機器、{1}＝裡面會被收走的東西
 remind.bay,交易所今晚會從走私者暗格（改進）收走東西：{0}
 remind.bay_in,{0}裡的{1}
@@ -96,8 +101,12 @@ cfg.list_warning,清單紅字
 cfg.list_warning_tip,黑市聲望太低被禁止使用時，在地下交易所清單右下角用紅字顯示
 cfg.night_report,夜間報告
 cfg.night_report_tip,夜間報告加一行，寫出交易所在垃圾桶裡留下了什麼（不會寫進存檔）
-cfg.reminder,結束一天的提醒
-cfg.reminder_tip,結束一天的畫面，清潔服務會清掉還在垃圾桶裡的交易所換來的東西、或多放的東西時提醒
+cfg.reminder,交易所東西的提醒
+cfg.reminder_tip,結束一天的畫面，清潔服務會清掉還在垃圾桶裡的交易所換來的東西、多放的或差一點的東西時提醒
+cfg.valuables,值錢東西的提醒
+cfg.valuables_tip,結束一天的畫面，清潔服務會清掉垃圾桶裡值錢的東西時提醒
+cfg.valuables_min,值錢東西的最低價格
+cfg.valuables_min_tip,預估價值在這個數字以上才算值錢，垃圾桶提示和結束一天都照這個\n0＝全部都算
 cfg.bay_warning,走私者暗格（改進）防呆
 cfg.bay_warning_tip,在結束一天的畫面提醒：走私者暗格（改進）裡，上鎖的箱子、機器裡有東西今晚會被交易所收走\n遊戲 VERSION 100-REV16 起才有作用
 cfg.note,垃圾桶紙條

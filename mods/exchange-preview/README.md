@@ -17,17 +17,20 @@
 - **垃圾桶提示**：滑鼠移到垃圾桶上，原本的提示後面多一段「地下交易所・今晚」：
   - 會成交的：收走什麼 → 換到什麼（隨機的產出寫類別，例如「隨機食物」）。
   - 夢塵的純度：夢塵的交換會成交時，產出後面寫出純度和下一級的門檻，例如「（純度合計 85，120 以上更好）」；促銷交易的四瓶夢塵看平均純度，例如「（平均純度 72，80 以上更好）」。只寫門檻，不列每一級會給什麼。
-  - 差一點的：例如「濾水器 1/3（還差 2 個 → 全新濾水器）」。
+  - 差一點的：例如「濾水器 1/3（還差 2 個 → 全新濾水器）」。這些東西今晚會被清掉時另外寫一行，不看價格。
   - 多放的：每種交換每晚只換一次（裝了地下交易所加次 mod 時照它設定的次數），多放的會被清掉。
-  - 其餘會被清掉的件數；夢塵純度不夠（收走了卻換不到東西）的警告；今晚沒有勾清潔服務時的提醒。
+  - 會被清掉的值錢東西：預估價值 16 以上的（數字可以在設定裡改），寫出最貴的 3 種，其他寫件數。容器裡便宜的東西加起來到了這個數字，就寫容器的名稱（例如一瓶淨水錠）；上鎖的箱子只看箱子本身。其他便宜的東西不提。
+  - 夢塵純度不夠（收走了卻換不到東西）的警告；今晚沒有勾清潔服務時的提醒。
   - 本週促銷：最後列出這週地下交易所的三筆促銷交易（要丟什麼 → 換到什麼），和地下交易所清單上的一樣。列出時提示框會變寬。
 - **垃圾桶標示**：店裡的垃圾桶上貼一張紙條（也可以改用蓋子上的燈）：無交易、可交易、多放了、待收貨（交易所換來的東西還沒拿出來）、禁止交易。紙條可以貼在正面、蓋子上（順著蓋子斜貼），或掛在垃圾桶上方的櫃檯邊。
 - **夜間報告**：清潔服務換成功時，早上的報告多一行紫色，寫出交易所在垃圾桶裡留下了什麼。
-- **結束一天的提醒**：交易所換來的東西還在垃圾桶裡、或多放的東西今晚會被清掉時，在清潔服務那一列下面提醒。只提醒和交易所有關的，自己另外丟進垃圾桶的東西不會提醒。
+- **結束一天的提醒**：在清潔服務那一列下面提醒今晚會被清掉的東西，更便宜的東西不會列出來：
+  - 紫字：交易所換來還沒拿的、多放的、差一點成交的。
+  - 橘字：值錢的，和垃圾桶提示用同一個數字。交易所還沒解鎖時也會提醒。
 - **走私者暗格（改進）**：暗格和直接放在裡面的東西，清潔服務不會清掉（遊戲 VERSION 100-REV5 起；100-REV16 起放在暗格裡的容器裡的東西也不會），所以不算在會被清掉的東西裡，交易所送來的暗格留在垃圾桶，紙條也不會顯示待收貨；暗格裡的東西照樣可能被交易所收走。
 - **走私者暗格（改進）防呆**：暗格裡上鎖的箱子或機器裡有東西今晚會被交易所收走時，結束一天在清潔服務那一列下面用橘字提醒，寫出是哪個箱子、哪台機器裡的什麼（例如「熔爐裡的性能模組、效率模組」）。直接放在暗格裡的東西、其他容器（例如打開過的箱子）裡的東西不提醒。遊戲 VERSION 100-REV16 起才有作用。
 - **被禁止使用時**：黑市聲望太低、被禁止使用地下交易所時，提示和交易所清單右下角用紅字寫出目前的聲望和門檻。
-- 交易所還沒解鎖（清道夫還沒介紹）時什麼都不顯示，不會爆雷。
+- 交易所還沒解鎖（清道夫還沒介紹）時，只有結束一天的值錢東西提醒會顯示，那一行不會提到交易所，不會爆雷。
 
 ## 設定
 
@@ -39,7 +42,9 @@
 | 垃圾桶提示列出本週促銷（`TrashPromos`） | 開 | 垃圾桶提示最後的本週促銷（關掉時提示框照原本的寬度） |
 | 清單紅字（`ExchangeListWarning`） | 開 | 被禁止使用時，交易所清單的紅字 |
 | 夜間報告（`NightReport`） | 開 | 夜間報告那一行 |
-| 結束一天的提醒（`EndOfDayReminder`） | 開 | 結束一天的提醒 |
+| 交易所東西的提醒（`EndOfDayReminder`） | 開 | 結束一天的畫面，交易所換來還沒拿的、多放的、差一點的東西今晚會被清掉時的紫字（2.8.0 以前叫「結束一天的提醒」） |
+| 值錢東西的提醒（`ValuablesReminder`） | 開 | 結束一天的畫面，值錢的東西今晚會被清掉時的橘字 |
+| 值錢東西的最低價格（`ValuablesMinValue`） | 16 | 預估價值在這個數字以上才算值錢，垃圾桶提示和結束一天都照這個；0＝全部都算 |
 | 走私者暗格（改進）防呆（`BayWarning`） | 開 | 結束一天的畫面，暗格裡上鎖的箱子、機器裡有東西今晚會被交易所收走時的橘字（遊戲 VERSION 100-REV16 起才有作用） |
 | 垃圾桶紙條（`TrashNote`） | Front | 垃圾桶上的紙條貼在哪裡（下拉選單照英文顯示）：Off＝不貼；Front＝貼在正面；Lid＝順著蓋子的斜度貼在蓋子上；Counter＝掛在垃圾桶上方的櫃檯邊 |
 | 垃圾桶的燈（`TrashLed`） | 關 | 垃圾桶蓋子上的燈（待收貨時會閃；可以和紙條同時開） |
@@ -130,17 +135,20 @@ The Underground Exchange (leave items in the shop's trash can, pay for the Janit
 - **Trash can tooltip**: hover over the trash can and an "Underground Exchange · tonight" section is added to its tooltip:
   - Trades that will go through: what is taken → what you get (random rewards are named by category, e.g. "random food").
   - Dream Dust purity: when a Dream Dust trade will go through, the purity and the next threshold follow the reward, e.g. "(total purity 85, 120+ is better)"; the four-vial promotional exchange uses the average purity, e.g. "(average purity 72, 80+ is better)". Only the thresholds are shown, not what each tier gives.
-  - Almost there: e.g. "Water Filter 1/3 (2 more for New Water Filter)".
+  - Almost there: e.g. "Water Filter 1/3 (2 more for New Water Filter)". When these items will be cleared tonight, they get their own line, whatever their value.
   - Extras: each trade happens only once per night (with the Nightly Exchange Trades mod, as many times as it's set to), so extra items get cleared.
-  - How many other items will be cleared; a warning when Dream Dust purity is too low (taken, nothing given); a reminder when the Janitorial Service is off tonight.
+  - Valuables that will be cleared: items with an Est. Value of 16 or more (you can change the number in the settings). The 3 most valuable are named and the rest are counted. If the cheap items in a container add up to that number, the container is named (e.g. a Bottle of Water Purification Tablets); for locked crates, only the crate itself counts. Other cheap items aren't mentioned.
+  - A warning when Dream Dust purity is too low (taken, nothing given); a reminder when the Janitorial Service is off tonight.
   - This week's promotions: the three promotional exchanges running this week (what to put in for what you get) are listed last, the same as on the Underground Exchange Directive. The tooltip gets wider while they're shown.
 - **Trash can indicator**: a sticky note on the trash can (or the light on its lid): No deal, Ready, Too many, Pick up (items from the Exchange are still in the trash can), Banned. The note can go on the front, on the lid (slanted along it), or hang from the counter above the trash can.
 - **Night report**: when the Exchange made a trade, the morning report gets a purple line listing what it left in the trash can.
-- **End of day reminder**: under the Janitorial Service row, a reminder when items from the Exchange are still in the trash can, or extra items will be cleared tonight. It only covers the Exchange; other things you threw in the trash can aren't mentioned.
+- **End of day reminder**: under the Janitorial Service row, a reminder of what will be cleared tonight. Cheaper things aren't listed:
+  - In purple: items from the Exchange still in the trash can, extra items, and items from incomplete trades.
+  - In orange: valuables, using the same number as the tooltip. This also works before the Exchange is unlocked.
 - **Smuggler's Bay (Modified)**: the bay and items placed directly inside it are not cleared by the Janitorial Service (since game VERSION 100-REV5; since 100-REV16, items in containers inside the bay aren't either), so they are not counted as cleared, and a bay from the Exchange left in the trash can doesn't make the note show Pick up. The Exchange can still take items from inside the bay.
 - **Smuggler's Bay (Modified) warning**: when the Exchange will take items tonight from locked crates or machines inside the bay, an orange line under the Janitorial Service row at the end of the day names the crate or machine and the items (e.g. "in the Furnace, Performance Module, Efficiency Module"). Items placed directly in the bay or in other containers (such as opened crates) aren't covered. Works from game VERSION 100-REV16 on.
 - **When you're banned**: if your Blackmarket Reputation is too low to use the Exchange, the tooltip and the bottom-right of the Exchange Directive show your reputation and the threshold in red.
-- Nothing is shown until the Exchange is unlocked (introduced by the janitor), so there are no spoilers.
+- Until the Exchange is unlocked (introduced by the janitor), only the end of day reminder about valuables is shown. It doesn't mention the Exchange, so there are no spoilers.
 
 **Settings** are in this mod's settings window on the Mods screen of the main menu (the i next to each option explains it). Changes apply as soon as you press Apply; no restart needed. They are saved in `ModConfigs\dbfoxtw.exchange-preview.json` in the save folder. Settings from the Demo's `MelonPreferences.cfg` are not carried over.
 
@@ -150,7 +158,9 @@ The Underground Exchange (leave items in the shop's trash can, pay for the Janit
 | Weekly promotions in tooltip (`TrashPromos`) | on | This week's promotions at the end of the trash can tooltip (when off, the tooltip keeps its usual width) |
 | Exchange list warning (`ExchangeListWarning`) | on | Red text on the Exchange Directive when you're banned |
 | Night report (`NightReport`) | on | The line in the night report |
-| End of day reminder (`EndOfDayReminder`) | on | End of day reminder |
+| Exchange items reminder (`EndOfDayReminder`) | on | The purple lines at the end of the day when items from the Exchange, extra items or items from incomplete trades will be cleared tonight (called "End of day reminder" before 2.8.0) |
+| Valuables reminder (`ValuablesReminder`) | on | The orange line at the end of the day when valuables will be cleared tonight |
+| Minimum value for valuables (`ValuablesMinValue`) | 16 | Items with an Est. Value of this or more count as valuables, in the trash can tooltip and at the end of the day; 0 = everything counts |
 | Smuggler's Bay (Modified) warning (`BayWarning`) | on | The orange line at the end of the day when the Exchange will take items tonight from locked crates or machines inside a Smuggler's Bay (Modified) (from game VERSION 100-REV16 on) |
 | Trash can note (`TrashNote`) | Front | Where the sticky note on the trash can goes: Off = no note; Front = on the front; Lid = on the lid, slanted along it; Counter = hanging from the edge of the counter above |
 | Trash can light (`TrashLed`) | off | The light on the trash can lid (blinks for Pick up; can be on together with the note) |

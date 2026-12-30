@@ -1,16 +1,15 @@
 # Japanese (ja) text of Exchange Preview's own interface (read by ModHelper.GetLocalized). Translated from en.csv with AI help; not checked by a native speaker.
 # Format: key,value. Keys and their order are the same as en.csv (see its comments for where each text appears). Keep every {0}/{1} of the English text.
 # Spaces inside sentences are no-break spaces (U+00A0; they look like normal spaces): the game's tooltip only wraps at normal spaces, so keep them when editing.
-# Japanese has one plural form: only .other. Game words follow the game's Japanese string table (アングラ取引, 清掃サービス, 闇市場からの評判, ゴミ箱, 夜間レポート, 1日の終わり, 新品, 適用).
+# Game words follow the game's Japanese string table (アングラ取引, 清掃サービス, 闇市場からの評判, ゴミ箱, 夜間レポート, 1日の終わり, 新品, 適用).
 
 tip.header,アングラ取引・今夜
 tip.header_plain,アングラ取引
 tip.no_janitorial,今夜は清掃サービスなし：取引は行われない
 tip.no_janitorial_service,清掃サービスがまだ使えない：取引は行われない
 tip.nothing,取引できるものはない
-tip.others_cleared.other,ほかの{0}個のアイテムは回収される
-tip.all_cleared.other,ゴミ箱の{0}個のアイテムは回収される
-tip.partial_included,（未成立の取引の{0}を含む）
+tip.partial_cleared,未成立の取引の{0}は回収される
+tip.valuables,価値のある{0}は回収される
 tip.purity_fail,純度の合計{0}が{1}未満のため、引き取られるが見返りはない
 tip.purity_sum_next,純度の合計{0}、{1}以上ならさらに良い
 tip.purity_sum_max,純度の合計{0}、最高ランク
@@ -47,6 +46,8 @@ fmt.times," ×{0}"
 fmt.paren,（{0}）
 fmt.adjective,{0}の{1}
 fmt.sentences,{0}{1}
+fmt.more,{0}など{1}点
+fmt.more_count,total
 
 cat.random_module,ランダムなモジュール
 cat.random_medical,ランダムな医療用品
@@ -81,6 +82,10 @@ remind.surplus_nightly,余分な{0}は今夜回収される（取引回数を使
 remind.surplus_also_nightly,余分な{0}も今夜回収される（取引回数を使い切った）
 remind.stacked_blocked,重ねた{0}は今夜回収される（ばらしてから置く）
 remind.stacked_blocked_also,重ねた{0}も今夜回収される（ばらしてから置く）
+remind.partial,未成立の取引の{0}は今夜回収される
+remind.partial_also,未成立の取引の{0}も今夜回収される
+remind.valuables,価値のある{0}は今夜回収される
+remind.valuables_also,価値のある{0}も今夜回収される
 # Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
 remind.bay,今夜、アングラ取引が密輸者のケース（改良）から引き取るもの：{0}
 remind.bay_in,{0}の中の{1}
@@ -94,8 +99,12 @@ cfg.list_warning,取引情報の警告
 cfg.list_warning_tip,闇市場からの評判が低くてアングラ取引を利用できないとき、「アングラ取引の情報」に赤字で表示する。
 cfg.night_report,夜間レポート
 cfg.night_report_tip,アングラ取引がゴミ箱に残したものを、夜間レポートに1行追加して表示する（セーブデータには書き込まない）。
-cfg.reminder,1日の終わりのリマインダー
-cfg.reminder_tip,「1日の終わり」の画面で、アングラ取引で得たアイテムがまだゴミ箱にあって清掃サービスに回収されるとき、またはアングラ取引が引き取らない余分なアイテムが回収されるときに警告する。
+cfg.reminder,アングラ取引のアイテムのリマインダー
+cfg.reminder_tip,「1日の終わり」の画面で、アングラ取引で得たアイテムがまだゴミ箱にあって清掃サービスに回収されるとき、またはアングラ取引が引き取らない余分なアイテムや未成立の取引のアイテムが回収されるときに警告する。
+cfg.valuables,価値のあるアイテムのリマインダー
+cfg.valuables_tip,「1日の終わり」の画面で、ゴミ箱にある価値のあるアイテムが清掃サービスに回収されるときに警告する。
+cfg.valuables_min,価値のあるアイテムの最低価格
+cfg.valuables_min_tip,推定価格がこの数字以上のアイテムを、価値のあるアイテムとして扱う。ゴミ箱のツールチップと「1日の終わり」の画面の両方に適用。\n0＝すべて対象
 cfg.bay_warning,密輸者のケース（改良）の警告
 cfg.bay_warning_tip,「1日の終わり」の画面で、密輸者のケース（改良）に入れた鍵のかかった箱や機械の中のアイテムを今夜アングラ取引が引き取るときに警告する。\nゲームのVERSION 100-REV16以降で有効。
 cfg.note,ゴミ箱の付箋

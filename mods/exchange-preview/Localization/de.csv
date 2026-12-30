@@ -1,16 +1,13 @@
 # Exchange Preview: texts of the mod's own interface, German. Translated from en.csv with AI help, not checked by a native speaker. Format: key,value
-# Keys and their order are the same as in en.csv. Plural groups: German uses .one and .other. Names from the game come after a colon (base form).
+# Keys and their order are the same as in en.csv. Names from the game come after a colon (base form).
 
 tip.header,Unterweltbörse · heute Nacht
 tip.header_plain,Unterweltbörse
 tip.no_janitorial,Heute Nacht kein Hausmeisterservice: kein Tausch
 tip.no_janitorial_service,Hausmeisterservice noch nicht verfügbar: kein Tausch
 tip.nothing,Nichts zu tauschen
-tip.others_cleared.one,{0} weiterer Gegenstand wird entfernt
-tip.others_cleared.other,{0} weitere Gegenstände werden entfernt
-tip.all_cleared.one,{0} Gegenstand im Mülleimer wird entfernt
-tip.all_cleared.other,Die {0} Gegenstände im Mülleimer werden entfernt
-tip.partial_included,", davon aus unvollständigen Tauschgeschäften: {0}"
+tip.partial_cleared,Gegenstände aus unvollständigen Tauschgeschäften werden entfernt: {0}
+tip.valuables,Wertvolles wird entfernt: {0}
 tip.purity_fail,Gesamtreinheit {0} unter {1}; genommen, ohne Gegenleistung
 tip.purity_sum_next,Gesamtreinheit {0}, ab {1} besser
 tip.purity_sum_max,Gesamtreinheit {0}, höchste Stufe
@@ -45,6 +42,8 @@ fmt.times," x{0}"
 fmt.paren," ({0})"
 fmt.adjective,{1} ({0})
 fmt.sentences,{0} {1}
+fmt.more,{0} und {1} weitere
+fmt.more_count,rest
 
 cat.random_module,Zufälliges Modul
 cat.random_medical,Zufälliges Medizinzubehör
@@ -79,6 +78,10 @@ remind.surplus_nightly,Überzähliges wird heute Nacht entfernt (keine Tauschges
 remind.surplus_also_nightly,Überzähliges wird heute Nacht ebenfalls entfernt (keine Tauschgeschäfte mehr übrig): {0}
 remind.stacked_blocked,Gestapeltes wird heute Nacht entfernt (zuerst den Stapel teilen): {0}
 remind.stacked_blocked_also,Gestapeltes wird heute Nacht ebenfalls entfernt (zuerst den Stapel teilen): {0}
+remind.partial,Gegenstände aus unvollständigen Tauschgeschäften werden heute Nacht entfernt: {0}
+remind.partial_also,Gegenstände aus unvollständigen Tauschgeschäften werden heute Nacht ebenfalls entfernt: {0}
+remind.valuables,Wertvolles wird heute Nacht entfernt: {0}
+remind.valuables_also,Wertvolles wird heute Nacht ebenfalls entfernt: {0}
 # Smuggler's Bay (Modified) warning: items taken from locked crates or machines in it. remind.bay_in: {0} = crate or machine, {1} = items
 remind.bay,Die Börse nimmt heute Nacht Gegenstände aus deiner Schmugglerbox (modifiziert): {0}
 remind.bay_in,{0}: {1}
@@ -92,8 +95,12 @@ cfg.list_warning,Warnung auf den Richtlinien
 cfg.list_warning_tip,Roter Text auf den Richtlinien der Unterweltbörse, wenn du wegen zu niedrigen Schwarzmarkt-Ansehens ausgeschlossen bist
 cfg.night_report,Nächtlicher Bericht
 cfg.night_report_tip,Fügt dem nächtlichen Bericht eine Zeile hinzu, die zeigt, was die Börse im Mülleimer hinterlassen hat (wird nie in deinen Spielstand geschrieben)
-cfg.reminder,Erinnerung am Ende des Tages
-cfg.reminder_tip,Warnt im Bildschirm „Ende des Tages“, wenn der Hausmeisterservice Gegenstände von der Börse entfernen wird, die noch im Mülleimer liegen, oder überzählige Gegenstände, die die Börse nicht nimmt
+cfg.reminder,Erinnerung an Gegenstände von der Börse
+cfg.reminder_tip,Warnt im Bildschirm „Ende des Tages“, wenn der Hausmeisterservice Gegenstände von der Börse entfernen wird, die noch im Mülleimer liegen, überzählige Gegenstände, die die Börse nicht nimmt, oder Gegenstände aus unvollständigen Tauschgeschäften
+cfg.valuables,Erinnerung an Wertvolles
+cfg.valuables_tip,Warnt im Bildschirm „Ende des Tages“, wenn der Hausmeisterservice Wertvolles aus dem Mülleimer entfernen wird
+cfg.valuables_min,Mindestwert für Wertvolles
+cfg.valuables_min_tip,Gegenstände ab diesem geschätzten Wert gelten als wertvoll, im Mülleimer-Tooltip und im Bildschirm „Ende des Tages“\n0 = alles zählt
 cfg.bay_warning,Warnung zur Schmugglerbox (modifiziert)
 cfg.bay_warning_tip,Warnt im Bildschirm „Ende des Tages“, wenn die Börse heute Nacht Gegenstände aus verschlossenen Kisten oder Geräten in einer Schmugglerbox (modifiziert) nimmt\nFunktioniert erst ab VERSION 100-REV16 des Spiels
 cfg.note,Zettel am Mülleimer

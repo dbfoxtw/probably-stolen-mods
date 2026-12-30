@@ -12,12 +12,6 @@
 # The Latin/Cyrillic interface font (English, German, French, Spanish, Russian, Polish) has no arrows (-> <-) and no full-width
 # punctuation; it has · × – — … « » and the usual quotes. The Japanese font has → × ・ and full-width punctuation.
 # The mod name "Exchange Preview" stays in English (it is the name on the game's Mods screen); only translate the word "mod".
-#
-# Plural groups (texts with a number): one key per plural form, "<key>.<form>". Write exactly the forms of your language:
-#   en, de, es, fr: .one and .other (fr: one is used for 0 and 1)
-#   ru, pl: .one, .few and .many (ru one also covers 21, 31...; pl 21, 31... are many)
-#   ja, zh: .other only
-# Every form must keep the same placeholders as .other: never write the number itself (no "1 item"), always {0}.
 
 # ── Trash can tooltip (shown when hovering over the trash can in the store) ──
 # The tooltip is about 40 characters wide and wraps long lines by itself; about 60 when the weekly promotions are listed.
@@ -30,15 +24,11 @@ tip.no_janitorial,Janitorial Service is off tonight: no exchange
 tip.no_janitorial_service,No Janitorial Service yet: no exchange
 # Nothing in the trash can matches an exchange
 tip.nothing,Nothing to exchange
-# How many items the Janitorial Service will clear tonight. {0} = number of items.
-# others_cleared: after the lines of the trades that will happen (the items left over); all_cleared: no trade happens.
-tip.others_cleared.one,{0} other item will be cleared
-tip.others_cleared.other,{0} other items will be cleared
-tip.all_cleared.one,The {0} item in the trash can will be cleared
-tip.all_cleared.other,The {0} items in the trash can will be cleared
-# Added right after the sentence above: {0} = items of trades that are not complete yet (they are counted in the number above);
-# the value starts with a comma, so it is written in double quotes to be easy to read
-tip.partial_included,", including {0} from incomplete trades"
+# Orange lines after the trades, only when the Janitorial Service is on tonight (items that will be cleared tonight).
+# partial_cleared: {0} = items of trades that are not complete yet (the incomplete trade lines above).
+tip.partial_cleared,{0} from incomplete trades will be cleared
+# valuables: {0} = items worth at least the minimum value in the mod's settings (cfg.valuables_min); a list, see fmt.more.
+tip.valuables,Valuables will be cleared: {0}
 # "Dream Dust" trade: the total purity of the vials is too low; they are taken and nothing is given. {0} = total purity, {1} = minimum.
 tip.purity_fail,total purity {0} is below {1}: taken, nothing given
 # "Dream Dust" trades that will happen, written in brackets after what you get. {0} = purity (total or average), {1} = purity needed for a better tier.
@@ -104,6 +94,12 @@ fmt.paren," ({0})"
 fmt.adjective,{0} {1}
 # Two sentences on the same line of the night report: {0} = the first, {1} = the second (with three, {0} is the first two already joined)
 fmt.sentences,{0} {1}
+# A list of valuables with more than 3 kinds: {0} = the 3 most valuable kinds (a list), {1} = a number of items.
+# fmt.more_count says which number {1} is. rest: the items not listed ("A, B, C and 2 more");
+# total: all the items, the listed ones included (Chinese and Japanese write "A, B, C... 5 items" this way).
+# Write exactly rest or total there (these two English words, not translated); anything else counts as rest.
+fmt.more,{0} and {1} more
+fmt.more_count,rest
 
 # ── What the exchanges give and need, where the game has no text for it ──
 cat.random_module,random module
@@ -157,6 +153,13 @@ remind.surplus_also_nightly,Extra {0} will also be cleared tonight (no trades le
 # {0} = those keycards. stacked_blocked_also is used when there is a line above it (remind.items or remind.surplus).
 remind.stacked_blocked,Stacked {0} will be cleared tonight (unstack them first)
 remind.stacked_blocked_also,Stacked {0} will also be cleared tonight (unstack them first)
+# Items of incomplete trades that will be cleared tonight (see tip.partial_cleared). partial_also is used when there is a line above it.
+remind.partial,{0} from incomplete trades will be cleared tonight
+remind.partial_also,{0} from incomplete trades will also be cleared tonight
+# Valuables that will be cleared tonight (orange line under the reminder; see tip.valuables).
+# valuables_also is used when the reminder lines above are shown.
+remind.valuables,Valuables will be cleared tonight: {0}
+remind.valuables_also,Valuables will also be cleared tonight: {0}
 # Smuggler's Bay (Modified) warning (orange line under the reminder): items the Exchange will take tonight from a locked crate or a machine
 # inside a Smuggler's Bay (Modified). {0} = the groups below, joined by remind.bay_sep.
 remind.bay,Tonight the Exchange will take items from your Smuggler's Bay (Modified): {0}
@@ -175,8 +178,13 @@ cfg.list_warning,Exchange list warning
 cfg.list_warning_tip,Red text on the Exchange Directive when you are banned for low Blackmarket Reputation
 cfg.night_report,Night report
 cfg.night_report_tip,Add a line to the night report saying what the Exchange left in the trash can (never written into your save)
-cfg.reminder,End of day reminder
-cfg.reminder_tip,On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, or extra items the Exchange won't take
+cfg.reminder,Exchange items reminder
+cfg.reminder_tip,On the End of Day screen, warn when the Janitorial Service will clear items from the Exchange still in the trash can, extra items the Exchange won't take, or items from incomplete trades
+cfg.valuables,Valuables reminder
+cfg.valuables_tip,On the End of Day screen, warn when the Janitorial Service will clear valuables in the trash can
+# A number field (the player types a number). "Est. Value" is the game's line in item tooltips: use the game's wording.
+cfg.valuables_min,Minimum value for valuables
+cfg.valuables_min_tip,Items with an Est. Value of this or more count as valuables, in the trash can tooltip and on the End of Day screen\n0 = everything counts
 cfg.bay_warning,Smuggler's Bay (Modified) warning
 cfg.bay_warning_tip,On the End of Day screen, warn when the Exchange will take items tonight from locked crates or machines inside a Smuggler's Bay (Modified)\nFrom game VERSION 100-REV16 on
 cfg.note,Trash can note

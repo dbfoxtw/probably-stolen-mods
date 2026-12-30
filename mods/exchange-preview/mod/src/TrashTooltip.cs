@@ -69,7 +69,9 @@ namespace ProbablyStolenExchangePreview
             bool promosOn = Settings.TrashPromos;
             // 地下交易所加次的次數每次都重讀：玩家改了設定，快取鍵跟著變
             var nightly = ExchangeReader.ReadNightlyTrades();
-            var key = Key(st, trash, lang, promosOn, nightly);
+            // 值錢東西的最低價格：改了設定，快取鍵跟著變
+            int min = Settings.ValuablesMinValue;
+            var key = Key(st, trash, lang, promosOn, nightly, min);
             if (key == _cacheKey && Time.unscaledTime < _cacheUntil)
             {
                 wide = _cacheWide;
@@ -90,6 +92,7 @@ namespace ProbablyStolenExchangePreview
                 Result = result,
                 // 遊戲 101：成交行裡駭客門卡扣了哪些門禁，門禁寫遊戲目前語言的短名稱（快取鍵含語言）
                 LockName = ExchangeReader.LockName,
+                ValuablesMin = min,
             };
             // 本週促銷：設定關掉或被禁止交易時不讀（不列，也省掉查字串表）
             var promos = promosOn && !st.Distrusted ? ExchangeReader.WeeklyPromos(s) : null;
@@ -106,12 +109,14 @@ namespace ProbablyStolenExchangePreview
         /// <summary>
         /// 垃圾桶內容（每件東西的編號與物件本身）＋影響結果的狀態；內容或狀態一變就重算。
         /// 本週促銷的設定與 id 也算在裡面：改設定、週一重抽、換存檔時不會拿到舊的那份。
-        /// 地下交易所加次的規則（沒跑、或常駐與促銷次數）也是：次數變了結果跟著變。
+        /// 地下交易所加次的規則（沒跑、或常駐與促銷次數）也是：次數變了結果跟著變。值錢東西的最低價格也是。
+        /// 物品的價格（耐久、市場事件）不在裡面：變了最多 0.5 秒後重算才跟上。
         /// </summary>
-        static string Key(ExchangeState st, List<GameItem> trash, string lang, bool promosOn, NightlyTrades nightly)
+        static string Key(ExchangeState st, List<GameItem> trash, string lang, bool promosOn, NightlyTrades nightly, int min)
         {
             var sb = new StringBuilder();
             sb.Append(lang).Append(st.Distrusted).Append(st.JanitorialOn).Append(st.Rep).Append('|');
+            sb.Append(min).Append('|');
             sb.Append(nightly == null ? "off" : nightly.ToString()).Append('|');
             sb.Append(promosOn).Append(':').Append(ExchangeReader.WeeklyPromoKey()).Append('|');
             AppendItems(sb, trash);
