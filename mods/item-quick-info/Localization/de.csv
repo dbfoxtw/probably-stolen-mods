@@ -67,7 +67,7 @@ cfg_machine_progress,Fortschritt der Geräte anzeigen
 cfg_machine_progress_tip,"Zeigt, wie viele Tage ein Gerät bei seiner aktuellen Fortschrittsgeschwindigkeit noch braucht. Spätere Änderungen durch Moduleffekte wie Überladen oder Verschleiß werden nicht vorhergesagt. Ausgeblendet, wenn es heute Nacht nicht läuft.\nKurz: {0}\nLang: {1}"
 cfg_machine_output,Anzahl in der Ausgabe anzeigen
 # {0} = the output line with the short prefix ("A 7"), {1} = with the long prefix ("Ausg. 7")
-cfg_machine_output_tip,"Zeigt, wie viele Gegenstände in der Ausgabe eines Geräts liegen (Einlauf- und Auslauftrichter zählen nicht).\nKurz: {0}\nLang: {1}"
+cfg_machine_output_tip,"Zeigt, wie viele Gegenstände in der Ausgabe eines Geräts liegen (Einlauf- und Auslauftrichter zählen nicht). Die Stückzahl in der Ausgabe eines Auto-Schlachters wird auch auf dem Tierkäfig oder geschlossenen Aquakultursystem angezeigt, in dem er eingebaut ist.\nKurz: {0}\nLang: {1}"
 # Makeshift reactor (new in 1.4.0). {0} = the red line at the top of its info box when it will explode tonight (info_reactor_explodes)
 cfg_reactor,Reaktor anzeigen
 cfg_reactor_tip,"Zeigt die Stabilität des Reaktors und die gespeicherte Ladung. Explodiert er heute Nacht, steht dort „{0}“ und das Warnzeichen erscheint."
@@ -97,7 +97,7 @@ cfg_module_programmer_tip,"Zeigt die Ladungen eines Modulprogrammierers, z. B. �
 cfg_mineral_warning,Mineralbereich-Warnung (Hydrokultur)
 cfg_mineral_warning_tip,"Wenn die Mineralien im Wasser eines Hydrokultursystems außerhalb der optimalen Nährstoffspanne des Saatguts liegen, wird das Warnzeichen gezeigt und in der Infobox steht {0} oder {1}."
 cfg_container_icons,Gerätesymbole auf Behältern anzeigen
-cfg_container_icons_tip,"Zeigt Statussymbole auf einem Behälter (z. B. einer Gerätebox oder einem Rucksack) für die Geräte darin. Treffen Warnzeichen und Zz beide zu, wird nur das Warnzeichen gezeigt; das Häkchen kommt dazu, wenn es bei irgendeinem Gerät etwas zu holen gibt oder ein Turbobooster bereit ist (benötigt „Statussymbole“).\nAus = keine Gerätesymbole\nNur Warnung = nur das Warnzeichen\nWarnung und Leerlauf = das Warnzeichen oder Zz\nAlle = auch das Häkchen"
+cfg_container_icons_tip,"Zeigt Statussymbole auf einem Behälter (z. B. einer Gerätebox, einem Rucksack oder einem Tierkäfig oder geschlossenen Aquakultursystem mit Auto-Schlachter) für die Geräte darin. Treffen Warnzeichen und Zz beide zu, wird nur das Warnzeichen gezeigt; das Häkchen kommt dazu, wenn es bei irgendeinem Gerät etwas zu holen gibt oder ein Turbobooster bereit ist (benötigt „Statussymbole“).\nAus = keine Gerätesymbole\nNur Warnung = nur das Warnzeichen\nWarnung und Leerlauf = das Warnzeichen oder Zz\nAlle = auch das Häkchen"
 cfg_stolen_heat,Risiko von Diebesgut anzeigen
 # {0} = the heat line with the short prefix ("R 45%"), {1} = with the long prefix ("Risiko 45%"); the game calls heat "Risiko"
 cfg_stolen_heat_tip,"Zeigt in Rot das Risiko eines gestohlenen Gegenstands. Grenzt er an einen Neuverpacker, der heute Nacht läuft, zeigt eine grüne Zahl dahinter, wie stark es heute Nacht sinkt.\nKurz: {0}\nLang: {1}"

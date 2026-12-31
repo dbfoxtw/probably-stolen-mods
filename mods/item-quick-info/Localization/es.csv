@@ -68,7 +68,7 @@ cfg_machine_progress,Mostrar progreso de máquinas
 cfg_machine_progress_tip,"Muestra cuántos días le faltan a una máquina, según su velocidad del progreso actual. No se prevén cambios posteriores por efectos de módulos como «Sobrecarga» o «Deterioro». No aparece si no va a funcionar esta noche.\nCortas: {0}\nLargas: {1}"
 cfg_machine_output,Mostrar cantidad en la salida
 # {0} = the output line with the short prefix ("Sal 7"), {1} = with the long prefix ("Salida 7")
-cfg_machine_output_tip,Muestra cuántos objetos hay en la salida de una máquina («Resultado»; las tolvas de entrada y de salida no cuentan).\nCortas: {0}\nLargas: {1}
+cfg_machine_output_tip,Muestra cuántos objetos hay en la salida de una máquina («Resultado»; las tolvas de entrada y de salida no cuentan). La cantidad de objetos en la salida de un carnicero automático también se muestra en la jaula o el sistema de acuicultura recirculante donde está instalado.\nCortas: {0}\nLargas: {1}
 # Makeshift reactor (new in 1.4.0). {0} = the red line at the top of its info box when it will explode tonight (info_reactor_explodes)
 cfg_reactor,Mostrar reactor
 cfg_reactor_tip,"Muestra la integridad del reactor y la carga almacenada. Si va a explotar esta noche, indica «{0}» y muestra la señal de aviso."
@@ -98,7 +98,7 @@ cfg_module_programmer_tip,"Muestra las cargas de un programador de módulos, por
 cfg_mineral_warning,Aviso de rango de minerales (hidroponía)
 cfg_mineral_warning_tip,"Cuando los minerales del agua de un sistema de hidroponía están fuera del nivel óptimo de nutrientes de la semilla, muestra la señal de aviso y el cuadro de información indica «{0}» o «{1}»."
 cfg_container_icons,Mostrar iconos de máquinas en contenedores
-cfg_container_icons_tip,"Muestra iconos de estado en un contenedor (como un depósito de maquinaria o una mochila) para las máquinas que tiene dentro. Cuando corresponden tanto la señal de aviso como Zz, solo se muestra la señal de aviso; la marca de verificación se añade si alguna máquina tiene algo que recoger o algún instaturbo está listo (requiere «Iconos de estado»).\nDesactivados = sin iconos en los contenedores\nSolo aviso = solo la señal de aviso\nAviso e inactividad = la señal de aviso o Zz\nTodos = también la marca de verificación"
+cfg_container_icons_tip,"Muestra iconos de estado en un contenedor (como un depósito de maquinaria, una mochila, o una jaula o un sistema de acuicultura recirculante con un carnicero automático) para las máquinas que tiene dentro. Cuando corresponden tanto la señal de aviso como Zz, solo se muestra la señal de aviso; la marca de verificación se añade si alguna máquina tiene algo que recoger o algún instaturbo está listo (requiere «Iconos de estado»).\nDesactivados = sin iconos en los contenedores\nSolo aviso = solo la señal de aviso\nAviso e inactividad = la señal de aviso o Zz\nTodos = también la marca de verificación"
 cfg_stolen_heat,Mostrar riesgo de objetos robados
 # {0} = the heat line with the short prefix ("R 45%"), {1} = with the long prefix ("Riesgo 45%")
 cfg_stolen_heat_tip,"Muestra en rojo el riesgo de un objeto robado. Si toca una embaladora que funcionará esta noche, muestra después en verde cuánto bajará esta noche.\nCortas: {0}\nLargas: {1}"

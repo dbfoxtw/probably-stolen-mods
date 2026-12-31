@@ -23,6 +23,8 @@ namespace ProbablyStolenItemQuickInfo
         Dictionary<GameItem, ItemStatus> _status;
         // 循環水養殖系統裡動物的部分（MachineInfo.AnimalStatus，原始的）：只存不是空的；建箱子表時算進那台所在箱子的動物台數
         Dictionary<GameItem, ItemStatus> _rasAnimals;
+        // 循環水養殖系統插槽裡的自動屠宰機的 ✓（MachineInfo.ButcherStatus，原始的）：只存不是空的；建箱子表時算進那台所在箱子的機器那一邊
+        Dictionary<GameItem, ItemStatus> _rasButchers;
         Dictionary<GameItem, BoxSummary> _boxes;
         // 種子的最佳範圍與每輪用水量（SeedOf）：第一次問到才建，跟著這一份丟掉
         Dictionary<GameItem, SeedStats> _seeds;
@@ -121,12 +123,14 @@ namespace ProbablyStolenItemQuickInfo
         /// （所在的 inventory 往上找到的第一個物品；超科技儲藏區看不到的分頁只是 SetActive 關掉，往上的連結還在，照理照樣找到），
         /// 照格子快取（ctx.ParentOf，同一個機器區裡的機器共用一次，GetParentItem 每次都配置）。那個物品本身不是機器
         /// （ItemReader.IsMachine）、也不是報廢機器（ItemReader.IsRuinedMachine）才記進表：冰箱、販賣機這類本身是機器的容器照舊只畫自己的，
-        /// 報廢機器裡的東西哪個箱子都不算。只算直接那一層、不再往上找（別的 mod 的容器套好幾層時，只畫在最裡面那層）。每台各自接住例外、讀壞的跳過。
+        /// 報廢機器裡的東西哪個箱子都不算。只算直接那一層、不再往上找（別的 mod 的容器套好幾層時，只畫在最裡面那層）；
+        /// 例外是動物籠：籠子那一份整份往外算一層（BoxSummary.AddCage）。每台各自接住例外、讀壞的跳過。
         /// </summary>
         void BuildBoxParts(bool perf, long t, ref long statusTicks, ref long boxTicks)
         {
             _status = new Dictionary<GameItem, ItemStatus>();
             _rasAnimals = new Dictionary<GameItem, ItemStatus>();
+            _rasButchers = new Dictionary<GameItem, ItemStatus>();
             // 礦物質、忽略沒裝電池的冰箱照設定讀：水耕機範圍外的 ⚠、被忽略的冰箱沒有狀態都照樣反映到箱子上的圖示；
             // 老鼠的生病、朊病毒病當不當 ⚠（1.6.0 第 ③ 段）也照設定，箱子裡老鼠的 ⚠ 和老鼠自己身上的一樣；
             // 「顯示飼料」（第 ④ 段）也照設定：循環水養殖系統今晚有魚吃不到的 ⚠ 和畫它自己時一樣，機器區跟著；
@@ -149,6 +153,7 @@ namespace ProbablyStolenItemQuickInfo
                     // 機器的狀態只存機器自己的部分；循環水養殖系統裡動物的部分另外存，箱子表算在動物那一邊
                     _status[item] = m != null ? m.Status : default;
                     if (m != null && !m.AnimalStatus.IsEmpty) _rasAnimals[item] = m.AnimalStatus;
+                    if (m != null && !m.ButcherStatus.IsEmpty) _rasButchers[item] = m.ButcherStatus;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店機器的狀態 {item?.identifier}", e); }
             }
@@ -177,6 +182,9 @@ namespace ProbablyStolenItemQuickInfo
                     // 機器區裡的循環水養殖系統（主線定的）：機器的部分照上面算一台機器，動物的部分只記動物那一邊的 ⚠ ✓
                     // （AddRasAnimal：不重複算成一台機器，也不再算成一個動物）
                     if (_rasAnimals.TryGetValue(item, out var animal)) sum.AddRasAnimal(animal);
+                    // 插槽裡的自動屠宰機的 ✓：算機器那一邊的 ✓，但不多算一台（AddRasButcher）。屠宰機自己在下面「其他物品」那段
+                    // 找到的箱子是這台養殖系統（本身是機器，不記），不會重複
+                    if (_rasButchers.TryGetValue(item, out var butcher)) sum.AddRasButcher(butcher);
                     _boxes[box] = sum;
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的機器 {item?.identifier}", e); }
@@ -205,8 +213,12 @@ namespace ProbablyStolenItemQuickInfo
             // 只算直接那一層、本身是機器的箱子不記，和機器一樣；魚的箱子照格子快取找（ctx.ParentOf，判斷分配器時已經找過那一格）。
             // 1.6.0 第 ③ 段：老鼠的 ⚠ 全部算到直接裝它的箱子（動物籠、背包、一般箱子、捕鼠夾都算），動物籠自己的耐久低 ⚠、
             // 捕鼠夾抓到老鼠的 ✓也一樣 AddOther。一籠好幾十隻，箱子也照格子快取找（ParentOf）。
+            // 自動屠宰機、化學製劑成型機算機器那一邊（AddOther）：直接放在機器區、背包這類箱子裡的記到那個箱子；
+            // 裝在動物籠插槽裡的屠宰機，往上找到的第一個物品就是那個籠子（遊戲 MachineAutoButcher.GetHost 也這樣找），所以記到籠子上
+            // （籠子上的 ✓ 跟「在箱子上顯示機器圖示」）；裝在循環水養殖系統插槽裡的找到的是養殖系統（本身是機器，不記），在上面機器那一部分另外算。
             // 飼料分配器裡等著混合的老鼠分配器不算：RatRules.Icons 對牠回空的，下面 st.IsEmpty 就跳過。
             // 只比 identifier，大部分的物品到這裡就跳過
+            List<(GameItem, GameItem, ItemStatus)> cages = null;
             foreach (var item in _all)
             {
                 try
@@ -217,9 +229,19 @@ namespace ProbablyStolenItemQuickInfo
                     bool fish = kind == OtherKind.Fish;
                     if (fish && FishReader.InTank(item)) continue;
                     var st = fish ? FishReader.BoxStatus(item, ctx) : MachineLogic.OtherStatus(kind, ItemReader.Facts(item, kind, ctx));
-                    if (st.IsEmpty) continue;
+                    // 動物籠自己沒有圖示也先往下找箱子：在箱子裡的，籠子裡的東西也要往外算（下面）
+                    if (st.IsEmpty && kind != OtherKind.Cage) continue;
                     var box = ctx.ParentOf(item.parentInventory);
                     if (box == null || ItemReader.IsMachine(box) || ItemReader.IsRuinedMachine(box)) continue;
+                    // 動物籠放在機器區、擴建機器區、超科技儲藏區裡（ShipSystemDirectory 只擋背包與儲藏類，收得下籠子）：籠子上畫得出來的圖示都往外算到那個箱子，
+                    // 和機器區裡的養殖系統一樣：籠子自己的耐久低、飼料的 ⚠，和裡面的老鼠、魚、插槽裡的屠宰機（清單走完才算齊，先記下來、下面 AddCage 一起算）。
+                    // 只有動物籠這樣：其他箱子照舊只算直接那一層。飼料的 ⚠ 要模擬那群老鼠今晚吃什麼，大部分的籠子直接放在店裡，所以在箱子裡的才算
+                    if (kind == OtherKind.Cage)
+                    {
+                        if (st.Icon != StatusIcon.Warning && FeedReader.BoxedCageWarns(item, ctx)) st = new ItemStatus(StatusIcon.Warning, st.Done);
+                        (cages ??= new List<(GameItem, GameItem, ItemStatus)>()).Add((item, box, st));
+                        continue;
+                    }
                     _boxes.TryGetValue(box, out var sum);
                     if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);
                     // 一次性渦輪增壓器的就緒另外記（「高級與超科技」時畫的時候扣掉，換設定不用重建快照）
@@ -228,6 +250,14 @@ namespace ProbablyStolenItemQuickInfo
                 }
                 catch (Exception e) { ItemQuickInfoMod.LogOnce($"全店箱子裡的其他物品 {item?.identifier}", e); }
             }
+            // 箱子裡的動物籠：上面整份清單走完，每個籠子裡的東西才算齊
+            if (cages != null)
+                foreach (var (cage, box, own) in cages)
+                {
+                    _boxes.TryGetValue(cage, out var inner);
+                    _boxes.TryGetValue(box, out var sum);
+                    if (sum.AddCage(own, inner)) _boxes[box] = sum;
+                }
             if (perf) Lap(t, ref boxTicks);
             HasBoxes = true;
         }

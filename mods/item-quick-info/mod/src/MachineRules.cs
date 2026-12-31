@@ -47,6 +47,19 @@ namespace ProbablyStolenItemQuickInfo
                 if (extraSlot >= 0) outputCount = (int)Math.Min((long)outputCount + OutputCount(Body(m, extraSlot) as GameInventory), int.MaxValue);
             }
             info.OutputCount = outputCount;
+            // 循環水養殖系統插槽裡的自動屠宰機：成品數那行照「顯示輸出區的成品數」，不管今晚會不會跑、是誰的都寫（和上面的成品數一樣），
+            // 所以放在下面幾個提早回去的前面；外面的 ✓ 在下面判斷（今晚會跑才畫）。數字另外存（ButcherOutput），不併進 OutputCount
+            // （那是養殖系統自己的 ✓，只跟「顯示完成圖示」）。這一輪的設定畫不出外面的 ✓（ShowsHostedDone）時，只為了圖示就不讀（全店快照沒有設定，照樣讀）；
+            // 只為了圖示時今晚不會跑的養殖系統也不讀（ctx.RunsTonight 下面建 facts 時本來就會問）
+            GameItem butcher = null;
+            int butcherCount = 0;
+            bool butcherIcon = icons && kind == MachineKind.Ras && (ctx.IconSet == null || ctx.IconSet.ShowsHostedDone);
+            if (kind == MachineKind.Ras && (ctx.D.MachineOutput || butcherIcon && ctx.RunsTonight(m)))
+            {
+                butcher = HostedButcher(m, MachineLogic.RasButcherStorage);
+                if (butcher != null) butcherCount = OwnOutput(butcher);
+                if (ctx.D.MachineOutput) info.ButcherOutput = butcherCount;
+            }
             // 循環水養殖系統的濾材：那一行照「顯示耐久度」，不管今晚會不會跑都讀（和機器裡的水一樣）；狀態圖示也看它
             FilterInfo filters = null;
             if (kind == MachineKind.Ras && (ctx.D.Durability || icons))
@@ -129,6 +142,10 @@ namespace ProbablyStolenItemQuickInfo
             if (icons && kind == MachineKind.Ras && facts.RunsTonight) info.AnimalStatus = WithFish(m, info, ctx);
             // 飼料：今晚有魚吃不到時動物的部分 ⚠（有 ⚠ 就是 ⚠）；全店快照讀的也是這裡，機器區跟著。今晚不會跑的照舊不畫
             if (icons && kind == MachineKind.Ras && facts.RunsTonight && FeedReader.RasWarns(m, ctx)) info.AnimalStatus = FishRules.MergeIntoRas(info.AnimalStatus, 1, 0);
+            // 插槽裡的自動屠宰機的 ✓：屠宰機自己的判斷（自己的、今晚會跑、輸出區有東西；MachineLogic.OtherStatus），原始的另外存（ButcherStatus），
+            // 畫的時候照機器那一邊換算（IconSettings.WithButcher），全店快照算進箱子表機器那一邊（AddRasButcher）。今晚不會跑的養殖系統照舊不畫
+            if (butcherIcon && butcher != null && facts.RunsTonight)
+                info.ButcherStatus = MachineLogic.OtherStatus(OtherKind.AutoButcher, OutputFacts(butcher, butcherCount, ctx));
             if (net)
             {
                 // 有原因的晚上不扣電（回收機、拆解機缺料，再包裝機沒有贓物，彈藥復裝機缺哪一樣都是；1.8.1 的「沒事做」NothingToDo 這一版拿掉）。
@@ -215,6 +232,40 @@ namespace ProbablyStolenItemQuickInfo
             foreach (var it in inv.childItems)
                 if (it != null) n += MachineLogic.OutputUnits(HopperHelper.IsHopper(it), it.unitCount);
             return (int)Math.Min(n, int.MaxValue);
+        }
+
+        /// <summary>
+        /// 沒有電池槽、有輸出區的自動屠宰機與化學製劑成型機輸出區的成品數：MachineLogic.OutputSlot 那一格，和機器的成品數同一套（OutputCount，料斗不算）。
+        /// 沒有那一格（不是這兩台、遊戲改了排法）是 0。GetBodyStorage 收集儲存區、childItems 都會新建清單：呼叫端只在用得到時叫。
+        /// </summary>
+        internal static int OwnOutput(GameItem m)
+        {
+            int slot = MachineLogic.OutputSlot(m.identifier);
+            return slot >= 0 ? OutputCount(Body(m, slot) as GameInventory) : 0;
+        }
+
+        /// <summary>
+        /// 動物籠（MachineLogic.CageButcherStorage）、循環水養殖系統（RasButcherStorage）插槽裡的自動屠宰機；沒裝、裝的不是屠宰機（ItemReader.OtherKindOf：
+        /// identifier＋AUTO_BUTCHER_TAG、沒壞）回 null。插槽照 PanelSlot 找（不配置）：遊戲的 AnimalCage.GetButcherSlot、MachineRAS.GetButcherSlot 走 children、
+        /// 每次配置，找不到（遊戲改了排法）才叫它們（照飼料分配器的 DispenserSlot、FeedReader.CageSlot）。
+        /// </summary>
+        internal static GameItem HostedButcher(GameItem host, int storage)
+        {
+            var slot = PanelSlot(host, storage)
+                ?? (storage == MachineLogic.CageButcherStorage ? AnimalCage.GetButcherSlot(host) : MachineRAS.GetButcherSlot(host));
+            var b = slot?.childItem;
+            return b != null && ItemReader.OtherKindOf(b) == OtherKind.AutoButcher ? b : null;
+        }
+
+        /// <summary>
+        /// 自動屠宰機、化學製劑成型機判斷 ✓ 要的事實（MachineLogic.OtherStatus）：自己的、今晚會跑（ctx.RunsTonight：在店裡各區）、輸出區的成品數。
+        /// count 是已經讀好的成品數（-1＝還沒讀：今晚會跑時才讀，客人的、不在店裡的不讀）。ItemReader.Facts、養殖系統插槽裡的屠宰機（Read）共用。
+        /// </summary>
+        internal static OtherFacts OutputFacts(GameItem m, int count, ReadContext ctx)
+        {
+            bool owned = GeneralHelper.IsItemOwned(m);
+            bool runs = owned && ctx.RunsTonight(m);
+            return new OtherFacts { Owned = owned, RunsTonight = runs, OutputCount = !runs ? 0 : count >= 0 ? count : OwnOutput(m) };
         }
 
         /// <summary>

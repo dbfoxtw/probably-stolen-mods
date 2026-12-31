@@ -68,7 +68,7 @@ cfg_machine_progress,Show machine progress
 cfg_machine_progress_tip,"Show how many days a machine still needs, at its current Progress Speed. Later changes from module effects like Overcharged or Degrading are not predicted. Hidden when it won't run tonight.\nShort: {0}\nLong: {1}"
 cfg_machine_output,Show output count
 # {0} = the output line with the short prefix ("Out 7"), {1} = with the long prefix ("Output 7")
-cfg_machine_output_tip,Show how many items are in a machine's output (Intake and Outlet Hoppers don't count).\nShort: {0}\nLong: {1}
+cfg_machine_output_tip,Show how many items are in a machine's output (Intake and Outlet Hoppers don't count). An Auto Butcher's count also shows on the Animal Cage or Recirculating Aquaculture System it is installed in.\nShort: {0}\nLong: {1}
 # Makeshift reactor (new in 1.4.0). {0} = the red line at the top of its info box when it will explode tonight (info_reactor_explodes)
 cfg_reactor,Show reactor
 cfg_reactor_tip,"Show the reactor's integrity and stored charge. If it will explode tonight, it says {0} and shows the warning sign."
@@ -100,7 +100,7 @@ cfg_mineral_warning,Hydroponic mineral range warning
 cfg_mineral_warning_tip,"When the minerals in a Hydroponic System's water are outside the seed's Optimal Nutriment Range, show the warning sign, and the info box says {0} or {1}."
 # Show machine icons on containers (new in 1.4.0 as Icons on containers; 1.6.0 renamed it and moved it to the top of the Machines tab): the Off choice reuses opt_icons_off; the other three are opt_warning_only, opt_warning_and_idle, opt_all.
 cfg_container_icons,Show machine icons on containers
-cfg_container_icons_tip,"Show status icons on a container (such as a Machine Bay or a backpack) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too"
+cfg_container_icons_tip,"Show status icons on a container (such as a Machine Bay, a backpack, or an Animal Cage or Recirculating Aquaculture System with an Auto Butcher) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too"
 cfg_stolen_heat,Show stolen heat
 # {0} = the heat line with the short prefix ("H 45%"), {1} = with the long prefix ("Heat 45%")
 cfg_stolen_heat_tip,"Show the heat of a stolen item in red. When it touches a Repackager that will run tonight, also show in green how much it will drop tonight.\nShort: {0}\nLong: {1}"

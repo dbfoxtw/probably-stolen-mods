@@ -1,5 +1,21 @@
 # 版本紀錄（Changelog）
 
+## v1.16.0（2026-12-31）
+
+對應遊戲版本：正式版 1.0（VERSION 102-REV2）
+
+- 自動屠宰機、化學製劑成型機的輸出區有東西時顯示勾號，資訊框寫一共有幾個，例如 `成品 3`。
+- 自動屠宰機裝在動物籠、循環水養殖系統裡時，籠子和養殖系統上也顯示勾號和成品數。勾號跟「在箱子上顯示機器圖示」，選「全部」才有。
+- 動物籠放在機器區這類箱子裡時，籠子上的警告和勾號，箱子上也會顯示，例如有老鼠挨餓、今晚飼料不夠。以前只有籠子耐久低會。
+
+**English**
+
+Supported game version: full release 1.0 (VERSION 102-REV2)
+
+- Auto Butchers and Chem Finishers show a check mark when there's something in their output, and the info box shows how many items there are, e.g. `Output 3`.
+- When an Auto Butcher is installed in an Animal Cage or a Recirculating Aquaculture System, the cage or system shows the check mark and the count too. The check mark follows Show machine icons on containers and only shows with All.
+- When an Animal Cage is inside a container such as a Machine Bay, the container also shows the cage's warning sign and check mark, e.g. when a rat is starving or there isn't enough feed for tonight. Before, only low cage durability did this.
+
 ## v1.15.0（2026-12-28）
 
 對應遊戲版本：正式版 1.0（VERSION 102-REV2）

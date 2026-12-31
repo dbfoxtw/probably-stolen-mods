@@ -643,6 +643,23 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Check(cageWarns.Contains("if (ctx.Feed == FeedMode.Off || !ctx.Icons || !RatReader.IsCage(cage)) return false;")
                 && cageWarns.Contains("if (cfg == null || !cfg.AnimalWarns ||") && guard > 0 && ofCage > guard,
                 "籠子的 ⚠：顯示飼料不顯示、不畫圖示、動物那一邊畫不出 ⚠、不是自己的時不讀；只算今晚");
+            // 放在箱子裡的籠子：全店快照沒有圖示的設定，照樣算、存原始的事實；只在找得到箱子時才算，同一個籠子只算一個 ⚠
+            int boxedAt = feedCode.IndexOf("internal static bool BoxedCageWarns(GameItem cage, ReadContext ctx) =>", StringComparison.Ordinal);
+            string boxed = boxedAt > 0 ? feedCode.Substring(boxedAt, feedCode.IndexOf(';', boxedAt) - boxedAt) : "";
+            Check(boxed.Contains("ctx.Feed != FeedMode.Off") && boxed.Contains("GeneralHelper.IsItemOwned(cage)") && boxed.Contains("FeedRules.CageWarning(OfCage(cage, ctx, false), ctx.Feed, ctx.RatPrion)")
+                && !boxed.Contains("IconSet"), "箱子裡的籠子的飼料 ⚠：和 CageWarns 同一個判斷、不看圖示的設定（快照沒有）");
+            string boxLoop = Body(Code(Src("StoreScan.cs")), "void BuildBoxParts(bool perf, long t, ref long statusTicks, ref long boxTicks)");
+            int skipAt = boxLoop.IndexOf("if (st.IsEmpty && kind != OtherKind.Cage) continue;", StringComparison.Ordinal);
+            int parentAt = skipAt < 0 ? -1 : boxLoop.IndexOf("var box = ctx.ParentOf(item.parentInventory);", skipAt, StringComparison.Ordinal);
+            int cageAt = boxLoop.IndexOf("if (kind == OtherKind.Cage)", StringComparison.Ordinal);
+            int warnAt = boxLoop.IndexOf("if (st.Icon != StatusIcon.Warning && FeedReader.BoxedCageWarns(item, ctx)) st = new ItemStatus(StatusIcon.Warning, st.Done);", StringComparison.Ordinal);
+            int listAt = boxLoop.IndexOf("(cages ??= new List<(GameItem, GameItem, ItemStatus)>()).Add((item, box, st));", StringComparison.Ordinal);
+            int addAt = boxLoop.IndexOf("if (MachineLogic.IsAnimal(kind)) sum.AddAnimal(st);", StringComparison.Ordinal);
+            int cagesAt = boxLoop.IndexOf("foreach (var (cage, box, own) in cages)", StringComparison.Ordinal);
+            Check(skipAt > 0 && parentAt > skipAt && cageAt > parentAt && warnAt > cageAt && listAt > warnAt && addAt > listAt && cagesAt > addAt,
+                "全店快照：籠子先找箱子、有箱子才算飼料 ⚠；裡面的東西整份清單走完才算齊，籠子最後才往外算");
+            Check(boxLoop.Contains("_boxes.TryGetValue(cage, out var inner);") && boxLoop.Contains("if (sum.AddCage(own, inner)) _boxes[box] = sum;"), "全店快照：籠子這一份（AddCage）算到裝它的箱子");
+            Check(SettingDefs.AffectsSnapshot(SettingDefs.ShowFeed) && SettingDefs.AffectsSnapshot(SettingDefs.ShowRatPrion), "改「顯示飼料」「顯示朊病毒病」時快照重建（籠子的飼料 ⚠ 照它們）");
             string rasWarns = Body(feedCode, "internal static bool RasWarns(");
             Check(rasWarns.Contains("if (ctx.Feed == FeedMode.Off || ctx.IconSet != null && !ctx.IconSet.AnimalWarns) return false;") && rasWarns.Contains("Tank(ras, ctx, false)"),
                 "養殖系統的 ⚠：顯示飼料不顯示、動物那一邊畫不出 ⚠ 時不讀；只算今晚（全店快照沒有圖示的設定，照樣算）");

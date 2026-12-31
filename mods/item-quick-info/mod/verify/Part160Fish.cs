@@ -589,7 +589,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     Check(!csvs[l].TryGetValue(key, out var t) || !t.Contains('♂') && !t.Contains('♀'), $"{l} {key} 沒有 ♂ ♀");
             }
             // 決定 366、368：拆成機器、動物兩個以後，機器那個只管機器（逐字在 Part160Split）
-            Check(csvs["en"]["cfg_container_icons_tip"].StartsWith("Show status icons on a container (such as a Machine Bay or a backpack) for the machines inside it. When both"),
+            Check(csvs["en"]["cfg_container_icons_tip"].StartsWith("Show status icons on a container (such as a Machine Bay, a backpack, or an Animal Cage or Recirculating Aquaculture System with an Auto Butcher) for the machines inside it. When both"),
                 "en 在箱子上顯示機器圖示：只講機器");
             // 改過的三個說明在 6 種語言翻好了（第 ⑤ 段）
             foreach (var key in new[] { "cfg_warning_icon_tip", "cfg_done_icon_tip", "cfg_container_icons_tip" })

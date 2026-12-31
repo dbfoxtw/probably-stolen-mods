@@ -300,6 +300,15 @@ namespace ProbablyStolenItemQuickInfo
         }
 
         /// <summary>
+        /// 放在箱子（機器區、擴建機器區、超科技儲藏區）裡的動物籠的飼料 ⚠（全店快照的 StoreScan.BuildBoxParts 問，經 BoxSummary.AddCage 算到那個箱子）：和 CageWarns 同一個判斷，
+        /// 但快照沒有圖示的設定（ctx.IconSet 是 null），照樣算、存原始的事實，箱子上的圖示畫的時候才套開關與「在箱子上顯示動物圖示」
+        /// （和養殖系統的 RasWarns 一樣）。「顯示飼料」「顯示朊病毒病」在 AffectsSnapshot，改了快照會重建。
+        /// </summary>
+        internal static bool BoxedCageWarns(GameItem cage, ReadContext ctx) =>
+            ctx.Feed != FeedMode.Off && RatReader.IsCage(cage) && GeneralHelper.IsItemOwned(cage)
+            && FeedRules.CageWarning(OfCage(cage, ctx, false), ctx.Feed, ctx.RatPrion);
+
+        /// <summary>
         /// 分配器自己的行（ItemReader.ReadBody，「顯示飼料」不是不顯示時；名稱後面）：那一群今晚吃不到的原因→ 鼠肉（餵老鼠的分配器才有）→
         /// 熱量的行（全部時；它自己吃得到的、天數與顏色照它那一群；插在混養缸的寫肉、飼料兩行，寫法照「飼料那行顯示」，FeedRules.BinLines）。
         /// 鼠肉在熱量的行上面。分配器不畫 ⚠。

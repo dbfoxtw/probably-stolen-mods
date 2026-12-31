@@ -542,9 +542,9 @@ namespace ProbablyStolenItemQuickInfo.Verify
             {
                 ("cfg_container_icons", "Show machine icons on containers", "在箱子上显示机器图标", "在箱子上顯示機器圖示"),
                 ("cfg_container_icons_tip",
-                    "Show status icons on a container (such as a Machine Bay or a backpack) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too",
-                    "箱子（例如机器区、背包）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收、或有涡轮增压器可以使用，就加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾",
-                    "箱子（例如機器區、背包）裡的機器有狀態時，箱子上也顯示狀態圖示。同時有警告和 Zz 時，優先顯示警告；任何一台有東西可以收、或有渦輪增壓器可以使用，就加上勾號（要打開「狀態圖示」）。\n不顯示＝箱子上不顯示圖示\n只有警告＝只顯示警告\n警告和閒置＝顯示警告或 Zz\n全部＝也顯示勾號"),
+                    "Show status icons on a container (such as a Machine Bay, a backpack, or an Animal Cage or Recirculating Aquaculture System with an Auto Butcher) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too",
+                    "箱子（例如机器区、背包，或装了自动屠宰机的动物笼、循环水养殖系统）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收、或有涡轮增压器可以使用，就加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾",
+                    "箱子（例如機器區、背包，或裝了自動屠宰機的動物籠、循環水養殖系統）裡的機器有狀態時，箱子上也顯示狀態圖示。同時有警告和 Zz 時，優先顯示警告；任何一台有東西可以收、或有渦輪增壓器可以使用，就加上勾號（要打開「狀態圖示」）。\n不顯示＝箱子上不顯示圖示\n只有警告＝只顯示警告\n警告和閒置＝顯示警告或 Zz\n全部＝也顯示勾號"),
                 ("cfg_animal_container_icons", "Show animal icons on containers", "在箱子上显示动物图标", "在箱子上顯示動物圖示"),
                 ("cfg_animal_container_icons_tip",
                     "Show status icons on a container (such as an Animal Cage, a Recirculating Aquaculture System or a backpack) for the fish and rats inside it, such as starving rats or fish that will die tonight; Animal Cages with low durability also get the warning sign. The check mark is added when a Mouse Trap caught a rat or a sturgeon is carrying eggs (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nAll = the check mark too",

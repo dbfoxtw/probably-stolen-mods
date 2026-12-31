@@ -69,7 +69,7 @@ cfg_machine_progress,機械の進捗を表示
 cfg_machine_progress_tip,機械があと何日で完成するかを、現在の進行速度で計算して表示する。過充電や劣化などのモジュール効果によるその後の変化は予測しない。今夜動かないときは表示しない。\n短い：{0}\n長い：{1}
 cfg_machine_output,出力の個数を表示
 # {0} = the output line with the short prefix ("出 7"), {1} = with the long prefix ("出力 7")
-cfg_machine_output_tip,機械の出力にあるアイテムの個数を表示する（投入ホッパーと排出ホッパーは数えない）。\n短い：{0}\n長い：{1}
+cfg_machine_output_tip,機械の出力にあるアイテムの個数を表示する（投入ホッパーと排出ホッパーは数えない）。自動解体機の出力の個数は、取り付けた動物の檻や循環式養殖システムにも表示する。\n短い：{0}\n長い：{1}
 # Makeshift reactor (new in 1.4.0). {0} = the red line at the top of its info box when it will explode tonight (info_reactor_explodes)
 cfg_reactor,原子炉を表示
 cfg_reactor_tip,原子炉の完全性と蓄えた電力を表示する。今夜爆発するときは「{0}」と書き、警告を表示する。
@@ -99,7 +99,7 @@ cfg_module_programmer_tip,モジュールプログラマーのチャージ（例
 cfg_mineral_warning,水耕の鉱物範囲の警告
 cfg_mineral_warning_tip,水耕システムの水の鉱物が、種の最適な栄養範囲から外れているとき、警告を表示し、情報ボックスに「{0}」または「{1}」と表示する。
 cfg_container_icons,容器に機械のアイコンを表示
-cfg_container_icons_tip,"容器（例：機械ケース、カバン）の中の機械に状態があるとき、容器にも状態アイコンを表示する。警告と Zz の両方に当てはまるときは警告だけを表示し、どれか1台でも回収できるものがあるか、使える状態のターボブースターがあればチェックマークを加える（「状態アイコン」を有効にする必要がある）。\n表示しない＝容器にアイコンを表示しない\n警告のみ＝警告だけ\n警告と待機＝警告または Zz\nすべて＝チェックマークも"
+cfg_container_icons_tip,"容器（例：機械ケース、カバン、自動解体機を取り付けた動物の檻や循環式養殖システム）の中の機械に状態があるとき、容器にも状態アイコンを表示する。警告と Zz の両方に当てはまるときは警告だけを表示し、どれか1台でも回収できるものがあるか、使える状態のターボブースターがあればチェックマークを加える（「状態アイコン」を有効にする必要がある）。\n表示しない＝容器にアイコンを表示しない\n警告のみ＝警告だけ\n警告と待機＝警告または Zz\nすべて＝チェックマークも"
 cfg_stolen_heat,盗品のヒート値を表示
 # {0} = the heat line with the short prefix ("熱 45%"), {1} = with the long prefix ("ヒート 45%")
 cfg_stolen_heat_tip,盗品のヒート値を赤色で表示する。今夜動くリパッケージャーに接しているときは、今夜下がる量を後ろに緑色で表示する。\n短い：{0}\n長い：{1}

@@ -17,7 +17,7 @@
   - 打字中（遊戲或其他 mod 的輸入框）、正在設定按鍵時不會出現（設成一直顯示的名稱與狀態圖示照樣顯示）。
 - **狀態圖示**：機器的右上角畫一個小圖示。⚠ 是需要處理（例如缺電、產出滿了），Zz 是要補東西才會運作（例如缺料、沒容器），✓ 是有東西可以收。
   - 一開始跟著資訊框一起出現，也可以改成一直顯示；可以挑要畫哪幾種、放右上角還是右下角。沒放任何東西的空機器一開始不畫 Zz（熔爐只放了助熔劑也算空的）。
-  - 機器收在箱子裡（例如機器區）時，箱子上也畫裡面機器的圖示（設定「在箱子上顯示機器圖示」）。魚和老鼠的圖示見下面「魚和老鼠」。
+  - 機器收在箱子裡（例如機器區）時，箱子上也畫裡面機器的圖示（設定「在箱子上顯示機器圖示」）；自動屠宰機裝在動物籠、循環水養殖系統裡時，籠子和養殖系統上也一樣。魚和老鼠的圖示見下面「魚和老鼠」。
   - 裝了濾材的水罐，濾材耐久用完時畫 ⚠。
   - 設定打開「忽略沒裝電池的冰箱」時，電池槽空著的冰箱（例如拿來當倉庫用的）不畫圖示、不寫原因。
   - 設定打開「水分收集器裝滿才打勾」時，水分收集器的容器裝滿了才畫 ✓（關著時有水就畫）。
@@ -28,7 +28,7 @@
   - 還要幾天完成，例如 `剩3天`。
   - 電量：機器的電池剩下的電，不夠今晚用時變紅（電量單位選 % 時寫成 `電力 41%`）。接了電流轉換器時改寫今晚的電費（白天按一下用一次的機器，寫用一次的價錢）。電池槽裡的電流轉換器也寫同樣的電費；自動販賣機、自動售水機本身不畫資訊框，它們的電費只看得到這裡。
   - 今晚的電力收支（會充進來的減掉會用掉的），在電量上面：增加是綠字，例如 `+4kJ`；減少是橘字，括號裡是電池還撐幾天，例如 `-8kJ (10天)`。
-  - 輸出區的成品數（進料斗、出料斗不算；彈藥復裝機的子彈和洗好的彈殼加在一起）。
+  - 輸出區的成品數（進料斗、出料斗不算；彈藥復裝機的子彈和洗好的彈殼加在一起）。自動屠宰機裝在動物籠、循環水養殖系統裡時，籠子和養殖系統上也寫。
   - 機器裡的液體的液量與純度。
   - 水培系統：水裡的礦物質不在種子的範圍內時，寫「礦物質太少」或「礦物質太多」，並畫 ⚠。
   - 簡易微型核反應爐：完整度、存的電；今晚會爆炸時寫「今晚爆炸」，並畫 ⚠。
@@ -68,7 +68,7 @@
   - 那行上面寫最要緊的一個狀態，例如挨餓、水體有毒、過度擁擠 2；懷孕的老鼠接著寫進度，例如 `懷孕 2/3`。魚卵寫已受精或未受精，魚苗寫還要幾天長成幼魚。
   - 老鼠的最後一行：勾選的基因（一開始是生長速度、預期產仔數、免疫力，例如 `長1.12 仔3.2 免33`），比一般好時綠色、差時紅色；絕育的老鼠改寫灰字「絕育」。
   - ⚠：魚是遊戲提示框裡紅字、橘字的狀態（例如挨餓、窒息中；恢復中除外）；老鼠是挨餓、過度擁擠 2 級以上、HP 低於 25%（生病、朊病毒病可以在設定改成也畫 ⚠）。懷卵的鱘魚畫 ✓。
-  - 循環水養殖系統也畫缸裡的魚的 ⚠ ✓；動物籠、背包、機器區這些箱子也畫裡面動物的圖示（設定「在箱子上顯示動物圖示」）。
+  - 循環水養殖系統也畫缸裡的魚的 ⚠ ✓；動物籠、背包、機器區這些箱子也畫裡面動物的圖示（設定「在箱子上顯示動物圖示」），動物籠放在機器區裡時，機器區上也畫籠子的圖示。
   - 動物籠寫耐久，耐久低時畫 ⚠、寫「耐久低」。捕鼠夾抓到老鼠時畫 ✓。
 - **飼料**：牲畜飼料分配器、循環水養殖系統、動物籠寫動物吃得到的熱量和還撐幾晚，例如 `12000kcal (15天)`；剩 3 晚以內橘字。
   - 今晚有動物吃不到時紅字、畫 ⚠，最上面寫原因：缺肉、缺飼料或「餵食至 0%」。
@@ -200,7 +200,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Info boxes don't appear while you're typing (in the game's or another mod's text box) or setting a key; names and status icons set to always show stay.
 - **Status icons**: a small icon at the top right of a machine. ⚠ means it needs fixing (e.g. No power, Output full), Zz means it needs something before it can run (e.g. No input, No container), ✓ means there's something to collect.
   - They appear with the info boxes at first; you can make them always show, pick which ones to draw, and put them at the top right or bottom right. Empty machines (nothing put in; a Furnace holding only Flux Smelting Agents counts as empty) don't get Zz at first.
-  - Machines stored in a container (e.g. a Machine Bay) show their icons on the container too (Show machine icons on containers). For fish and rats, see Fish and rats below.
+  - Machines stored in a container (e.g. a Machine Bay) show their icons on the container too (Show machine icons on containers), and so does an Auto Butcher installed in an Animal Cage or a Recirculating Aquaculture System. For fish and rats, see Fish and rats below.
   - A Water Pitcher with a filter gets ⚠ when the filter is used up.
   - With Ignore Fridges without a battery on, a Fridge with an empty battery slot (e.g. one kept as storage) gets no icon and no reason.
   - With Moisture Farm check mark only when full on, a Moisture Farm gets ✓ only when its container is full (otherwise as soon as there's water).
@@ -211,7 +211,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Days left, e.g. `3 days`.
   - Power: the energy left in the machine's battery, red when it's not enough for tonight (with Battery charge unit set to %, it shows as `Pwr 41%`). With a Current Converter, it shows tonight's cost instead (for machines you use during the day, the price of one use). A Current Converter in the battery slot shows the same cost; Vending Machines and Vending Fountains have no info box, so their cost shows only there.
   - Tonight's net energy (charged minus used), above the power line: green when it goes up, e.g. `+4kJ`; orange when it goes down, with how many days the battery lasts in brackets, e.g. `-8kJ (10d)`.
-  - How many items are in its output (Intake and Outlet Hoppers don't count; for the Ammo Reloading Press, rounds and cleaned casings are added up).
+  - How many items are in its output (Intake and Outlet Hoppers don't count; for the Ammo Reloading Press, rounds and cleaned casings are added up). An Auto Butcher's count also shows on the Animal Cage or Recirculating Aquaculture System it's installed in.
   - Volume and purity of the liquid inside the machine.
   - Hydroponic System: Low minerals or High minerals, with ⚠, when the water is outside the seed's range.
   - Makeshift Micro Nuclear Reactor: its integrity and stored charge; Explodes tonight, with ⚠, when it will.
@@ -251,7 +251,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
   - Above that line, the most important status, e.g. Starving, Toxic Water, Overcrowding 2; pregnant rats also show how far along they are, e.g. `Pregnant 2/3`. Roe show Fertilized or Unfertilized, and fry show how many days until they grow into juveniles.
   - The last line of a rat: the genes you pick (Growth Rate, Expected Litter Size and Immunity at first, e.g. `G1.12 L3.2 I33`), green when better than usual and red when worse; neutered rats show Neutered in gray instead.
   - ⚠: for fish, the statuses the game's tooltip shows in red or orange (e.g. Starving, Suffocating; not Recovering); for rats, Starving, Overcrowding 2 or more, and HP below 25% (Diseased and Prion Disease can also get ⚠ in the settings). A gravid Sturgeon gets ✓.
-  - Recirculating Aquaculture Systems show the ⚠ and ✓ of their fish; Animal Cages, backpacks, Machine Bays and other containers show the icons of the animals inside (Show animal icons on containers).
+  - Recirculating Aquaculture Systems show the ⚠ and ✓ of their fish; Animal Cages, backpacks, Machine Bays and other containers show the icons of the animals inside (Show animal icons on containers), and a Machine Bay also shows the icons of an Animal Cage inside it.
   - Animal Cages show their durability, with ⚠ and Low durability when it's low. Mouse Traps get ✓ when they caught a rat.
 - **Feed**: Livestock Feed Dispensers, Recirculating Aquaculture Systems and Animal Cages show the calories the animals can eat and how many nights it lasts, e.g. `12000kcal (15d)`, in orange at 3 nights or less.
   - When some animals can't eat tonight, it turns red with ⚠, and the reason goes at the top: No meat, No feed or Feed up to 0%.

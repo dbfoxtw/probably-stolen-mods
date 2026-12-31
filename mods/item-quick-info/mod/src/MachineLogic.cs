@@ -25,10 +25,13 @@ namespace ProbablyStolenItemQuickInfo
     /// 魚、老鼠、動物籠、捕鼠夾算在箱子上的動物那一邊、一次性渦輪增壓器算在機器那一邊（MachineLogic.IsAnimal）。
     /// 1.8.0 第 ② 段：MindReprogrammer＝心智重編程器（自己的、現在至少有一個特性按得下去時畫 ✓，ItemStatus.Mind，
     /// 跟著「顯示心智重編程器」、不跟「顯示渦輪增壓器就緒圖示」；照 identifier 認，ItemReader.OtherKindOf 另外看 MIND_REPROGRAMMER_TAG）。
+    /// 決定 826～834：AutoButcher＝自動屠宰機（auto_butcher）、ChemFinisher＝化學製劑成型機（chem_finisher）。兩台有輸出區、沒有電池槽（mod 不當機器，
+    /// 名稱照「顯示箱子名稱」），輸出區有東西、今晚會跑時 ✓（跟「顯示完成圖示」）；自己身上的 ✓ 是機器自己的圖示，不照「在箱子上顯示…」換算
+    /// （ItemReader.WithBox 看 IsOutputMachine），在箱子上算機器那一邊。屠宰機另外看 AUTO_BUTCHER_TAG（ItemReader.OtherKindOf），壞掉的兩台都不算。
     /// 加種類＝加一個 OtherKind、在 OtherFacts 加要讀的事實、在 OtherStatus 加一個 case、在 IsAnimal 決定算哪一邊。加在最後。
     /// 水罐（PitcherStatus）、自製反應爐（ReactorStatus）在這條路以前就有，照舊各走各的。
     /// </summary>
-    enum OtherKind { None, DisposableTurbo, Fish, Rat, Cage, MouseTrap, MindReprogrammer }
+    enum OtherKind { None, DisposableTurbo, Fish, Rat, Cage, MouseTrap, MindReprogrammer, AutoButcher, ChemFinisher }
 
     /// <summary>
     /// 非機器的物品判斷狀態圖示要的事實（ItemReader.OtherStatus 從遊戲讀；離線測試直接建）。值型別：常駐那條路每 0.25 秒每個物品讀一次，不配置。
@@ -50,6 +53,16 @@ namespace ProbablyStolenItemQuickInfo
         /// 冷卻 0、充能夠、有能改的特性；MindReader.Usable）。不是自己的不讀（一律 false）。
         /// </summary>
         public bool MindUsable;
+        /// <summary>
+        /// 自動屠宰機、化學製劑成型機（OtherKind.AutoButcher／ChemFinisher）今晚會跑（ReadContext.RunsTonight：自己的、在店裡各區），
+        /// 和機器的 MachineFacts.RunsTonight 同一個條件：不會跑的（客人的、不在店裡的）不畫 ✓。
+        /// </summary>
+        public bool RunsTonight;
+        /// <summary>
+        /// 自動屠宰機、化學製劑成型機輸出區的成品數（和機器的成品數同一套，MachineRules.OutputCount、MachineLogic.OutputUnits；料斗不算）。
+        /// 今晚不會跑時 ItemReader 不讀（是 0）。
+        /// </summary>
+        public int OutputCount;
     }
 
     /// <summary>
@@ -203,7 +216,8 @@ namespace ProbablyStolenItemQuickInfo
 
         /// <summary>
         /// 加一個非機器、算在機器那一邊的物品的狀態（1.6.0 的非機器路線，StoreScan.Build；狀態是空的不用加）：一次性渦輪增壓器、
-        /// 心智重編程器（1.8.0）。
+        /// 心智重編程器（1.8.0）、自動屠宰機與化學製劑成型機（直接放在機器區、背包這類箱子裡的，和裝在動物籠插槽裡的屠宰機，
+        /// 動物籠是它所在的那一層箱子）。
         /// 台數照 Others 記，圖示照機器一樣算。disposableTurbo＝這是一次性渦輪增壓器：它的就緒另外記進 DisposableReady。
         /// </summary>
         public void AddOther(ItemStatus s, bool disposableTurbo = false)
@@ -228,6 +242,41 @@ namespace ProbablyStolenItemQuickInfo
         /// 但不算進 Animals——同一台已經在 Machines 裡，再算一個除錯 log 會把一台養殖系統寫成「機器 1 台、動物 1 個」。
         /// </summary>
         public void AddRasAnimal(ItemStatus s) => CountAnimal(s);
+
+        /// <summary>
+        /// 加機器區裡循環水養殖系統插槽裡的自動屠宰機的 ✓（StoreScan.Build，那台的機器部分另外 Add）：算機器那一邊（Done，
+        /// 跟「在箱子上顯示機器圖示」），但不算進 Machines、Others——同一台養殖系統已經在 Machines 裡，屠宰機在 mod 裡是它的一部分（比照 AddRasAnimal）。
+        /// </summary>
+        public void AddRasButcher(ItemStatus s) => Count(s);
+
+        /// <summary>
+        /// 加箱子裡的一個動物籠（StoreScan.BuildBoxParts）：籠子上畫得出來的圖示都往外算一層。own＝籠子自己的（耐久低、飼料的 ⚠），
+        /// inner＝籠子這個箱子的那一份（裡面的老鼠、今晚會死的魚、插槽裡的屠宰機…）。兩邊照舊分開，箱子上各自跟「在箱子上顯示動物圖示」「在箱子上顯示機器圖示」：
+        /// - 動物那一邊：一個籠子只算一個（⚠、✓ 各最多一個），不是裡面有幾隻老鼠就算幾個，免得除錯 log 把一籠寫成「動物 30 個」。
+        /// - 機器那一邊：籠子算一個（Others），各種圖示的台數照加（就緒的一次性增壓器要和 DisposableReady 一起加，IconSettings.BoxStatus 才扣得對）；
+        ///   今晚會爆炸的反應爐照舊另外記 Reactors（原版的籠子不收機器，碰不到，只影響除錯 log 的台數）。
+        /// 都沒有時什麼都不加，回傳 false（箱子表不用多一項）。
+        /// </summary>
+        public bool AddCage(ItemStatus own, BoxSummary inner)
+        {
+            bool warning = own.Icon == StatusIcon.Warning || inner.AnimalWarning > 0, done = own.Done || inner.AnimalDone > 0;
+            if (warning || done) AddAnimal(new ItemStatus(warning ? StatusIcon.Warning : StatusIcon.None, done));
+            bool machines = inner.MachineSideCount > 0;
+            if (machines)
+            {
+                Others++;
+                Warning += inner.Warning;
+                Idle += inner.Idle;
+                IdleEmpty += inner.IdleEmpty;
+                Done += inner.Done;
+                Ready += inner.Ready;
+                DisposableReady += inner.DisposableReady;
+                Minds += inner.Minds;
+                Programmers += inner.Programmers;
+                Reactors += inner.Reactors;
+            }
+            return warning || done || machines;
+        }
 
         void CountAnimal(ItemStatus s)
         {
@@ -1045,11 +1094,31 @@ namespace ProbablyStolenItemQuickInfo
             CageId => OtherKind.Cage,
             MouseTrapId => OtherKind.MouseTrap,
             MindReprogrammerId => OtherKind.MindReprogrammer,
+            AutoButcherId => OtherKind.AutoButcher,
+            ChemFinisherId => OtherKind.ChemFinisher,
             _ => OtherKind.None,
         };
 
         /// <summary>心智重編程器的 identifier（ToolDirectory 的 Add，Rev16 與 Rev13 一樣）。</summary>
         internal const string MindReprogrammerId = "mind_reprogrammer";
+
+        /// <summary>
+        /// 自動屠宰機（HusbandryDirectory 的 Add、MachineAutoButcher.IDENTIFIER）、化學製劑成型機（FurnitureItemDirectory 的 Add）的 identifier。
+        /// </summary>
+        internal const string AutoButcherId = "auto_butcher", ChemFinisherId = "chem_finisher";
+
+        /// <summary>
+        /// 自動屠宰機、化學製劑成型機：有輸出區、沒有電池槽的兩台。自己身上的 ✓ 是機器自己的圖示：跟「顯示完成圖示」，
+        /// 不照「在箱子上顯示機器圖示」「在箱子上顯示動物圖示」換算（ItemReader.WithBox）；在別的箱子上算機器那一邊（IsAnimal 是 false）。
+        /// </summary>
+        internal static bool IsOutputMachine(OtherKind kind) => kind == OtherKind.AutoButcher || kind == OtherKind.ChemFinisher;
+
+        /// <summary>
+        /// 自動屠宰機插槽的儲存區編號（MachineHelper.GetBodyStorage）：動物籠 2（AnimalCage.GetButcherSlot，CreateCageWindow 的面板是籠子 0、分配器 1、屠宰機 2，
+        /// 顯示順序另外排、不影響編號）、循環水養殖系統 5（MachineRAS.GetButcherSlot：0 電池、1 水、2 濾水器、3 分配器、4 魚缸、5 屠宰機）。
+        /// 兩格都是 1×2 的 GridPixelElement，上面是包著單格的 MachineryIntake（MachineRules.PanelSlot 照順序找）。
+        /// </summary>
+        internal const int CageButcherStorage = 2, RasButcherStorage = 5;
 
         /// <summary>
         /// 這種非機器的物品在箱子上算動物那一邊（魚、老鼠、動物籠、捕鼠夾，跟著「在箱子上顯示動物圖示」）；不是的（一次性渦輪增壓器）
@@ -1068,6 +1137,7 @@ namespace ProbablyStolenItemQuickInfo
         /// - 動物籠：自己的、耐久 &lt; 20 時 ⚠（跟著「顯示警告圖示」）。
         /// - 捕鼠夾：自己的、格槽裡是老鼠時 ✓（跟著「顯示完成圖示」）。
         /// - 心智重編程器（1.8.0）：自己的、至少有一個特性按得下去時 ✓（ItemStatus.Mind，跟著「顯示心智重編程器」）；客人的不畫。
+        /// - 自動屠宰機、化學製劑成型機：自己的、今晚會跑、輸出區有東西時 ✓（跟著「顯示完成圖示」）；不畫 ⚠、💤。
         /// 其他種類（None）沒有圖示。
         /// </summary>
         internal static ItemStatus OtherStatus(OtherKind kind, OtherFacts f)
@@ -1081,6 +1151,8 @@ namespace ProbablyStolenItemQuickInfo
                 case OtherKind.Cage: return f.Owned && f.CageLow ? new ItemStatus(StatusIcon.Warning, false) : default;
                 case OtherKind.MouseTrap: return f.Owned && f.TrapCaught ? new ItemStatus(StatusIcon.None, true) : default;
                 case OtherKind.MindReprogrammer: return f.Owned && f.MindUsable ? new ItemStatus(StatusIcon.None, false, false, false, true) : default;
+                case OtherKind.AutoButcher:
+                case OtherKind.ChemFinisher: return f.Owned && f.RunsTonight && f.OutputCount > 0 ? new ItemStatus(StatusIcon.None, true) : default;
                 default: return default;
             }
         }
@@ -1101,11 +1173,13 @@ namespace ProbablyStolenItemQuickInfo
         internal static bool HoldsWater(MachineKind kind) => WaterSlot(kind) >= 0;
 
         /// <summary>
-        /// 輸出區在第幾格（照 MachineHelper.GetBodyStorage 與各機器視窗建構時的面板順序，0 都是電池）。只列有電池槽的機器
-        /// （機器標籤只畫在有電池槽的，化學製劑成型機、自動屠宰機沒有電池槽）：熔爐 3、印表機 4、瓶子印表機 1、
+        /// 輸出區在第幾格（照 MachineHelper.GetBodyStorage 與各機器視窗建構時的面板順序，有電池槽的機器 0 都是電池）：熔爐 3、印表機 4、瓶子印表機 1、
         /// 解序器 4、DNA 編輯器 6（「輸出」那格，做完的資料碟退到這裡；4 是放空白資料碟的格）、水耕機 4。
         /// 決定 541：回收機 3、拆解機 3（MachineRecycler、MachineDeconstructor 的 CreateMachineInventoryWindow：0 電池、1 模組、2 輸入、3 產出、4 說明）、
-        /// 彈藥復裝機 5（子彈的產出，MachineAmmoPress.OUTPUT_STORAGE_INDEX；清洗產出的 7 另外看 ExtraOutputSlot，兩格合計一個數）。沒有輸出區回 -1。
+        /// 彈藥復裝機 5（子彈的產出，MachineAmmoPress.OUTPUT_STORAGE_INDEX；清洗產出的 7 另外看 ExtraOutputSlot，兩格合計一個數）。
+        /// 決定 826：沒有電池槽的兩台也列在這裡，mod 不當機器（不走 MachineRules.Read），由非機器的圖示路線讀（MachineRules.OwnOutput）：
+        /// 自動屠宰機 0（MachineAutoButcher.GetOutputGrid：設定的分頁裡沒有儲存區，第一個就是 10×10 的輸出區）、
+        /// 化學製劑成型機 2（MachineChemFinisher.CreateMachineInventoryWindow：0 模組、1 容器、2 輸出 6×4，控制那一欄只有按鈕與字）。沒有輸出區回 -1。
         /// </summary>
         internal static int OutputSlot(string identifier) => identifier switch
         {
@@ -1118,6 +1192,8 @@ namespace ProbablyStolenItemQuickInfo
             RecyclerId => 3,
             DeconstructorId => 3,
             AmmoPressId => 5,
+            AutoButcherId => 0,
+            ChemFinisherId => 2,
             _ => -1,
         };
 

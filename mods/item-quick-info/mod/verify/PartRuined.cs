@@ -279,9 +279,15 @@ namespace ProbablyStolenItemQuickInfo.Verify
             const string guard = "if (box == null || ItemReader.IsMachine(box) || ItemReader.IsRuinedMachine(box)) continue;";
             Eq(Regex.Matches(boxParts, Regex.Escape(guard)).Count, 3, "BuildBoxParts：機器、反應爐、其他物品三段都跳過直接裝著它的報廢機器");
             Eq(Regex.Matches(boxParts, @"var box = ctx\.ParentOf\(item\.parentInventory\);").Count, 3, "BuildBoxParts：三段都只找直接那一層（不往外算一層）");
-            Eq(Regex.Matches(boxParts, @"_boxes\[box\] = sum;").Count, 3, "BuildBoxParts：記到箱子的只有這三處（都在擋的後面）");
+            // 第 4 處是箱子裡的動物籠整份往外算：籠子是在其他物品那段擋過以後才記進清單的，箱子不會是機器或報廢機器
+            Eq(Regex.Matches(boxParts, @"_boxes\[box\] = sum;").Count, 4, "BuildBoxParts：記到箱子的只有這三處與箱子裡的動物籠（都在擋的後面）");
+            int cageList = boxParts.IndexOf("(cages ??= new List<(GameItem, GameItem, ItemStatus)>()).Add((item, box, st));", StringComparison.Ordinal);
+            Check(cageList > boxParts.LastIndexOf(guard, StringComparison.Ordinal) && boxParts.IndexOf("if (sum.AddCage(own, inner)) _boxes[box] = sum;", StringComparison.Ordinal) > cageList,
+                "BuildBoxParts：籠子先擋報廢機器再記進清單");
             foreach (Match m in Regex.Matches(boxParts, @"_boxes\[box\] = sum;"))
             {
+                // 動物籠那一處上面另外比過：擋在記進清單之前
+                if (boxParts.Substring(0, m.Index).EndsWith("if (sum.AddCage(own, inner)) ", StringComparison.Ordinal)) continue;
                 int g = boxParts.LastIndexOf(guard, m.Index, StringComparison.Ordinal);
                 int prev = boxParts.LastIndexOf("_boxes[box] = sum;", m.Index - 1, StringComparison.Ordinal);
                 Check(g > prev, "BuildBoxParts：每一處記到箱子前都先擋報廢機器");

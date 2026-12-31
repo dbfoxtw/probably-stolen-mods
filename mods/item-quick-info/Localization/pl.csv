@@ -67,7 +67,7 @@ cfg_machine_progress,Pokazuj postęp maszyn
 cfg_machine_progress_tip,"Pokazuje, ile dni maszyna jeszcze potrzebuje przy obecnej wartości „Szybkość postępów”. Późniejsze zmiany wywołane efektami modułów, takimi jak „Przeciążenie” czy „Degradacja”, nie są przewidywane. Ukryte, gdy maszyna nie zadziała tej nocy.\nKrótkie: {0}\nDługie: {1}"
 cfg_machine_output,Pokazuj liczbę produktów
 # {0} = the output line with the short prefix ("Wyj 7"), {1} = with the long prefix ("Wyjście 7")
-cfg_machine_output_tip,"Pokazuje, ile przedmiotów jest na wyjściu maszyny (lej wejściowy i lej wyjściowy się nie liczą).\nKrótkie: {0}\nDługie: {1}"
+cfg_machine_output_tip,"Pokazuje, ile przedmiotów jest na wyjściu maszyny (lej wejściowy i lej wyjściowy się nie liczą). Liczba przedmiotów rzeźnika automatycznego jest też pokazywana na klatce na zwierzęta lub recyrkulacyjnym systemie akwakultury, w którym jest zamontowany.\nKrótkie: {0}\nDługie: {1}"
 # Makeshift reactor (new in 1.4.0). {0} = the red line at the top of its info box when it will explode tonight (info_reactor_explodes)
 cfg_reactor,Pokazuj reaktor
 cfg_reactor_tip,"Pokazuje stabilność reaktora i zgromadzony ładunek. Jeśli wybuchnie tej nocy, pisze „{0}” i pokazuje znak ostrzegawczy."
@@ -97,7 +97,7 @@ cfg_module_programmer_tip,"Pokazuje ładunki programatora modułów, np. „{0}�
 cfg_mineral_warning,Ostrzeżenie o zakresie minerałów (hydroponika)
 cfg_mineral_warning_tip,"Gdy minerały w wodzie systemu hydroponicznego są poza optymalnym zakresem odżywczym nasiona, pokazuje znak ostrzegawczy, a ramka informacji pokazuje {0} lub {1}."
 cfg_container_icons,Pokazuj ikony maszyn na pojemnikach
-cfg_container_icons_tip,"Pokazuje ikony stanu na pojemniku (np. składziku maszynowym lub plecaku) dla maszyn w środku. Gdy pasują zarówno znak ostrzegawczy, jak i Zz, pokazywany jest tylko znak ostrzegawczy; ptaszek dochodzi, jeśli którakolwiek maszyna ma coś do zebrania lub którykolwiek turbowzmacniacz jest gotowy (wymaga ustawienia „Ikony stanu”).\nWyłączone = bez ikon na pojemnikach\nTylko ostrzeżenie = tylko znak ostrzegawczy\nOstrzeżenie i bezczynność = znak ostrzegawczy lub Zz\nWszystkie = także ptaszek"
+cfg_container_icons_tip,"Pokazuje ikony stanu na pojemniku (np. składziku maszynowym, plecaku albo klatce na zwierzęta lub recyrkulacyjnym systemie akwakultury z rzeźnikiem automatycznym) dla maszyn w środku. Gdy pasują zarówno znak ostrzegawczy, jak i Zz, pokazywany jest tylko znak ostrzegawczy; ptaszek dochodzi, jeśli którakolwiek maszyna ma coś do zebrania lub którykolwiek turbowzmacniacz jest gotowy (wymaga ustawienia „Ikony stanu”).\nWyłączone = bez ikon na pojemnikach\nTylko ostrzeżenie = tylko znak ostrzegawczy\nOstrzeżenie i bezczynność = znak ostrzegawczy lub Zz\nWszystkie = także ptaszek"
 cfg_stolen_heat,Pokazuj poziom uwagi
 # {0} = the heat line with the short prefix ("K 45%"), {1} = with the long prefix ("Uwaga 45%"). The game calls stolen heat "Uwaga" (mech_stolen_tooltip).
 cfg_stolen_heat_tip,"Pokazuje na czerwono poziom uwagi kradzionego przedmiotu. Gdy styka się z pakowarką, która zadziała dziś w nocy, pokazuje dalej na zielono, o ile spadnie dziś w nocy.\nKrótkie: {0}\nDługie: {1}"

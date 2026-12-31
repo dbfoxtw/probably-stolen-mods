@@ -561,6 +561,19 @@ namespace ProbablyStolenItemQuickInfo
         /// </summary>
         public ItemStatus AnimalStatus = default;
         /// <summary>
+        /// 循環水養殖系統插槽裡的自動屠宰機：屠宰機自己的 ✓（MachineLogic.OtherStatus：自己的、今晚會跑、輸出區有東西），原始的
+        /// （還沒套「顯示完成圖示」與「在箱子上顯示機器圖示」）。要畫圖示、養殖系統今晚會跑時才算（MachineRules.Read）；其他機器、沒裝屠宰機時是什麼都沒有。
+        /// 畫的時候 IconSettings.WithButcher 照機器那一邊換算再合併；全店快照算進箱子表機器那一邊的 ✓（BoxSummary.AddRasButcher，不多算一台）。
+        /// 明寫初始值：離線測試只編這個檔、不編指派它的 MachineRules.cs（CS0649）。
+        /// </summary>
+        public ItemStatus ButcherStatus = default;
+        /// <summary>
+        /// 循環水養殖系統插槽裡的自動屠宰機輸出區的成品數（和 OutputCount 同一套算法）：「顯示輸出區的成品數」開著時才讀，不管今晚會不會跑、
+        /// 是誰的都寫（和機器自己的成品數一樣）。不併進 OutputCount：OutputCount 是養殖系統自己的 ✓（MachineLogic.Status）的依據，併進去的話屠宰機的 ✓
+        /// 就只跟「顯示完成圖示」、不跟「在箱子上顯示機器圖示」。0＝沒有或沒裝，不顯示。明寫初始值（CS0649，同上）。
+        /// </summary>
+        public int ButcherOutput = 0;
+        /// <summary>
         /// 高級、超科技渦輪增壓器的儲能與就緒（MachineRules.ReadTurbo）：還要幾晚、存了幾次（Rules.MachineLines 的 AddTurbo）、
         /// 高級的還撐幾天（Rules.TurboNights）。其他機器是 null。
         /// </summary>
@@ -1103,6 +1116,37 @@ namespace ProbablyStolenItemQuickInfo
         /// 不成立時 AnimalStatus 一定是什麼都沒有：箱子的動物那一邊不查、動物籠與循環水養殖系統的飼料、缸裡的魚也不用為了圖示讀。
         /// </summary>
         public bool ShowsAnimals => Animals != AnimalIconMode.Off && (Warning || Done && Animals == AnimalIconMode.All);
+
+        /// <summary>
+        /// 裝在動物籠、循環水養殖系統插槽裡的自動屠宰機，外面的 ✓ 畫不畫得出來：「顯示完成圖示」開著、「在箱子上顯示機器圖示」是全部。
+        /// 不成立時 HostedStatus 一定是什麼都沒有：MachineRules.Read 不為了圖示去讀養殖系統插槽裡的屠宰機（「顯示輸出區的成品數」開著時照樣讀數字）。
+        /// </summary>
+        public bool ShowsHostedDone => Done && Containers == ContainerIconMode.All;
+
+        /// <summary>
+        /// 裝在插槽裡的自動屠宰機的 ✓ 照機器那一邊換算：和箱子裡放著一台有 ✓ 的機器一樣經 BoxStatus（先套開關，再套「在箱子上顯示機器圖示」：
+        /// 只有全部才留 ✓），不跟「在箱子上顯示動物圖示」。raw 是屠宰機自己的狀態（MachineLogic.OtherStatus，只會有 ✓）。結果再過 Visible 不會變。
+        /// </summary>
+        public ItemStatus HostedStatus(ItemStatus raw)
+        {
+            if (raw.IsEmpty) return default;
+            var b = new BoxSummary();
+            b.AddOther(raw);
+            return BoxStatus(b);
+        }
+
+        /// <summary>
+        /// 循環水養殖系統插槽裡有自動屠宰機的 ✓ 時：機器的部分與動物的部分照 WithAnimals，屠宰機的 ✓ 照 HostedStatus（機器那一邊），
+        /// 再照決定 154 合併。結果再過 Visible 不會變。
+        /// </summary>
+        public ItemStatus WithButcher(ItemStatus machine, ItemStatus animal, ItemStatus butcher) => Merge(WithAnimals(machine, animal), HostedStatus(butcher));
+
+        /// <summary>
+        /// 自動屠宰機、化學製劑成型機自己的圖示和箱子上的圖示合併：自己的 ✓ 是機器自己的圖示，只照三個開關篩（Switched：跟「顯示完成圖示」），
+        /// 不照「在箱子上顯示機器圖示」「在箱子上顯示動物圖示」換算（動物籠、捕鼠夾自己的圖示才算動物那一邊，ItemReader.WithBox）；
+        /// box 是這台當箱子時箱子上的那份（ContainerStatus，已經換算好）。自己沒有圖示時就是 box。結果再過 Visible 不會變。
+        /// </summary>
+        public ItemStatus OutputMachineStatus(ItemStatus box, ItemStatus own) => own.IsEmpty ? box : Merge(box, Switched(own));
 
         /// <summary>
         /// 照這份設定有沒有可能畫箱子上的圖示：狀態圖示和完整資訊一起畫（WithFullInfo；Always 一定也是），
@@ -2717,7 +2761,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 機器的行，行序：名稱、原因、（水耕機的礦物質）、
         /// （循環水養殖系統的飼料的原因）、（⚠ 的濾材）、（熱度：WithExtras 插在這些原因行下面）、濾材、比例、液量、（循環水養殖系統的飼料那行）、
-        /// 剩幾天、（彈藥復裝機的彈藥天數、清洗天數）、（密碼解序器裝的晶片種類）、成品、（模組編程器的「充能 3/6」）、今晚的電力收支、電（AddPower；沒有電源時沒有這行）。
+        /// 剩幾天、（彈藥復裝機的彈藥天數、清洗天數）、（密碼解序器裝的晶片種類）、成品（循環水養殖系統是插槽裡自動屠宰機的成品）、（模組編程器的「充能 3/6」）、今晚的電力收支、電（AddPower；沒有電源時沒有這行）。
         /// 彈藥復裝機今晚只有清洗要做、電又不夠時原因寫兩行：「缺電」在上、裝填缺哪一樣（m.SecondReason）在下，都是原因行（熱度插在它們下面）。
         /// 1.14.0「顯示原因」選最多 2／3 個時原因最多三行（m.Reason、SecondReason、ThirdReason，缺電在最後；MachineLogic.Judge 排好），都是原因行。
         /// 1.8.0 起：收支在電上面（取代〔電, 收支〕：電在最下面，並排的機器電那行才對齊）；機器裡的液體是比例在上、液量在下（同 AddWater），
@@ -2789,7 +2833,10 @@ namespace ProbablyStolenItemQuickInfo
             // 沒在解序、晶片格沒有晶片時，或認不得的晶片、門卡，MachineRules 不填（不寫）
             if (d.DesequencerChipType && !string.IsNullOrEmpty(m.DesequencerChip)) lines.Add(new Line(m.DesequencerChip));
             if (d.MachineOutput && m.OutputCount > 0)
-                lines.Add(Line.Prefixed(s.Output, s.Short.Output, m.OutputCount.ToString(CultureInfo.InvariantCulture)));
+                lines.Add(OutputLine(s, m.OutputCount));
+            // 循環水養殖系統插槽裡的自動屠宰機的成品數：和其他機器的成品數同一個位置（收支、電上面），同一種字（OutputLine）。
+            // 養殖系統自己沒有輸出區，上面那行不會同時出現
+            if (d.MachineOutput && m.ButcherOutput > 0) lines.Add(OutputLine(s, m.ButcherOutput));
             // 收支在電上面：電那行貼底，並排的機器、增壓器電那行對齊（收支有條件才出現）
             // 模組編程器的可用次數：「充能 3/6」，和剩幾天、成品數同一層，在收支、電上面（電那行照舊貼底）；跟著「顯示模組編程器」
             if (d.ModuleProgrammer && m.ProgrammerCharges != null) lines.Add(ChargeLine(s, m.ProgrammerCharges));
@@ -2817,6 +2864,24 @@ namespace ProbablyStolenItemQuickInfo
         /// 取代 1.8.x 用遊戲的字（「可用次數：3/6」「充能：3」）與增壓器的「×2」。
         /// </summary>
         internal static Line ChargeLine(Strings s, string value) => Line.Prefixed(s.Charge, s.Short.Charge, value);
+
+        /// <summary>
+        /// 成品數那行：「成品 7」（短「成 7」、英文 Output／Out），白字，前綴照「前綴長短」、放不下時照決定 48 換短、拆兩行。
+        /// 和機器的成品數（MachineLines 的 OutputCount）同一種行；自動屠宰機、化學製劑成型機自己身上，與裝了屠宰機的動物籠、循環水養殖系統都用它。
+        /// </summary>
+        internal static Line OutputLine(Strings s, int count) => Line.Prefixed(s.Output, s.Short.Output, count.ToString(CultureInfo.InvariantCulture));
+
+        /// <summary>
+        /// 在本來的行後面接成品數那行：「顯示輸出區的成品數」開著、成品數大於 0 才接（0 個不寫）；body 是 null 時要接才配置清單。
+        /// 自動屠宰機、化學製劑成型機自己的資訊框（body 是 null）與動物籠（籠子的行後面、耐久那行前面：耐久由 WithExtras 接在最後）用。
+        /// </summary>
+        internal static List<Line> WithOutput(List<Line> body, Strings s, int count, Display d)
+        {
+            if (!d.MachineOutput || count <= 0) return body;
+            body ??= new List<Line>(1);
+            body.Add(OutputLine(s, count));
+            return body;
+        }
 
         /// <summary>
         /// 模組編程器「充能」後面的數值：一般版「次數/上限」（上限 MachineLogic.ModuleProgrammerMaxCharges＝6），超科技版沒有上限、只寫次數。

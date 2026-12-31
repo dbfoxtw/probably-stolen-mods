@@ -442,6 +442,8 @@ namespace ProbablyStolenItemQuickInfo
         ///   解序器資訊框裡的那行在機器那條（MachineRules 填 MachineInfo.DesequencerChip：解序中是會寫哪種門卡）。
         /// - 音樂卡帶：「已有」（只有客人賣的）、狀態、曲名（CassetteRules.Lines），取過名的前面照「顯示其他物品名稱」加名稱。
         /// - 心智重編程器：充能、冷卻還剩幾天（Rules.MindLines，跟著「顯示心智重編程器」），用得上時 ✓。
+        /// - 自動屠宰機、化學製劑成型機：「成品 7」（跟「顯示輸出區的成品數」），自己的、今晚會跑、輸出區有東西時 ✓；
+        ///   動物籠插槽裡的屠宰機的成品數寫在籠子的資訊框（耐久那行上面），籠子上的 ✓ 從全店快照的箱子表來（機器那一邊）。
         /// - 有熱量的物品：本來的行後面加熱量那行（FeedRules.CalorieLine，跟著「顯示熱量」；走魚那條路的不加），在 Read 裡、耐久這些前面。
         /// - 出門選背包視窗裡背包的選項（BackpackChoices）：選項是遊戲另外建的空物品，只畫真正背包取的名稱（照「顯示箱子名稱」），其他都不讀、沒有圖示。
         /// - 只佔一格的物品（1.13.0）：「顯示1×1物品的資訊」沒勾的那一類只畫玩家取的名稱，狀態圖示照舊（OneCellNameOnly）；預設全勾時照下面這些畫。
@@ -768,6 +770,13 @@ namespace ProbablyStolenItemQuickInfo
                     if (ctx.D.Durability) body = OneLine(RatRules.CageReason(ctx.S, cage.Value, ctx.D));
                     // 飼料（1.6.0 第 ④ 段）：今晚吃不到的原因、熱量那行、鼠肉，接在「耐久低」後面（耐久那行在 ReadExtras，排在它們後面）
                     if (ctx.D.Feed != FeedMode.Off) body = FeedReader.CageLines(body, item, ctx);
+                    // 插槽裡的自動屠宰機的成品數：飼料、鼠肉後面、耐久那行（ReadExtras，接在最後）上面，跟「顯示輸出區的成品數」，0 個不寫；
+                    // 是誰的都寫。籠子上的 ✓ 不在這裡：屠宰機在全店快照裡算到籠子這個箱子的機器那一邊（下面 WithBox → BoxStatus，跟「在箱子上顯示機器圖示」）
+                    if (ctx.D.MachineOutput)
+                    {
+                        var butcher = MachineRules.HostedButcher(item, MachineLogic.CageButcherStorage);
+                        if (butcher != null) body = Rules.WithOutput(body, ctx.S, MachineRules.OwnOutput(butcher), ctx.D);
+                    }
                 }
                 else if (other == OtherKind.MindReprogrammer)
                 {
@@ -775,6 +784,20 @@ namespace ProbablyStolenItemQuickInfo
                     // 「顯示心智重編程器」關著時行與 ✓ 都沒有（ctx.MindReprogrammer，照「顯示反應爐」）。沒有視窗，名稱照「顯示其他物品名稱」；客人的行照寫
                     if (ctx.MindReprogrammer) body = Rules.MindLines(ctx.S, MindReader.Charge(item), MindReader.Cooldown(item));
                     status = OtherStatus(item, other, ctx);
+                }
+                else if (MachineLogic.IsOutputMachine(other))
+                {
+                    // 自動屠宰機、化學製劑成型機：「成品 7」一行（跟「顯示輸出區的成品數」，0 個不寫；不管今晚會不會跑、是誰的都寫，和機器一樣），
+                    // 自己的、今晚會跑、輸出區有東西時 ✓（跟「顯示完成圖示」，照 OtherStatus 的條件；不畫 ⚠、💤、不寫原因）。有自己的視窗，名稱照「顯示箱子名稱」、
+                    // 分類不變；自己的 ✓ 不照箱子的兩個下拉換算（下面 WithBox）。輸出區一輪只讀一次：圖示讀過（今晚會跑）就拿那個數字寫字
+                    int count = -1;
+                    if (ctx.Icons && (ctx.IconSet == null || ctx.IconSet.Done))
+                    {
+                        var f = Facts(item, other, ctx);
+                        status = MachineLogic.OtherStatus(other, f);
+                        if (f.RunsTonight) count = f.OutputCount;
+                    }
+                    if (ctx.D.MachineOutput) body = Rules.WithOutput(null, ctx.S, count >= 0 ? count : MachineRules.OwnOutput(item), ctx.D);
                 }
                 else if (other != OtherKind.None) status = OtherStatus(item, other, ctx);
             }
@@ -849,6 +872,8 @@ namespace ProbablyStolenItemQuickInfo
         {
             if (!ctx.Icons || kind == OtherKind.MindReprogrammer && !ctx.MindReprogrammer) return default;
             if (kind == OtherKind.DisposableTurbo && ctx.IconSet != null && !ctx.IconSet.DisposableTurbo) return default;
+            // 自動屠宰機、化學製劑成型機：唯一的圖示是 ✓，跟「顯示完成圖示」：關著時不讀輸出區（常駐那條路每 0.25 秒都會走到）
+            if (MachineLogic.IsOutputMachine(kind) && ctx.IconSet != null && !ctx.IconSet.Done) return default;
             return MachineLogic.OtherStatus(kind, Facts(item, kind, ctx));
         }
 
@@ -876,6 +901,10 @@ namespace ProbablyStolenItemQuickInfo
                 case OtherKind.MindReprogrammer:
                     bool mindOwned = GeneralHelper.IsItemOwned(item);
                     return new OtherFacts { Owned = mindOwned, MindUsable = mindOwned && MindReader.Usable(item) };
+                // 自動屠宰機、化學製劑成型機：自己的、今晚會跑時才讀輸出區（全店快照的箱子也走這裡）
+                case OtherKind.AutoButcher:
+                case OtherKind.ChemFinisher:
+                    return MachineRules.OutputFacts(item, -1, ctx);
             }
             return new OtherFacts { Owned = GeneralHelper.IsItemOwned(item) };
         }
@@ -895,6 +924,10 @@ namespace ProbablyStolenItemQuickInfo
                 case OtherKind.Cage: return RatReader.IsCage(item) ? kind : OtherKind.None;
                 case OtherKind.MouseTrap: return RatReader.IsMouseTrap(item) ? kind : OtherKind.None;
                 case OtherKind.MindReprogrammer: return MindReader.IsMindReprogrammer(item) ? kind : OtherKind.None;
+                // 自動屠宰機、化學製劑成型機：壞掉的（IsMachine 看的那個 BrokenTag）不算；屠宰機另外看遊戲的 AUTO_BUTCHER_TAG
+                // （遊戲的插槽也只收有它的，MachineAutoButcher.SetupHostSlot）。成型機沒有自己的 tag，照遊戲提示框只比 identifier（MachineChemFinisher.CreateTooltip）
+                case OtherKind.AutoButcher: return item.IsTag(MachineAutoButcher.AUTO_BUTCHER_TAG) && !item.IsTag(BrokenTag) ? kind : OtherKind.None;
+                case OtherKind.ChemFinisher: return item.IsTag(BrokenTag) ? OtherKind.None : kind;
                 default: return kind;
             }
         }
@@ -936,10 +969,17 @@ namespace ProbablyStolenItemQuickInfo
         /// （機器的部分照三個開關、動物的部分照「在箱子上顯示動物圖示」各自先換算，再合併：機器出事時動物那個選不顯示也照樣 ⚠）；
         /// 沒給設定（ctx.IconSet）時兩個直接併（FishRules.MergeIntoRas，和拆開以前一樣）。其他機器、動物的部分什麼都沒有時就是機器的部分（和以前一樣，
         /// Runner 照樣過 Visible）。完整資訊（ReadBody）、常駐的圖示（ReadStatus）都走這裡。
+        /// 養殖系統插槽裡的自動屠宰機有 ✓ 時（m.ButcherStatus）另外照機器那一邊換算再合併（IconSettings.WithButcher）。
         /// </summary>
         static ItemStatus MachineStatus(MachineInfo m, ReadContext ctx)
         {
             var animal = m.AnimalStatus;
+            // 循環水養殖系統插槽裡的自動屠宰機的 ✓：照機器那一邊換算（「在箱子上顯示機器圖示」是全部才有），和機器、動物兩部分合併
+            // （IconSettings.WithButcher）。沒給設定時直接併（和動物的部分一樣）
+            var butcher = m.ButcherStatus;
+            if (!butcher.IsEmpty)
+                return ctx.IconSet != null ? ctx.IconSet.WithButcher(m.Status, animal, butcher)
+                    : IconSettings.Merge(FishRules.MergeIntoRas(m.Status, animal.Icon == StatusIcon.Warning ? 1 : 0, animal.Done ? 1 : 0), butcher);
             if (animal.IsEmpty) return m.Status;
             return ctx.IconSet != null ? ctx.IconSet.WithAnimals(m.Status, animal)
                 : FishRules.MergeIntoRas(m.Status, animal.Icon == StatusIcon.Warning ? 1 : 0, animal.Done ? 1 : 0);
@@ -952,6 +992,7 @@ namespace ProbablyStolenItemQuickInfo
         /// 有 ⚠ 就是 ⚠，沒有才看 💤；任何一個 ✓ 就加 ✓）。兩邊各自先套開關再合併：警告圖示關掉時，籠子的耐久低不會把箱子裡的 💤 蓋掉；
         /// 動物那個不顯示時，籠子的耐久低、捕鼠夾的 ✓ 也不畫，機器那個不影響它們。完整資訊、常駐兩條路都經過這裡。
         /// 自己沒有圖示時就是箱子上的那份（和 1.5.0 一樣）；沒給設定（ctx.IconSet）時只用自己的。
+        /// 例外是自動屠宰機、化學製劑成型機：自己的 ✓ 是機器自己的圖示，只照三個開關篩、不照兩個下拉（IconSettings.OutputMachineStatus）。
         /// </summary>
         static ItemStatus WithBox(GameItem item, ItemStatus own, ReadContext ctx)
         {
@@ -961,6 +1002,9 @@ namespace ProbablyStolenItemQuickInfo
             // 動物籠的飼料 ⚠（1.6.0 第 ④ 段）：和籠子自己的耐久低一樣算動物那一邊（跟著「在箱子上顯示動物圖示」與警告圖示開關）
             if (FeedReader.CageWarns(item, ctx)) own = IconSettings.Merge(own, new ItemStatus(StatusIcon.Warning, false));
             if (own.IsEmpty) return box;
+            // 自動屠宰機、化學製劑成型機自己的 ✓：機器自己的圖示，只跟「顯示完成圖示」，不照兩個下拉換算（只比 identifier：
+            // 自己有圖示的一定是 OtherKindOf 認過的）
+            if (MachineLogic.IsOutputMachine(MachineLogic.OtherKindOf(item.identifier))) return cfg.OutputMachineStatus(box, own);
             return IconSettings.Merge(box, cfg.AnimalStatus(own));
         }
 
@@ -994,7 +1038,7 @@ namespace ProbablyStolenItemQuickInfo
         /// <summary>
         /// 箱子上的圖示：箱子（有自己視窗、不是機器）裡的機器與動物的狀態，從全店快照的表（ctx.BoxOf）拿台數，
         /// 照 IconSettings.ContainerStatus 換算（機器那一邊 BoxStatus：三個開關 → 合併 → 下拉；動物那一邊 AnimalBoxStatus；兩邊再合併）。
-        /// 只算直接裝著的那一層（快照建表時就只記那一層）。
+        /// 只算直接裝著的那一層（快照建表時就只記那一層；例外是箱子裡的動物籠，整份往外算一層）。
         /// 狀態圖示整個關著（ctx.Icons）、沒給設定（ctx.IconSet，全店快照自己讀機器時）、照設定兩邊都一定畫不出圖示時（ShowsContainers、ShowsAnimals）不查：
         /// 只有這種物品會讓那一輪去拿快照，畫面上沒有機器、電池、箱子的那一輪照舊不碰全店。
         /// 不是自己的箱子也不查（和「客人的東西不畫圖示」一致）：表裡幾乎只有自己的箱子（機器區、超科技儲藏區、走私者暗格、

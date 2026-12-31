@@ -145,6 +145,7 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Part113List();
             PartText();
             Part114();
+            Part826();
             Window358();
             SettingsOrder();
             SettingsStore();
@@ -2791,12 +2792,13 @@ namespace ProbablyStolenItemQuickInfo.Verify
                     "Show a check mark when a machine has something to collect, such as items in its output (Intake and Outlet Hoppers don't count) or water it has collected or finished purifying, and on a gravid Sturgeon or a Mouse Trap that caught a rat.",
                     "机器有东西可以收时显示对勾，例如输出区有成品（进料斗、出料斗不算），或收集好、净化好的水；怀卵的鲟鱼、抓到老鼠的捕鼠夹也显示。",
                     "機器有東西可以收時顯示勾號，例如輸出區有成品（進料斗、出料斗不算），或收集好、淨化好的水；懷卵的鱘魚、抓到老鼠的捕鼠夾也顯示。"),
-                // 決定 168 的定稿：箱子上的圖示；決定 366、368 拆成機器、動物兩個以後改名「在箱子上顯示機器圖示」、只講機器（動物那個在 Part160Split）
+                // 決定 168 的定稿：箱子上的圖示；決定 366、368 拆成機器、動物兩個以後改名「在箱子上顯示機器圖示」、只講機器（動物那個在 Part160Split）；
+                // 決定 833 第一句的例子加裝了自動屠宰機的動物籠、循環水養殖系統（Part826）
                 ("cfg_container_icons", "Show machine icons on containers", "在箱子上显示机器图标", "在箱子上顯示機器圖示"),
                 ("cfg_container_icons_tip",
-                    "Show status icons on a container (such as a Machine Bay or a backpack) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too",
-                    "箱子（例如机器区、背包）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收、或有涡轮增压器可以使用，就加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾",
-                    "箱子（例如機器區、背包）裡的機器有狀態時，箱子上也顯示狀態圖示。同時有警告和 Zz 時，優先顯示警告；任何一台有東西可以收、或有渦輪增壓器可以使用，就加上勾號（要打開「狀態圖示」）。\n不顯示＝箱子上不顯示圖示\n只有警告＝只顯示警告\n警告和閒置＝顯示警告或 Zz\n全部＝也顯示勾號"),
+                    "Show status icons on a container (such as a Machine Bay, a backpack, or an Animal Cage or Recirculating Aquaculture System with an Auto Butcher) for the machines inside it. When both the warning sign and Zz apply, only the warning sign shows; the check mark is added if any machine has something to collect or any Turbo Booster is ready (needs Status icons).\nOff = don't show\nWarning only = only the warning sign\nWarning and idle = the warning sign or Zz\nAll = the check mark too",
+                    "箱子（例如机器区、背包，或装了自动屠宰机的动物笼、循环水养殖系统）里的机器有状态时，箱子上也显示状态图标。同时有警告和 Zz 时，优先显示警告；任何一台有东西可以收、或有涡轮增压器可以使用，就加上对勾（要打开“状态图标”）。\n不显示＝箱子上不显示图标\n只有警告＝只显示警告\n警告和闲置＝显示警告或 Zz\n全部＝也显示对勾",
+                    "箱子（例如機器區、背包，或裝了自動屠宰機的動物籠、循環水養殖系統）裡的機器有狀態時，箱子上也顯示狀態圖示。同時有警告和 Zz 時，優先顯示警告；任何一台有東西可以收、或有渦輪增壓器可以使用，就加上勾號（要打開「狀態圖示」）。\n不顯示＝箱子上不顯示圖示\n只有警告＝只顯示警告\n警告和閒置＝顯示警告或 Zz\n全部＝也顯示勾號"),
                 ("opt_warning_only", "Warning only", "只有警告", "只有警告"),
                 ("opt_warning_and_idle", "Warning and idle", "警告和闲置", "警告和閒置"),
                 ("opt_all", "All", "全部", "全部"),
@@ -3656,11 +3658,11 @@ namespace ProbablyStolenItemQuickInfo.Verify
             Eq(Join(Rules.MachineLines(EnL, new MachineInfo { OutputCount = 3, Power = PowerKind.Empty }, new Display { MachineWater = false, WaterVolume = WaterVolumeMode.Off, LiquidName = LiquidNameMode.Off })),
                 "Output 3", "成品數不受水的開關影響（沒電池：沒有電那行）");
 
-            // 輸出區在第幾格（MachineHelper.GetBodyStorage 的編號；只列有電池槽的機器）
+            // 輸出區在第幾格（MachineHelper.GetBodyStorage 的編號；沒有電池槽的化學製劑成型機 2、自動屠宰機 0 也列，Part826）
             var slots = new (string id, int slot)[]
             {
                 ("furnace", 3), ("printer", 4), ("bottle_printer", 1), ("desequencer", 4), ("plant_dna_manipulator", 6), ("hydroponic", 4),
-                ("chem_finisher", -1), ("auto_butcher", -1), ("water_purifier", -1), ("ras", -1), ("intake_hopper", -1), ("outlet_hopper", -1), ("alarm", -1),
+                ("chem_finisher", 2), ("auto_butcher", 0), ("water_purifier", -1), ("ras", -1), ("intake_hopper", -1), ("outlet_hopper", -1), ("alarm", -1),
             };
             foreach (var (id, slot) in slots)
                 Eq(MachineLogic.OutputSlot(id), slot, $"{id} 的輸出區");
@@ -7643,12 +7645,16 @@ namespace ProbablyStolenItemQuickInfo.Verify
                 Check(en.TryGetValue(key, out var ne) && !ne.Contains("first line"), $"en.csv {key} 不寫 first line");
                 Check(zh.TryGetValue(key, out var nz) && !nz.Contains("第一行"), $"zh.csv {key} 不寫第一行");
             }
-            // 顯示進度、機器裡的水、成品數只說「機器」，不列機器清單（使用者兩次要求）
+            // 顯示進度、機器裡的水、成品數只說「機器」，不列機器清單（使用者兩次要求）。
+            // 成品數的說明在決定 833 起多一句「裝了自動屠宰機的動物籠、循環水養殖系統也顯示」：那是講數字也寫在哪裡、不是列哪些機器有成品數，
+            // 只看第一句（逐字在 Part826）
+            string FirstSentence(string key, string text) =>
+                key != "cfg_machine_output_tip" ? text : text.Split(new[] { ". ", "。" }, 2, StringSplitOptions.None)[0];
             foreach (var key in new[] { "cfg_machine_progress_tip", "cfg_machine_water_tip", "cfg_machine_output_tip" })
             {
-                Check(en.TryGetValue(key, out var me) && new[] { "3D Printer", "Hydroponic", "Desequencer", "DNA", "Purifier", "Moisture", "Evaporator", "Aquaculture" }.All(w => !me.Contains(w)),
+                Check(en.TryGetValue(key, out var me) && new[] { "3D Printer", "Hydroponic", "Desequencer", "DNA", "Purifier", "Moisture", "Evaporator", "Aquaculture" }.All(w => !FirstSentence(key, me).Contains(w)),
                     $"en.csv {key} 不列機器清單");
-                Check(zh.TryGetValue(key, out var mz) && new[] { "打印机", "水培", "解序器", "编辑器", "净水器", "水分收集器", "蒸发器", "养殖" }.All(w => !mz.Contains(w)),
+                Check(zh.TryGetValue(key, out var mz) && new[] { "打印机", "水培", "解序器", "编辑器", "净水器", "水分收集器", "蒸发器", "养殖" }.All(w => !FirstSentence(key, mz).Contains(w)),
                     $"zh.csv {key} 不列機器清單");
             }
             // 成品數不算料斗：說明照遊戲的名稱寫
