@@ -1,5 +1,25 @@
 # 版本紀錄（Changelog）
 
+## v1.2.0（2027-01-02）
+
+對應遊戲版本：VERSION 102-REV2
+
+- 晶片、3D印表機的提示框和配方選單的滑鼠提示寫出店裡已有幾個產物：產物那行下面多一行，例如「店裡已有：3（另有 1 個裝在槍上）」，一個都沒有時寫 0。算的是店裡自己的東西，包括容器裡和停放的隱蔽儲物格；裝在槍上的配件分開寫，彈藥零件寫個數，瓶子只算空的。
+- 新設定「已有數量」（排在「類型」前面，預設開）：關掉就不寫那一行。
+- 配方選單多一個模組下拉選單，照配方需要的3D印表機模組篩選：不用模組、金屬列印、電腦數控、金屬列印＋電腦數控。每一項後面寫數量，只列晶片裡有的種類。
+- 配方選單的排列多了「已有數量」，每列右邊寫數量。
+- 配方選單沒有符合的配方時寫「沒有符合的配方」，不再是一片空白。
+
+**English**
+
+Supported game version: VERSION 102-REV2
+
+- Chip and 3D Printer tooltips and the recipe menu's hover tooltip show how many of the product your store already has: a line below the product, such as "In stock: 3 (+1 on guns)", or 0 when there are none. It counts your own items across the store, including those in containers and your parked Hidden Stash. Gun mods fitted to guns are counted separately, ammo parts are counted by piece, and bottles count only when empty.
+- New setting In stock (before Item type, on by default): turn it off to hide that line.
+- Recipe menu: a new Modules dropdown filters by the 3D Printer modules a recipe needs: no module, Metal Printing, CNC, or Metal Printing + CNC. Each choice shows its count, and only the kinds the chip has are listed.
+- Recipe menu: you can sort by In stock, and each row shows the count on the right.
+- Recipe menu: when no recipe matches, the list says "No matching recipes" instead of staying blank.
+
 ## v1.1.0（2026-12-21）
 
 對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）

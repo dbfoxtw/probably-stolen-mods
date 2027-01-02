@@ -9,10 +9,12 @@ namespace ProbablyStolenPrinterChipHelper.Verify
 {
     /// <summary>
     /// 離線測試（不用開遊戲）：產物分類（原版每一種產物至少一個例子，加上 mod 晶片的退路）、下拉選單只列有的分類＋數量、
-    /// 清單排序與搜尋（原字與畫面上顯示的字都比）、每列的名稱「產物名稱 x數量」、排列（名稱、價格、工作量、六項槍匠參數，正反兩個方向）、
+    /// 清單排序與搜尋（原字與畫面上顯示的字都比）、晶片需要的模組（歸類、下拉的項目與數量、記住的種類、和分類與搜尋一起篩）、每列的名稱「產物名稱 x數量」、排列（名稱、價格、工作量、已有數量、六項槍匠參數，正反兩個方向）、
     /// 方向按鈕的字、數值欄的字、下拉展開的清單要加寬多少、
     /// 隨印表機變的數值的換算、彈藥的個數／盒數與價格、許可證變了沒、「已有這個配方」的設定、要不要問、記憶與垃圾桶（ChipRules、RecipeSet）、
-    /// 設定的順序（讀 Settings.cs 的原始碼）、已有這個配方的防呆（讀 RecipeCheck.cs、PrinterChipHelperMod.cs 的原始碼）、
+    /// 「店裡已有幾個」怎麼數一個物品與寫哪一句（ChipRules）、
+    /// 設定的順序（讀 Settings.cs 的原始碼）、已有這個配方與店裡物品清單的防呆（讀 RecipeCheck.cs、StoreItems.cs、PrinterChipHelperMod.cs 的原始碼）、
+    /// 店裡已有幾個的防呆（讀 ProductStock.cs、ChipTooltip.cs、ChipMenu.cs、Runner.cs 的原始碼）、模組下拉接上選單（讀 ChipMenu.cs、ProductCache.cs 的原始碼）、
     /// 介面字串挑語言（LocPick）、9 個語系檔的 key 與佔位符一致（tools/locale_check.py 在根目錄的 check 也會查，這裡先擋）。
     /// 測試資料的名稱都是虛構的（Widget、Gadget…），這個資料夾會同步到公開 repo，不放遊戲的原文。
     /// 任何一項失敗就回傳非 0。執行：dotnet run --project mod\verify -c Release
@@ -37,6 +39,7 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             MenuCategoriesTest();
             SortTest();
             FilterTest();
+            NeedTest();
             RowNameTest();
             SortKindTest();
             DirectionTest();
@@ -46,8 +49,11 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             AmmoTest();
             PermitsTest();
             RecipeTest();
+            StockTest();
             SettingsOrderTest();
             RecipeSourceTest();
+            StockSourceTest();
+            NeedSourceTest();
             LocPickTest();
             CsvTest();
             Console.WriteLine($"離線測試：{_pass} 項通過、{_fail} 項失敗");
@@ -206,6 +212,86 @@ namespace ProbablyStolenPrinterChipHelper.Verify
         }
 
         /// <summary>
+        /// 模組：晶片需要的印表機模組歸到剛好一種（四種組合、標記順序相反、重複、空字串、不認得的、金屬加不認得的）；
+        /// 下拉只列有的種類、「全部」一定有、數量是整片晶片的（含不知道的列，不隨分類變）；不知道的只在「全部」；
+        /// 記住的種類這片晶片沒有時回到全部；分類、模組、搜尋三個條件一起篩；兩個下拉的上限留 160 給搜尋框。
+        /// 標記名稱是遊戲的識別字串（MachinePrinter 的常數），不是給玩家看的字。
+        /// </summary>
+        static void NeedTest()
+        {
+            const string M = "Metal Printing Module", C = "CNC Module";
+            Need N(params string[] tags) => ChipRules.ClassifyNeed(tags, M, C);
+            Eq(N(), Need.NoModule, "沒有標記：不用模組");
+            Eq(ChipRules.ClassifyNeed(null, M, C), Need.NoModule, "標記清單是 null：不用模組");
+            Eq(N(M), Need.Metal, "只要金屬列印");
+            Eq(N(C), Need.Cnc, "只要電腦數控");
+            Eq(N(M, C), Need.Both, "兩個都要");
+            Eq(N(C, M), Need.Both, "順序相反也是兩個都要");
+            Eq(N(M, M), Need.Metal, "重複的金屬列印還是只要金屬列印");
+            Eq(N(M, C, M, C), Need.Both, "重複的兩種還是兩個都要");
+            Eq(N("", null, M), Need.Metal, "空字串與 null 跳過");
+            Eq(N("", ""), Need.NoModule, "只有空字串：不用模組");
+            Eq(N("Laser Module"), Need.OtherModule, "不認得的標記：其他模組");
+            Eq(N(M, "Laser Module"), Need.OtherModule, "金屬列印加不認得的：其他模組");
+            Eq(N("Laser Module", M, C), Need.OtherModule, "不認得的在前、後面兩種都有：其他模組");
+            Eq(N("metal printing module"), Need.OtherModule, "大小寫不同不算金屬列印（遊戲的 IsTag 分大小寫）");
+
+            Check(ChipRules.IsIn(Need.Unknown, Need.All), "全部包含不知道的");
+            Check(!ChipRules.IsIn(Need.Unknown, Need.OtherModule), "其他模組不包含不知道的");
+            Check(!ChipRules.IsIn(Need.Metal, Need.Both), "兩個都要不包含只要金屬列印");
+            Eq(string.Join(",", ChipRules.NeedOrder), "All,NoModule,Metal,Cnc,Both,OtherModule", "下拉的順序照宣告、不列不知道");
+            Eq(new RecipeEntry().Need, Need.Unknown, "新的一列預設是不知道（沒填就只在全部）");
+
+            RecipeEntry R(string id, string product, Category c, Need n) =>
+                new RecipeEntry { Id = id, RecipeName = "Chip (" + product + ")", ProductName = product, Category = c, Need = n };
+            var entries = new List<RecipeEntry>
+            {
+                R("a", "Widget", Category.ModRail, Need.NoModule),
+                R("b", "Gadget", Category.ModMagazine, Need.Metal),
+                R("c", "Gizmo", Category.Gun, Need.Both),
+                R("d", "Gadget Plus", Category.ModMagazine, Need.Metal),
+                R("e", "Sprocket", Category.Melee, Need.NoModule),
+                R("f", "Doohickey", Category.Other, Need.Unknown),
+                R("g", "Gadget Mini", Category.ModRail, Need.Cnc),
+            };
+            string Opts(List<RecipeEntry> list) => string.Join(",", ChipRules.MenuNeeds(list).Select(kv => kv.Key + "=" + kv.Value));
+            Eq(Opts(entries), "All=7,NoModule=2,Metal=2,Cnc=1,Both=1", "只列有的種類、順序與數量；全部含不知道的；不知道的不列");
+            Eq(Opts(new List<RecipeEntry>()), "All=0", "沒有配方時只有全部（0）");
+            Eq(Opts(null), "All=0", "null 也只有全部");
+            Eq(Opts(new List<RecipeEntry> { R("x", "X", Category.Other, Need.Unknown) }), "All=1", "只有不知道的列：只有全部（1）");
+            // 分類下拉的數量不隨模組變、模組下拉的數量不隨分類變（兩個都照整片晶片算，和篩選無關）
+            Eq(string.Join(",", ChipRules.MenuCategories(entries).Select(kv => kv.Key + "=" + kv.Value)),
+               "All=7,Gun=1,ModAll=4,ModRail=2,ModMagazine=2,Melee=1,Other=1", "分類的數量照整片晶片");
+
+            var options = ChipRules.MenuNeeds(entries);
+            Eq(ChipRules.KeepNeed(Need.Metal, options), Need.Metal, "記住的金屬列印還在：照舊");
+            Eq(ChipRules.KeepNeed(Need.OtherModule, options), Need.All, "記住的其他模組這片晶片沒有：回到全部");
+            Eq(ChipRules.KeepNeed(Need.Unknown, options), Need.All, "不知道不是選項：回到全部");
+            Eq(ChipRules.KeepNeed(Need.Cnc, null), Need.All, "沒有選項：回到全部");
+
+            string Ids(Category c, Need n, string q) => string.Join(",", ChipRules.Filter(entries, c, n, q).Select(e => e.Id));
+            Eq(Ids(Category.All, Need.All, ""), "a,b,c,d,e,f,g", "三個都是全部：全部的列（含不知道的）");
+            Eq(Ids(Category.All, Need.Metal, ""), "b,d", "只篩模組");
+            Eq(Ids(Category.All, Need.OtherModule, ""), "", "沒有那種模組：空的");
+            Eq(Ids(Category.ModAll, Need.NoModule, ""), "a", "配件：全部＋不用模組");
+            Eq(Ids(Category.ModMagazine, Need.Metal, "plus"), "d", "分類＋模組＋搜尋一起用");
+            Eq(Ids(Category.ModAll, Need.All, "gadget"), "b,d,g", "模組是全部：只篩分類與搜尋");
+            Eq(Ids(Category.ModAll, Need.Cnc, "gadget"), "g", "三個條件都要符合");
+            Eq(Ids(Category.Other, Need.NoModule, ""), "", "不知道的列不在其他的模組種類裡");
+            Eq(string.Join(",", ChipRules.Filter(entries, Category.ModRail, "").Select(e => e.Id)), "a,g", "三參數的版本：模組當成全部");
+
+            // 模組的上限是「那一列扣掉間距、搜尋框的 160、分類的上限」算出來的，所以搜尋框一定留得住；要擋的是改了分類的上限之後模組變太窄
+            Check(ChipRules.SearchMinWidth >= 160f, "搜尋框至少 160");
+
+            // 篩完一列都沒有時寫灰字
+            Check(ChipRules.ShowsNoMatch(entries.Count, ChipRules.Filter(entries, Category.ModAll, Need.OtherModule, "").Count), "有配方、篩完是空的：寫「沒有符合的配方」");
+            Check(!ChipRules.ShowsNoMatch(entries.Count, ChipRules.Filter(entries, Category.All, Need.All, "").Count), "有列出來的：不寫");
+            Check(!ChipRules.ShowsNoMatch(0, 0), "晶片裡本來就沒有配方：不寫");
+            // 中文、英文最長的選項（估計：分類約 236、模組約 232，帶三位數數量）在上限內完整顯示
+            Check(ChipRules.CategoryMaxWidth >= 240f && ChipRules.NeedMaxWidth >= 240f, "兩個上限都放得下中文、英文最長的選項");
+        }
+
+        /// <summary>
         /// 清單每列的名稱：「產物名稱 x數量」，數量 1 不寫、範圍寫範圍、彈藥寫零件個數（不寫盒數）、沒有產物回 null（呼叫的人改寫配方名稱）。
         /// 排列用的價格：有整批合計用合計，否則用那一個的預估價值；沒有價格行是「沒有這一項」。
         /// </summary>
@@ -233,6 +319,14 @@ namespace ProbablyStolenPrinterChipHelper.Verify
         static RecipeEntry V(string id, string product, RowValue price = default, RowValue work = default, RowValue[] stats = null) =>
             new RecipeEntry { Id = id, RecipeName = "Chip (" + id + ")", ProductName = product, DisplayName = product, Category = Category.Other, Price = price, Work = work, Stats = stats };
 
+        /// <summary>只有已有數量的一列（1.2.0）。</summary>
+        static RecipeEntry S(string id, string product, RowValue stock)
+        {
+            var e = V(id, product);
+            e.Stock = stock;
+            return e;
+        }
+
         /// <summary>六項只有火力有值（其他五項沒有）。</summary>
         static RowValue[] Fire(RowValue v) => new[] { v, RowValue.None, RowValue.None, RowValue.None, RowValue.None, RowValue.None };
 
@@ -242,15 +336,18 @@ namespace ProbablyStolenPrinterChipHelper.Verify
         /// </summary>
         static void SortKindTest()
         {
-            Eq(ChipRules.SortKindCount, 9, "排列一共 9 種");
+            Eq(ChipRules.SortKindCount, 10, "排列一共 10 種");
+            Eq(Enum.GetValues(typeof(SortKind)).Length, ChipRules.SortKindCount, "SortKindCount 和 SortKind 的數量一樣");
             Eq((int)SortKind.Name, 0, "第一個是名稱");
             Eq((int)SortKind.Price, 1, "第二個是價格");
             Eq((int)SortKind.Work, 2, "工作量在價格下面");
-            Eq((int)SortKind.Firepower, 3, "六項從第四個開始");
-            Eq((int)SortKind.Accuracy, 8, "最後是精準度");
+            Eq((int)SortKind.Stock, 3, "已有數量在工作量下面（1.2.0）");
+            Eq((int)SortKind.Firepower, 4, "六項從第五個開始");
+            Eq((int)SortKind.Accuracy, 9, "最後是精準度");
             Eq(ChipRules.StatTags.Length, 6, "六項槍匠參數");
             Check(ChipRules.IsDescending(SortKind.Price) && ChipRules.IsDescending(SortKind.Recoil), "價格與槍匠參數高→低");
             Check(!ChipRules.IsDescending(SortKind.Work) && !ChipRules.IsDescending(SortKind.Name), "工作量少→多、名稱 A→Z");
+            Check(!ChipRules.IsDescending(SortKind.Stock), "已有數量少→多");
 
             string Ids(List<RecipeEntry> list) => string.Join(",", list.Select(e => e.Id));
 
@@ -305,8 +402,11 @@ namespace ProbablyStolenPrinterChipHelper.Verify
 
             // ValueOf
             var e1 = V("x", "X", price: RowValue.Plain(7), work: RowValue.Plain(3), stats: new[] { RowValue.None, RowValue.Gun(1), RowValue.None, RowValue.None, RowValue.None, RowValue.Gun(9) });
+            e1.Stock = RowValue.Plain(4);
             Eq(ChipRules.ValueOf(e1, SortKind.Price).Min, 7L, "ValueOf 價格");
             Eq(ChipRules.ValueOf(e1, SortKind.Work).Min, 3L, "ValueOf 工作量");
+            Eq(ChipRules.ValueOf(e1, SortKind.Stock).Min, 4L, "ValueOf 已有數量");
+            Eq(ChipRules.ValueOf(e1, SortKind.Firepower).Has, false, "ValueOf 火力（第一項，從 Firepower 起算，不會讀到已有數量）");
             Eq(ChipRules.ValueOf(e1, SortKind.Style).Min, 1L, "ValueOf 風格（第二項）");
             Eq(ChipRules.ValueOf(e1, SortKind.Accuracy).Min, 9L, "ValueOf 精準度（第六項）");
             Check(!ChipRules.ValueOf(e1, SortKind.Name).Has, "照名稱排時沒有值");
@@ -358,6 +458,20 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             };
             Eq(Ids(Sorted(byWork, SortKind.Work, false)), "w5b,w5,w30,wNone0,wNone", "工作量預設低到高、同分照名稱、沒有的最後照名稱");
             Eq(Ids(Sorted(byWork, SortKind.Work, true)), "w30,w5b,w5,wNone0,wNone", "工作量反過來高到低、同分仍照名稱 A–Z、沒有的仍在最後照名稱 A–Z");
+
+            // 已有數量（1.2.0）：預設低到高（0 也是有值、排在最前）；反過來高到低；沒有產物、數不出來的（「—」）兩個方向都在最後、照名稱
+            var byStock = new List<RecipeEntry>
+            {
+                S("s3", "Alpha", ChipRules.StockValue(true, 3)),
+                S("sNone", "Bravo", ChipRules.StockValue(false, 0)),
+                S("s0", "Charlie", ChipRules.StockValue(true, 0)),
+                S("s3b", "Able", ChipRules.StockValue(true, 3)),
+                S("s12", "Delta", ChipRules.StockValue(true, 12)),
+                S("sNoneA", "Aaron", RowValue.None),
+            };
+            Eq(Ids(Sorted(byStock, SortKind.Stock, false)), "s0,s3b,s3,s12,sNoneA,sNone", "已有數量預設低到高、0 最前、同分照名稱、沒有的最後照名稱");
+            Eq(Ids(Sorted(byStock, SortKind.Stock, true)), "s12,s3b,s3,s0,sNoneA,sNone", "已有數量反過來高到低、同分仍照名稱 A–Z、沒有的仍在最後");
+            Eq(Ids(Sorted(byStock, SortKind.Price, false)), "sNoneA,s3b,s3,sNone,s0,s12", "照價格排時不看已有數量（全部沒有價格、照名稱）");
 
             // 六項（以火力代表；其他五項同一條路）：槍與配件混排，反過來時主值、次值一起反過來
             var byFire = new List<RecipeEntry>
@@ -419,8 +533,11 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             mixed.AddRange(byWork);
             mixed.AddRange(byFire);
             mixed.AddRange(byName);
-            mixed.Add(V("all", "Omni", price: RowValue.Plain(100), work: RowValue.Plain(5),
-                        stats: new[] { RowValue.Gun(5), RowValue.Mod(5, 30), RowValue.Gun(1), RowValue.None, RowValue.Mod(0, 25), RowValue.Gun(-3) }));
+            mixed.AddRange(byStock);
+            var all = V("all", "Omni", price: RowValue.Plain(100), work: RowValue.Plain(5),
+                        stats: new[] { RowValue.Gun(5), RowValue.Mod(5, 30), RowValue.Gun(1), RowValue.None, RowValue.Mod(0, 25), RowValue.Gun(-3) });
+            all.Stock = RowValue.Plain(3);
+            mixed.Add(all);
             for (var k = SortKind.Name; k <= SortKind.Accuracy; k++)
             {
                 var two = new List<RecipeEntry>(mixed);
@@ -453,6 +570,8 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             Eq(ChipRules.DirectionKey(SortKind.Price, true), "sort_asc", "價格反過來：低到高");
             Eq(ChipRules.DirectionKey(SortKind.Work, false), "sort_asc", "工作量預設：低到高（不另寫少到多）");
             Eq(ChipRules.DirectionKey(SortKind.Work, true), "sort_desc", "工作量反過來：高到低");
+            Eq(ChipRules.DirectionKey(SortKind.Stock, false), "sort_asc", "已有數量預設：低到高");
+            Eq(ChipRules.DirectionKey(SortKind.Stock, true), "sort_desc", "已有數量反過來：高到低");
             for (var k = SortKind.Firepower; k <= SortKind.Accuracy; k++)
             {
                 Eq(ChipRules.DirectionKey(k, false), "sort_desc", $"{k} 預設：高到低");
@@ -796,9 +915,91 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             internal Node(string id) => Id = id;
         }
 
+        /// <summary>數店裡有幾個（ChipRules.CountStock）用的假物品。</summary>
+        sealed class FakeItem
+        {
+            internal string Id = "rds";
+            internal bool Owned = true, Counts = true, OnGun;
+            internal int Units = 1;
+        }
+
+        /// <summary>
+        /// 走一遍物品數一種產物：別種、不是自己的（客人的槍上的配件）、裝了東西的瓶子不算；槍上的與沒裝的分開加；照單位加；
+        /// identifier 不符的不問是不是自己的（遊戲的那個方法會配置記憶體，不能對全店每個物品問）。
+        /// </summary>
+        static void CountStockTest()
+        {
+            var items = new List<FakeItem>
+            {
+                new FakeItem(), new FakeItem(), null,
+                new FakeItem { OnGun = true },
+                new FakeItem { OnGun = true, Owned = false },
+                new FakeItem { Owned = false },
+                new FakeItem { Counts = false },
+                new FakeItem { Id = "silencer" }, new FakeItem { Id = null },
+                new FakeItem { Id = "projectile_22", Units = 20 }, new FakeItem { Id = "projectile_22", Units = 7 },
+            };
+            int asked = 0;
+            string Count(string id)
+            {
+                asked = 0;
+                ChipRules.CountStock(items, id, x => x.Id, x => { asked++; return x.Owned; }, x => x.Counts, x => x.OnGun, x => x.Units, out int loose, out int onGuns);
+                return loose + "/" + onGuns;
+            }
+            Eq(Count("rds"), "2/1", "紅點：沒裝 2、自己的槍上 1；客人的槍上的、不是自己的、不算的都跳過");
+            Eq(asked, 6, "只替 identifier 相符的 6 個問是不是自己的");
+            Eq(Count("projectile_22"), "27/0", "彈頭：照剩幾個加（20＋7）");
+            Eq(Count("laser"), "0/0", "一個都沒有：0");
+            Eq(asked, 0, "沒有相符的：一次都不問");
+        }
+
+        /// <summary>
+        /// 店裡已有幾個產物（1.2.0）：瓶子只算空的（液體容器要空、酒瓶另外要是空酒瓶）、裝在槍上＝配件而且外層是槍、
+        /// 彈藥零件算剩幾個（不算盒數）、其他算疊了幾個（最少 1）、有裝在槍上的才寫括號、排列用的值（數不出來是「—」）。
+        /// </summary>
+        static void StockTest()
+        {
+            // 瓶子：沒有容器 tag 的一律算；液體容器要空；酒瓶（同時是液體容器）兩個都要空
+            Check(ChipRules.CountsAsStock(false, false, false, false), "不是瓶子：算");
+            Check(ChipRules.CountsAsStock(true, true, false, false), "空的小塑膠瓶：算");
+            Check(!ChipRules.CountsAsStock(true, false, false, false), "裝了水的小塑膠瓶：不算");
+            Check(ChipRules.CountsAsStock(true, true, true, true), "空酒瓶（還沒釀、沒有原料）：算");
+            Check(!ChipRules.CountsAsStock(true, true, true, false), "釀著或放了原料的酒瓶（液體是空的）：不算");
+            Check(!ChipRules.CountsAsStock(true, false, true, false), "釀好的酒：不算");
+            Check(ChipRules.CountsAsStock(false, false, true, true) && !ChipRules.CountsAsStock(false, false, true, false), "只有酒瓶 tag：看是不是空酒瓶");
+
+            // 裝在槍上
+            Check(ChipRules.IsOnGun(true, true), "配件、外層是槍：裝在槍上");
+            Check(!ChipRules.IsOnGun(true, false), "配件、外層不是槍（箱子、背包、格子）：沒裝");
+            Check(!ChipRules.IsOnGun(false, true), "不是配件（槍裡的其他東西）：不算裝在槍上");
+
+            // 單位（彈藥零件算個數）
+            Eq(ChipRules.StockUnits(true, 30, 1), 30, "彈藥零件：剩幾個（不算盒數）");
+            Eq(ChipRules.StockUnits(true, 1, 1), 1, "一個一件的彈藥零件：1");
+            Eq(ChipRules.StockUnits(true, 0, 1), 0, "用完的彈藥零件：0");
+            Eq(ChipRules.StockUnits(true, -2, 1), 0, "彈藥零件剩的是負的：當 0");
+            Eq(ChipRules.StockUnits(false, 0, 5), 5, "會疊加的物品：疊了幾個");
+            Eq(ChipRules.StockUnits(false, 99, 1), 1, "不是彈藥零件：不看剩幾個");
+            Eq(ChipRules.StockUnits(false, 0, 0), 1, "疊加數是 0（防呆）：最少算 1");
+
+            CountStockTest();
+
+            // 寫哪一句
+            Check(!ChipRules.StockShowsGuns(0), "沒有裝在槍上的：只寫「店裡已有：N」（0 也寫）");
+            Check(ChipRules.StockShowsGuns(2), "有裝在槍上的：寫括號");
+
+            // 排列用的值
+            var counted = ChipRules.StockValue(true, 0);
+            Check(counted.Has && counted.Min == 0 && counted.Max == 0 && !counted.IsMod, "數得出來的 0：有值（數值欄寫 0）");
+            Eq(ChipRules.FormatValue(ChipRules.StockValue(true, 7), "{0}–{1}"), "7", "數值欄寫數字");
+            Check(!ChipRules.StockValue(false, 5).Has, "數不出來：沒有這一項");
+            Eq(ChipRules.FormatValue(ChipRules.StockValue(false, 5), "{0}–{1}"), ChipRules.NoValue, "數不出來：數值欄寫「—」");
+        }
+
         /// <summary>
         /// 設定的順序（讀原始碼查：Settings 碰遊戲的 ModConfig，編不進離線測試；照視窗分頁的寫法）：設定視窗照 Define 的順序排，
-        /// 「已有這個配方」排第 4 項（NewMenu 後面、ShowType 前面），用字串型的 Define、選項與預設是 ChipRules 的常數，標籤與說明用 cfg_have、cfg_have_tip。
+        /// 「已有這個配方」排第 4 項（NewMenu 後面、ShowType 前面），用字串型的 Define、選項與預設是 ChipRules 的常數，標籤與說明用 cfg_have、cfg_have_tip；
+        /// 「已有數量」（1.2.0）排在「已有這個配方」後面、ShowType 前面，bool 預設開，標籤與說明用 cfg_stock、cfg_stock_tip，位元 ShowStock 算進 Sections。
         /// 比對前先拿掉整行的註解，註解掉的程式不算。
         /// </summary>
         static void SettingsOrderTest()
@@ -806,31 +1007,41 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             var root = FindModRoot();
             Check(root != null, "找得到 mod 的資料夾，裡面有 mod/src/Settings.cs");
             if (root == null) return;
-            var src = string.Join("\n", File.ReadAllText(Path.Combine(root, "mod", "src", "Settings.cs")).Replace("\r\n", "\n")
-                .Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            var src = ReadCode(Path.Combine(root, "mod", "src", "Settings.cs"));
             int init = src.IndexOf("internal static void Init()", StringComparison.Ordinal);
             Check(init >= 0, "Settings 有 Init");
             if (init < 0) return;
             int menu = src.IndexOf("cfg.Define(\"NewMenu\",", init, StringComparison.Ordinal);
             int recipe = src.IndexOf("cfg.Define(ChipRules.RecipeCheckEntryName, ChipRules.RecipeCheckDefault,", init, StringComparison.Ordinal);
+            int stock = src.IndexOf("cfg.Define(\"ShowStock\", true,", init, StringComparison.Ordinal);
             int type = src.IndexOf("cfg.Define(\"ShowType\",", init, StringComparison.Ordinal);
             int tooltip = src.IndexOf("cfg.Define(\"ShowTooltip\",", init, StringComparison.Ordinal);
             int printer = src.IndexOf("cfg.Define(\"PrinterTooltip\",", init, StringComparison.Ordinal);
             Check(tooltip >= 0 && printer > tooltip && menu > printer && recipe > menu && type > recipe,
                 "Settings.Init：已有這個配方排在第 4 項（NewMenu 後面、ShowType 前面）");
-            int end = type > recipe ? type : src.Length;
+            Check(stock > recipe && type > stock, "Settings.Init：已有數量排在已有這個配方後面、ShowType 前面");
+            int end = stock > recipe ? stock : type > recipe ? type : src.Length;
             var line = recipe >= 0 ? src.Substring(recipe, end - recipe) : "";
             Check(line.Contains("Loc.Get(\"cfg_have\")") && line.Contains("ChipRules.RecipeCheckChoices") && line.Contains("Loc.Get(\"cfg_have_tip\")"),
                 "Settings.Init：已有這個配方用 cfg_have、三選一的選項、cfg_have_tip");
             Check(!line.Contains("requiresRestart"), "Settings.Init：已有這個配方不標 requiresRestart，按套用就生效");
+            var stockLine = stock >= 0 && type > stock ? src.Substring(stock, type - stock) : "";
+            Check(stockLine.Contains("Loc.Get(\"cfg_stock\")") && stockLine.Contains("Loc.Get(\"cfg_stock_tip\")") && !stockLine.Contains("requiresRestart"),
+                "Settings.Init：已有數量用 cfg_stock、cfg_stock_tip，不標 requiresRestart");
+            Check(src.Contains("ShowStock = 16;"), "Settings：已有數量的位元是 16（和四個段落的 1、2、4、8 分開）");
+            var sections = src.IndexOf("internal static int Sections =>", StringComparison.Ordinal);
+            int sectionsEnd = sections < 0 ? -1 : src.IndexOf(';', sections);
+            Check(sections >= 0 && sectionsEnd > sections && src.Substring(sections, sectionsEnd - sections).Contains("_stock.Value ? ShowStock : 0"),
+                "Settings.Sections：算進已有數量的位元");
         }
 
         /// <summary>
-        /// 已有這個配方的防呆（讀原始碼查：RecipeCheck 與 PrinterChipHelperMod 碰遊戲型別，編不進離線測試）：
+        /// 已有這個配方與店裡物品清單的防呆（讀原始碼查：RecipeCheck、StoreItems 與 PrinterChipHelperMod 碰遊戲型別，編不進離線測試）：
         /// 第一段（事件處理函式本身）不引用 GeneralHelper（JIT 失敗丟在遊戲的 SafeInvoke、接不到），自己的物品直接看 IS_OWNED_TAG；
-        /// Append 只用 AddLine、不先 NextLine（價值 0 時會多空一行）；垃圾桶只有清潔服務啟用中（IsActive）才扣；
-        /// OnEnable／OnDisable 本身不直接碰 ModHook，訂／退訂各放一個 NoInlining 的小方法、try 著叫（事件不見時整個 mod 不會被卸掉）；
-        /// 除錯 log 記清潔服務的狀態與扣掉幾個，狀態變了也記。比對前先拿掉整行的註解。
+        /// Append 只用 AddLine、不先 NextLine（價值 0 時會多空一行）；收集搬到共用的 StoreItems（RecipeCheck 自己不再走全店），
+        /// StoreItems 自己的物品也直接看 tag、跳過鎖著的箱子，垃圾桶只有清潔服務啟用中（IsActive）才扣，除錯 log 記清潔服務的狀態與扣掉幾個、
+        /// 狀態變了也記，過期後 Tick 放掉清單；OnEnable／OnDisable 本身不直接碰 ModHook，訂／退訂各放一個 NoInlining 的小方法、try 著叫
+        /// （事件不見時整個 mod 不會被卸掉）。比對前先拿掉整行的註解。
         /// </summary>
         static void RecipeSourceTest()
         {
@@ -838,15 +1049,14 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             Check(root != null, "找得到 mod 的資料夾（已有這個配方的原始碼檢查）");
             if (root == null) return;
             var recipe = ReadCode(Path.Combine(root, "mod", "src", "RecipeCheck.cs"));
+            var store = ReadCode(Path.Combine(root, "mod", "src", "StoreItems.cs"));
             var mod = ReadCode(Path.Combine(root, "mod", "src", "PrinterChipHelperMod.cs"));
 
             Check(recipe.Contains("const string OwnedTag = \"IS_OWNED_TAG\";"), "RecipeCheck：自己的物品看 IS_OWNED_TAG（常數 OwnedTag）");
-            Check(!recipe.Contains("GeneralHelper."), "RecipeCheck：不引用 GeneralHelper（第一段與 Add 都直接看 tag）");
+            Check(!recipe.Contains("GeneralHelper."), "RecipeCheck：不引用 GeneralHelper（第一段直接看 tag）");
             var first = MethodBody(recipe, "internal static void OnCreateTooltipEarly(");
             Check(first != null && !first.Contains("GeneralHelper.") && first.Contains("item.IsTag(OwnedTag)"),
                 "RecipeCheck 第一段：自己的物品用 item.IsTag(OwnedTag)，沒有 GeneralHelper.");
-            var add = MethodBody(recipe, "static void Add(RecipeSet set, GameItem item)");
-            Check(add != null && add.Contains("item.IsTag(OwnedTag)"), "RecipeCheck.Add：自己的物品用 item.IsTag(OwnedTag)");
             var append = MethodBody(recipe, "static void Append(");
             Check(append != null && !append.Contains("NextLine(") && append.Contains("builder.AddLine("),
                 "RecipeCheck.Append：只用 AddLine，不先 NextLine");
@@ -855,14 +1065,46 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                 "RecipeCheck：MissingColor 是 #8FD16A");
             Check(append != null && append.Contains("have ? RenderHandler.ColorPalette.Gray : MissingColor") && !append.Contains("EGreen"),
                 "RecipeCheck.Append：已有用 Gray、還沒有用 MissingColor（不再用 EGreen）");
-            var trashed = MethodBody(recipe, "static HashSet<GameItem> TrashedItems(");
+            var current = MethodBody(recipe, "static RecipeSet Current()");
+            Check(current != null && current.Contains("StoreItems.Current()") && current.Contains("StoreItems.Version") && current.Contains("_setVersion"),
+                "RecipeCheck.Current：從共用的店裡物品清單照版本號建");
+            int setVersion = current == null ? -1 : current.IndexOf("_setVersion = version;", StringComparison.Ordinal);
+            int build = current == null ? -1 : current.IndexOf("new RecipeSet()", StringComparison.Ordinal);
+            Check(setVersion >= 0 && build > setVersion, "RecipeCheck.Current：建之前先記版本（建的時候出錯，同一份清單不再試）");
+            Check(!recipe.Contains("FindAllItem") && !recipe.Contains("GetParkedItems") && !recipe.Contains("trashcan"),
+                "RecipeCheck：不自己走全店（收集只在 StoreItems 一份）");
+            var add = MethodBody(recipe, "static void Add(RecipeSet set, GameItem item)");
+            Check(add != null && add.Contains("item.IsTag(ChipTooltip.PrinterChipTag)"), "RecipeCheck.Add：只收 3D 印表機晶片");
+
+            // 店裡物品的清單（StoreItems）
+            Check(store.Contains("const string OwnedTag = \"IS_OWNED_TAG\";") && store.Contains("const string BehindLockTag = \"ITEM_BEHIND_LOCK_TAG\";"),
+                "StoreItems：自己的物品看 IS_OWNED_TAG、鎖著的看 ITEM_BEHIND_LOCK_TAG");
+            Check(!store.Contains("GeneralHelper."), "StoreItems：不引用 GeneralHelper（直接看 tag）");
+            var storeAdd = MethodBody(store, "static void Add(List<GameItem> list, GameItem item)");
+            Check(storeAdd != null && storeAdd.Contains("item.IsTag(OwnedTag)") && storeAdd.Contains("item.IsTag(BehindLockTag)"),
+                "StoreItems.Add：跳過不是自己的、鎖著的箱子裡的");
+            var collect = MethodBody(store, "static List<GameItem> Collect(");
+            Check(collect != null && collect.Contains("PlayerStore.Instance.FindAllItem()") && collect.Contains("HiddenStashHelper.GetParkedItems()")
+                && collect.Contains("TrashedItems(entry, out janitor)"), "StoreItems.Collect：全店清單扣垃圾桶，加上停放的");
+            var trashed = MethodBody(store, "static HashSet<GameItem> TrashedItems(");
             int janitor = trashed == null ? -1 : trashed.IndexOf("StoreService.GetJanitorialService()", StringComparison.Ordinal);
             int active = trashed == null ? -1 : trashed.IndexOf(".IsActive()", StringComparison.Ordinal);
             int can = trashed == null ? -1 : trashed.IndexOf("entry.trashcan", StringComparison.Ordinal);
-            Check(janitor >= 0 && active > janitor && can > active, "RecipeCheck.TrashedItems：先看清潔服務啟用中（IsActive）才找垃圾桶");
-            var current = MethodBody(recipe, "static RecipeSet Current()");
-            Check(current != null && current.Contains("janitor != _loggedJanitor") && current.Contains("JanitorText(janitor)") && current.Contains("扣掉 {skipped} 個物品"),
-                "RecipeCheck 除錯 log：記清潔服務的狀態與扣掉幾個，狀態變了也記");
+            Check(janitor >= 0 && active > janitor && can > active, "StoreItems.TrashedItems：先看清潔服務啟用中（IsActive）才找垃圾桶");
+            var storeCurrent = MethodBody(store, "internal static List<GameItem> Current()");
+            Check(storeCurrent != null && storeCurrent.Contains("janitor != _loggedJanitor") && storeCurrent.Contains("JanitorText(janitor)")
+                && storeCurrent.Contains("扣掉 {skipped} 個物品") && storeCurrent.Contains("items.Count != _loggedCount") && storeCurrent.Contains(" ms"),
+                "StoreItems 除錯 log：記幾個物品、花幾毫秒、清潔服務的狀態與扣掉幾個，數量或狀態變了才記");
+            Check(storeCurrent != null && storeCurrent.Contains("!PlayerStore.HasInstance") && storeCurrent.Contains("entry == null"),
+                "StoreItems.Current：沒有 EmporiumEntry、PlayerStore 時回 null（不替遊戲建 PlayerStore）");
+            int stamp = storeCurrent == null ? -1 : storeCurrent.IndexOf("_collectedAt = now;", StringComparison.Ordinal);
+            int clear = storeCurrent == null ? -1 : storeCurrent.IndexOf("_items = null;", StringComparison.Ordinal);
+            int doCollect = storeCurrent == null ? -1 : storeCurrent.IndexOf("Collect(entry", StringComparison.Ordinal);
+            int bump = storeCurrent == null ? -1 : storeCurrent.IndexOf("Version++;", StringComparison.Ordinal);
+            Check(stamp >= 0 && clear > stamp && doCollect > clear && bump > doCollect,
+                "StoreItems.Current：先記時間、清掉舊的再收（出錯時一秒內不再試），收成功才加版本號");
+            var tick = MethodBody(store, "internal static void Tick()");
+            Check(tick != null && tick.Contains("_items = null;") && tick.Contains("CacheSeconds"), "StoreItems.Tick：過期了放掉清單");
 
             var onEnable = MethodBody(mod, "public void OnEnable()");
             Check(onEnable != null && !onEnable.Contains("ModHook.") && onEnable.Contains("HookEarly();") && onEnable.Contains("HookLate();")
@@ -879,6 +1121,116 @@ namespace ProbablyStolenPrinterChipHelper.Verify
             foreach (var name in new[] { "HookEarly", "UnhookEarly", "HookLate", "UnhookLate" })
                 Check(Regex.IsMatch(mod, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static void " + name + @"\(\)"),
                     $"{name}：標 NoInlining");
+        }
+
+        /// <summary>
+        /// 店裡已有幾個的防呆（1.2.0，讀原始碼查：ProductStock、ChipTooltip、ChipMenu、Runner 碰遊戲型別，編不進離線測試）：
+        /// 數的那段（Count）標 NoInlining、先比 identifier 才叫會配置的 IsItemEffectivelyOwned、瓶子有 tag 才問空不空；
+        /// TryCount 接住成員不見（關掉這一項）與其他例外；數之前先記一份失敗；BuildSpec 在彈藥分支之前、只在已有數量開著時才數；
+        /// 組字時那行在類型前面；新選單只在照已有數量排時才數；Runner 每幀叫 StoreItems.Tick。比對前先拿掉整行的註解。
+        /// </summary>
+        static void StockSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾（店裡已有幾個的原始碼檢查）");
+            if (root == null) return;
+            var stock = ReadCode(Path.Combine(root, "mod", "src", "ProductStock.cs"));
+            var tooltip = ReadCode(Path.Combine(root, "mod", "src", "ChipTooltip.cs"));
+            var menu = ReadCode(Path.Combine(root, "mod", "src", "ChipMenu.cs"));
+            var runner = ReadCode(Path.Combine(root, "mod", "src", "Runner.cs"));
+
+            Check(Regex.IsMatch(stock, @"\[MethodImpl\(MethodImplOptions\.NoInlining\)\]\s*static void Count\("), "ProductStock.Count：標 NoInlining");
+            Check(stock.Contains("ChipRules.CountStock(items, productId, x => x.identifier, x => GeneralHelper.IsItemEffectivelyOwned(x),"),
+                "ProductStock.Count：迴圈用 ChipRules.CountStock，自己的照遊戲的 IsItemEffectivelyOwned（不是只看物品自己的 tag）");
+            Check(stock.Contains("liquid && WaterHelper.IsEmpty(item)") && stock.Contains("wine && RecyclerHelper.IsEmptyWineBottle(item)"),
+                "ProductStock.Counts：有容器 tag 時才問空不空");
+            Check(stock.Contains("reload ? AmmoPressHelper.GetUsesLeft(item) : 0") && stock.Contains("GraphUtils.FindParentType<GameItem>(item.parentInventory)"),
+                "ProductStock：彈藥零件才讀剩幾個，外層物品看直接的那一層");
+            var tryCount = MethodBody(stock, "internal static bool TryCount(");
+            Check(tryCount != null && tryCount.Contains("MissingMemberException") && tryCount.Contains("TypeLoadException") && tryCount.Contains("Disable(e)")
+                && tryCount.Contains("PrinterChipHelperMod.LogOnce(") && !tryCount.Contains("GeneralHelper.") && !tryCount.Contains("StoreItems."),
+                "ProductStock.TryCount：成員不見時關掉這一項、其他例外 LogOnce，本身不直接碰遊戲的成員");
+            var lookup = MethodBody(stock, "static bool Lookup(");
+            int failed = lookup == null ? -1 : lookup.IndexOf("_counts[productId] = default;", StringComparison.Ordinal);
+            int doCount = lookup == null ? -1 : lookup.IndexOf("Count(items, productId", StringComparison.Ordinal);
+            Check(failed >= 0 && doCount > failed && lookup.Contains("StoreItems.Version") && lookup.Contains("_counts.Clear()"),
+                "ProductStock.Lookup：照清單的版本號存結果，數之前先記一份失敗");
+
+            var spec = MethodBody(tooltip, "internal static TooltipSpec BuildSpec(");
+            int fill = spec == null ? -1 : spec.IndexOf("ProductStock.TryCount(p.Id", StringComparison.Ordinal);
+            int reload = spec == null ? -1 : spec.IndexOf("if (f.Reload)", StringComparison.Ordinal);
+            Check(fill >= 0 && reload > fill, "ChipTooltip.BuildSpec：在彈藥分支（提早回去）之前填店裡已有幾個");
+            Check(spec != null && spec.Contains("(sections & Settings.ShowStock) != 0 && ProductStock.TryCount("),
+                "ChipTooltip.BuildSpec：已有數量關著時不數（也不為它收集店裡的物品）");
+            var compose = MethodBody(tooltip, "static TooltipEntry Compose(");
+            int stockLine = compose == null ? -1 : compose.IndexOf("Loc.Get(\"stock_guns\"", StringComparison.Ordinal);
+            int typeLine = compose == null ? -1 : compose.IndexOf("Append(b, p.TypePart)", StringComparison.Ordinal);
+            Check(stockLine >= 0 && typeLine > stockLine && compose.Contains("Loc.Get(\"stock\", s.Stock)") && compose.Contains("ChipRules.StockShowsGuns(s.StockOnGuns)")
+                && compose.Contains("RenderHandler.ColorPalette.White);"), "ChipTooltip.Compose：店裡已有那行（白、不粗體）在類型前面");
+            Check(tooltip.Contains("&& HasStock == o.HasStock && Stock == o.Stock && StockOnGuns == o.StockOnGuns;"), "TooltipSpec.Equals：比店裡已有的三個值");
+            var hash = MethodBody(tooltip, "public override int GetHashCode()");
+            Check(hash != null && hash.Contains("HasStock") && hash.Contains("+ Stock;") && hash.Contains("+ StockOnGuns;"), "TooltipSpec.GetHashCode：含店裡已有的三個值");
+
+            var load = MethodBody(menu, "static void LoadEntries(GameItem chip)");
+            int fillMenu = load == null ? -1 : load.IndexOf("if (_sort == SortKind.Stock) FillStock();", StringComparison.Ordinal);
+            int sortMenu = load == null ? -1 : load.IndexOf("ChipRules.Sort(_entries, _sort, _reversed);", StringComparison.Ordinal);
+            Check(fillMenu >= 0 && sortMenu > fillMenu, "ChipMenu.LoadEntries：照已有數量排時，排序之前才數");
+            var rebuild = MethodBody(menu, "internal static void RebuildList()");
+            int fillRebuild = rebuild == null ? -1 : rebuild.IndexOf("FillStock();", StringComparison.Ordinal);
+            int sortRebuild = rebuild == null ? -1 : rebuild.IndexOf("ChipRules.Sort(_entries, _sort, _reversed);", StringComparison.Ordinal);
+            int listRebuild = rebuild == null ? -1 : rebuild.IndexOf("FillList(", StringComparison.Ordinal);
+            Check(fillRebuild >= 0 && sortRebuild > fillRebuild && listRebuild > sortRebuild && rebuild.Contains("if (_sort == SortKind.Stock)"),
+                "ChipMenu.RebuildList：照已有數量排時重數、重排再建列（數值欄和滑鼠提示的數字一樣）");
+            var changed = MethodBody(menu, "static void OnSortChanged(int i)");
+            Check(changed != null && changed.Contains("RebuildList();"), "ChipMenu.OnSortChanged：換排法後重建清單（換到已有數量時在那裡數）");
+            var fillBody = MethodBody(menu, "static void FillStock()");
+            Check(fillBody != null && fillBody.Contains("ProductStock.TryCount(") && fillBody.Contains("ChipRules.StockValue(") && !fillBody.Contains("Settings."),
+                "ChipMenu.FillStock：不看已有數量的開關");
+            var options = MethodBody(menu, "static List<string> SortOptions()");
+            int oWork = options == null ? -1 : options.IndexOf("Loc.Get(\"sort_work\")", StringComparison.Ordinal);
+            int oStock = options == null ? -1 : options.IndexOf("Loc.Get(\"sort_stock\")", StringComparison.Ordinal);
+            int oStats = options == null ? -1 : options.IndexOf("ChipRules.StatTags", StringComparison.Ordinal);
+            Check(oWork >= 0 && oStock > oWork && oStats > oStock, "ChipMenu.SortOptions：已有數量在工作量後面、六項前面（照 SortKind 的順序）");
+
+            var update = MethodBody(runner, "void Update()");
+            Check(update != null && update.Contains("StoreItems.Tick();"), "Runner.Update：每幀叫 StoreItems.Tick（過期的清單放掉）");
+        }
+
+        /// <summary>
+        /// 模組下拉接上選單：需要的模組在生暫時晶片時讀一次（不在每次開選單讀）、清單照三個條件篩、
+        /// 選完清掉選取也認得模組下拉、除錯 log 寫目前的模組。
+        /// </summary>
+        static void NeedSourceTest()
+        {
+            var root = FindModRoot();
+            Check(root != null, "找得到 mod 的資料夾（模組下拉的原始碼檢查）");
+            if (root == null) return;
+            var menu = ReadCode(Path.Combine(root, "mod", "src", "ChipMenu.cs"));
+            var cache = ReadCode(Path.Combine(root, "mod", "src", "ProductCache.cs"));
+
+            var chip = MethodBody(cache, "internal static ChipInfo Chip(string id)");
+            Check(chip != null && chip.Contains("MachineProgressHelper.GetRequiredMachineTags(item)")
+                && chip.Contains("MachinePrinter.PRINTER_METAL_PRINTING_TAG") && chip.Contains("MachinePrinter.PRINTER_CNC_TAG"),
+                "ProductCache.Chip：生暫時晶片時讀需要的模組，比對遊戲的兩個常數");
+            Check(!menu.Contains("GetRequiredMachineTags"), "ChipMenu：不在開選單時讀需要的模組");
+            var fill = MethodBody(menu, "static void FillList(CustomUIBuilder b)");
+            Check(fill != null && fill.Contains("ChipRules.Filter(_entries, _category, _need, _search)"), "ChipMenu.FillList：照分類、模組、搜尋三個條件篩");
+            var clear = MethodBody(menu, "static void ClearDropdownSelection()");
+            Check(clear != null && clear.Contains("IsDropdown(selected, _needDropdown)"), "ChipMenu.ClearDropdownSelection：認得模組下拉");
+            var tick = MethodBody(menu, "internal static void Tick()");
+            Check(tick != null && tick.Contains("ReferenceEquals(_needDropdown, null)"), "ChipMenu.Tick：只有模組下拉在時也清選取");
+            var clearState = MethodBody(menu, "static void ClearState()");
+            Check(clearState != null && clearState.Contains("_needDropdown = null;"), "ChipMenu.ClearState：清掉模組下拉的參照");
+            var changed = MethodBody(menu, "static void OnNeedChanged(int i)");
+            Check(changed != null && changed.Contains("RebuildList();") && !changed.Contains("Rebuild("), "ChipMenu.OnNeedChanged：只重建清單");
+            var build = MethodBody(menu, "static void BuildContent(CustomUIBuilder b, GameItem chip)");
+            int cat = build == null ? -1 : build.IndexOf("FitDropdown(b.Last, options, CategoryMaxWidth, false,", StringComparison.Ordinal);
+            int need = build == null ? -1 : build.IndexOf("FitDropdown(b.Last, needOptions, NeedMaxWidth, false,", StringComparison.Ordinal);
+            int search = build == null ? -1 : build.IndexOf("b.AddInput(", StringComparison.Ordinal);
+            Check(cat >= 0 && need > cat && search > need, "ChipMenu.BuildContent：模組下拉在分類與搜尋框中間、有上限、清單往右長");
+            Check(build != null && build.Contains("_need = ChipRules.KeepNeed(_need, needs);"), "ChipMenu.BuildContent：記住的種類沒有時回到全部");
+            var open = MethodBody(menu, "static bool Open(GameItem chip, bool playSound)");
+            Check(open != null && open.Contains("模組 {_need}"), "ChipMenu.Open：除錯 log 寫目前的模組");
         }
 
         /// <summary>讀原始碼，拿掉整行的註解（註解掉的程式不算）。</summary>
@@ -949,7 +1301,10 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                 tables[lang] = ReadCsv(path);
             }
             if (!tables.TryGetValue("en", out var en)) return;
-            Eq(en.Count, 45, "en.csv 有 45 個 key");
+            Eq(en.Count, 57, "en.csv 有 57 個 key");
+            Eq(en["no_match"], "No matching recipes", "no_match 英文照定稿");
+            Eq(tables["zh"]["no_match"], "没有符合的配方", "no_match 簡中照定稿");
+            Eq(tables["zh-Hant"]["no_match"], "沒有符合的配方", "no_match 繁中照定稿");
             // 這兩批新加的 key每個語言都要有
             foreach (var kv in tables)
                 foreach (var k in new[] { "sort_label", "sort_name", "sort_work", "cfg_printer", "cfg_printer_tip", "sort_desc", "sort_asc", "sort_az", "sort_za" })
@@ -970,6 +1325,14 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                     Check(parts[3].StartsWith("+ Programmable", StringComparison.Ordinal), $"{kv.Key}.csv 的 cfg_have_tip 第 4 行是 + Programmable");
                 }
             }
+            // 1.2.0「店裡已有幾個」的 5 個 key每個語言都要有
+            foreach (var kv in tables)
+                foreach (var k in new[] { "stock", "stock_guns", "sort_stock", "cfg_stock", "cfg_stock_tip" })
+                    Check(kv.Value.ContainsKey(k), $"{kv.Key}.csv 有 {k}");
+            // 模組下拉的 6 個 key 每個語言都要有
+            foreach (var kv in tables)
+                foreach (var k in new[] { "need_all", "need_none", "need_metal", "need_cnc", "need_both", "need_other" })
+                    Check(kv.Value.ContainsKey(k), $"{kv.Key}.csv 有 {k}");
             // 方向按鈕的 A–Z、Z–A 用短橫線（U+2013，西文與日文字型都有；不用箭頭：西文字型沒有）；俄文是西里爾字母的 А–Я
             foreach (var kv in tables)
                 if (kv.Value.TryGetValue("sort_az", out var az) && kv.Value.TryGetValue("sort_za", out var za))
@@ -1020,6 +1383,15 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                 "英文的已有這個配方設定說明");
             foreach (var k in new[] { "cfg_type_tip", "cfg_price_tip", "cfg_desc_tip", "cfg_stats_tip" })
                 Check(en[k].Contains("in chip and 3D printer tooltips and the recipe menu"), $"英文的 {k} 加上印表機的提示框");
+            // 店裡已有幾個（1.2.0）
+            Eq(LocPick.Format(en["stock"], new object[] { 5 }), "In stock: 5", "英文的店裡已有");
+            Eq(LocPick.Format(en["stock_guns"], new object[] { 3, 2 }), "In stock: 3 (+2 on guns)", "英文的店裡已有（裝在槍上的另外寫）");
+            Eq((en["sort_stock"], en["cfg_stock"]), ("In stock", "In stock"), "英文的排列與設定：已有數量");
+            Eq(en["cfg_stock_tip"], "Show how many of the product your store already has, in chip and 3D printer tooltips and the recipe menu. Gun mods fitted to guns are counted separately, and bottles count only when empty.",
+                "英文的已有數量設定說明");
+            // 模組下拉
+            Eq(string.Join("|", new[] { "need_all", "need_none", "need_metal", "need_cnc", "need_both", "need_other" }.Select(k => en[k])),
+               "Modules: All|No module|Metal Printing|CNC|Metal Printing + CNC|Other modules", "英文的模組下拉");
             if (tables.TryGetValue("zh", out var zh))
             {
                 Eq(zh["product"], "产物：{0}", "簡中的產物行");
@@ -1036,6 +1408,12 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                 foreach (var k in new[] { "cfg_type_tip", "cfg_price_tip", "cfg_desc_tip", "cfg_stats_tip" })
                     Check(zh[k].StartsWith("在芯片与3D打印机的提示框、配方菜单", StringComparison.Ordinal), $"簡中的 {k} 加上印表機的提示框");
                 Eq(LocPick.Format(zh["product_count_boxes"], new object[] { "Widget", "15", "1" }), "产物：Widget x15（1 盒）", "簡中的彈藥產物行");
+                Eq(LocPick.Format(zh["stock"], new object[] { 0 }), "店里已有：0", "簡中的店裡已有（0 也寫）");
+                Eq(LocPick.Format(zh["stock_guns"], new object[] { 3, 2 }), "店里已有：3（另有 2 个装在枪上）", "簡中的店裡已有（裝在槍上的另外寫）");
+                Eq((zh["sort_stock"], zh["cfg_stock"]), ("已有数量", "已有数量"), "簡中的排列與設定：已有數量");
+                Eq(zh["cfg_stock_tip"], "在芯片与3D打印机的提示框、配方菜单显示店里已有几个产物。装在枪上的配件分开算，瓶子只算空的。", "簡中的已有數量設定說明");
+                Eq(string.Join("|", new[] { "need_all", "need_none", "need_metal", "need_cnc", "need_both", "need_other" }.Select(k => zh[k])),
+                   "模组：全部|不用模组|金属打印|计算机数控|金属打印＋计算机数控|其他模组", "簡中的模組下拉");
             }
             if (tables.TryGetValue("zh-Hant", out var zt))
             {
@@ -1055,11 +1433,17 @@ namespace ProbablyStolenPrinterChipHelper.Verify
                     Check(zt[k].StartsWith("在晶片與3D印表機的提示框、配方選單", StringComparison.Ordinal), $"繁中的 {k} 加上印表機的提示框");
                 Eq(LocPick.Format(zt["product_count_boxes"], new object[] { "Widget", "80", "4" }), "產物：Widget x80（4 盒）", "繁中的彈藥產物行");
                 Eq(LocPick.Format(zt["price_batch"], new object[] { "PRICE", "2", "120" }), "PRICE（整批 x2：120）", "繁中的整批合計");
+                Eq(LocPick.Format(zt["stock"], new object[] { 5 }), "店裡已有：5", "繁中的店裡已有");
+                Eq(LocPick.Format(zt["stock_guns"], new object[] { 3, 2 }), "店裡已有：3（另有 2 個裝在槍上）", "繁中的店裡已有");
+                Eq((zt["sort_stock"], zt["cfg_stock"]), ("已有數量", "已有數量"), "繁中的排列與設定：已有數量");
+                Eq(zt["cfg_stock_tip"], "在晶片與3D印表機的提示框、配方選單顯示店裡已有幾個產物。裝在槍上的配件分開算，瓶子只算空的。", "繁中的已有數量設定說明");
+                Eq(string.Join("|", new[] { "need_all", "need_none", "need_metal", "need_cnc", "need_both", "need_other" }.Select(k => zt[k])),
+                   "模組：全部|不用模組|金屬列印|電腦數控|金屬列印＋電腦數控|其他模組", "繁中的模組下拉");
                 Eq(LocPick.Format(zt["cat_count"], new object[] { LocPick.Format(zt["cat_mod"], new object[] { "SLOT" }), 6 }),
                    "配件：SLOT（6）", "繁中的分類");
             }
             if (tables.TryGetValue("fr", out var fr))
-                foreach (var k in new[] { "product", "product_count", "product_count_boxes", "condition", "frame_quality", "cat_mod", "sort_label" })
+                foreach (var k in new[] { "product", "product_count", "product_count_boxes", "condition", "frame_quality", "cat_mod", "sort_label", "stock", "stock_guns", "need_all" })
                     Check(fr[k].Contains(" :"), $"法文 {k} 的冒號前是不斷行空白");
         }
 

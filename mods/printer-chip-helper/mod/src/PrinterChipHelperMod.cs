@@ -11,7 +11,8 @@ namespace ProbablyStolenPrinterChipHelper
     /// 晶片助手：3D 印表機晶片與 3D 印表機的提示框加上產物的資訊（ChipTooltip.cs，Postfix GameItemElement.GetTooltipBasic 接在提示框最後；
     /// 找不到時退回官方事件 ModHook.OnCreateTooltipLate）；可編程3D印表機晶片換成新的編程選單（ChipMenu.cs，Harmony 屬性 patch
     /// ProgrammableChipHelper 私有的 OpenWindow）；在新選單的搜尋框打字時擋掉空白鍵與 Esc（SearchKeys.cs）；
-    /// 1.1.0 起客人賣的 3D 印表機晶片在售價下面寫「已有／還沒有這個配方」（RecipeCheck.cs，官方事件 ModHook.OnCreateTooltipEarly）。
+    /// 1.1.0 起客人賣的 3D 印表機晶片在售價下面寫「已有／還沒有這個配方」（RecipeCheck.cs，官方事件 ModHook.OnCreateTooltipEarly）；
+    /// 1.2.0 起產物那段寫店裡已有幾個、新選單可以照已有數量排（ProductStock.cs）。兩個共用店裡物品的清單（StoreItems.cs，一秒收一次）。
     /// 官方格式的 mod（manifest.xml 與 IMod，骨架照壓塊提示）：遊戲的 mod 載入器先用自己的 Harmony PatchAll，
     /// 再呼叫 Init、OnEnable；結束遊戲、信任清單封鎖或總開關暫停時呼叫 OnDisable。攔截在 Init 跑完之前一律放行（Ready）。
     /// 設定透過 ModConfig，不寫任何檔、不宣告任何權限；mod 自己不碰存檔（新選單的啟用、刪除、掃描呼叫遊戲自己的方法，和原版一樣改晶片）。
@@ -208,7 +209,7 @@ namespace ProbablyStolenPrinterChipHelper
             _debugChecked = true;
             try { Debug = ModHelper.ModFileExists(ModId, "debug"); }
             catch (Exception e) { Log.Warning($"讀取除錯標記失敗：{e.Message}"); }
-            if (Debug) Log.Msg("除錯模式：提示框組了哪個產物、新選單開了幾列、快取建了哪些項目、搜尋框打字時 Esc 從哪條路收到與擋了幾次、「已有這個配方」收集到店裡幾種晶片寫進 log");
+            if (Debug) Log.Msg("除錯模式：提示框組了哪個產物、新選單開了幾列、快取建了哪些項目、搜尋框打字時 Esc 從哪條路收到與擋了幾次、店裡的物品收集了幾個、「已有這個配方」收集到店裡幾種晶片寫進 log");
         }
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)

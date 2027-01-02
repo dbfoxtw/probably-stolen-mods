@@ -3,7 +3,7 @@ Probably Stolen 晶片助手 mod（Printer Chip Helper） v{version}
 
 3D印表機晶片的提示框加上印出來的產物；可編程3D印表機晶片換成新的配方選單，
 有產物圖示、分類、排列與搜尋。
-對應遊戲版本：正式版 1.0（VERSION 101-REV5）
+對應遊戲版本：VERSION 102-REV2
 
 程式由 Claude 撰寫、GPT 審查，功能設計與實機測試由作者進行。如果有任何 bug 歡迎回報
 （https://www.nexusmods.com/probablystolen/mods/1782?tab=bugs
@@ -27,16 +27,17 @@ Probably Stolen 晶片助手 mod（Printer Chip Helper） v{version}
 設定存在存檔資料夾的 ModConfigs\dbfoxtw.printer-chip-helper.json，要清乾淨就一起刪掉。
 
 【功能】
-- 晶片的提示框：晶片的說明下面多一段產物（例如「產物：紅點瞄準鏡 x2」），寫類型、價格（一次印好幾個時加整批合計）、
-  槍匠參數與簡短說明。晶片插在3D印表機裡時照那台算，不在印表機裡時寫基本值並註明。
+- 晶片的提示框：晶片的說明下面多一段產物（例如「產物：紅點瞄準鏡 x2」），寫店裡已有幾個、類型、
+  價格（一次印好幾個時加整批合計）、槍匠參數與簡短說明。晶片插在3D印表機裡時照那台算，不在印表機裡時寫基本值並註明。
 - 3D印表機的提示框：插著晶片時，最後也加上同一段產物，照那台印表機算。
 - 客人賣的晶片：不是自己的3D印表機晶片，提示框在預估價值那行下面寫「已有這個配方」或「還沒有這個配方」。
-- 可編程3D印表機晶片的配方選單：每列有產物的圖示、名稱與數量；分類下拉選單、排列（名稱、價格、工作量、
-  六項槍匠參數，可切換方向）、搜尋框；滑鼠停在一列上看晶片的工作量、材料與產物。
+- 可編程3D印表機晶片的配方選單：每列有產物的圖示、名稱與數量；分類與模組下拉選單、排列（名稱、價格、工作量、
+  已有數量、六項槍匠參數，可切換方向）、搜尋框；滑鼠停在一列上看晶片的工作量、材料與產物。
 
 【設定】
 主選單「模組」畫面裡這個 mod 的設定（齒輪），按套用就生效，開關全部預設開：
-晶片提示框顯示產物資訊、3D印表機提示框顯示產物資訊、新的配方選單，以及產物那段的類型、價格、說明、槍匠參數。
+晶片提示框顯示產物資訊、3D印表機提示框顯示產物資訊、新的配方選單，以及產物那段的已有數量、類型、
+價格、說明、槍匠參數。
 晶片提示框顯示是否已有配方：Off／Chips only／+ Programmable（預設，可編程3D印表機晶片存著的配方也算）。
 和其他換掉可編程3D印表機晶片視窗的 mod 一起用時，把「新的配方選單」關掉。
 
@@ -56,7 +57,7 @@ Probably Stolen Printer Chip Helper mod v{version}
 
 3D Printer Chip tooltips also show what the chip prints, and the Programmable 3D Printer Chip gets
 a new recipe menu with item icons, categories, sorting and search.
-Supported game version: full release 1.0 (VERSION 101-REV5)
+Supported game version: VERSION 102-REV2
 
 The code was written by Claude and reviewed by GPT; the feature design and in-game testing were done by the author.
 Bug reports are welcome
@@ -85,20 +86,20 @@ Close the game and delete Mods\dbfoxtw.printer-chip-helper in the game folder (o
 The settings are in ModConfigs\dbfoxtw.printer-chip-helper.json in the save folder; delete it too for a clean removal.
 
 Features
-- Chip tooltips: a product section below the chip's text (such as "Product: Red Dot Sight x2") with the item type,
-  price (plus the batch total when a chip prints more than one), gunsmith stats and short description.
-  In a 3D Printer the numbers follow that printer; elsewhere they're base values, with a note.
+- Chip tooltips: a product section below the chip's text (such as "Product: Red Dot Sight x2") with how many
+  you already have, the item type, price (plus the batch total when a chip prints more than one), gunsmith stats
+  and short description. In a 3D Printer the numbers follow that printer; elsewhere they're base values, with a note.
 - 3D Printer tooltips: with a chip inserted, the same product section is added at the end, worked out for that printer.
 - Chips a customer is selling: on a 3D Printer Chip that isn't yours, the tooltip says "Already have this recipe" or
   "Don't have this recipe yet" below Est. Value.
-- Recipe menu of the Programmable 3D Printer Chip: each row shows the product's icon, name and count; a category
-  dropdown, sorting (name, price, required work or the six gunsmith stats, either order) and a search box;
-  hover over a row to see the chip's work, materials and the product.
+- Recipe menu of the Programmable 3D Printer Chip: each row shows the product's icon, name and count; category
+  and module dropdowns, sorting (name, price, required work, how many you already have or the six gunsmith stats,
+  either order) and a search box; hover over a row to see the chip's work, materials and the product.
 
 Settings
 This mod's settings (gear button) on the Mods screen of the main menu; changes apply when you press Apply.
 The switches are all on by default: Product info in chip tooltips, Product info in 3D printer tooltips, New recipe menu,
-and the product section's Item type, Price, Description and Gunsmith stats.
+and the product section's In stock, Item type, Price, Description and Gunsmith stats.
 Recipe check in chip tooltips: Off / Chips only / + Programmable (the default; recipes saved on a Programmable
 3D Printer Chip count too).
 With another mod that replaces the Programmable 3D Printer Chip's window, turn off "New recipe menu".

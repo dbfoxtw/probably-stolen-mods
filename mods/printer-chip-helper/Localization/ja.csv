@@ -7,12 +7,16 @@ price_batch,{0}（まとめて x{1}：{2}）
 frame_quality,プリント品質：{0}
 condition,状態：{0}
 note_base,基本値です。3Dプリンターに挿すと、そのプリンターのモジュールで計算します。
+stock,在庫：{0}
+stock_guns,在庫：{0}（ほかに{1}個が銃に装着中）
 have_yes,このレシピは入手済み
 have_no,このレシピは未入手
 search_hint,名前で検索…
+no_match,条件に合うレシピがありません
 sort_label,並べ替え：
 sort_name,名前
 sort_work,作業量
+sort_stock,在庫
 sort_desc,高い順
 sort_asc,低い順
 sort_az,A–Z
@@ -28,6 +32,12 @@ cat_melee,近接武器
 cat_ammo,弾薬
 cat_bottle,ボトル
 cat_other,その他
+need_all,モジュール：すべて
+need_none,モジュールなし
+need_metal,金属プリント
+need_cnc,CNC
+need_both,金属プリント＋CNC
+need_other,その他のモジュール
 cfg_tooltip,チップのツールチップに生産物
 cfg_tooltip_tip,3Dプリンターチップのツールチップに、プリントされるものを下でオンにした項目とともに表示します。
 cfg_printer,3Dプリンターのツールチップに生産物
@@ -36,6 +46,8 @@ cfg_menu,新しいレシピメニュー
 cfg_menu_tip,3Dプリンターチップ（プログラミング可能）でアイコン・分類・検索つきのメニューを開きます。オフにするとゲーム本来のウィンドウを使います（このウィンドウを置き換える別のModと併用するときなど）。
 cfg_have,チップのツールチップにレシピの有無
 cfg_have_tip,客が売っている3Dプリンターチップに、店にそのレシピがもうあるかを表示します。\nOff＝表示しない\nChips only＝実物のチップだけ数える\n+ Programmable＝3Dプリンターチップ（プログラミング可能）に保存されたレシピも数える
+cfg_stock,在庫
+cfg_stock_tip,店にその生産物がいくつあるかを、チップと3Dプリンターのツールチップ、レシピメニューに表示します。銃に装着中の改造パーツは別に数え、ボトルは空のものだけ数えます。
 cfg_type,アイテムの種類
 cfg_type_tip,生産物の種類（例：[改造パーツ]）をチップと3Dプリンターのツールチップ、レシピメニューに表示します。
 cfg_price,価格

@@ -35,6 +35,12 @@ namespace ProbablyStolenPrinterChipHelper
         internal IntRange Condition;
         /// <summary>不在印表機裡、而且數值會隨印表機變：加灰字註明寫的是基本值。</summary>
         internal bool Note;
+        /// <summary>
+        /// 店裡已有幾個（1.2.0）：HasStock＝數得出來（已有數量開著、在店鋪畫面、沒出錯），Stock＝沒裝在槍上的、StockOnGuns＝裝在槍上的配件。
+        /// 數字進快取鍵：店裡的數量變了（一秒最多變一次，StoreItems）就換一份組好的字。
+        /// </summary>
+        internal bool HasStock;
+        internal int Stock, StockOnGuns;
 
         public bool Equals(TooltipSpec o) =>
             ProductId == o.ProductId && Locale == o.Locale && Sections == o.Sections && Count.Equals(o.Count)
@@ -42,7 +48,8 @@ namespace ProbablyStolenPrinterChipHelper
             && HasPrice == o.HasPrice && EstMin == o.EstMin && EstMax == o.EstMax && BaseMin == o.BaseMin && BaseMax == o.BaseMax
             && HasTotal == o.HasTotal && TotalMin == o.TotalMin && TotalMax == o.TotalMax && GunQuality == o.GunQuality
             && HasFrame == o.HasFrame && FrameQuality.Equals(o.FrameQuality) && HasCondition == o.HasCondition
-            && Condition.Equals(o.Condition) && Note == o.Note;
+            && Condition.Equals(o.Condition) && Note == o.Note
+            && HasStock == o.HasStock && Stock == o.Stock && StockOnGuns == o.StockOnGuns;
 
         public override bool Equals(object obj) => obj is TooltipSpec o && Equals(o);
 
@@ -64,6 +71,9 @@ namespace ProbablyStolenPrinterChipHelper
                 h = h * 31 + FrameQuality.GetHashCode();
                 h = h * 31 + Condition.GetHashCode();
                 h = h * 31 + (Note ? 1 : 0);
+                h = h * 31 + (HasStock ? 1 : 0);
+                h = h * 31 + Stock;
+                h = h * 31 + StockOnGuns;
                 return h;
             }
         }
@@ -128,7 +138,7 @@ namespace ProbablyStolenPrinterChipHelper
 
     /// <summary>
     /// 3D 印表機晶片與 3D 印表機的提示框：在提示框最後（TooltipBasicPatch；目標找不到時退回官方事件
-    /// ModHook.OnCreateTooltipLate，晶片說明前面）加產物的名稱與數量、類型與違禁品等級、價格、槍匠參數、簡短說明。
+    /// ModHook.OnCreateTooltipLate，晶片說明前面）加產物的名稱與數量、店裡已有幾個（1.2.0，ProductStock）、類型與違禁品等級、價格、槍匠參數、簡短說明。
     /// 印表機的提示框加插著的那張晶片的產物、照那台印表機算。新選單的滑鼠提示也用同一套（MenuTooltip）。
     /// </summary>
     static class ChipTooltip
@@ -282,10 +292,18 @@ namespace ProbablyStolenPrinterChipHelper
         /// <summary>
         /// 算這一刻要顯示的值。printing 的值（錠加成、槍零件數量、彈藥用量）只在 ctx.Printing 時用，
         /// 那時這張晶片就是正在印的那張（PrinterContext 看印表機在工作而且晶片被鎖住）。
+        /// 店裡已有幾個（1.2.0）最先填：彈藥在下面另外算、提早回去。已有數量關著時不數，也不為它收集店裡的物品；
+        /// 數不出來（不在店鋪畫面、出錯）時 HasStock 是 false，其他照常（ProductStock.TryCount 不丟例外）。
         /// </summary>
         internal static TooltipSpec BuildSpec(ChipFacts f, ProductInfo p, PrinterContext ctx, int sections, string locale)
         {
             var s = new TooltipSpec { ProductId = p.Id, Locale = locale, Sections = sections, GunQuality = int.MinValue };
+            if ((sections & Settings.ShowStock) != 0 && ProductStock.TryCount(p.Id, out int stock, out int onGuns))
+            {
+                s.HasStock = true;
+                s.Stock = stock;
+                s.StockOnGuns = onGuns;
+            }
             IntRange ingot = ctx.Printing ? IntRange.Single(ctx.IngotBonus) : ChipRules.IngotBonusRange(f.UsesIngot);
 
             // 彈藥另外算（數量寫個數＋盒數、價格照每一盒實際的用量）
@@ -404,7 +422,8 @@ namespace ProbablyStolenPrinterChipHelper
                         + (spec.GunQuality != int.MinValue ? $"、槍的品質 {spec.GunQuality}" : "")
                         + (spec.HasFrame ? $"、槍框品質 {spec.FrameQuality}" : "")
                         + (spec.HasCondition ? $"、狀態 {spec.Condition}" : "")
-                        + (spec.Note ? "、不在印表機裡（加註明）" : ""));
+                        + (spec.Note ? "、不在印表機裡（加註明）" : "")
+                        + (spec.HasStock ? $"、店裡已有 {spec.Stock} 個、槍上 {spec.StockOnGuns} 個" : ""));
             }
             _lastSpec = spec;
             _lastEntry = entry;
@@ -415,7 +434,7 @@ namespace ProbablyStolenPrinterChipHelper
         static readonly string[] ConditionKeys = { "mech_condition_equip_poor", "mech_condition_equip_fair", "mech_condition_equip_good", "mech_condition_equip_excellent" };
 
         /// <summary>
-        /// 組字：第一行「產物：名稱 x數量」；下面依序類型標籤（遊戲的寫法）、價格（遊戲的價格行＋整批合計）、
+        /// 組字：第一行「產物：名稱 x數量」；下面依序店裡已有幾個（1.2.0，白、不粗體）、類型標籤（遊戲的寫法）、價格（遊戲的價格行＋整批合計）、
         /// 槍匠參數（配件、完整的槍用遊戲的寫法；槍框的列印品質、近戰的狀態）、灰字註明、簡短說明（灰）。各段照設定的開關。
         /// 遊戲組好的段落（類型、配件、槍）用 Append 接；自己寫的行用 AddLine，顏色照遊戲同類的行。
         /// </summary>
@@ -434,6 +453,15 @@ namespace ProbablyStolenPrinterChipHelper
                 Body = new RichTextBuilder(),
             };
             var b = entry.Body;
+
+            // 店裡已有幾個：0 也寫；有裝在槍上的配件時括號另外寫。HasStock 只在已有數量開著而且數得出來時才是 true
+            if (s.HasStock)
+            {
+                string stock = ChipRules.StockShowsGuns(s.StockOnGuns)
+                    ? Loc.Get("stock_guns", s.Stock, s.StockOnGuns)
+                    : Loc.Get("stock", s.Stock);
+                b.AddLine(stock, true, RenderHandler.ColorPalette.White);
+            }
 
             if ((s.Sections & Settings.ShowType) != 0) Append(b, p.TypePart);
 

@@ -7,12 +7,16 @@ price_batch,{0}（整批 x{1}：{2}）
 frame_quality,打印质量：{0}
 condition,状态：{0}
 note_base,基础数值；插在3D打印机里时按那台的模组计算。
+stock,店里已有：{0}
+stock_guns,店里已有：{0}（另有 {1} 个装在枪上）
 have_yes,已有这个配方
 have_no,还没有这个配方
 search_hint,搜索名称…
+no_match,没有符合的配方
 sort_label,排序：
 sort_name,名称
 sort_work,工作量
+sort_stock,已有数量
 sort_desc,高到低
 sort_asc,低到高
 sort_az,A–Z
@@ -28,6 +32,12 @@ cat_melee,近战
 cat_ammo,弹药
 cat_bottle,瓶子
 cat_other,其他
+need_all,模组：全部
+need_none,不用模组
+need_metal,金属打印
+need_cnc,计算机数控
+need_both,金属打印＋计算机数控
+need_other,其他模组
 cfg_tooltip,芯片提示框显示产物信息
 cfg_tooltip_tip,3D打印机芯片的提示框加上打印出来的产物，显示下面开启的段落。
 cfg_printer,3D打印机提示框显示产物信息
@@ -36,6 +46,8 @@ cfg_menu,新的配方菜单
 cfg_menu_tip,可编程3D打印机芯片打开带产物图标、分类与搜索的菜单。关掉就用游戏原本的窗口，例如和其他替换这个窗口的 mod 一起用时。
 cfg_have,芯片提示框显示是否已有配方
 cfg_have_tip,客人卖的3D打印机芯片显示店里是否已有这个配方。\nOff＝不显示\nChips only＝只算芯片：店里要有那枚芯片\n+ Programmable＝含可编程：可编程3D打印机芯片存着的配方也算
+cfg_stock,已有数量
+cfg_stock_tip,在芯片与3D打印机的提示框、配方菜单显示店里已有几个产物。装在枪上的配件分开算，瓶子只算空的。
 cfg_type,类型
 cfg_type_tip,在芯片与3D打印机的提示框、配方菜单显示产物的类型，例如 [枪械模组]。
 cfg_price,价格

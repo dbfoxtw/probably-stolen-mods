@@ -26,6 +26,27 @@ namespace ProbablyStolenPrinterChipHelper
         Other,
     }
 
+    /// <summary>
+    /// 新選單的「模組」篩選：晶片需要的印表機模組，每個配方剛好歸到一種（ChipRules.ClassifyNeed）。
+    /// 宣告的順序就是下拉選單的順序（ChipRules.NeedOrder）。All 只當篩選用（每一列都算）。
+    /// Unknown：讀的時候出錯、晶片不存在的列，不知道要什麼模組，只在「全部」出現，不列成選項、不計數；放在最後、不在 NeedOrder 裡。
+    /// </summary>
+    enum Need
+    {
+        All,
+        /// <summary>不用任何模組。</summary>
+        NoModule,
+        /// <summary>只要金屬列印。</summary>
+        Metal,
+        /// <summary>只要電腦數控。</summary>
+        Cnc,
+        /// <summary>金屬列印與電腦數控都要（沒有別的）。</summary>
+        Both,
+        /// <summary>要這兩種以外的任何標記（別的 mod 加的機器或模組；有金屬列印也算這裡）。</summary>
+        OtherModule,
+        Unknown,
+    }
+
     /// <summary>整數範圍（含兩端）。Min＝Max 時就是單一個值，畫面上不寫成範圍。</summary>
     struct IntRange : IEquatable<IntRange>
     {
@@ -47,8 +68,8 @@ namespace ProbablyStolenPrinterChipHelper
     }
 
     /// <summary>
-    /// 新選單的排列。宣告的順序就是排列下拉選單的順序：名稱、價格、工作量、六項槍匠參數。
-    /// 預設方向（自然方向）：名稱 A–Z、價格與六項高到低、工作量低到高（ChipRules.IsDescending）；
+    /// 新選單的排列。宣告的順序就是排列下拉選單的順序：名稱、價格、工作量、已有數量（1.2.0）、六項槍匠參數。
+    /// 預設方向（自然方向）：名稱 A–Z、價格與六項高到低、工作量與已有數量低到高（ChipRules.IsDescending）；
     /// 排列下拉右邊的按鈕可以反過來（ChipRules.Sort 的 reversed）。
     /// </summary>
     enum SortKind
@@ -56,6 +77,7 @@ namespace ProbablyStolenPrinterChipHelper
         Name,
         Price,
         Work,
+        Stock,
         Firepower,
         Style,
         Reliability,
@@ -96,6 +118,8 @@ namespace ProbablyStolenPrinterChipHelper
     /// 繁中 mod 只在 TMP 顯示時把簡中轉成繁中，遊戲給的名稱是簡體、玩家打的是繁體，所以搜尋兩種都比。
     /// DisplayName：清單上寫的「產物名稱 x數量」（ChipRules.RowName；沒有產物時是配方名稱）。
     /// Price、Work、Stats（六項，順序照 ChipRules.StatTags）：排列用的值；沒算的是 RowValue.None。
+    /// Stock：店裡已有幾個（沒裝在槍上的那個數）；只在照已有數量排時才數（ChipMenu），其他時候是 RowValue.None。
+    /// Need：晶片需要的印表機模組；讀的時候出錯、晶片不存在的是 Unknown（預設就是它，建列時從 ChipInfo 填）。
     /// </summary>
     sealed class RecipeEntry
     {
@@ -105,7 +129,8 @@ namespace ProbablyStolenPrinterChipHelper
         internal string DisplayName;
         internal string RecipeShown, ProductShown;
         internal Category Category;
-        internal RowValue Price, Work;
+        internal Need Need = Need.Unknown;
+        internal RowValue Price, Work, Stock;
         internal RowValue[] Stats;
     }
 
@@ -205,8 +230,10 @@ namespace ProbablyStolenPrinterChipHelper
 
     /// <summary>
     /// 不碰 Unity 與遊戲型別的規則，mod/verify 離線測：
-    /// 產物分類、下拉選單只列有的分類與數量、清單每列的名稱、排序（名稱與八種數值，正反兩個方向）與搜尋、方向按鈕的字、數值欄的字、
-    /// 下拉選單展開的清單要加寬多少、隨印表機變的數值的換算、「已有這個配方」的設定與要不要問、可編程晶片的記憶、垃圾桶今晚會清掉的。
+    /// 產物分類、下拉選單只列有的分類與數量、晶片需要的模組（歸類、下拉的項目與數量、記住的種類）、清單每列的名稱、
+    /// 排序（名稱與九種數值，正反兩個方向）與篩選（分類、模組、搜尋）、方向按鈕的字、數值欄的字、
+    /// 分類與模組下拉的寬度上限、下拉選單展開的清單要加寬多少、隨印表機變的數值的換算、「已有這個配方」的設定與要不要問、可編程晶片的記憶、垃圾桶今晚會清掉的、
+    /// 「店裡已有幾個」怎麼數一個物品（算不算、算在槍上還是沒裝的、算幾個）與寫哪一句。
     /// tag 名稱是遊戲的識別字串（不是給玩家看的文字），照遊戲的常數寫在這裡，離線測試才不需要遊戲的組件。
     /// </summary>
     static class ChipRules
@@ -315,6 +342,66 @@ namespace ProbablyStolenPrinterChipHelper
             return result;
         }
 
+        // ---- 模組----
+
+        /// <summary>模組下拉的順序（Need 的宣告順序；Unknown 不列）。</summary>
+        internal static readonly Need[] NeedOrder = { Need.All, Need.NoModule, Need.Metal, Need.Cnc, Need.Both, Need.OtherModule };
+
+        /// <summary>
+        /// 晶片需要的印表機模組歸到哪一種。tags：遊戲 MachineProgressHelper.GetRequiredMachineTags 讀到的機器標記
+        /// （PROGRESS_ITEM_REQUIRED_MACHINE_TAG 加上 _TAG_0…，順序、重複都不影響）；metalTag、cncTag：金屬列印與電腦數控的標記
+        /// （ProductCache 傳遊戲的 MachinePrinter.PRINTER_METAL_PRINTING_TAG、PRINTER_CNC_TAG，這裡不碰遊戲型別）。
+        /// 空字串與 null 跳過（遊戲的 GetString 可能給空的，印表機不會有空名字的標記，不算要求）；比對分大小寫（遊戲的 IsTag 也是）。
+        /// 有這兩種以外的標記就是「其他模組」（不管有沒有金屬列印），否則照有沒有這兩種分成四種。tags 是 null 當成沒有要求。
+        /// 晶片讀不出來、不存在的列不經過這裡（呼叫的人給 Unknown）。
+        /// </summary>
+        internal static Need ClassifyNeed(IEnumerable<string> tags, string metalTag, string cncTag)
+        {
+            bool metal = false, cnc = false;
+            if (tags != null)
+                foreach (var t in tags)
+                {
+                    if (string.IsNullOrEmpty(t)) continue;
+                    if (string.Equals(t, metalTag, StringComparison.Ordinal)) metal = true;
+                    else if (string.Equals(t, cncTag, StringComparison.Ordinal)) cnc = true;
+                    else return Need.OtherModule;
+                }
+            if (metal && cnc) return Need.Both;
+            if (metal) return Need.Metal;
+            if (cnc) return Need.Cnc;
+            return Need.NoModule;
+        }
+
+        /// <summary>一列的模組 item 算不算在篩選的 filter 裡：全部都算（含不知道的）；其他要相同（不知道的只在全部）。</summary>
+        internal static bool IsIn(Need item, Need filter) => filter == Need.All || item == filter;
+
+        /// <summary>
+        /// 模組下拉的項目：照 NeedOrder，只列這片晶片裡有的種類，帶數量；「全部」一定有，數量是整片晶片的（含不知道的列）。
+        /// 數量不看分類與搜尋（和分類下拉一樣：分類下拉的數量也不看模組）。
+        /// </summary>
+        internal static List<KeyValuePair<Need, int>> MenuNeeds(IList<RecipeEntry> entries)
+        {
+            var result = new List<KeyValuePair<Need, int>>();
+            foreach (var need in NeedOrder)
+            {
+                int n = 0;
+                if (entries != null)
+                    foreach (var e in entries)
+                        if (e != null && IsIn(e.Need, need)) n++;
+                if (need == Need.All || n > 0) result.Add(new KeyValuePair<Need, int>(need, n));
+            }
+            return result;
+        }
+
+        /// <summary>記住的模組這片晶片還有就照舊，沒有（不在下拉的項目裡）就回到「全部」（和分類一樣）。</summary>
+        internal static Need KeepNeed(Need remembered, IList<KeyValuePair<Need, int>> options)
+        {
+            if (options != null)
+                foreach (var kv in options)
+                    if (kv.Key == remembered) return remembered;
+            return Need.All;
+        }
+
         /// <summary>
         /// 清單的排序（只改畫面上的順序）：照產物名稱（沒有產物時用配方名稱），再照配方名稱、晶片 id。
         /// 用產物名稱的原因：遊戲的配方名稱是晶片自己的名稱、後面才是數量與產物，照它排會先照數量、而且前綴都一樣，
@@ -328,7 +415,7 @@ namespace ProbablyStolenPrinterChipHelper
         // ---- 排列----
 
         /// <summary>
-        /// 六項槍匠參數的 tag（GunHelper.CreateTooltip、GunModHelper.CreateTooltip 的順序；SortKind.Firepower 起照這個順序）：
+        /// 六項槍匠參數的 tag（GunHelper.CreateTooltip、GunModHelper.CreateTooltip 的順序；SortKind.Firepower 起照這個順序，ValueOf 照索引算）：
         /// 槍的基本值 GUN_*_TAG（配件的百分比也是這個 tag）、槍的目前值 GUN_CURRENT_*_TAG（槍的提示框寫的數字）、配件的固定值 MOD_BASE_*_TAG。
         /// </summary>
         internal static readonly string[] StatTags =
@@ -339,10 +426,13 @@ namespace ProbablyStolenPrinterChipHelper
             { "MOD_BASE_FIREPOWER_TAG", "MOD_BASE_STYLE_TAG", "MOD_BASE_RELIABILITY_TAG", "MOD_BASE_RECOIL_TAG", "MOD_BASE_ERGONOMICS_TAG", "MOD_BASE_ACCURACY_TAG" };
 
         /// <summary>排列下拉選單有幾種（SortKind 的數量）。</summary>
-        internal const int SortKindCount = 9;
+        internal const int SortKindCount = 10;
 
-        /// <summary>預設方向：價格與六項槍匠參數高到低，名稱與工作量是小的在前（名稱 A–Z、工作量低到高）。</summary>
-        internal static bool IsDescending(SortKind k) => k != SortKind.Name && k != SortKind.Work;
+        /// <summary>
+        /// 預設方向：價格與六項槍匠參數高到低，名稱、工作量、已有數量是小的在前
+        /// （名稱 A–Z、工作量低到高；已有數量少的在前）。
+        /// </summary>
+        internal static bool IsDescending(SortKind k) => k != SortKind.Name && k != SortKind.Work && k != SortKind.Stock;
 
         /// <summary>
         /// 實際的方向：預設方向，按了方向按鈕（reversed）就反過來。名稱以外的排法用它；名稱是 true 時代表 Z–A。
@@ -350,8 +440,8 @@ namespace ProbablyStolenPrinterChipHelper
         internal static bool IsDescending(SortKind k, bool reversed) => IsDescending(k) != reversed;
 
         /// <summary>
-        /// 方向按鈕上的字（寫目前的方向）的字串 key：名稱寫 A–Z／Z–A（sort_az／sort_za），其他 8 種照實際方向寫
-        /// 高到低／低到高（sort_desc／sort_asc；工作量的預設是低到高）。按鈕的字與離線測試都用它。
+        /// 方向按鈕上的字（寫目前的方向）的字串 key：名稱寫 A–Z／Z–A（sort_az／sort_za），其他 9 種照實際方向寫
+        /// 高到低／低到高（sort_desc／sort_asc；工作量與已有數量的預設是低到高）。按鈕的字與離線測試都用它。
         /// </summary>
         internal static string DirectionKey(SortKind k, bool reversed)
         {
@@ -367,6 +457,7 @@ namespace ProbablyStolenPrinterChipHelper
             {
                 case SortKind.Price: return e.Price;
                 case SortKind.Work: return e.Work;
+                case SortKind.Stock: return e.Stock;
                 case SortKind.Name: return RowValue.None;
                 default:
                     int i = (int)k - (int)SortKind.Firepower;
@@ -411,6 +502,19 @@ namespace ProbablyStolenPrinterChipHelper
             }
             return Compare(a, b);
         }
+
+        // ---- 分類、模組、搜尋那一列的寬度----
+
+        /// <summary>
+        /// 分類下拉＋模組下拉＋搜尋框那一列：大約 720 寬（視窗 760 扣掉內距；建視窗時版面還沒排好，量不到實際的寬，所以用常數），
+        /// 三個元件之間是 8 的間距（FilterRowGap，ChipMenu 的 BeginRow 用它）。搜尋框至少留 160（它的偏好寬度，剩下的寬度靠 flexible 全部給它）。
+        /// 兩個下拉縮到剛好放得下最長的選項，但各有上限，加起來剛好留 160 給搜尋框，任何語言都不會擠掉它：
+        /// 分類 290（德、法、西、俄、波、日最長的分類帶兩位數數量都放得下）、模組 254（＝720 − 2×8 − 160 − 290；
+        /// 中文最長的「金屬列印＋電腦數控」帶三位數數量約 232、英文約 218，放得下；法文、西文那種長的會被縮）。
+        /// 寬度是用字型檔估的（caption 字級 14、內距 36），實機要看除錯 log 的框寬。
+        /// </summary>
+        internal const float FilterRowWidth = 720f, FilterRowGap = 8f, SearchMinWidth = 160f, CategoryMaxWidth = 290f;
+        internal const float NeedMaxWidth = FilterRowWidth - 2 * FilterRowGap - SearchMinWidth - CategoryMaxWidth;
 
         // ---- 下拉選單展開的清單加寬（第二輪實機測試第 12 步）----
 
@@ -563,19 +667,26 @@ namespace ProbablyStolenPrinterChipHelper
 
         static string SortName(RecipeEntry e) => string.IsNullOrEmpty(e.ProductName) ? e.RecipeName ?? "" : e.ProductName;
 
+        /// <summary>要不要寫「沒有符合的配方」：晶片裡有配方、但篩完一列都沒有。晶片裡本來就沒有配方時不寫（上面已經寫「已存配方：0」）。</summary>
+        internal static bool ShowsNoMatch(int total, int shown) => total > 0 && shown == 0;
+
+        /// <summary>只篩分類與搜尋字（模組是「全部」）。</summary>
+        internal static List<RecipeEntry> Filter(IList<RecipeEntry> entries, Category category, string query) =>
+            Filter(entries, category, Need.All, query);
+
         /// <summary>
-        /// 搜尋：只在目前的分類裡找；比對配方名稱與產物名稱，不分大小寫（OrdinalIgnoreCase：不受電腦的地區設定影響）。
-        /// 原字（遊戲給的）與畫面上顯示的字（RecipeShown、ProductShown，繁中 mod 轉過的）都比，哪個符合都算。
-        /// 搜尋字前後的空白不算；空的就是不篩。回傳新的清單，順序照 entries。
+        /// 清單的列：分類、模組、搜尋字三個條件都符合的。搜尋比對配方名稱與產物名稱，不分大小寫
+        /// （OrdinalIgnoreCase：不受電腦的地區設定影響）；原字（遊戲給的）與畫面上顯示的字（RecipeShown、ProductShown，繁中 mod 轉過的）都比，
+        /// 哪個符合都算。搜尋字前後的空白不算；空的就是不篩。回傳新的清單，順序照 entries。
         /// </summary>
-        internal static List<RecipeEntry> Filter(IList<RecipeEntry> entries, Category category, string query)
+        internal static List<RecipeEntry> Filter(IList<RecipeEntry> entries, Category category, Need need, string query)
         {
             var result = new List<RecipeEntry>();
             if (entries == null) return result;
             string q = (query ?? "").Trim();
             foreach (var e in entries)
             {
-                if (e == null || !IsIn(e.Category, category)) continue;
+                if (e == null || !IsIn(e.Category, category) || !IsIn(e.Need, need)) continue;
                 if (q.Length > 0 && !Matches(e, q)) continue;
                 result.Add(e);
             }
@@ -817,5 +928,55 @@ namespace ProbablyStolenPrinterChipHelper
             }
             return trashed.Count == 0 ? null : trashed;
         }
+
+        // ── 店裡已有幾個產物（1.2.0）──
+
+        /// <summary>
+        /// 這個物品算不算進「店裡已有」（瓶子只算空的）：液體容器（LIQUID_CONTAINER_TAG，小塑膠瓶、酒瓶）要是空的（遊戲 WaterHelper.IsEmpty）；
+        /// 酒瓶（WINE_CONTAINER_TAG）另外要是空酒瓶（遊戲 RecyclerHelper.IsEmptyWineBottle：還沒釀、裡面沒有原料；它只認 wine_bottle）。
+        /// 印出來的是空瓶，裝了水、釀著或釀好的酒不算。其他物品一律算。
+        /// liquidEmpty、wineEmpty 只在有那個 tag 時才有意義（ProductStock 沒那個 tag 時不叫遊戲的方法、傳 false）。
+        /// </summary>
+        internal static bool CountsAsStock(bool liquid, bool liquidEmpty, bool wine, bool wineEmpty) =>
+            (!liquid || liquidEmpty) && (!wine || wineEmpty);
+
+        /// <summary>
+        /// 算在「裝在槍上」：配件（WEAPON_MOD_TAG）而且直接的外層物品是完整的槍（ADV_GUN_TAG；配件在槍的 contentWindow 的格子裡，
+        /// 評估報告「店裡有幾個產物」）。裝在別的東西裡（箱子、背包）的配件照樣算沒裝的。
+        /// </summary>
+        internal static bool IsOnGun(bool weaponMod, bool parentIsGun) => weaponMod && parentIsGun;
+
+        /// <summary>
+        /// 一個物品算幾個（彈藥零件算個數、不算盒數，和「產物：… x80」一致）：彈藥零件（RELOAD_COMPONENT_TAG）是剩幾個
+        /// （遊戲 AmmoPressHelper.GetUsesLeft：一個一件的回 1，其他回 CURRENT_USE_COUNT_INT；負的當 0）；
+        /// 其他是疊了幾個（unitCount；遊戲建物品時設成 1，防呆最少算 1）。
+        /// </summary>
+        internal static int StockUnits(bool reloadComponent, int usesLeft, int unitCount) =>
+            reloadComponent ? Math.Max(0, usesLeft) : Math.Max(1, unitCount);
+
+        /// <summary>
+        /// 走一遍店裡的物品數一種產物。先比 identifier，相符了才問其他的：owned（外面每一層也是自己的）會配置記憶體，
+        /// 不能對全店每個物品問。owned 不成立（客人的槍上的配件）、counts 不成立（裝了東西的瓶子）的不算；onGun 的算進 onGuns，其他算進 loose。
+        /// T 是遊戲的物品，這裡不碰（ProductStock 給遊戲的判斷，離線測試給假的）。
+        /// </summary>
+        internal static void CountStock<T>(List<T> items, string id, Func<T, string> idOf, Func<T, bool> owned, Func<T, bool> counts,
+            Func<T, bool> onGun, Func<T, int> units, out int loose, out int onGuns) where T : class
+        {
+            loose = onGuns = 0;
+            foreach (var x in items)
+            {
+                if (x == null || idOf(x) != id || !owned(x) || !counts(x)) continue;
+                if (onGun(x)) onGuns += units(x);
+                else loose += units(x);
+            }
+        }
+
+        /// <summary>
+        /// 寫哪一句：有裝在槍上的時寫「店裡已有：{0}（另有 {1} 個裝在槍上）」（stock_guns），沒有就只寫「店裡已有：{0}」（stock；0 也寫）。
+        /// </summary>
+        internal static bool StockShowsGuns(int onGuns) => onGuns > 0;
+
+        /// <summary>排列用的已有數量：數得出來時是沒裝在槍上的那個數；沒有產物、數不出來時「沒有這一項」（寫「—」、排最後）。</summary>
+        internal static RowValue StockValue(bool counted, int loose) => counted ? RowValue.Plain(loose) : RowValue.None;
     }
 }

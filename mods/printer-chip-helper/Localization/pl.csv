@@ -7,12 +7,16 @@ price_batch,{0} (partia x{1}: {2})
 frame_quality,Jakość druku: {0}
 condition,Stan: {0}
 note_base,Wartości podstawowe; w drukarce 3D zależą od jej modułów.
+stock,Na stanie: {0}
+stock_guns,Na stanie: {0} (+{1} na broni)
 have_yes,Masz już ten przepis
 have_no,Nie masz jeszcze tego przepisu
 search_hint,Szukaj nazwy…
+no_match,Brak pasujących przepisów
 sort_label,Sortuj:
 sort_name,Nazwa
 sort_work,Praca
+sort_stock,Na stanie
 sort_desc,Malejąco
 sort_asc,Rosnąco
 sort_az,A–Z
@@ -28,6 +32,12 @@ cat_melee,Broń ręczna
 cat_ammo,Amunicja
 cat_bottle,Butelki
 cat_other,Inne
+need_all,Moduły: wszystkie
+need_none,Bez modułu
+need_metal,Druk metalowy
+need_cnc,CNC
+need_both,Druk metalowy + CNC
+need_other,Inne moduły
 cfg_tooltip,Produkt w podpowiedziach czipów
 cfg_tooltip_tip,Podpowiedzi czipów do drukarki 3D pokazują też, co czip drukuje, z sekcjami włączonymi poniżej.
 cfg_printer,Produkt w podpowiedziach drukarek 3D
@@ -36,6 +46,8 @@ cfg_menu,Nowe menu przepisów
 cfg_menu_tip,Programowalny czip do drukarki 3D otwiera menu z ikonami, kategoriami i wyszukiwaniem. Wyłącz, aby używać okna z gry, np. razem z innym modem, który je zastępuje.
 cfg_have,Sprawdzanie przepisu w podpowiedziach czipów
 cfg_have_tip,Czip do drukarki 3D sprzedawany przez klienta pokazuje, czy twój sklep ma już jego przepis.\nOff = nie pokazuj\nChips only = liczy się tylko prawdziwy czip\n+ Programmable = liczy się też przepis zapisany na programowalnym czipie do drukarki 3D
+cfg_stock,Na stanie
+cfg_stock_tip,Pokazuje, ile sztuk produktu twój sklep już ma, w podpowiedziach czipów i drukarek 3D oraz w menu przepisów. Modyfikacje broni zamontowane na broni są liczone osobno, a butelki tylko puste.
 cfg_type,Typ przedmiotu
 cfg_type_tip,Pokazuje typy produktu, np. [Modyfikacje broni], w podpowiedziach czipów i drukarek 3D oraz w menu przepisów.
 cfg_price,Cena

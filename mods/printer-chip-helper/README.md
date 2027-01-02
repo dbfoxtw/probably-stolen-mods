@@ -2,7 +2,7 @@
 
 *Probably Stolen* 的 mod：3D印表機晶片的提示框加上印出來的產物；可編程3D印表機晶片換成新的配方選單，有產物圖示、分類、排列與搜尋。
 
-對應遊戲版本：正式版 1.0（VERSION 101-REV5，也支援 beta 分支的 101-REV6）
+對應遊戲版本：VERSION 102-REV2
 
 下載：[Steam 工作坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3859720175)、[Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1782)，或 GitHub 的 [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases)（找標題是 Printer Chip Helper 的最新版，標記 `printer-chip-helper-v…`）。版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -14,6 +14,7 @@
 
 **晶片的提示框**：滑鼠停在3D印表機晶片上時，晶片的說明下面多一段產物，例如「產物：紅點瞄準鏡 x2」，下面是：
 
+- 店裡已有幾個，例如「店裡已有：3（另有 1 個裝在槍上）」，一個都沒有時寫 0。算的是店裡自己的東西，包括容器裡和停放的隱蔽儲物格；彈藥零件寫個數，瓶子只算空的。
 - 類型（違禁品的寫等級）。
 - 價格：遊戲的預估價值與基礎價值；一次印好幾個時，後面加整批合計。彈藥晶片寫零件的個數與會裝成幾盒。
 - 槍匠參數：配件的加成、槍的數值（和物品自己的提示框一樣）、槍框的列印品質、近戰武器的狀態。
@@ -29,10 +30,11 @@
 
 - 每列寫產物的圖示、名稱與數量，最上面寫目前的配方。
 - 分類下拉選單（槍、槍框與槍零件、配件照槽位分、近戰、彈藥、瓶子、其他），後面寫數量，只列晶片裡有的分類。
-- 排列：名稱、價格、工作量、六項槍匠參數，旁邊的按鈕切換方向；照名稱以外的排時，每列右邊寫那個值。
-- 搜尋框：在目前的分類裡比對產物名稱與配方名稱。
+- 模組下拉選單：照配方需要的3D印表機模組篩選（金屬列印、電腦數控），後面寫數量，只列晶片裡有的種類。
+- 排列：名稱、價格、工作量、已有數量、六項槍匠參數，旁邊的按鈕切換方向；照名稱以外的排時，每列右邊寫那個值。
+- 搜尋框：在目前的分類與模組裡比對產物名稱與配方名稱。都沒有符合的就寫「沒有符合的配方」。
 - 滑鼠停在一列上：晶片名稱、工作量、材料、需要的機器，加上產物那段。
-- 啟用、刪除、掃描都和原版一樣。分類、排列、搜尋在遊戲開著時記住，關遊戲就回到預設。
+- 啟用、刪除、掃描都和原版一樣。分類、模組、排列、搜尋在遊戲開著時記住，關遊戲就回到預設。
 
 ## 設定
 
@@ -41,7 +43,7 @@
 - **晶片提示框顯示產物資訊**、**3D印表機提示框顯示產物資訊**：兩種提示框各自的開關。
 - **新的配方選單**：關掉就用遊戲原本的視窗，例如和其他換掉這個視窗的 mod 一起用時。
 - **晶片提示框顯示是否已有配方**：Off（不顯示）、Chips only（只算晶片：店裡要有那片晶片）、+ Programmable（含可編程：可編程3D印表機晶片存著的配方也算，預設）。遊戲的設定視窗只顯示英文選項，說明欄有各語言的對照。
-- **類型**、**價格**、**說明**、**槍匠參數**：產物那段要寫哪幾項，兩種提示框和選單的滑鼠提示共用。
+- **已有數量**、**類型**、**價格**、**說明**、**槍匠參數**：產物那段要寫哪幾項，兩種提示框和選單的滑鼠提示共用。
 
 ## 語言
 
@@ -102,7 +104,7 @@ mod 自己的文字跟著遊戲語言：英文、簡中（有裝[繁中 mod](htt
 
 A mod for *Probably Stolen*: 3D Printer Chip tooltips also show what the chip prints, and the Programmable 3D Printer Chip gets a new recipe menu with item icons, categories, sorting and search.
 
-Supported game version: full release 1.0 (VERSION 101-REV5; the 101-REV6 beta branch is also supported)
+Supported game version: VERSION 102-REV2
 
 Download: [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3859720175), [Nexus Mods](https://www.nexusmods.com/probablystolen/mods/1782), or GitHub [Releases](https://github.com/dbfoxtw/probably-stolen-mods/releases) (look for the latest release titled Printer Chip Helper, tagged `printer-chip-helper-v…`). See [CHANGELOG.md](CHANGELOG.md) for the version history.
 
@@ -112,6 +114,7 @@ The code was written by Claude and reviewed by GPT; the feature design and in-ga
 
 **Chip tooltips**: when you hover over a 3D Printer Chip, a product section is added below the chip's text, such as "Product: Red Dot Sight x2", followed by:
 
+- How many your store already has, such as "In stock: 3 (+1 on guns)", or 0 when there are none. It counts your own items across the store, including those in containers and your parked Hidden Stash. Ammo parts are counted by piece, and bottles count only when empty.
 - Item type (with the level for contraband).
 - Price: the game's Est. Value and Base Value, plus the batch total when a chip prints more than one. Ammo chips show the number of pieces and how many boxes they fill.
 - Gunsmith stats: gun mod bonuses and gun stats as in the item's own tooltip, a gun frame's print quality and a melee weapon's condition.
@@ -127,10 +130,11 @@ Numbers that depend on the printer follow that printer when the chip is in a 3D 
 
 - Each row shows the product's icon, name and count; the current recipe is at the top.
 - Category dropdown (guns, gun frames and parts, gun mods by slot, melee, ammo, bottles, other) with counts, listing only the categories the chip has.
-- Sort by name, price, required work or one of the six gunsmith stats, with a button to flip the order; when not sorting by name, each row shows that value on the right.
-- Search box: matches product and recipe names within the current category.
+- Modules dropdown: filters by the 3D Printer modules a recipe needs (Metal Printing, CNC) with counts, listing only the kinds the chip has.
+- Sort by name, price, required work, how many you already have or one of the six gunsmith stats, with a button to flip the order; when not sorting by name, each row shows that value on the right.
+- Search box: matches product and recipe names within the current category and modules. When nothing matches, the list says "No matching recipes".
 - Hover over a row to see the chip's name, required work, materials and machine, plus the product section.
-- Activate, Delete and scanning work as in the game. Category, sort and search are kept while the game is running and reset when you quit.
+- Activate, Delete and scanning work as in the game. Category, modules, sort and search are kept while the game is running and reset when you quit.
 
 ### Settings
 
@@ -139,7 +143,7 @@ This mod's settings (gear button) on the Mods screen of the main menu; changes a
 - **Product info in chip tooltips**, **Product info in 3D printer tooltips**: one switch for each kind of tooltip.
 - **New recipe menu**: turn it off to use the game's own window, for example with another mod that replaces that window.
 - **Recipe check in chip tooltips**: Off, Chips only (only an actual chip counts) or + Programmable (a recipe saved on a Programmable 3D Printer Chip also counts; the default).
-- **Item type**, **Price**, **Description**, **Gunsmith stats**: which parts the product section shows, shared by both tooltips and the menu's hover tooltip.
+- **In stock**, **Item type**, **Price**, **Description**, **Gunsmith stats**: which parts the product section shows, shared by both tooltips and the menu's hover tooltip.
 
 ### Language
 

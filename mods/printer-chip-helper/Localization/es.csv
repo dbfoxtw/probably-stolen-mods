@@ -7,12 +7,16 @@ price_batch,{0} (lote x{1}: {2})
 frame_quality,Calidad de impresión: {0}
 condition,Estado: {0}
 note_base,Valores base; en una impresora 3D, siguen sus módulos.
+stock,En stock: {0}
+stock_guns,En stock: {0} (+{1} en armas)
 have_yes,Ya tienes esta receta
 have_no,Aún no tienes esta receta
 search_hint,Buscar nombre…
+no_match,Ninguna receta coincide
 sort_label,Ordenar:
 sort_name,Nombre
 sort_work,Progreso
+sort_stock,En stock
 sort_desc,Mayor a menor
 sort_asc,Menor a mayor
 sort_az,A–Z
@@ -28,6 +32,12 @@ cat_melee,Cuerpo a cuerpo
 cat_ammo,Munición
 cat_bottle,Botellas
 cat_other,Otros
+need_all,Módulos: todos
+need_none,Sin módulo
+need_metal,Impresión de metales
+need_cnc,CNC
+need_both,Impresión de metales + CNC
+need_other,Otros módulos
 cfg_tooltip,Info del producto en los microchips
 cfg_tooltip_tip,Las descripciones de los microchips de impresión 3D muestran también lo que imprimen, con las secciones activadas abajo.
 cfg_printer,Info del producto en las impresoras 3D
@@ -36,6 +46,8 @@ cfg_menu,Nuevo menú de recetas
 cfg_menu_tip,El microchip de impresión 3D grabable abre un menú con iconos, categorías y búsqueda. Desactívalo para usar la ventana del juego, por ejemplo con otro mod que la reemplace.
 cfg_have,Comprobar receta en los microchips
 cfg_have_tip,Un microchip de impresión 3D que vende un cliente muestra si tu tienda ya tiene su receta.\nOff = no mostrar\nChips only = solo cuenta un microchip de verdad\n+ Programmable = también cuenta una receta guardada en un microchip de impresión 3D grabable
+cfg_stock,En stock
+cfg_stock_tip,Muestra cuántas unidades del producto ya tiene tu tienda, en los microchips, las impresoras 3D y el menú de recetas. Los accesorios montados en armas se cuentan aparte, y las botellas solo si están vacías.
 cfg_type,Tipo de objeto
 cfg_type_tip,Muestra los tipos del producto, por ejemplo [Accesorio para armas], en los microchips, las impresoras 3D y el menú de recetas.
 cfg_price,Precio

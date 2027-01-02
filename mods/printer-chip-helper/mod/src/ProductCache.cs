@@ -217,6 +217,10 @@ namespace ProbablyStolenPrinterChipHelper
         internal int Work;
         /// <summary>分類要的晶片 tag（ChipRules.ChipTagsForCategory 裡有的）。</summary>
         internal HashSet<string> CategoryTags = new HashSet<string>();
+        /// <summary>
+        /// 需要的印表機模組（ChipRules.ClassifyNeed）：生暫時晶片時讀一次。晶片不存在、讀不出來時是 Unknown（只在模組的「全部」出現）。
+        /// </summary>
+        internal Need Need = Need.Unknown;
         /// <summary>晶片自己的提示框那幾行（遊戲的 CreateSourceItemDefaultTooltip＋彈藥晶片的 CreateChipTooltip）：滑鼠提示用。</summary>
         internal RichTextBuilder ChipPart;
     }
@@ -586,6 +590,9 @@ namespace ProbablyStolenPrinterChipHelper
                 if (c.HasWork) c.Work = item.ReadTagInt(MachineProgressHelper.PROGRESS_ITEM_TARGET_TAG);
                 foreach (var tag in ChipRules.ChipTagsForCategory)
                     if (item.IsTag(tag)) c.CategoryTags.Add(tag);
+                // 需要的印表機模組：遊戲每次新建一個清單，所以只在這裡讀一次、存起來，不在每次開選單時讀
+                c.Need = ChipRules.ClassifyNeed(MachineProgressHelper.GetRequiredMachineTags(item),
+                    MachinePrinter.PRINTER_METAL_PRINTING_TAG, MachinePrinter.PRINTER_CNC_TAG);
                 c.ChipPart = new RichTextBuilder();
                 MachineProgressHelper.CreateSourceItemDefaultTooltip(c.ChipPart, item);
                 AmmoPressHelper.CreateChipTooltip(c.ChipPart, item);

@@ -7,12 +7,16 @@ price_batch,{0} (lot x{1} : {2})
 frame_quality,Qualité d'impression : {0}
 condition,État : {0}
 note_base,Valeurs de base ; dans une imprimante 3D, elles suivent ses modules.
+stock,En stock : {0}
+stock_guns,En stock : {0} (+{1} sur des armes)
 have_yes,Vous avez déjà cette recette
 have_no,Vous n'avez pas encore cette recette
 search_hint,Rechercher un nom…
+no_match,Aucune recette correspondante
 sort_label,Trier :
 sort_name,Nom
 sort_work,Progression
+sort_stock,En stock
 sort_desc,Décroissant
 sort_asc,Croissant
 sort_az,A–Z
@@ -28,6 +32,12 @@ cat_melee,Corps à corps
 cat_ammo,Munitions
 cat_bottle,Bouteilles
 cat_other,Autres
+need_all,Modules : tous
+need_none,Sans module
+need_metal,Impression métallique
+need_cnc,CNC
+need_both,Impression métallique + CNC
+need_other,Autres modules
 cfg_tooltip,Infos produit dans les infobulles de puce
 cfg_tooltip_tip,Les infobulles des puces 3D montrent aussi ce que la puce imprime, avec les sections activées ci-dessous.
 cfg_printer,Infos produit dans les infobulles d'imprimante 3D
@@ -36,6 +46,8 @@ cfg_menu,Nouveau menu de recettes
 cfg_menu_tip,La puce 3D programmable ouvre un menu avec icônes, catégories et recherche. Désactivez-le pour utiliser la fenêtre du jeu, par exemple avec un autre mod qui remplace cette fenêtre.
 cfg_have,Vérification de recette dans les infobulles de puce
 cfg_have_tip,Une puce 3D qu'un client vend indique si votre boutique a déjà sa recette.\nOff = ne pas afficher\nChips only = seule une vraie puce compte\n+ Programmable = une recette enregistrée sur une puce 3D programmable compte aussi
+cfg_stock,En stock
+cfg_stock_tip,Affiche combien d'exemplaires du produit votre boutique a déjà, dans les infobulles de puce et d'imprimante 3D et le menu de recettes. Les mods pour arme montés sur des armes sont comptés à part, et les bouteilles seulement si elles sont vides.
 cfg_type,Type d'objet
 cfg_type_tip,Affiche les types du produit, par exemple [Mod pour arme], dans les infobulles de puce et d'imprimante 3D et le menu de recettes.
 cfg_price,Prix

@@ -7,12 +7,16 @@ price_batch,{0} (Charge x{1}: {2})
 frame_quality,Druckqualität: {0}
 condition,Zustand: {0}
 note_base,Grundwerte; in einem 3D-Drucker richten sie sich nach dessen Modulen.
+stock,Auf Lager: {0}
+stock_guns,Auf Lager: {0} (+{1} an Waffen)
 have_yes,Rezept schon vorhanden
 have_no,Rezept noch nicht vorhanden
 search_hint,Namen suchen…
+no_match,Keine passenden Rezepte
 sort_label,Sortieren:
 sort_name,Name
 sort_work,Arbeit
+sort_stock,Auf Lager
 sort_desc,Absteigend
 sort_asc,Aufsteigend
 sort_az,A–Z
@@ -28,6 +32,12 @@ cat_melee,Nahkampf
 cat_ammo,Munition
 cat_bottle,Flaschen
 cat_other,Sonstiges
+need_all,Module: Alle
+need_none,Kein Modul
+need_metal,Metalldruck
+need_cnc,CNC
+need_both,Metalldruck + CNC
+need_other,Andere Module
 cfg_tooltip,Produktinfo in Chip-Tooltips
 cfg_tooltip_tip,Tooltips von 3D-Druckerchips zeigen zusätzlich, was der Chip druckt, mit den unten eingeschalteten Abschnitten.
 cfg_printer,Produktinfo in 3D-Drucker-Tooltips
@@ -36,6 +46,8 @@ cfg_menu,Neues Rezeptmenü
 cfg_menu_tip,Der programmierbare 3D-Druckerchip öffnet ein Menü mit Symbolen, Kategorien und Suche. Ausschalten, um das Fenster des Spiels zu nutzen, z. B. zusammen mit einer anderen Mod, die dieses Fenster ersetzt.
 cfg_have,Rezeptprüfung in Chip-Tooltips
 cfg_have_tip,Ein 3D-Druckerchip, den ein Kunde verkauft, zeigt, ob dein Laden sein Rezept schon hat.\nOff = nicht anzeigen\nChips only = nur ein echter Chip zählt\n+ Programmable = ein auf einem programmierbaren 3D-Druckerchip gespeichertes Rezept zählt auch
+cfg_stock,Auf Lager
+cfg_stock_tip,Zeigt, wie viele Exemplare des Produkts dein Laden schon hat, in Tooltips von Chips und 3D-Druckern und im Rezeptmenü. An Waffen angebrachte Waffenmods werden getrennt gezählt, Flaschen nur, wenn sie leer sind.
 cfg_type,Gegenstandstyp
 cfg_type_tip,Zeigt die Typen des Produkts, z. B. [Waffenmod], in Tooltips von Chips und 3D-Druckern und im Rezeptmenü.
 cfg_price,Preis

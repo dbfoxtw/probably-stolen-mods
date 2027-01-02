@@ -71,10 +71,10 @@ namespace ProbablyStolenPrinterChipHelper
         const float ListMinHeight = 260f;
         const float IconSize = 40f;
         /// <summary>
-        /// 分類下拉的寬度上限（縮到剛好放得下最長的選項，但不讓搜尋框被擠掉）：大約是那一列的一半
-        /// （視窗 760 扣掉內距；建視窗時版面還沒排好，量不到那一列實際的寬度，所以用常數）。
+        /// 分類下拉與模組下拉的寬度上限（縮到剛好放得下最長的選項，但不讓搜尋框被擠掉）：
+        /// 那一列大約 720，兩個上限加兩個間距剛好留 SearchPreferredWidth 給搜尋框（ChipRules.CategoryMaxWidth、NeedMaxWidth 的註解）。
         /// </summary>
-        const float CategoryMaxWidth = 340f;
+        const float CategoryMaxWidth = ChipRules.CategoryMaxWidth, NeedMaxWidth = ChipRules.NeedMaxWidth;
         /// <summary>下拉選單最窄多寬；量不到字寬時（沒有 caption 元件）就用它加上箭頭與內距的估計值。</summary>
         const float DropdownMinWidth = 80f, DropdownFallbackPad = 40f;
         /// <summary>
@@ -84,8 +84,8 @@ namespace ProbablyStolenPrinterChipHelper
         /// 清單最寬多少（視窗寬 760 扣掉左右內距：清單再寬就超出視窗）。
         /// </summary>
         const float DropdownListExtra = 6f, ScrollbarFallbackWidth = 20f, ItemLabelFallbackPad = 24f, ListMaxWidth = 600f;
-        /// <summary>搜尋框的偏好寬度（剩下的寬度靠 flexible 全部給它）。</summary>
-        const float SearchPreferredWidth = 160f;
+        /// <summary>搜尋框的偏好寬度（剩下的寬度靠 flexible 全部給它）；兩個下拉的上限照它算，任何語言都至少留這麼寬。</summary>
+        const float SearchPreferredWidth = ChipRules.SearchMinWidth;
         /// <summary>清單右邊數值欄最窄多寬；實際照這次清單裡最寬的值定，各列一樣寬才對齊。</summary>
         const float ValueMinWidth = 40f;
         /// <summary>
@@ -99,8 +99,9 @@ namespace ProbablyStolenPrinterChipHelper
         /// <summary>新選單關掉了（遊戲改了用到的地方，或我們的視窗出錯）：之後一律走原版，直到重開遊戲。</summary>
         internal static bool Disabled;
 
-        // 選的分類、搜尋字與排列：遊戲開著時記住，關遊戲就回到「全部」、清空、照名稱
+        // 選的分類、模組、搜尋字與排列：遊戲開著時記住，關遊戲就回到「全部」、「全部」、清空、照名稱
         static Category _category = Category.All;
+        static Need _need = Need.All;
         static string _search = "";
         static SortKind _sort = SortKind.Name;
         /// <summary>
@@ -116,6 +117,8 @@ namespace ProbablyStolenPrinterChipHelper
         static List<RecipeEntry> _entries = new List<RecipeEntry>();
         static readonly Dictionary<string, ChipInfo> _infos = new Dictionary<string, ChipInfo>();
         static List<Category> _dropdownCats = new List<Category>();
+        /// <summary>模組下拉每個選項是哪一種（下拉的索引 → Need；只列這片晶片裡有的）。</summary>
+        static List<Need> _dropdownNeeds = new List<Need>();
         static PrinterContext _ctx;
         static string _activeId = "";
         static bool _busy;
@@ -129,10 +132,10 @@ namespace ProbablyStolenPrinterChipHelper
         /// </summary>
         static CustomUIElement _dirButton;
         /// <summary>
-        /// 兩個下拉（選完選項後清掉 EventSystem 的選取用，ClearDropdownSelection）：TMP_Dropdown 選完選項時 Hide() 最後會 Select() 自己，
-        /// 之後按 Submit（遊戲的 InputManager：Enter、空白鍵）會再打開下拉。視窗關掉後跟著銷毀（Unity 的 == null）。
+        /// 三個下拉（排列、分類、模組；選完選項後清掉 EventSystem 的選取用，ClearDropdownSelection）：TMP_Dropdown 選完選項時 Hide() 最後會
+        /// Select() 自己，之後按 Submit（遊戲的 InputManager：Enter、空白鍵）會再打開下拉。視窗關掉後跟著銷毀（Unity 的 == null）。
         /// </summary>
-        static TMP_Dropdown _sortDropdown, _categoryDropdown;
+        static TMP_Dropdown _sortDropdown, _categoryDropdown, _needDropdown;
         /// <summary>按 Enter 後要重新取得焦點的搜尋框與那時的幀；取得焦點後把游標移到字尾（Tick）。</summary>
         static TMP_InputField _refocusInput;
         static int _refocusFrame;
@@ -253,6 +256,7 @@ namespace ProbablyStolenPrinterChipHelper
             _dirButton = null;
             _sortDropdown = null;
             _categoryDropdown = null;
+            _needDropdown = null;
             _refocusInput = null;
             _searchDue = -1f;
             _valueLabels.Clear();
@@ -302,6 +306,7 @@ namespace ProbablyStolenPrinterChipHelper
             _dirButton = null;
             _sortDropdown = null;
             _categoryDropdown = null;
+            _needDropdown = null;
             _searchDue = -1f;
 
             LoadEntries(chip);
@@ -316,14 +321,15 @@ namespace ProbablyStolenPrinterChipHelper
                 var audio = EmporiumAudioPlayer.Instance;
                 if (audio != null) audio.PlayMatched();
             }
-            PrinterChipHelperMod.DebugLog($"新選單：{(playSound ? "打開" : "重建")}，已存配方 {_entries.Count} 個，分類 {_category}，排列 {_sort}{(_reversed ? "（反過來）" : "")}，搜尋「{_search}」"
+            PrinterChipHelperMod.DebugLog($"新選單：{(playSound ? "打開" : "重建")}，已存配方 {_entries.Count} 個，分類 {_category}，模組 {_need}，排列 {_sort}{(_reversed ? "（反過來）" : "")}，搜尋「{_search}」"
                 + (_ctx.InPrinter ? $"，在印表機裡（品質 {_ctx.Quality}{(_ctx.Printing ? "，正在印" : "")}）" : ""));
             return true;
         }
 
         /// <summary>
-        /// 讀晶片的記憶、目前配方、能不能操作，每個配方算好分類、名稱與排列用的值，照目前的排法與方向排（只改畫面，不改晶片記憶）。
-        /// 每一列各自 try：某張配方晶片讀不出來（遊戲或別的 mod 的晶片丟例外）時那一列放「其他」、沒有滑鼠提示，其他列照常，記一次 log；
+        /// 讀晶片的記憶、目前配方、能不能操作，每個配方算好分類、需要的模組、名稱與排列用的值，照目前的排法與方向排（只改畫面，不改晶片記憶）。
+        /// 每一列各自 try：某張配方晶片讀不出來（遊戲或別的 mod 的晶片丟例外）時那一列放「其他」、模組是「不知道」（只在模組的「全部」出現）、
+        /// 沒有滑鼠提示，其他列照常，記一次 log；
         /// 不讓一張配方拖垮整個新選單。名稱另外讀一次畫面上顯示的字（DisplayProbe），搜尋兩種都比。
         /// </summary>
         static void LoadEntries(GameItem chip)
@@ -346,19 +352,39 @@ namespace ProbablyStolenPrinterChipHelper
                     PrinterChipHelperMod.LogOnce("讀新選單的一張配方", e);
                     _infos.Remove(id ?? "");
                     string name = SafeRecipeName(id);
-                    entry = new RecipeEntry { Id = id, RecipeName = name, DisplayName = name, Category = Category.Other };
+                    entry = new RecipeEntry { Id = id, RecipeName = name, DisplayName = name, Category = Category.Other, Need = Need.Unknown };
                 }
                 entry.RecipeShown = DisplayProbe.Shown(entry.RecipeName);
                 entry.ProductShown = DisplayProbe.Shown(entry.ProductName);
                 _entries.Add(entry);
             }
+            // 已有數量（1.2.0）只在照它排時才數，不看「已有數量」的開關（和關掉價格仍可照價格排一樣）
+            if (_sort == SortKind.Stock) FillStock();
             ChipRules.Sort(_entries, _sort, _reversed);
+        }
+
+        /// <summary>
+        /// 照已有數量排之前，每一列填店裡已有幾個（沒裝在槍上的那個數，ProductStock：一秒收一次店裡的物品，同一秒內同一種產物只數一次）。
+        /// 沒有產物（ProductName 是 null：mod 加的特殊晶片、讀不出來的那列）、數不出來（不在店鋪畫面、出錯）的是「沒有這一項」，寫「—」、排最後。
+        /// 每次建清單都重數（LoadEntries、RebuildList）：滑鼠提示的數量是建列時現數的，只在打開時數的話，店裡的數量變了再切分類或打字，同一列的數值欄和提示會寫不同的數字。
+        /// </summary>
+        static void FillStock()
+        {
+            foreach (var e in _entries)
+            {
+                if (e == null) continue;
+                bool counted = false;
+                int loose = 0;
+                if (e.ProductName != null && _infos.TryGetValue(e.Id ?? "", out var info) && info != null && info.HasProduct)
+                    counted = ProductStock.TryCount(info.Facts.ProductId, out loose, out _);
+                e.Stock = ChipRules.StockValue(counted, loose);
+            }
         }
 
         /// <summary>
         /// 一列的資料。配方晶片讀的時候出錯過（ChipInfo.Failed，快取著）也當成這一列出錯。
         /// 名稱與排列用的值和滑鼠提示同一套算法（ChipTooltip.MenuSpec：可編程晶片插在印表機裡時照那台、使用中的配方在正在印時用記下的值）：
-        /// 名稱「產物名稱 x數量」；價格是整批的預估價值、工作量是晶片的所需工作量、槍是照印表機品質算出來的那一項、
+        /// 名稱「產物名稱 x數量」；需要的模組照 ProductCache 讀好的（晶片不存在時是「不知道」）；價格是整批的預估價值、工作量是晶片的所需工作量、槍是照印表機品質算出來的那一項、
         /// 配件是固定值與百分比。
         /// </summary>
         static RecipeEntry LoadEntry(string id, int sections, string locale, string range)
@@ -372,6 +398,7 @@ namespace ProbablyStolenPrinterChipHelper
                 RecipeName = info.RecipeName,
                 ProductName = hasProduct ? product.Name : null,
                 Category = ChipRules.Classify(info.CategoryTags, hasProduct ? product.Tags : null, info.HasProduct ? info.Facts.ProductId : null),
+                Need = info.Need,
                 Work = info.HasWork ? RowValue.Plain(info.Work) : RowValue.None,
             };
             entry.DisplayName = hasProduct ? ChipRules.RowName(product.Name, spec.Count, range) : null;
@@ -416,10 +443,11 @@ namespace ProbablyStolenPrinterChipHelper
         }
 
         /// <summary>
-        /// 視窗內容：目前配方；一列「已存配方數 …（彈性空白）… 排列：＋排列下拉＋方向按鈕」；一列分類下拉選單＋搜尋框；
-        /// 捲動清單；掃描按鈕（遊戲的 ui_programmable_chip_btn_scan_all）。
-        /// 分類下拉只列這張晶片裡有配方的分類，後面寫數量；選的分類這次沒有了就回到「全部」。兩個下拉的框都縮到剛好放得下最長的選項
-        /// （FitDropdown；分類下拉有上限），搜尋框拿剩下的寬度；展開的清單另外照清單自己的字加寬（分類往右、排列往左）。
+        /// 視窗內容：目前配方；一列「已存配方數 …（彈性空白）… 排列：＋排列下拉＋方向按鈕」；
+        /// 一列分類下拉＋模組下拉＋搜尋框；捲動清單；掃描按鈕（遊戲的 ui_programmable_chip_btn_scan_all）。
+        /// 分類與模組下拉只列這張晶片裡有的種類，後面寫數量（整片晶片的，不隨別的條件變）；選的種類這次沒有了就回到「全部」。
+        /// 三個下拉的框都縮到剛好放得下最長的選項（FitDropdown；分類與模組有上限），搜尋框拿剩下的寬度；
+        /// 展開的清單另外照清單自己的字加寬（分類與模組往右、排列往左）。
         /// </summary>
         static void BuildContent(CustomUIBuilder b, GameItem chip)
         {
@@ -458,18 +486,35 @@ namespace ProbablyStolenPrinterChipHelper
             }
             if (!_dropdownCats.Contains(_category)) _category = Category.All;
 
-            b.BeginRow(8f, TextAnchor.MiddleLeft);
+            // 模組：和分類同一套，只列這片晶片裡有的種類；記住的種類這次沒有了就回到「全部」
+            var needs = ChipRules.MenuNeeds(_entries);
+            _need = ChipRules.KeepNeed(_need, needs);
+            _dropdownNeeds = new List<Need>(needs.Count);
+            var needOptions = new List<string>(needs.Count);
+            int needIndex = 0;
+            foreach (var kv in needs)
+            {
+                if (kv.Key == _need) needIndex = _dropdownNeeds.Count;
+                _dropdownNeeds.Add(kv.Key);
+                needOptions.Add(Loc.Get("cat_count", NeedName(kv.Key), kv.Value));
+            }
+
+            b.BeginRow(ChipRules.FilterRowGap, TextAnchor.MiddleLeft);
             b.AddDropdown(options, index, OnCategoryChanged);
-            // 分類下拉在左邊：展開的清單要加寬時往右長（蓋在搜尋框上面），不套框的上限（清單是浮在上面的）
+            // 分類下拉在左邊：展開的清單要加寬時往右長（蓋在模組下拉與搜尋框上面），不套框的上限（清單是浮在上面的）
             FitDropdown(b.Last, options, CategoryMaxWidth, false, "分類");
             _categoryDropdown = b.Last != null ? b.Last.dropdown : null;
+            // 模組下拉在分類與搜尋框中間：展開的清單一樣往右長（蓋在搜尋框上面）
+            b.AddDropdown(needOptions, needIndex, OnNeedChanged);
+            FitDropdown(b.Last, needOptions, NeedMaxWidth, false, "模組");
+            _needDropdown = b.Last != null ? b.Last.dropdown : null;
             // 不傳 onChanged（onEndEdit）：它在離開搜尋框時也會觸發，點列上的按鈕時先失焦、清單馬上重建，正在按的按鈕被刪掉、點不到。
             // 按 Enter 才馬上重建（onSubmit）；其他時候交給打字後的延遲重建（Tick，滑鼠按著時不重建）
             b.AddInput(Loc.Get("search_hint"), _search, null, null, OnSearchTyping);
             var searchElement = b.Last;
             if (searchElement != null)
             {
-                // 剩下的寬度全部給搜尋框（分類下拉是固定寬、flexible 0）
+                // 剩下的寬度全部給搜尋框（分類與模組下拉是固定寬、flexible 0）
                 searchElement.SetPreferredSize(SearchPreferredWidth, 0f);
                 searchElement.SetFlexible(1f, -1f);
                 var input = searchElement.input;
@@ -496,7 +541,7 @@ namespace ProbablyStolenPrinterChipHelper
             b.End();
         }
 
-        /// <summary>清單的列：目前分類、搜尋字篩過的，順序照目前的排法（_entries 已經排好）。照名稱以外的排法時各列多一欄數值，全部建好後對齊寬度。</summary>
+        /// <summary>清單的列：目前分類、模組、搜尋字三個條件都符合的，順序照目前的排法（_entries 已經排好）。照名稱以外的排法時各列多一欄數值，全部建好後對齊寬度。</summary>
         static void FillList(CustomUIBuilder b)
         {
             int sections = Settings.Sections;
@@ -504,16 +549,22 @@ namespace ProbablyStolenPrinterChipHelper
             string range = Loc.Get("range");
             _valueLabels.Clear();
             _actionCells.Clear();
-            foreach (var e in ChipRules.Filter(_entries, _category, _search))
+            var shown = ChipRules.Filter(_entries, _category, _need, _search);
+            foreach (var e in shown)
                 AddRow(b, e, sections, locale, range);
+            // 下拉的數量是整片晶片的，三個條件的交集可能是空的：寫一行灰字（和提示框的說明同一個灰），玩家才知道是篩掉了、不是壞了
+            if (ChipRules.ShowsNoMatch(_entries.Count, shown.Count)) b.AddLabel("<color=#88948A>" + Loc.Get("no_match") + "</color>");
             FitValueColumn();
             FitActionColumn();
         }
 
-        /// <summary>排列下拉的選項（順序照 SortKind）：名稱、價格（設定的 cfg_price）、工作量、六項槍匠參數（遊戲的名稱 GunHelper.IDToString）。</summary>
+        /// <summary>
+        /// 排列下拉的選項（順序照 SortKind，下拉的索引就是 SortKind 的值）：名稱、價格（設定的 cfg_price）、工作量、已有數量（1.2.0）、
+        /// 六項槍匠參數（遊戲的名稱 GunHelper.IDToString）。
+        /// </summary>
         static List<string> SortOptions()
         {
-            var list = new List<string>(ChipRules.SortKindCount) { Loc.Get("sort_name"), Loc.Get("cfg_price"), Loc.Get("sort_work") };
+            var list = new List<string>(ChipRules.SortKindCount) { Loc.Get("sort_name"), Loc.Get("cfg_price"), Loc.Get("sort_work"), Loc.Get("sort_stock") };
             foreach (var tag in ChipRules.StatTags) list.Add(GunHelper.IDToString(tag));
             return list;
         }
@@ -521,7 +572,7 @@ namespace ProbablyStolenPrinterChipHelper
         /// <summary>
         /// 下拉選單縮到剛好放得下最長的選項：用下拉自己的 caption 文字元件量每個選項的偏好寬度（TMP 的 GetPreferredValues，
         /// 和顯示同一個字型與大小），加上 caption 左右的內距（caption 是左右撐滿的話，offsetMin.x 是左內距、-offsetMax.x 是右邊含箭頭）；
-        /// 量不到時加估計值。max ＞ 0 時不超過它（分類下拉不擠掉搜尋框）。固定寬（flexible 0）。
+        /// 量不到時加估計值。max ＞ 0 時不超過它（分類與模組下拉不擠掉搜尋框）。固定寬（flexible 0）。
         /// 選項是當下語言、當下這張晶片的（分類後面有數量），所以每次建視窗時量。
         /// 框的寬只管收起來的樣子；展開的清單字比較大（第二輪實機測試第 12 步），另外照清單自己的字加寬（FitDropdownList，growLeft：往左長）。
         /// what：除錯 log 寫哪個下拉。
@@ -732,7 +783,7 @@ namespace ProbablyStolenPrinterChipHelper
         }
 
         /// <summary>
-        /// Runner 每幀（Tick）：EventSystem 目前選取的是我們的兩個下拉之一就清掉選取（照 OnSearchEndEdit 的寫法）。
+        /// Runner 每幀（Tick）：EventSystem 目前選取的是我們的三個下拉之一就清掉選取（照 OnSearchEndEdit 的寫法）。
         /// TMP_Dropdown 選完選項（OnSelectItem）、按 Esc 收起（OnCancel）、點外面收起時，Hide() 最後都會 Select() 自己
         /// （遊戲的 Unity.TextMeshPro 反編譯），而且是在我們的 onValueChanged 回呼之後，所以回呼裡清不掉，下一幀才清；
         /// 不清的話之後按空白鍵或 Enter，OnSubmit 會再打開下拉。
@@ -748,7 +799,8 @@ namespace ProbablyStolenPrinterChipHelper
                 if (es == null || es.alreadySelecting) return;
                 var selected = es.currentSelectedGameObject;
                 if (selected == null) return;
-                if (IsDropdown(selected, _sortDropdown) || IsDropdown(selected, _categoryDropdown)) es.SetSelectedGameObject(null);
+                if (IsDropdown(selected, _sortDropdown) || IsDropdown(selected, _categoryDropdown) || IsDropdown(selected, _needDropdown))
+                    es.SetSelectedGameObject(null);
             }
             catch (Exception e) { PrinterChipHelperMod.LogOnce("下拉選完後清掉選取", e); }
         }
@@ -921,6 +973,12 @@ namespace ProbablyStolenPrinterChipHelper
             _searchDue = -1f;
             var mgr = CustomUIManager.Instance;
             if (mgr == null || _window == null || !_window.IsAlive || _list == null) return;
+            if (_sort == SortKind.Stock)
+            {
+                // 滑鼠提示的數量是建列時現數的：數值欄與順序也重數，同一列才不會寫兩個不同的數字
+                FillStock();
+                ChipRules.Sort(_entries, _sort, _reversed);
+            }
             CustomUIBuilder.ClearContainer(_list);
             FillList(new CustomUIBuilder(mgr, _window, _list));
             CustomUIBuilder.RebuildLayout(_list);
@@ -936,7 +994,8 @@ namespace ProbablyStolenPrinterChipHelper
         internal static void Tick()
         {
             if (!ReferenceEquals(_refocusInput, null)) FinishRefocus();
-            if (!ReferenceEquals(_sortDropdown, null) || !ReferenceEquals(_categoryDropdown, null)) ClearDropdownSelection();
+            if (!ReferenceEquals(_sortDropdown, null) || !ReferenceEquals(_categoryDropdown, null) || !ReferenceEquals(_needDropdown, null))
+                ClearDropdownSelection();
             if (_searchDue >= 0f && Time.unscaledTime >= _searchDue && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)) RebuildList();
         }
 
@@ -991,8 +1050,20 @@ namespace ProbablyStolenPrinterChipHelper
             catch (Exception e) { PrinterChipHelperMod.LogOnce("切換分類", e); }
         }
 
+        /// <summary>切模組：和切分類一樣只重建清單；分類下拉的數量不跟著變（數量是整片晶片的）。</summary>
+        static void OnNeedChanged(int i)
+        {
+            try
+            {
+                if (i < 0 || i >= _dropdownNeeds.Count) return;
+                _need = _dropdownNeeds[i];
+                RebuildList();
+            }
+            catch (Exception e) { PrinterChipHelperMod.LogOnce("切換模組", e); }
+        }
+
         /// <summary>
-        /// 切排列：方向回到那種排法的預設，整份重新排（排列用的值在打開時已經算好），
+        /// 切排列：方向回到那種排法的預設，整份重新排（排列用的值在打開時已經算好；已有數量在換到它時才數），
         /// 方向按鈕的字跟著換（名稱與數值的字不同，方向也回到預設），再只重建清單。
         /// </summary>
         static void OnSortChanged(int i)
@@ -1002,6 +1073,7 @@ namespace ProbablyStolenPrinterChipHelper
                 if (i < 0 || i >= ChipRules.SortKindCount) return;
                 _sort = (SortKind)i;
                 _reversed = false;
+                // 換到已有數量時，數量由下面的 RebuildList 數、數完再排一次
                 ChipRules.Sort(_entries, _sort, _reversed);
                 // 先換按鈕的字：重建清單出錯時按鈕的字照樣對得上目前的方向
                 UpdateDirectionButton();
@@ -1165,6 +1237,20 @@ namespace ProbablyStolenPrinterChipHelper
                 }
             }
             catch (Exception e) { PrinterChipHelperMod.LogOnce("關閉新選單", e); }
+        }
+
+        /// <summary>模組下拉的名稱（mod 自己的字串）。Unknown 不列成選項，不會走到這裡；萬一走到寫「其他模組」。</summary>
+        static string NeedName(Need n)
+        {
+            switch (n)
+            {
+                case Need.All: return Loc.Get("need_all");
+                case Need.NoModule: return Loc.Get("need_none");
+                case Need.Metal: return Loc.Get("need_metal");
+                case Need.Cnc: return Loc.Get("need_cnc");
+                case Need.Both: return Loc.Get("need_both");
+                default: return Loc.Get("need_other");
+            }
         }
 
         /// <summary>
